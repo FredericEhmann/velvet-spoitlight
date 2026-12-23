@@ -5,6 +5,8 @@
 //   • Automatic Non-Blocking AI Scene Upgrade via /api/dream-image -> Looping AI Celebration Video (with 1-click toggle & Download .webm!)
 
 import { CHARACTERS } from '../data/characters.js';
+import { gamepad } from '../engine/gamepad.js';
+import { getActiveArenaMatch } from '../engine/arenaSeatInput.js';
 import { getActiveAiCompanion, getActivePartyContext, isFlirtAllowedForCharacter, resolveCharacterGender } from '../engine/partyManager.js';
 import { generateDreamMotionVideo, requestDreamAiPhoto } from './velvetDreamPhoto.js';
 
@@ -107,42 +109,63 @@ function mulberry32(seed) {
   };
 }
 
+export function isFrederAndWifeTwoControllerMode(state = null) {
+  const gpCount = gamepad?.getCount ? gamepad.getCount() : 0;
+  if (gpCount >= 2) return true;
+  if (getActiveArenaMatch?.()?.mode === 'xbox_2pad') return true;
+  const pCtx = getActivePartyContext(state);
+  if (pCtx?.hasHumanPartner && !pCtx?.inOnlineParty) return true;
+  return false;
+}
+
 function resolveVictoryDuo({ state = null, charId = null, playerName = '' } = {}) {
   const frederDef = CHARACTERS.find((c) => c.id === 'freder') || CHARACTERS[0];
-  const p1Name = String(state?.playerName || playerName || frederDef?.name || 'Freder').trim();
+  const graxDef = CHARACTERS.find((c) => c.id === 'graxdre') || CHARACTERS[1] || CHARACTERS[0];
+  const wifeLock = isFrederAndWifeTwoControllerMode(state);
+
+  const p1Name = wifeLock
+    ? 'Freder Seric'
+    : String(state?.playerName || playerName || frederDef?.name || 'Freder Seric').trim();
   const playerObj = {
     id: 'freder',
     name: p1Name,
-    short: p1Name.split(/\s+/)[0] || 'You',
-    flag: frederDef?.flag || '👑',
+    short: p1Name.split(/\s+/)[0] || 'Freder',
+    gender: 'male',
+    flag: frederDef?.flag || '🇩🇪',
     portrait: frederDef?.portrait || 'assets/images/freder.jpg',
-    accent: '#f0b85b'
+    accent: '#f0b85b',
+    hasGlasses: false
   };
 
-  const pCtx = getActivePartyContext(state);
-  const comp = pCtx?.isAiAllyMode ? pCtx.aiCompanion || getActiveAiCompanion(charId) : null;
-  const fallbackChar =
-    (charId && CHARACTERS.find((c) => c.id === charId)) ||
-    CHARACTERS.find((c) => c.id === 'graxdre') ||
-    CHARACTERS[1] ||
-    CHARACTERS[0];
-  const allySrc = comp || fallbackChar;
-  const allyName = String(allySrc?.name || state?.coop?.players?.p2?.name || 'GraxDRE').trim();
+  let allySrc = null;
+  if (wifeLock) {
+    // STRICT 2-CONTROLLER WIFE LOCK: When Freder Seric plays with GraxDRE, NEVER show another girl!
+    allySrc = graxDef;
+  } else {
+    const pCtx = getActivePartyContext(state);
+    const comp = pCtx?.isAiAllyMode ? pCtx.aiCompanion || getActiveAiCompanion(charId) : null;
+    const fallbackChar =
+      (charId && CHARACTERS.find((c) => c.id === charId)) ||
+      graxDef;
+    allySrc = comp || fallbackChar;
+  }
+  const allyName = wifeLock ? 'GraxDRE' : String(allySrc?.name || state?.coop?.players?.p2?.name || 'GraxDRE').trim();
   const allyObj = {
-    id: allySrc?.id || 'graxdre',
+    id: wifeLock ? 'graxdre' : (allySrc?.id || 'graxdre'),
     name: allyName,
-    short: allyName.split(/\s+/)[0] || 'Ally',
+    short: allyName.split(/\s+/)[0] || 'GraxDRE',
     gender: resolveCharacterGender(allySrc),
-    flag: allySrc?.flag || '💖',
+    flag: allySrc?.flag || '🇵🇭',
     origin: allySrc?.origin || allySrc?.country || '',
     role: allySrc?.role || '',
     bio: allySrc?.bio || '',
     tagline: allySrc?.tagline || '',
     portrait: allySrc?.portrait || 'assets/images/graxdre.jpg',
     accent: allySrc?.accent || '#f472b6',
-    isEvilTwin: Boolean(allySrc?.isEvilTwin)
+    isEvilTwin: wifeLock ? false : Boolean(allySrc?.isEvilTwin),
+    isWifeLock: wifeLock
   };
-  return { playerObj, allyObj };
+  return { playerObj, allyObj, wifeLock };
 }
 
 function drawHeart(ctx, x, y, size, col) {
@@ -296,39 +319,74 @@ function drawFeatheredPortrait(ctx, img, cx, cy, w, h, rot, borderCol, glowCol, 
   ctx.restore();
 }
 
-function buildAiVictoryPrompt(playerObj, allyObj, gameTitle, allowFlirt = true) {
-  const allyDescParts = [allyObj.name];
-  if (allyObj.origin) allyDescParts.push(`from ${allyObj.origin}`);
-  const bioHint = String(allyObj.bio || allyObj.tagline || '')
-    .replace(/[^a-zA-Z0-9,\s-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
-  if (bioHint) allyDescParts.push(bioHint);
-  const glassesHint = /glasses|specs|hale/i.test(`${allyObj.name} ${allyObj.bio || ''} ${allyObj.tagline || ''}`)
-    ? 'wearing stylish gold-rimmed glasses, '
-    : '';
+// Strictly separate per-subject physical appearance traits so AI image generation NEVER bleeds
+// glasses, hair color, clothing, or facial features from one person onto the other!
+function buildAiVictoryPromptAndNeg(playerObj, allyObj, gameTitle, allowFlirt = true) {
+  const allyText = `${allyObj.name || ''} ${allyObj.role || ''} ${allyObj.bio || ''} ${allyObj.tagline || ''}`;
+  const allyHasGlasses = /\b(glasses|eyeglasses|spectacles|frames|goggles|hale)\b/i.test(allyText) && allyObj.id !== 'graxdre';
+  const playerHasGlasses = Boolean(playerObj?.hasGlasses);
   const isMaleAlly = resolveCharacterGender(allyObj) === 'male';
-  const allyNoun = isMaleAlly ? 'charismatic stylish man' : 'radiant happy gorgeous woman';
-  if (!allowFlirt) {
-    return [
-      'cinematic high-energy esports victory celebration photo of two happy best-friend teammates celebrating winning a championship together,',
-      `handsome smiling European man in sleek jacket high-fiving and fist-bumping a ${allyNoun}`,
-      `(${allyDescParts.join(', ')}), ${glassesHint}`,
-      'both beaming with huge triumphant friendly smiles holding a gleaming golden championship trophy together,',
-      `golden confetti raining down around them under bright championship arena spotlights (${gameTitle || 'Championship Victory'}),`,
-      'platonic camaraderie, energetic esports celebration, shallow depth of field, vibrant colors, crisp facial details, no text, no watermark'
+  const isGrax = allyObj.id === 'graxdre' || Boolean(allyObj.isWifeLock);
+
+  // LEFT PERSON (Freder Seric — portrait-faithful, strictly isolated!)
+  const leftPersonDesc = [
+    'ON THE LEFT SIDE OF THE FRAME: a taller 32-year-old European man (Freder) with short wavy dark-brown hair, light neat stubble, warm brown eyes,',
+    playerHasGlasses ? 'wearing sleek dark rectangular glasses,' : 'with completely bare clear eyes and NO glasses and NO eyewear,',
+    'wearing a tailored deep-navy velvet blazer over an unbuttoned charcoal-black collared shirt with a small gold lapel pin.'
+  ].join(' ');
+
+  // RIGHT PERSON (GraxDRE or selected AI Ally — strictly isolated with explicit non-bleeding traits!)
+  let rightPersonDesc = '';
+  if (isGrax) {
+    rightPersonDesc = [
+      'ON THE RIGHT SIDE OF THE FRAME: a visibly petite 28-year-old Filipina woman (his wife GraxDRE) with warm golden-tan skin, long glossy dark-espresso wavy hair pinned with a tiny pearl hairclip, bright sparkling dark brown eyes,',
+      'with completely bare clear eyes and NO glasses and NO eyewear,',
+      'wearing a delicate gold heart pendant necklace and a sleeveless dusty-rose velvet dress, clean feminine face with NO blazer and NO facial hair.'
+    ].join(' ');
+  } else {
+    const cleanOrigin = allyObj.origin ? `from ${allyObj.origin}` : '';
+    const cleanRole = String(allyObj.role || '').replace(/[^a-zA-Z0-9,\s-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 64);
+    const allyGlassesClause = allyHasGlasses
+      ? 'wearing stylish thin gold-rimmed eyeglasses (ONLY the right person wears glasses; the left man does NOT wear glasses),'
+      : 'with completely bare clear eyes and NO glasses and NO eyewear,';
+    const rightOutfit = isMaleAlly
+      ? 'wearing a crisp crimson-and-gold casual streetwear bomber jacket and clean-shaven face,'
+      : 'wearing an elegant rose-crimson evening dress with delicate jewelry, completely distinct face, distinct hairstyle, and NO suit blazer,';
+    rightPersonDesc = [
+      `ON THE RIGHT SIDE OF THE FRAME: a distinctly different ${isMaleAlly ? 'stylish young man' : 'radiant gorgeous woman'} (${allyObj.name}${cleanOrigin ? `, ${cleanOrigin}` : ''}${cleanRole ? `, ${cleanRole}` : ''}),`,
+      allyGlassesClause,
+      rightOutfit
     ].join(' ');
   }
-  return [
-    'cinematic high-fashion victory celebration photo of a happy couple celebrating winning together,',
-    `handsome smiling charismatic European man in sleek dark jacket hugging a ${allyNoun}`,
-    `(${allyDescParts.join(', ')}), ${glassesHint}`,
-    'both beaming with huge joyful smiles and laughing happily side by side,',
-    `${isMaleAlly ? 'he' : 'she'} celebrates excitedly holding a gleaming golden championship trophy and sparkling champagne flutes,`,
-    `golden confetti raining down around them under warm rose-gold and champagne stage spotlights (${gameTitle || 'Championship Victory'}),`,
-    'shallow depth of field, vibrant colors, crisp facial details, photorealistic anime-glamour studio lighting, no text, no watermark'
+
+  const moodClause = !allowFlirt && !isGrax
+    ? 'Two completely distinct best-friend teammates high-fiving with huge triumphant smiles holding a gleaming golden championship trophy together, platonic esports celebration.'
+    : isGrax
+    ? 'A deeply happy loving husband and wife celebrating their victory side by side, smiling warmly while holding a gleaming golden championship trophy and sparkling champagne flutes.'
+    : 'Two completely distinct happy partners celebrating winning together side by side, beaming with joyful smiles while holding a gleaming golden championship trophy and sparkling champagne flutes.';
+
+  const aiPrompt = [
+    'Cinematic two-person victory celebration photograph with strict visual separation between two completely different individuals standing side by side.',
+    leftPersonDesc,
+    rightPersonDesc,
+    moodClause,
+    `Golden confetti raining down under warm rose-gold and champagne championship spotlights (${gameTitle || 'Championship Victory'}).`,
+    'Keep each person strictly faithful to their own left/right description: never mix hair, never swap clothing, never duplicate glasses or accessories across both people. Crisp facial details, shallow depth of field, vibrant colors, no text, no watermark.'
   ].join(' ');
+
+  const negParts = [
+    'sad, crying, angry, ugly, deformed, blurry, watermark, text, extra limbs, dark gloomy',
+    'cloned faces, identical faces, twin faces, face swap, swapped features, attribute bleeding, matching outfits, same clothes, duplicate accessories'
+  ];
+  if (!playerHasGlasses && !allyHasGlasses) {
+    negParts.push('glasses, eyeglasses, spectacles, sunglasses, eyewear');
+  } else if (allyHasGlasses && !playerHasGlasses) {
+    negParts.push('both people wearing glasses, two people with glasses, man wearing glasses, guy with glasses, left person wearing glasses');
+  } else if (playerHasGlasses && !allyHasGlasses) {
+    negParts.push('both people wearing glasses, two people with glasses, woman wearing glasses, right person wearing glasses');
+  }
+
+  return { aiPrompt, negativePrompt: negParts.join(', ') };
 }
 
 export function renderVictoryVideoSlotHtml({ state = null, charId = null, playerName = '', gameTitle = 'Arena Victory' } = {}) {
@@ -705,10 +763,10 @@ export async function mountVictoryCelebrationVideo(
 
     // Background Non-Blocking AI Scene Celebration Video Upgrade!
     try {
-      const aiPrompt = buildAiVictoryPrompt(playerObj, allyObj, gameTitle, allowFlirt);
+      const { aiPrompt, negativePrompt } = buildAiVictoryPromptAndNeg(playerObj, allyObj, gameTitle, allowFlirt);
       const aiVisual = {
         aiPrompt,
-        negativePrompt: 'sad, crying, angry, ugly, deformed, blurry, watermark, text, extra limbs, duplicate faces, dark gloomy',
+        negativePrompt,
         sceneId: 'champagne',
         artStyle: 'anime',
         isGroup: true,

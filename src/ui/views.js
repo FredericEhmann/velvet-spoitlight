@@ -4,7 +4,7 @@ import { CHARACTERS } from '../data/characters.js';
 import { filterCharactersBySpokenLanguages, getSpokenLanguagesSummaryLabel } from '../engine/languagePreferences.js';
 import { getDeviceProfile } from '../engine/deviceProfile.js';
 import { renderAiFlirtBannerCardHtml } from '../engine/allyHypeAnnouncer.js';
-import { renderVictoryVideoSlotHtml } from './victoryVideoStudio.js';
+import { isFrederAndWifeTwoControllerMode, renderVictoryVideoSlotHtml } from './victoryVideoStudio.js';
 import { ensureEvilMirrorState, getEvilAlterEgo, isCharInEvilMode } from '../data/evilAlterEgos.js';
 import { HANGOUT_SCENARIOS } from '../data/hangouts.js';
 import { COURT_INVITE_LINES, COURT_EVENING_SCENARIOS, getCourtInviteInfo } from '../data/harem.js';
@@ -2379,7 +2379,7 @@ export function renderMinigameResultModal({
     <div class="modal-card ${resolvedWon === true ? 'result-card-victory' : resolvedWon === false ? 'result-card-defeat' : ''}" style="max-width:680px;">
       ${outcomeBanner}
       ${resolvedWon === true || resolvedWon === false ? `<div style="margin-bottom:12px;">${renderAiFlirtBannerCardHtml({ mode: resolvedWon ? 'victory' : 'defeat' })}</div>` : ''}
-      ${resolvedWon === true ? renderVictoryVideoSlotHtml({ charId, gameTitle: modalTitle }) : ''}
+      ${resolvedWon === true ? renderVictoryVideoSlotHtml({ charId: isFrederAndWifeTwoControllerMode() ? 'graxdre' : charId, gameTitle: modalTitle }) : ''}
       <div class="between" style="margin-bottom:14px;">
         <div>
           <div class="row" style="gap:6px;flex-wrap:wrap;">
@@ -2414,7 +2414,7 @@ export function renderMinigameResultModal({
               ${
                 sr
                   ? `<div class="between" style="padding-top:5px;border-top:1px solid rgba(255,255,255,0.08);font-size:0.7rem;flex-wrap:wrap;gap:5px;">
-                      <span>🤝 <strong>${esc(sr.playerName)} × 🎭 ${esc(sr.effectiveCharName)}</strong> Combo PB: <strong style="color:var(--gold-soft);">${sr.comboBest}%</strong> (${sr.comboAffinity.icon} Lv.${sr.comboAffinity.level})</span>
+                      <span>🤝 <strong>${esc(isFrederAndWifeTwoControllerMode() ? 'Freder Seric' : sr.playerName)} × 🎭 ${esc(isFrederAndWifeTwoControllerMode() ? 'GraxDRE' : sr.effectiveCharName)}</strong> Combo PB: <strong style="color:var(--gold-soft);">${sr.comboBest}%</strong> (${sr.comboAffinity.icon} Lv.${sr.comboAffinity.level})</span>
                       <span class="dim">${sr.playingTogether ? '👥 Together' : '🎮 Solo'} PB: <strong>${sr.playingTogether ? sr.playerCoopBest : sr.playerSoloBest}%</strong>${sr.newComboPb ? ' · ✦ NEW COMBO RECORD!' : ''}</span>
                     </div>`
                   : ''

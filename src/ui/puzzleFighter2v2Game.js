@@ -861,8 +861,9 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
     const s = size - pad * 2;
     const x = px + pad;
     const y = py + pad;
+    const b = Math.max(4, s * 0.22);
     ctx.save();
-    // Base jewel bevel
+    // Rich 4-quadrant jewel bevel cut (Capcom arcade crystal style!)
     const g = ctx.createLinearGradient(x, y, x + s, y + s);
     g.addColorStop(0, pal.hi);
     g.addColorStop(0.45, pal.mid);
@@ -872,19 +873,47 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
     ctx.roundRect(x, y, s, s, 6);
     ctx.fill();
 
-    // Inner cut jewel facet diamond
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    // Top bright crown bevel & left catchlight bevel
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
     ctx.beginPath();
-    ctx.roundRect(x + 5, y + 5, s - 10, s - 10, 3);
+    ctx.moveTo(x + 2, y + 2);
+    ctx.lineTo(x + s - 2, y + 2);
+    ctx.lineTo(x + s - b, y + b);
+    ctx.lineTo(x + b, y + b);
+    ctx.closePath();
     ctx.fill();
 
-    // Top-left specular highlight
-    ctx.fillStyle = 'rgba(255,255,255,0.48)';
+    // Bottom deep jewel refraction bevel
+    ctx.fillStyle = 'rgba(8, 4, 22, 0.30)';
     ctx.beginPath();
-    ctx.roundRect(x + 4, y + 3, s * 0.48, 4.5, 2);
+    ctx.moveTo(x + b, y + s - b);
+    ctx.lineTo(x + s - b, y + s - b);
+    ctx.lineTo(x + s - 2, y + s - 2);
+    ctx.lineTo(x + 2, y + s - 2);
+    ctx.closePath();
     ctx.fill();
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    // Inner gleaming crystal table facet
+    const tg = ctx.createLinearGradient(x + b, y + b, x + s - b, y + s - b);
+    tg.addColorStop(0, 'rgba(255,255,255,0.38)');
+    tg.addColorStop(0.55, 'rgba(255,255,255,0.12)');
+    tg.addColorStop(1, 'rgba(255,255,255,0.26)');
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.roundRect(x + b, y + b, s - b * 2, s - b * 2, 3);
+    ctx.fill();
+
+    // Top-left specular highlight + tiny crisp crystal star dot
+    ctx.fillStyle = 'rgba(255,255,255,0.62)';
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 3, s * 0.44, 4, 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(x + s * 0.78, y + s * 0.24, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.52)';
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.roundRect(x, y, s, s, 6);
@@ -898,24 +927,49 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
     const py = TOP_Y + rect.r * CELL + 2;
     const pw = rect.w * CELL - 4;
     const ph = rect.h * CELL - 4;
+    const shimmer = 0.5 + Math.sin(animT * 6.5 + rect.c + rect.r) * 0.5;
     ctx.save();
+    // Outer soft power gem aura
+    ctx.fillStyle = pal.glow;
+    ctx.globalAlpha = 0.16 + shimmer * 0.12;
+    ctx.beginPath();
+    ctx.roundRect(px - 3, py - 3, pw + 6, ph + 6, 11);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
     const g = ctx.createLinearGradient(px, py, px + pw, py + ph);
-    g.addColorStop(0, pal.hi);
-    g.addColorStop(0.42, pal.mid);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.18, pal.hi);
+    g.addColorStop(0.55, pal.mid);
     g.addColorStop(1, pal.lo);
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.roundRect(px, py, pw, ph, 9);
     ctx.fill();
 
-    // Inner gleaming crystal table
-    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    // Inner gleaming crystal table + diagonal light sweep!
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
     ctx.beginPath();
     ctx.roundRect(px + 8, py + 8, pw - 16, ph - 16, 5);
     ctx.fill();
 
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(px + 2, py + 2, pw - 4, ph - 4, 8);
+    ctx.clip();
+    const sweepX = px - pw + ((animT * 90 + rect.c * 35) % (pw * 2.6));
+    ctx.fillStyle = 'rgba(255,255,255,0.24)';
+    ctx.beginPath();
+    ctx.moveTo(sweepX, py);
+    ctx.lineTo(sweepX + 18, py);
+    ctx.lineTo(sweepX - 8, py + ph);
+    ctx.lineTo(sweepX - 26, py + ph);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
     // Shimmering Gold Power Border
-    ctx.strokeStyle = '#fde047';
+    ctx.strokeStyle = shimmer > 0.5 ? '#fef08a' : '#facc15';
     ctx.lineWidth = 2.8;
     ctx.beginPath();
     ctx.roundRect(px + 1, py + 1, pw - 2, ph - 2, 8);
@@ -923,11 +977,11 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
 
     // Size Multiplier badge (2×2, 3×2, etc.)
     ctx.fillStyle = '#fef9c3';
-    ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '900 12.5px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0,0,0,0.85)';
-    ctx.shadowBlur = 4;
+    ctx.shadowColor = 'rgba(0,0,0,0.88)';
+    ctx.shadowBlur = 5;
     ctx.fillText(`★${rect.w}×${rect.h}`, px + pw / 2, py + ph / 2);
     ctx.restore();
   }
@@ -1072,9 +1126,20 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
     );
     ctx.restore();
 
-    // Crisp Dark Arcade Well Frame
+    // Crisp Dark Arcade Well Frame with outer neon halo glow
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 8, 22, 0.94)';
+    ctx.strokeStyle = board.koFlashT > 0 ? 'rgba(239,68,68,0.45)' : board.accent;
+    ctx.globalAlpha = isDanger ? 0.42 : 0.22;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(ox - 4, TOP_Y - 4, WELL_W + 8, WELL_H + 8, 12);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+
+    const wellBg = ctx.createLinearGradient(ox, TOP_Y, ox, TOP_Y + WELL_H);
+    wellBg.addColorStop(0, 'rgba(10, 8, 26, 0.96)');
+    wellBg.addColorStop(1, 'rgba(16, 12, 36, 0.96)');
+    ctx.fillStyle = wellBg;
     ctx.strokeStyle = board.koFlashT > 0 ? '#ef4444' : isDanger ? `rgba(248, 113, 113, ${0.55 + Math.sin(animT * 12) * 0.45})` : board.accent;
     ctx.lineWidth = isDanger ? 3.2 : 2.4;
     ctx.beginPath();
@@ -1290,13 +1355,39 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
       }
     }
 
-    // 1. Clean Midnight Arcade Background
+    // 1. Clean Midnight Arcade Background + Animated Stage Spotlights & Crystal Motes!
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0c1229');
-    bg.addColorStop(0.5, '#170c2e');
+    bg.addColorStop(0, '#0a1026');
+    bg.addColorStop(0.5, '#170c30');
     bg.addColorStop(1, '#260a1e');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    const beamSway = Math.sin(animT * 0.7) * 90;
+    const beamL = ctx.createLinearGradient(120, 0, 260 + beamSway, H);
+    beamL.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+    beamL.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = beamL;
+    ctx.beginPath();
+    ctx.moveTo(60, 0); ctx.lineTo(200, 0); ctx.lineTo(390 + beamSway, H); ctx.lineTo(130 + beamSway, H); ctx.closePath();
+    ctx.fill();
+    const beamR = ctx.createLinearGradient(W - 120, 0, W - 260 - beamSway, H);
+    beamR.addColorStop(0, 'rgba(244, 63, 94, 0.10)');
+    beamR.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.fillStyle = beamR;
+    ctx.beginPath();
+    ctx.moveTo(W - 200, 0); ctx.lineTo(W - 60, 0); ctx.lineTo(W - 130 - beamSway, H); ctx.lineTo(W - 390 - beamSway, H); ctx.closePath();
+    ctx.fill();
+    for (let mi = 0; mi < 16; mi++) {
+      const mx = ((mi * 173 + animT * 14) % W);
+      const my = ((mi * 97 - animT * (10 + (mi % 3) * 5)) % H + H) % H;
+      ctx.fillStyle = mi % 2 === 0 ? 'rgba(125,211,252,0.22)' : 'rgba(253,224,71,0.20)';
+      ctx.beginPath();
+      ctx.arc(mx, my, 1.5 + (mi % 3) * 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
 
     // Top Team Matchup Score Banner
     ctx.save();

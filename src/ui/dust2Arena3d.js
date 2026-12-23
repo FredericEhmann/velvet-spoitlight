@@ -3590,16 +3590,22 @@ export function mountDust2Arena3d(container, opts = {}) {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, vpY, W, Math.max(0, horizonY - vpY + 2));
 
-    // Arid Desert Sun
+    // Arid Desert Sun with warm atmospheric golden bloom!
     const sunDelta = wrapAngle(0.78 - camOp.angle);
     if (Math.abs(sunDelta) < halfFov + 0.35) {
       const sunX = W * 0.5 + (sunDelta / baseFov) * W;
       const sunY = horizonY - vpH * 0.27;
-      ctx.fillStyle = 'rgba(255, 246, 206, 0.22)';
+      const sunRad = isSplit ? 68 : 112;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, sunRad);
+      sunGlow.addColorStop(0, 'rgba(255, 253, 232, 0.92)');
+      sunGlow.addColorStop(0.22, 'rgba(255, 240, 178, 0.45)');
+      sunGlow.addColorStop(0.55, 'rgba(253, 186, 116, 0.16)');
+      sunGlow.addColorStop(1, 'rgba(253, 186, 116, 0)');
+      ctx.fillStyle = sunGlow;
       ctx.beginPath();
-      ctx.arc(sunX, sunY, isSplit ? 36 : 54, 0, Math.PI * 2);
+      ctx.arc(sunX, sunY, sunRad, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fff9df';
+      ctx.fillStyle = '#fffef2';
       ctx.beginPath();
       ctx.arc(sunX, sunY, isSplit ? 13 : 20, 0, Math.PI * 2);
       ctx.fill();
@@ -4983,154 +4989,271 @@ export function mountDust2Arena3d(container, opts = {}) {
   }
 
   // =========================================================================
-  // 14. HAND-DRAWN CS 1.6 FIRST-PERSON WEAPON VIEWMODELS (CT & T GLOVES!)
+  // 14. AUTHENTIC 3D PERSPECTIVE CS 1.6 / CS2 FIRST-PERSON WEAPON VIEWMODELS!
+  //     True foreshortened 3D FPS geometry pointing forward toward crosshair:
+  //     • M4A1-S: Matte suppressor, quad-rail handguard, cyan laser, holo optic
+  //     • AK-47:  Slanted muzzle brake, hooded sight, walnut furniture, bakelite mag
+  //     • AWP:    Fluted barrel, tank brake, olive chassis, emerald sniper scope, bolt
+  //     • Deagle: Brushed titanium chrome slide, gold rib, green tritium sights
   // =========================================================================
   function drawFirstPersonViewmodel(c, width, vpY, vpH, camOp, isSplit) {
+    if (camOp.scoped) return;
     const wep = WEAPONS[camOp.weaponIdx];
-    const sc = isSplit ? 0.66 : 1.0;
-    const bobX = Math.cos(camOp.bobPhase * 6.2) * Math.min(1, camOp.speedMag * 0.35) * 9 * sc;
-    const bobY = Math.abs(Math.sin(camOp.bobPhase * 6.2)) * Math.min(1, camOp.speedMag * 0.35) * 8 * sc;
-    const kick = camOp.recoil * 22 * sc;
-    const reloadDip = camOp.reloadT > 0 ? Math.sin(clamp(1 - camOp.reloadT / wep.reloadTime, 0, 1) * Math.PI) * 58 * sc : 0;
-    const adsShiftX = camOp.scoped ? -120 * sc : 0;
+    const firing = camOp.muzzleT > 0;
+    const isT = camOp.team === 't';
+    const reloadProg = camOp.reloadT > 0 ? clamp(1 - camOp.reloadT / (wep.reloadTime || 1.6), 0, 1) : 0;
 
-    const baseX = width * 0.69 + bobX + kick * 0.35 + adsShiftX;
-    const baseY = vpY + vpH - 18 * sc + bobY + kick + reloadDip;
+    // Smooth FPS walk sway, breathing idle, recoil kickback & reload dip in 3D view space!
+    const bobScale = Math.min(1, camOp.speedMag * 0.38);
+    const swayX = Math.cos(camOp.bobPhase * 6.2) * 0.015 * bobScale;
+    const swayY = Math.abs(Math.sin(camOp.bobPhase * 6.2)) * 0.013 * bobScale + Math.sin(animT * 2.1) * 0.004;
+    const recoilZ = -camOp.recoil * 0.085;
+    const recoilPitch = camOp.recoil * 0.14 - (reloadProg > 0 ? Math.sin(reloadProg * Math.PI) * 0.36 : 0);
+    const reloadDrop = reloadProg > 0 ? Math.sin(reloadProg * Math.PI) * 0.14 : 0;
+
+    // 3D FPS viewmodel camera transform: gun sits in right hand & aims cleanly forward toward center crosshair!
+    const fovF = vpH * (isSplit ? 1.15 : 1.24);
+    const midX = width * 0.5;
+    const midY = vpY + vpH * 0.50;
+    const yawAim = -0.115; // Points barrel naturally inward toward center crosshair!
+    const pitchAim = 0.035 + recoilPitch;
+    const cosY = Math.cos(yawAim), sinY = Math.sin(yawAim);
+    const cosP = Math.cos(pitchAim), sinP = Math.sin(pitchAim);
+    const anchorX = 0.255 + swayX;
+    const anchorY = -0.225 - swayY - reloadDrop;
+    const anchorZ = 0.58 + recoilZ;
+
+    // Project gun-local 3D coords (lx=right, ly=up, lz=forward along barrel) -> viewport 2D!
+    function proj(lx, ly, lz) {
+      const py1 = ly * cosP - lz * sinP;
+      const pz1 = ly * sinP + lz * cosP;
+      const wx = anchorX + lx * cosY + pz1 * sinY;
+      const wy = anchorY + py1;
+      const wz = Math.max(0.12, anchorZ - lx * sinY + pz1 * cosY);
+      return {
+        x: midX + (wx / wz) * fovF,
+        y: midY - (wy / wz) * fovF,
+        z: wz
+      };
+    }
+
+    function drawQuad(pts, fill, stroke = 'rgba(6, 10, 20, 0.85)', lw = 1.4) {
+      c.beginPath();
+      c.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+      c.closePath();
+      c.fillStyle = fill;
+      c.fill();
+      if (stroke && lw > 0) {
+        c.strokeStyle = stroke;
+        c.lineWidth = lw;
+        c.lineJoin = 'round';
+        c.stroke();
+      }
+    }
+
+    // Painter-sorted 3D Viewmodel Box Primitive (draws visible Left, Top, Rear, Right faces cleanly!)
+    function drawBox3D(x0, y0, z0, x1, y1, z1, { top, left, front, back, right, stroke = '#070b14', lw = 1.4 } = {}) {
+      const p000 = proj(x0, y0, z0);
+      const p100 = proj(x1, y0, z0);
+      const p110 = proj(x1, y1, z0);
+      const p010 = proj(x0, y1, z0);
+      const p001 = proj(x0, y0, z1);
+      const p101 = proj(x1, y0, z1);
+      const p111 = proj(x1, y1, z1);
+      const p011 = proj(x0, y1, z1);
+
+      if (front) drawQuad([p001, p101, p111, p011], front, stroke, lw * 0.8);
+      if (right && x1 < -0.18) drawQuad([p100, p101, p111, p110], right, stroke, lw);
+      if (left) drawQuad([p000, p001, p011, p010], left, stroke, lw);
+      if (top) drawQuad([p010, p011, p111, p110], top, stroke, lw);
+      if (back) drawQuad([p000, p100, p110, p010], back, stroke, lw);
+    }
+
+    // Tapered 3D prism (ideal for angled forearms, pistol grips, curved mags & sloped stocks!)
+    function drawPrism3D(r0, r1, { top, left, back, stroke = '#070b14', lw = 1.4 } = {}) {
+      const a0 = proj(r0.x0, r0.y0, r0.z);
+      const a1 = proj(r0.x1, r0.y0, r0.z);
+      const a2 = proj(r0.x1, r0.y1, r0.z);
+      const a3 = proj(r0.x0, r0.y1, r0.z);
+      const b0 = proj(r1.x0, r1.y0, r1.z);
+      const b1 = proj(r1.x1, r1.y0, r1.z);
+      const b2 = proj(r1.x1, r1.y1, r1.z);
+      const b3 = proj(r1.x0, r1.y1, r1.z);
+      if (left) drawQuad([a0, b0, b3, a3], left, stroke, lw);
+      if (top) drawQuad([a3, b3, b2, a2], top, stroke, lw);
+      if (back) drawQuad([a0, a1, a2, a3], back, stroke, lw);
+    }
 
     c.save();
-    c.translate(baseX, baseY);
-    c.rotate(-camOp.recoil * 0.12 + (camOp.reloadT > 0 ? 0.24 : 0));
-    c.scale(sc, sc);
-
-    if (camOp.muzzleT > 0) {
-      const fx = wep.id === 'm4a1' ? -74 : wep.id === 'awp' ? -92 : -62;
-      const fy = wep.id === 'deagle' ? -102 : -118;
-      drawSparkleStar(c, fx, fy, wep.id === 'awp' ? 42 : 28, '#fef08a', animT * 40);
-      c.fillStyle = wep.id === 'm4a1' ? 'rgba(186, 230, 253, 0.72)' : 'rgba(251, 146, 60, 0.85)';
-      c.beginPath();
-      c.arc(fx, fy, wep.id === 'm4a1' ? 10 : 16, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#fde047';
-      c.fillRect(28 + camOp.recoil * 26, -86 - camOp.recoil * 16, 9, 4);
-    }
-
-    if (wep.id === 'm4a1') {
-      c.fillStyle = '#1f2937';
-      c.strokeStyle = '#0f172a';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.roundRect(-84, -124, 58, 12, 5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#334155';
-      c.beginPath();
-      c.roundRect(-34, -122, 62, 22, 4);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#1e293b';
-      c.beginPath();
-      c.roundRect(18, -118, 72, 34, 6);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#0f172a';
-      c.fillRect(24, -132, 44, 14);
-      c.fillStyle = '#38bdf8';
-      c.fillRect(-18, -114, 34, 4);
-      c.fillStyle = '#111827';
-      c.beginPath();
-      c.moveTo(26, -84);
-      c.lineTo(44, -84);
-      c.lineTo(36, -42);
-      c.lineTo(18, -46);
-      c.closePath();
-      c.fill();
-    } else if (wep.id === 'ak47') {
-      c.fillStyle = '#1f2937';
-      c.strokeStyle = '#0f172a';
-      c.lineWidth = 2.5;
-      c.fillRect(-82, -120, 56, 9);
-      c.fillRect(-76, -132, 5, 14);
-      c.fillStyle = '#9a5824';
-      c.beginPath();
-      c.roundRect(-32, -122, 54, 22, 5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#c47b3b';
-      c.fillRect(-26, -118, 42, 6);
-      c.fillStyle = '#374151';
-      c.beginPath();
-      c.roundRect(18, -116, 68, 30, 5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#854d1e';
-      c.beginPath();
-      c.moveTo(82, -110);
-      c.lineTo(134, -92);
-      c.lineTo(130, -56);
-      c.lineTo(78, -86);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#78350f';
-      c.beginPath();
-      c.moveTo(22, -86);
-      c.lineTo(40, -86);
-      c.quadraticCurveTo(32, -52, 16, -38);
-      c.lineTo(4, -46);
-      c.quadraticCurveTo(18, -60, 22, -86);
-      c.fill();
-    } else if (wep.id === 'awp') {
-      c.fillStyle = '#18181b';
-      c.strokeStyle = '#09090b';
-      c.lineWidth = 2.5;
-      c.fillRect(-102, -122, 82, 10);
-      c.fillRect(-108, -125, 12, 16);
-      c.fillStyle = '#3f6212';
-      c.beginPath();
-      c.roundRect(-30, -114, 128, 28, 6);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#65a30d';
-      c.fillRect(-20, -108, 96, 6);
-      c.fillStyle = '#1f2937';
-      c.beginPath();
-      c.roundRect(-6, -142, 76, 17, 7);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#22c55e';
-      c.beginPath();
-      c.ellipse(68, -133, 4, 7, 0, 0, Math.PI * 2);
-      c.fill();
-    } else {
-      c.fillStyle = '#cbd5e1';
-      c.strokeStyle = '#1e293b';
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.roundRect(-58, -114, 114, 28, 5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#fde047';
-      c.fillRect(-52, -112, 98, 7);
-      c.fillStyle = '#1e293b';
-      c.beginPath();
-      c.moveTo(20, -86);
-      c.lineTo(54, -86);
-      c.lineTo(68, -22);
-      c.lineTo(30, -24);
-      c.closePath();
-      c.fill();
-      c.stroke();
-    }
-
-    // Side-themed Tactical Gloves (Deep Navy CT SWAT Gloves vs Desert Tan/Rust T Gloves!)
-    c.fillStyle = camOp.team === 't' ? (camOp.id === 'p2' ? '#b45309' : '#9a3412') : camOp.id === 'p2' ? '#2563eb' : '#1e40af';
-    c.strokeStyle = '#0f172a';
-    c.lineWidth = 2;
     c.beginPath();
-    c.roundRect(-14, -92, 34, 24, 9);
-    c.roundRect(42, -74, 38, 30, 10);
-    c.fill();
-    c.stroke();
+    c.rect(0, vpY, width, vpH);
+    c.clip();
+
+    // Color palettes react dynamically to muzzle flash light!
+    const gmTop = firing ? '#cbd5e1' : '#64748b';
+    const gmSide = firing ? '#64748b' : '#334155';
+    const gmDark = '#151e2e';
+    const woodTop = firing ? '#f59e0b' : '#c97834';
+    const woodSide = firing ? '#b45309' : '#854014';
+    const woodBack = '#4a2108';
+    const sleeveTop = isT ? '#9c8260' : (camOp.id === 'p2' ? '#2563eb' : '#264873');
+    const sleeveSide = isT ? '#6d583e' : (camOp.id === 'p2' ? '#1e3a8a' : '#162c4a');
+    const gloveTop = isT ? '#6b5340' : '#334155';
+    const gloveSide = isT ? '#453326' : '#1e293b';
+    const skinCol = '#e2ae86';
+
+    // 1. MULTI-LAYERED MUZZLE FLASH (drawn RIGHT at the 3D barrel tip pointing into the world!)
+    if (firing) {
+      const tipZ = wep.id === 'awp' ? 1.04 : wep.id === 'm4a1' ? 0.96 : wep.id === 'ak47' ? 0.88 : 0.62;
+      const tipY = wep.id === 'deagle' ? 0.085 : 0.075;
+      const mp = proj(0.0, tipY, tipZ);
+      const flashR = (wep.id === 'awp' ? 76 : wep.id === 'm4a1' ? 28 : 56) * (isSplit ? 0.72 : 1);
+      const fg = c.createRadialGradient(mp.x, mp.y, 2, mp.x, mp.y, flashR);
+      fg.addColorStop(0, '#ffffff');
+      fg.addColorStop(0.28, wep.id === 'm4a1' ? 'rgba(186,230,253,0.90)' : 'rgba(254,240,138,0.95)');
+      fg.addColorStop(0.60, wep.id === 'm4a1' ? 'rgba(56,189,248,0.34)' : 'rgba(249,115,22,0.55)');
+      fg.addColorStop(1, 'rgba(249,115,22,0)');
+      c.fillStyle = fg;
+      c.beginPath(); c.arc(mp.x, mp.y, flashR, 0, Math.PI * 2); c.fill();
+      drawSparkleStar(c, mp.x, mp.y, flashR * 0.72, '#fffbeb', animT * 52);
+
+      // Spinning ejected brass shell casing flying right out of the ejection port!
+      const ejT = 1 - clamp(camOp.muzzleT / 0.08, 0, 1);
+      const ejP = proj(0.06 + ejT * 0.16, 0.09 + Math.sin(ejT * Math.PI) * 0.08, 0.22 - ejT * 0.08);
+      c.save();
+      c.translate(ejP.x, ejP.y);
+      c.rotate(ejT * 8.5);
+      c.fillStyle = '#facc15';
+      c.strokeStyle = '#92400e';
+      c.lineWidth = 1;
+      c.fillRect(-5, -2.2, 10, 4.4);
+      c.strokeRect(-5, -2.2, 10, 4.4);
+      c.restore();
+    }
+
+    // 2. LEFT SUPPORT ARM (enters naturally from lower-center-left up to cradle the handguard!)
+    if (wep.id !== 'deagle') {
+      drawPrism3D(
+        { x0: -0.26, x1: -0.14, y0: -0.34, y1: -0.22, z: -0.18 },
+        { x0: -0.075, x1: 0.015, y0: -0.07, y1: 0.01, z: 0.44 },
+        { top: sleeveTop, left: sleeveSide, back: sleeveSide }
+      );
+      drawBox3D(-0.068, -0.055, 0.42, 0.038, 0.025, 0.56, {
+        top: gloveTop,
+        left: gloveSide,
+        back: gloveSide
+      });
+      if (isT) {
+        drawBox3D(-0.072, 0.004, 0.44, -0.050, 0.036, 0.54, { top: skinCol, left: '#c48d66', back: '#a16e4b' });
+      }
+    }
+
+    // 3. TRUE 3D FORESHORTENED COUNTER-STRIKE WEAPON GEOMETRY (Drawn Far-to-Near!)
+    if (wep.id === 'm4a1') {
+      // ── M4A1-S SILENCED TACTICAL CARBINE ──
+      drawBox3D(-0.022, 0.048, 0.68, 0.022, 0.092, 0.96, { top: '#64748b', left: '#273449', back: '#0f172a', front: '#090d16' });
+      drawBox3D(-0.012, 0.090, 0.61, 0.012, 0.148, 0.65, { top: '#475569', left: '#1e293b', back: '#0f172a' });
+      drawBox3D(-0.036, 0.024, 0.36, 0.036, 0.104, 0.66, { top: gmTop, left: gmSide, back: gmDark });
+      drawBox3D(-0.039, 0.068, 0.42, -0.032, 0.080, 0.60, { top: '#7dd3fc', left: '#38bdf8', back: '#0284c7', stroke: '#0c4a6e', lw: 0.8 });
+      drawPrism3D(
+        { x0: -0.024, x1: 0.024, y0: -0.17, y1: -0.02, z: 0.32 },
+        { x0: -0.024, x1: 0.024, y0: -0.12, y1: 0.02, z: 0.40 },
+        { top: '#475569', left: '#1e293b', back: '#0f172a' }
+      );
+      drawBox3D(-0.042, 0.008, 0.06, 0.042, 0.112, 0.37, { top: gmTop, left: gmSide, back: gmDark });
+      drawBox3D(-0.030, 0.112, 0.14, 0.030, 0.168, 0.28, { top: '#334155', left: '#111827', back: '#050914' });
+      const opticP = proj(0.0, 0.142, 0.138);
+      c.fillStyle = 'rgba(56, 189, 248, 0.32)';
+      c.beginPath(); c.arc(opticP.x, opticP.y, 8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#38bdf8';
+      c.beginPath(); c.arc(opticP.x, opticP.y, 2.4, 0, Math.PI * 2); c.fill();
+      drawPrism3D(
+        { x0: -0.034, x1: 0.034, y0: -0.04, y1: 0.085, z: -0.24 },
+        { x0: -0.036, x1: 0.036, y0: 0.015, y1: 0.102, z: 0.07 },
+        { top: '#475569', left: '#1e293b', back: '#090d16' }
+      );
+    } else if (wep.id === 'ak47') {
+      // ── ICONIC RUSSIAN WALNUT & STEEL AK-47 ──
+      drawBox3D(-0.016, 0.056, 0.62, 0.016, 0.084, 0.88, { top: '#64748b', left: '#334155', back: '#0f172a', front: '#090d16' });
+      drawBox3D(-0.010, 0.082, 0.80, 0.010, 0.138, 0.84, { top: '#64748b', left: '#1e293b', back: '#0f172a' });
+      drawBox3D(-0.018, 0.082, 0.56, 0.018, 0.106, 0.72, { top: '#475569', left: '#1e293b', back: '#0f172a' });
+      drawBox3D(-0.038, 0.024, 0.36, 0.038, 0.108, 0.63, { top: woodTop, left: woodSide, back: woodBack });
+      drawPrism3D(
+        { x0: -0.026, x1: 0.026, y0: -0.20, y1: -0.04, z: 0.36 },
+        { x0: -0.026, x1: 0.026, y0: -0.10, y1: 0.03, z: 0.44 },
+        { top: '#b45309', left: '#7c2d12', back: '#451a03' }
+      );
+      drawBox3D(-0.042, 0.008, 0.05, 0.042, 0.114, 0.37, { top: '#6b7280', left: '#374151', back: '#111827' });
+      drawBox3D(-0.022, 0.114, 0.31, 0.022, 0.132, 0.36, { top: '#94a3b8', left: '#1e293b', back: '#090d16' });
+      drawBox3D(0.036, 0.058, 0.14 - (firing ? 0.06 : 0), 0.054, 0.084, 0.25 - (firing ? 0.06 : 0), { top: '#e2e8f0', left: '#94a3b8', back: '#64748b' });
+      drawPrism3D(
+        { x0: -0.038, x1: 0.038, y0: -0.08, y1: 0.06, z: -0.26 },
+        { x0: -0.040, x1: 0.040, y0: 0.01, y1: 0.105, z: 0.06 },
+        { top: woodTop, left: woodSide, back: woodBack }
+      );
+    } else if (wep.id === 'awp') {
+      // ── LEGENDARY AWP ARTIC WARFARE MAGNUM SNIPER RIFLE ──
+      drawBox3D(-0.024, 0.052, 0.96, 0.024, 0.094, 1.05, { top: '#334155', left: '#18181b', back: '#090d16', front: '#05080f' });
+      drawBox3D(-0.017, 0.058, 0.56, 0.017, 0.088, 0.96, { top: '#94a3b8', left: '#334155', back: '#0f172a' });
+      const odTop = firing ? '#a3e635' : '#65a30d';
+      const odSide = firing ? '#65a30d' : '#3f6212';
+      const odBack = '#1a2e05';
+      drawBox3D(-0.042, 0.008, 0.06, 0.042, 0.098, 0.60, { top: odTop, left: odSide, back: odBack });
+      drawBox3D(-0.024, -0.072, 0.24, 0.024, 0.012, 0.36, { top: '#334155', left: '#18181b', back: '#090d16' });
+      drawPrism3D(
+        { x0: -0.040, x1: 0.040, y0: -0.06, y1: 0.075, z: -0.24 },
+        { x0: -0.040, x1: 0.040, y0: 0.01, y1: 0.095, z: 0.07 },
+        { top: odTop, left: odSide, back: odBack }
+      );
+      drawBox3D(-0.032, 0.088, -0.10, 0.032, 0.118, 0.04, { top: '#334155', left: '#18181b', back: '#090d16' });
+      drawBox3D(-0.034, 0.092, 0.10, 0.034, 0.126, 0.42, { top: '#64748b', left: '#1e293b', back: '#090d16' });
+      drawBox3D(0.034, 0.084, 0.14, 0.074, 0.108, 0.18, { top: '#f8fafc', left: '#cbd5e1', back: '#94a3b8' });
+      drawBox3D(-0.016, 0.122, 0.16, 0.016, 0.152, 0.20, { top: '#1e293b', left: '#0f172a', back: '#05080f' });
+      drawBox3D(-0.016, 0.122, 0.34, 0.016, 0.152, 0.38, { top: '#1e293b', left: '#0f172a', back: '#05080f' });
+      drawBox3D(-0.038, 0.140, 0.40, 0.038, 0.212, 0.54, { top: '#64748b', left: '#1e293b', back: '#0f172a' });
+      drawBox3D(-0.028, 0.148, 0.12, 0.028, 0.202, 0.42, { top: '#64748b', left: '#1e293b', back: '#0f172a' });
+      drawBox3D(-0.035, 0.144, 0.04, 0.035, 0.208, 0.13, { top: '#475569', left: '#111827', back: '#090d16' });
+      const ep = proj(0.0, 0.176, 0.038);
+      const lg = c.createRadialGradient(ep.x - 2, ep.y - 2, 1, ep.x, ep.y, 13);
+      lg.addColorStop(0, '#bbf7d0'); lg.addColorStop(0.55, '#10b981'); lg.addColorStop(1, '#022c22');
+      c.fillStyle = lg;
+      c.strokeStyle = '#334155'; c.lineWidth = 2;
+      c.beginPath(); c.arc(ep.x, ep.y, isSplit ? 8.5 : 12.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    } else {
+      // ── DESERT EAGLE .50 AE (BRUSHED TITANIUM CHROME + GOLD VENT RIB + TRITIUM SIGHTS!) ──
+      const slideBack = firing ? -0.075 : 0;
+      const chrTop = '#f8fafc';
+      const chrSide = '#94a3b8';
+      const chrBack = '#334155';
+      drawBox3D(-0.032, 0.046, 0.34, 0.032, 0.118, 0.62, { top: chrTop, left: chrSide, back: chrBack, front: '#1e293b' });
+      drawBox3D(-0.016, 0.118, 0.35, 0.016, 0.129, 0.60, { top: '#fef08a', left: '#eab308', back: '#a16207' });
+      drawBox3D(-0.034, 0.042, 0.12 + slideBack, 0.034, 0.120, 0.36 + slideBack, { top: chrTop, left: chrSide, back: chrBack });
+      const sL = proj(-0.018, 0.128, 0.13 + slideBack);
+      const sR = proj(0.018, 0.128, 0.13 + slideBack);
+      const sF = proj(0.0, 0.132, 0.58);
+      c.fillStyle = '#4ade80';
+      c.beginPath(); c.arc(sL.x, sL.y, 2.5, 0, Math.PI * 2); c.arc(sR.x, sR.y, 2.5, 0, Math.PI * 2); c.arc(sF.x, sF.y, 2.3, 0, Math.PI * 2); c.fill();
+      drawPrism3D(
+        { x0: -0.028, x1: 0.028, y0: -0.14, y1: -0.02, z: 0.10 },
+        { x0: -0.030, x1: 0.030, y0: 0.01, y1: 0.055, z: 0.24 },
+        { top: '#27272a', left: '#18181b', back: '#09090b' }
+      );
+      drawPrism3D(
+        { x0: -0.24, x1: -0.12, y0: -0.34, y1: -0.22, z: -0.16 },
+        { x0: -0.06, x1: 0.01, y0: -0.10, y1: -0.01, z: 0.18 },
+        { top: sleeveTop, left: sleeveSide, back: sleeveSide }
+      );
+      drawBox3D(-0.052, -0.09, 0.14, 0.036, 0.015, 0.25, { top: gloveTop, left: gloveSide, back: gloveSide });
+    }
+
+    // 4. RIGHT TRIGGER HAND & TACTICAL FOREARM (enters seamlessly from bottom-right corner into grip!)
+    drawBox3D(-0.044, -0.075, 0.08, 0.054, 0.035, 0.22, { top: gloveTop, left: gloveSide, back: gloveSide });
+    drawPrism3D(
+      { x0: 0.04, x1: 0.20, y0: -0.34, y1: -0.18, z: -0.26 },
+      { x0: -0.036, x1: 0.056, y0: -0.08, y1: 0.02, z: 0.12 },
+      { top: sleeveTop, left: sleeveSide, back: sleeveSide }
+    );
 
     c.restore();
   }

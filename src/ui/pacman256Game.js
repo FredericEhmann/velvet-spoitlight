@@ -1218,29 +1218,47 @@ export function mountPacman256Game(container, opts = {}) {
 
         if (cell.wall) {
           // Iconic Pac-Man 256 3D-extruded glowing cobalt neon wall tile!
-          ctx.fillStyle = '#101d4a';
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+          ctx.fillRect(tx, ty, TILE, TILE);
+          ctx.fillStyle = '#0d1842';
           ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
-          ctx.fillStyle = '#1e3a8a';
-          ctx.fillRect(tx + 3, ty + 3, TILE - 6, TILE - 10);
-          ctx.strokeStyle = '#3b82f6';
+          const wallGrad = ctx.createLinearGradient(tx + 3, ty + 3, tx + 3, ty + TILE - 4);
+          wallGrad.addColorStop(0, '#2563eb');
+          wallGrad.addColorStop(0.45, '#1e3a8a');
+          wallGrad.addColorStop(1, '#111d4a');
+          ctx.fillStyle = wallGrad;
+          ctx.fillRect(tx + 3, ty + 3, TILE - 6, TILE - 8);
+          ctx.strokeStyle = '#60a5fa';
           ctx.lineWidth = 2;
           ctx.strokeRect(tx + 3.5, ty + 3.5, TILE - 7, TILE - 7);
-          ctx.fillStyle = 'rgba(147, 197, 253, 0.22)';
-          ctx.fillRect(tx + 5, ty + 4, TILE - 10, 4);
+          ctx.fillStyle = 'rgba(191, 219, 254, 0.36)';
+          ctx.fillRect(tx + 5, ty + 4.5, TILE - 10, 3.5);
         } else {
           if (cell.dot) {
-            // Bright warm Pac-Dot (glows golden as chain gets high!)
-            const hot = dotChain >= 100;
-            ctx.fillStyle = hot ? '#fde047' : '#fde68a';
+            // Bright warm Pac-Dot with glowing neon halo (blazes golden on high chain!)
+            const hot = dotChain >= 80;
+            ctx.fillStyle = hot ? 'rgba(250, 204, 21, 0.28)' : 'rgba(253, 230, 138, 0.18)';
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, hot ? 4.8 : 4.0, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, hot ? 9.5 : 7.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = hot ? '#fde047' : '#fef08a';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, hot ? 5.0 : 4.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(pt.x - 1.1, pt.y - 1.1, 1.4, 0, Math.PI * 2);
             ctx.fill();
           } else if (cell.pellet) {
             const pr = 9.5 + Math.sin(animT * 9) * 2.2;
-            ctx.fillStyle = 'rgba(96, 165, 250, 0.32)';
-            ctx.beginPath(); ctx.arc(pt.x, pt.y, pr + 5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.26)';
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, pr + 9, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = 'rgba(250, 204, 21, 0.38)';
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, pr + 4.5, 0, Math.PI * 2); ctx.fill();
             ctx.fillStyle = '#fef08a';
             ctx.beginPath(); ctx.arc(pt.x, pt.y, pr, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(pt.x - 2.8, pt.y - 2.8, pr * 0.36, 0, Math.PI * 2); ctx.fill();
           } else if (cell.powerup) {
             const pu = cell.powerup;
             const bob = Math.sin(animT * 6 + c) * 3;
@@ -1338,8 +1356,17 @@ export function mountPacman256Game(container, opts = {}) {
         ? (g.frightT < 2 && Math.floor(animT * 10) % 2 === 0 ? '#ffffff' : '#2563eb')
         : g.col;
       const r = 15.5;
-      // Ghost dome + wavy skirt
+      // Soft glowing ghost aura
       ctx.fillStyle = bodyCol;
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+      // Glossy radial ghost dome + wavy skirt
+      const gg = ctx.createRadialGradient(-5, -8, 2, 0, 2, r * 1.25);
+      gg.addColorStop(0, '#ffffff');
+      gg.addColorStop(0.28, bodyCol);
+      gg.addColorStop(1, bodyCol);
+      ctx.fillStyle = gg;
       ctx.beginPath();
       ctx.arc(0, -2, r, Math.PI, 0);
       ctx.lineTo(r, r - 2);
@@ -1348,6 +1375,9 @@ export function mountPacman256Game(container, opts = {}) {
       }
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
 
       if (isFrozen) {
         ctx.strokeStyle = '#e0f2fe';
@@ -1409,15 +1439,27 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.save();
       ctx.rotate(dv.ang);
       const bite = 0.14 + Math.abs(Math.sin(pl.mouthPhase)) * 0.58;
-      ctx.fillStyle = pl.bodyCol;
+      // Glossy 3D spherical arcade Pac-Man body!
+      const pg = ctx.createRadialGradient(-5, -6, 2, 0, 0, 16.5);
+      pg.addColorStop(0, '#ffffff');
+      pg.addColorStop(0.32, pl.bodyCol);
+      pg.addColorStop(1, pl.slot === 0 ? '#d97706' : '#db2777');
+      ctx.fillStyle = pg;
       ctx.beginPath();
       ctx.moveTo(0, 0);
       ctx.arc(0, 0, 15.5, bite, Math.PI * 2 - bite);
       ctx.closePath();
       ctx.fill();
-      // Glossy highlight + eye
+      ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      // Glossy specular sheen + expressive eye
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.ellipse(-5, -7, 4.5, 2.3, -0.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f172a';
       ctx.beginPath(); ctx.arc(2, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(2.8, -8.8, 0.9, 0, Math.PI * 2); ctx.fill();
       // Stylish Pink Ribbon Bow for P2 Ms. Pac-Man (GraxDRE)!
       if (pl.isMs) {
         ctx.fillStyle = '#ef4444';
@@ -1462,9 +1504,15 @@ export function mountPacman256Game(container, opts = {}) {
           ctx.globalAlpha = 1;
         }
       }
-      // Neon Glitch frontier warning strip!
+      // Neon Glitch frontier warning strip with glowing bloom + CRT scanlines!
+      ctx.fillStyle = globalFreezeT > 0 ? 'rgba(103,232,249,0.28)' : 'rgba(244,63,94,0.32)';
+      ctx.fillRect(MAZE_X, glitchScreenY - 12, MAZE_W, 20);
       ctx.fillStyle = globalFreezeT > 0 ? '#67e8f9' : '#f43f5e';
       ctx.fillRect(MAZE_X, glitchScreenY - 3, MAZE_W, 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let sy = Math.max(0, Math.floor(glitchScreenY)); sy < H; sy += 6) {
+        ctx.fillRect(MAZE_X, sy, MAZE_W, 2);
+      }
     }
 
     // 7. Sparks, Callouts & 256 Nuke Golden Flash!

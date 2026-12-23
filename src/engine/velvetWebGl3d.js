@@ -194,36 +194,51 @@ const FRAG_SRC = `
       base.a *= texCol.a;
     }
 
-    // Hemisphere ambient sky/ground bounce for lifelike outdoor & stadium realism!
+    // Hemisphere ambient sky/ground bounce + subtle height-based contact ambient occlusion!
     float hemi = N.y * 0.5 + 0.5;
-    vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness));
+    float contactAO = mix(0.76, 1.0, smoothstep(-0.08, 1.55, vWorldPos.y));
+    contactAO = mix(contactAO, 1.0, max(0.0, N.y) * 0.42);
+    vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness)) * contactAO;
 
-    // Direct sunlight + warm rim fill
+    // Direct primary sunlight + cool opposing stadium/sky rim fill for sculptural 3D depth!
     float ndl = max(dot(N, L), 0.0);
     float wrapDiff = max((dot(N, L) + 0.25) / 1.25, 0.0);
-    vec3 diffuse = uSunColor * mix(ndl, wrapDiff, 0.22) * (1.0 - 0.55 * uMetalness);
+    vec3 Lfill = normalize(vec3(-L.x, 0.72, -L.z));
+    float ndFill = max(dot(N, Lfill), 0.0);
+    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, 0.24) + uSkyColor * ndFill * 0.24) * (1.0 - 0.55 * uMetalness);
 
-    // Specular glossy highlight (clearcoat car paint & stadium shine!)
-    float shininess = mix(96.0, 8.0, clamp(uRoughness, 0.04, 1.0));
-    float specPow = pow(max(dot(N, H), 0.0), shininess);
+    // Dual-lobe glossy specular + crisp automotive/stadium clearcoat gleam!
+    float ndh = max(dot(N, H), 0.0);
+    float shininess = mix(112.0, 10.0, clamp(uRoughness, 0.04, 1.0));
+    float specPow = pow(ndh, shininess);
+    float coatPow = pow(ndh, 170.0) * (1.0 - uRoughness * 0.78);
     vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
-    vec3 spec = uSunColor * specTint * specPow * mix(0.28, 1.35, 1.0 - uRoughness);
+    vec3 spec = uSunColor * specTint * specPow * mix(0.32, 1.48, 1.0 - uRoughness)
+              + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.62;
 
-    // Fresnel sky reflection on glossy/metallic car bodies & helmets
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.4);
-    vec3 envRefl = mix(uGroundColor, uSkyColor, clamp(reflect(-V, N).y * 0.5 + 0.5, 0.0, 1.0));
-    vec3 rim = envRefl * fresnel * mix(0.12, 0.78, uMetalness + (1.0 - uRoughness) * 0.45);
+    // Fresnel sky/horizon environment reflection on glossy cars, courts, helmets & armor
+    float ndv = max(dot(N, V), 0.0);
+    float fresnel = pow(1.0 - ndv, 3.2);
+    vec3 R = reflect(-V, N);
+    float reflElev = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
+    vec3 envRefl = mix(uGroundColor * 1.15, uSkyColor * 1.22, reflElev);
+    float horizonBand = exp(-abs(R.y) * 6.5) * 0.22;
+    envRefl += uSunColor * horizonBand;
+    vec3 rim = envRefl * fresnel * mix(0.16, 0.88, clamp(uMetalness + (1.0 - uRoughness) * 0.48, 0.0, 1.0));
 
-    vec3 lit = base.rgb * (ambient + diffuse) + spec + rim + base.rgb * uEmissive;
+    vec3 lit = base.rgb * (ambient + diffuse) + spec + rim + base.rgb * uEmissive * 1.12;
 
     // Smooth atmospheric perspective horizon fog
     float dist = length(uCamPos - vWorldPos);
     float fogFactor = clamp((dist - uFogStart) / max(1.0, uFogEnd - uFogStart), 0.0, 1.0);
-    vec3 finalRgb = mix(lit, uFogColor, fogFactor * fogFactor * 0.88);
+    vec3 finalRgb = mix(lit, uFogColor, fogFactor * fogFactor * 0.86);
 
-    // Subtle filmic tone curve for rich AAA contrast
-    finalRgb = finalRgb / (finalRgb + vec3(0.18));
-    finalRgb = pow(clamp(finalRgb, 0.0, 1.0), vec3(0.95));
+    // True ACES Filmic Tone Mapping + subtle cinematic vibrance boost for AAA punch!
+    vec3 x = max(vec3(0.0), finalRgb * 1.08);
+    finalRgb = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    float luma = dot(finalRgb, vec3(0.299, 0.587, 0.114));
+    finalRgb = clamp(mix(vec3(luma), finalRgb, 1.11), 0.0, 1.0);
+    finalRgb = pow(finalRgb, vec3(0.94));
 
     gl_FragColor = vec4(finalRgb, base.a);
   }

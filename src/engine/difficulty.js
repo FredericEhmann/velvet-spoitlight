@@ -1137,39 +1137,46 @@ function applyEloUpdateToEntry(
       rawDelta = Math.min(-6, Math.round(rawDelta * marginMult));
     }
 
-    // WINRATE & HOT-STREAK MMR ACCELERATOR:
-    // Extreme winrates (e.g. 10-0 -> winning #11 in a row!) dramatically boost MMR gains so you climb to your true rating fast!
-    // Extreme low winrates (e.g. 1-9 -> 1-10) accelerate downward calibration so matchmaking becomes fair quickly!
+    // EXPONENTIAL WIN-STREAK & LOSS-STREAK + WINRATE MMR ACCELERATOR:
+    // Both consecutive win streaks AND consecutive loss streaks scale exponentially so hot streaks rocket
+    // upward to your true rating fast and cold streaks recalibrate downward smoothly without endless grinding!
+    //   2W/2L -> ~1.36x | 3W/3L -> ~1.85x | 4W/4L -> ~2.52x | 5W/5L -> ~3.42x | 6W/6L -> ~4.65x | 7+ -> up to 6.5x!
     const conf = Math.min(1, nextMatches / 6);
     if (succeeded) {
       const wrAbove = Math.max(0, nextWr - 0.55); // up to 0.45 at 100% WR
-      const wrFactor = 1 + conf * wrAbove * 1.65; // up to 1.74x at 100% WR (6+ games)
-      const streakBonus = nextStreak >= 3 ? Math.min(0.9, (nextStreak - 2) * 0.085) : 0; // +0.765x on 11th straight win!
-      wrMult = Number(Math.min(2.65, wrFactor + streakBonus).toFixed(2));
+      const wrFactor = 1 + conf * wrAbove * 1.45; // up to 1.65x at 100% WR
+      const expStreakMult = nextStreak >= 2 ? Math.pow(1.36, nextStreak - 1) : 1.0;
+      wrMult = Number(Math.min(6.5, expStreakMult * Math.max(1, wrFactor)).toFixed(2));
       if (wrMult > 1.04) {
-        rawDelta = Math.max(rawDelta + 2, Math.round(rawDelta * wrMult));
-        if (nextStreak >= 5 || (nextMatches >= 4 && nextWrPct >= 75)) {
-          wrBoostLabel = `🔥 ${nextWrPct}% WR (${nextWins}W-${nextLosses}L)${nextStreak >= 3 ? ` · ${nextStreak}W Streak` : ''} ×${wrMult.toFixed(2)} MMR!`;
-        } else if (nextStreak >= 3) {
-          wrBoostLabel = `⚡ ${nextStreak}W Streak ×${wrMult.toFixed(2)} MMR`;
+        rawDelta = Math.max(rawDelta + 3, Math.round(rawDelta * wrMult));
+        if (nextStreak >= 2) {
+          wrBoostLabel = `🔥 ${nextStreak}W EXP STREAK ×${wrMult.toFixed(2)} MMR${nextMatches >= 4 && nextWrPct >= 70 ? ` (${nextWrPct}% WR)` : ''}!`;
+        } else if (nextMatches >= 4 && nextWrPct >= 75) {
+          wrBoostLabel = `⚡ ${nextWrPct}% WR (${nextWins}W-${nextLosses}L) ×${wrMult.toFixed(2)} MMR`;
         }
       }
-      rawDelta = Math.min(140, rawDelta);
+      rawDelta = Math.min(240, rawDelta);
     } else {
       const prevWr = prevMatches > 0 ? prevWins / prevMatches : 0.5;
-      if (nextMatches >= 4 && nextWr <= 0.38) {
-        const wrBelow = Math.max(0, 0.45 - nextWr); // up to 0.45 at 0% WR
-        const lowFactor = 1 + conf * wrBelow * 1.35 + (nextLossStreak >= 3 ? Math.min(0.42, (nextLossStreak - 2) * 0.09) : 0);
-        wrMult = Number(Math.min(1.95, lowFactor).toFixed(2));
+      if (nextLossStreak >= 2) {
+        const wrBelow = Math.max(0, 0.45 - nextWr);
+        const lowWrBonus = nextMatches >= 4 && nextWr <= 0.38 ? 1 + conf * wrBelow * 1.15 : 1.0;
+        const expLossMult = Math.pow(1.34, nextLossStreak - 1);
+        wrMult = Number(Math.min(6.0, expLossMult * lowWrBonus).toFixed(2));
+        rawDelta = Math.min(rawDelta - 3, Math.round(rawDelta * wrMult));
+        wrBoostLabel = `❄️ ${nextLossStreak}L EXP STREAK ×${wrMult.toFixed(2)} Recalibration`;
+      } else if (nextMatches >= 4 && nextWr <= 0.38) {
+        const wrBelow = Math.max(0, 0.45 - nextWr);
+        wrMult = Number(Math.min(1.85, 1 + conf * wrBelow * 1.35).toFixed(2));
         rawDelta = Math.round(rawDelta * wrMult);
         wrBoostLabel = `📉 ${nextWrPct}% WR (${nextWins}W-${nextLosses}L) · Fast Recalibration ×${wrMult.toFixed(2)}`;
       } else if (prevMatches >= 5 && prevWr >= 0.72) {
-        // Fluke-loss cushion when your season winrate is still super high!
+        // Single fluke-loss cushion when your season winrate is still super high (only on 1st loss, not a streak!)
         wrMult = 0.78;
         rawDelta = Math.min(-5, Math.round(rawDelta * wrMult));
         wrBoostLabel = `🛡️ High-WR Cushion (${nextWrPct}% WR · ×0.78 loss)`;
       }
-      rawDelta = Math.max(-110, rawDelta);
+      rawDelta = Math.max(-220, rawDelta);
     }
   }
 

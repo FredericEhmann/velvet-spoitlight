@@ -700,7 +700,8 @@ export function announceAiHeroPickFlirt({ heroName = '' } = {}) {
 
 export function announceAiMatchStartFlirt({ gameTitle = '', gameId = '', force = false } = {}) {
   const pCtx = getActivePartyContext();
-  if (!pCtx.isAiAllyMode) return null;
+  const twoPads = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  if (twoPads || pCtx.hasHumanPartner || !pCtx.isAiAllyMode) return null;
   lastSpokenOutcome.ts = 0;
   const now = Date.now();
   if (!force && now - lastLifecycleFlirtTs < 1500) return null;
@@ -726,7 +727,8 @@ export function announceAiMatchStartFlirt({ gameTitle = '', gameId = '', force =
 
 export function announceAiSearchingFlirt({ gameTitle = '', force = false } = {}) {
   const pCtx = getActivePartyContext();
-  if (!pCtx.isAiAllyMode) return null;
+  const twoPads = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  if (twoPads || pCtx.hasHumanPartner || !pCtx.isAiAllyMode) return null;
   lastSpokenOutcome.ts = 0;
   const now = Date.now();
   if (!force && now - lastLifecycleFlirtTs < 1500) return null;
@@ -754,7 +756,9 @@ export function announceAiSearchingFlirt({ gameTitle = '', force = false } = {})
 
 export function announceAiVictorySuperFlirt({ gameTitle = '', gameId = '', customText = '', force = false } = {}) {
   const pCtx = getActivePartyContext();
-  if (!pCtx.isAiAllyMode) return null;
+  // On 2 Controllers (Freder Seric & GraxDRE), NEVER show or voice another girl's AI flirt toast on the winning screen!
+  const twoPads = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  if (twoPads || pCtx.hasHumanPartner || !pCtx.isAiAllyMode) return null;
   const comp = pCtx.aiCompanion || getActiveAiCompanion();
   const allowFlirt = isFlirtAllowedForCharacter(comp);
   if (
@@ -809,7 +813,8 @@ export function announceAiVictorySuperFlirt({ gameTitle = '', gameId = '', custo
 
 export function announceAiDefeatReaction({ gameTitle = '', gameId = '', force = false } = {}) {
   const pCtx = getActivePartyContext();
-  if (!pCtx.isAiAllyMode) return null;
+  const twoPads = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  if (twoPads || pCtx.hasHumanPartner || !pCtx.isAiAllyMode) return null;
   const comp = pCtx.aiCompanion || getActiveAiCompanion();
   if (!force && hasRecentlyVoicedOutcome('defeat', 10000) && lastSpokenOutcome.compId === comp.id) {
     return lastSpokenOutcome.text;
@@ -995,7 +1000,9 @@ export function renderAiFlirtBannerCardHtml({
   compact = false
 } = {}) {
   const pCtx = getActivePartyContext();
-  if (!pCtx.isAiAllyMode) return '';
+  // On 2 Controllers (Freder Seric playing with GraxDRE), NEVER show another girl's AI flirt card on lobbies or winning screens!
+  const twoPadsActive = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  if (twoPadsActive || pCtx.hasHumanPartner || !pCtx.isAiAllyMode) return '';
   const comp = pCtx.aiCompanion || getActiveAiCompanion();
   const allowFlirt = isFlirtAllowedForCharacter(comp);
   const evName =

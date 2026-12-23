@@ -40,6 +40,13 @@ export function drawCuteHeart(ctx, x, y, size, fill = '#ff7eb6', stroke = '#fff0
 export function drawSparkleStar(ctx, x, y, r = 8, col = '#fff8dc', rot = 0) {
   ctx.save();
   ctx.translate(x, y);
+  // Subtle luminous halo so sparkles genuinely gleam!
+  ctx.fillStyle = col;
+  ctx.globalAlpha = 0.24;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.82, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
   ctx.rotate(rot);
   ctx.fillStyle = col;
   ctx.beginPath();
@@ -48,6 +55,10 @@ export function drawSparkleStar(ctx, x, y, r = 8, col = '#fff8dc', rot = 0) {
   ctx.quadraticCurveTo(0, 0, 0, r);
   ctx.quadraticCurveTo(0, 0, -r, 0);
   ctx.quadraticCurveTo(0, 0, 0, -r);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, 0, Math.max(1, r * 0.22), 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -151,23 +162,43 @@ function getCandyBlockSprite(size, color, outline) {
   const bs = s - 2.4;
   const r = Math.max(5, bs * 0.32);
 
-  const cg = g.createRadialGradient(bx + bs * 0.34, by + bs * 0.28, bs * 0.08, bx + bs * 0.5, by + bs * 0.52, bs * 0.72);
+  const cg = g.createRadialGradient(bx + bs * 0.30, by + bs * 0.24, bs * 0.06, bx + bs * 0.52, by + bs * 0.56, bs * 0.78);
   cg.addColorStop(0, '#ffffff');
-  cg.addColorStop(0.24, color);
-  cg.addColorStop(1, color);
+  cg.addColorStop(0.22, color);
+  cg.addColorStop(0.82, color);
+  cg.addColorStop(1, 'rgba(18, 6, 30, 0.85)');
   g.fillStyle = cg;
   g.beginPath();
   g.roundRect(bx, by, bs, bs, r);
   g.fill();
 
-  g.fillStyle = 'rgba(26, 6, 36, 0.22)';
+  // Deep jelly bottom shading + warm rim bounce
+  g.fillStyle = 'rgba(20, 4, 34, 0.28)';
   g.beginPath();
-  g.roundRect(bx + 1.5, by + bs * 0.68, bs - 3, bs * 0.3, r * 0.6);
+  g.roundRect(bx + 1.5, by + bs * 0.66, bs - 3, bs * 0.32, r * 0.6);
   g.fill();
 
-  g.fillStyle = 'rgba(255,255,255,0.44)';
+  // Inner crystalline bevel frame
+  g.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+  g.lineWidth = 1.2;
   g.beginPath();
-  g.ellipse(bx + bs * 0.38, by + bs * 0.24, bs * 0.24, bs * 0.11, -0.22, 0, Math.PI * 2);
+  g.roundRect(bx + 2.4, by + 2.4, bs - 4.8, bs - 4.8, Math.max(3, r - 2));
+  g.stroke();
+
+  // Dual glossy glass candy specular highlights
+  g.fillStyle = 'rgba(255,255,255,0.56)';
+  g.beginPath();
+  g.ellipse(bx + bs * 0.36, by + bs * 0.22, bs * 0.26, bs * 0.11, -0.24, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = 'rgba(255,255,255,0.75)';
+  g.beginPath();
+  g.arc(bx + bs * 0.72, by + bs * 0.24, Math.max(1.2, bs * 0.065), 0, Math.PI * 2);
+  g.fill();
+
+  // Soft bottom bounce reflection
+  g.fillStyle = 'rgba(255,255,255,0.22)';
+  g.beginPath();
+  g.ellipse(bx + bs * 0.52, by + bs * 0.84, bs * 0.24, bs * 0.06, 0, 0, Math.PI * 2);
   g.fill();
 
   g.strokeStyle = outline;
@@ -476,6 +507,12 @@ function getCuteGemSprite(size, type, moodKey) {
 
   const r = s * 0.39;
   c.translate(pad / 2, pad / 2);
+
+  // Subtle grounded contact shadow beneath each gem for rich 3D depth!
+  c.fillStyle = 'rgba(6, 2, 18, 0.34)';
+  c.beginPath();
+  c.ellipse(1.2, r * 0.56, r * 0.86, r * 0.42, 0, 0, Math.PI * 2);
+  c.fill();
 
   if (type === 0) {
     const g = c.createRadialGradient(-5, -6, 2, 0, 2, r * 1.25);
