@@ -493,6 +493,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
   }
 
   function cleanupMatchResources() {
+    gamepad.setMinigameHandler(null);
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     if (unbindMatchInputs) { try { unbindMatchInputs(); } catch {} unbindMatchInputs = null; }
     if (rlSynth) { try { rlSynth.stop(); } catch {} rlSynth = null; }
@@ -1095,7 +1096,21 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       onRestart: () => startArenaMatch({ fromRematch: true, alreadyRolledAlly: true })
     });
 
+    // Lock ALL controller stick, D-Pad & face buttons exclusively to Rocket League gameplay!
+    // Prevents Left Stick / A / B / RB from ever moving up to the menu bar unless Start is pressed!
+    gamepad.clearFocus?.();
+    try { document.activeElement?.blur?.(); } catch {}
+    gamepad.setMinigameHandler(
+      (slot, btn) => {
+        if (btn === 'PAUSE') {
+          container.querySelector('[data-xbox-menu-open]')?.click();
+        }
+      },
+      { consumeRb: true, suppressRightStickScroll: true }
+    );
+
     unbindMatchInputs = () => {
+      gamepad.setMinigameHandler(null);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('mousedown', onMouseDown);
@@ -1105,6 +1120,9 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     };
 
     function readHumanInput(car) {
+      if (container.querySelector('.xbox-start-menu-overlay[data-open="1"]')) {
+        return { throttle: 0, steer: 0, pitchIn: 0, boost: false, jump: false, drift: false };
+      }
       const pad = readXboxSplitPad(car.slotIdx);
       let throttle = 0;
       let steer = 0;
@@ -1669,6 +1687,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     function endRocketMatch() {
       if (match.phase === 'finished') return;
       match.phase = 'finished';
+      gamepad.setMinigameHandler(null);
       rlSynth?.stop();
       const won = match.blueScore > match.orangeScore;
       recordMatchStreakOutcome('arcade_rocket_league_3d', won);

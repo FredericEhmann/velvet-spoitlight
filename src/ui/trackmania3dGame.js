@@ -478,6 +478,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
   }
 
   function cleanupRaceResources() {
+    gamepad.setMinigameHandler(null);
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
     if (unbindRaceInputs) { try { unbindRaceInputs(); } catch {} unbindRaceInputs = null; }
     if (tmSynth) { try { tmSynth.stop(); } catch {} tmSynth = null; }
@@ -882,8 +883,22 @@ export function mountTrackmania3dGame(container, opts = {}) {
       r.camTgt = [sp.x + sp.fx * 22, sp.y + 1.8, sp.z + sp.fz * 22];
     }
 
+    function lockTmGamepad() {
+      gamepad.clearFocus?.();
+      try { document.activeElement?.blur?.(); } catch {}
+      gamepad.setMinigameHandler(
+        (slot, btn) => {
+          if (btn === 'PAUSE') {
+            container.querySelector('[data-xbox-menu-open]')?.click();
+          }
+        },
+        { consumeRb: true, suppressRightStickScroll: true }
+      );
+    }
+
     function instantFullRestart() {
       postOverlay.style.display = 'none';
+      lockTmGamepad();
       race.phase = 'countdown';
       race.countdownT = 1.5;
       race.elapsed = 0;
@@ -969,12 +984,16 @@ export function mountTrackmania3dGame(container, opts = {}) {
     });
 
     unbindRaceInputs = () => {
+      gamepad.setMinigameHandler(null);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('resize', onResize);
     };
 
     function readHumanTmInput(r) {
+      if (container.querySelector('.xbox-start-menu-overlay[data-open="1"]')) {
+        return { gas: 0, brake: false, steer: 0 };
+      }
       const pad = readXboxSplitPad(r.slotIdx);
       let gas = 0;
       let brake = false;
@@ -1212,6 +1231,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
     function finishTrackRun() {
       if (race.phase === 'finished') return;
       race.phase = 'finished';
+      gamepad.setMinigameHandler(null);
       tmSynth?.stop();
 
       const p1 = racers[0];

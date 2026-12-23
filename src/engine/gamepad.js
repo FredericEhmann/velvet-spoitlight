@@ -654,8 +654,11 @@ class UniversalGamepadEngine {
         // 0. Native Xbox Console Start Menu Toggle (Button 9 = Start / Menu)!
         //    Only queries DOM when Start button is actually pressed -> ZERO per-frame selector overhead!
         const pressedStart = modalOpen && this.wasJustPressed(pad, 9);
-        const startTrigger = pressedStart ? this._modalRoot.querySelector('.mg-cute-stage [data-xbox-menu-open]') : null;
-        if (startTrigger) {
+        const startTrigger = pressedStart ? this._modalRoot.querySelector('[data-xbox-menu-open]') : null;
+        if (pressedStart && activeStartMenu) {
+          const resumeBtn = activeStartMenu.querySelector('[data-xbox-menu-resume]');
+          if (resumeBtn) resumeBtn.click();
+        } else if (startTrigger) {
           startTrigger.click();
         } else if (activeStartMenu) {
           // Route D-Pad / Left Stick + A + B exclusively inside the open Xbox Start Menu (Instant Tap + DAS/ARR!)
