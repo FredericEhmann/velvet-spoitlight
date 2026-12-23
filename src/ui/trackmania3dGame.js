@@ -1097,10 +1097,11 @@ export function mountTrackmania3dGame(container, opts = {}) {
         r.headingOffset = clamp(r.headingOffset + manualYawRate * dt - sp.curvature * dsStep, -1.16, 1.16);
         r.lat += -r.speed * Math.sin(r.headingOffset) * dt;
 
-        // Crisp visual Neo-Drift slip angle
+        // Crisp visual Neo-Drift slip angle & level out air roll on landing
         const wantSlip = r.drifting ? -inp.steer * 0.24 : 0;
         r.yawSlip += (wantSlip - r.yawSlip) * Math.min(1, dt * 10);
         r.airPitch *= Math.max(0, 1 - dt * 12);
+        r.airRoll = (r.airRoll || 0) * Math.max(0, 1 - dt * 12);
 
         // Side barrier scrape & deflection (never wedges sideways, punishes wall hits cleanly!)
         const maxLat = track.roadHalfWidth + 1.1;
@@ -1120,13 +1121,18 @@ export function mountTrackmania3dGame(container, opts = {}) {
           }
         }
       } else {
-        // TRUE 3D TRACKMANIA AIR TRAJECTORY & AIR-BRAKING (car flies straight along launch heading!)
+        // TRUE 3D TRACKMANIA AIR TRAJECTORY WITH FULL MID-AIR TURNING & AIR-BRAKING!
         r.drifting = false;
         const airGrav = r.reactorTimer > 0 ? 15.5 : 26.5;
         r.vy -= airGrav * dt;
         r.airY += r.vy * dt;
-        r.headingOffset = clamp(r.headingOffset - inp.steer * 0.35 * dt - sp.curvature * dsStep, -1.16, 1.16);
-        r.lat = clamp(r.lat - r.speed * Math.sin(r.headingOffset) * dt, -(track.roadHalfWidth + 2.2), track.roadHalfWidth + 2.2);
+
+        // Responsive Mid-Air Turning: steer LEFT/RIGHT cleanly rotates car yaw & banks through the air to line up landings!
+        const airTurnRate = r.reactorTimer > 0 ? 2.45 : 1.95;
+        r.headingOffset = clamp(r.headingOffset - inp.steer * airTurnRate * dt - sp.curvature * dsStep, -1.24, 1.24);
+        r.airRoll = (r.airRoll || 0) + (-inp.steer * 0.34 - (r.airRoll || 0)) * Math.min(1, dt * 10);
+        r.yawSlip *= Math.max(0, 1 - dt * 8);
+        r.lat = clamp(r.lat - r.speed * Math.sin(r.headingOffset) * dt, -(track.roadHalfWidth + 2.4), track.roadHalfWidth + 2.4);
 
         // Air-Brake (pressing Brake in mid-air kills pitch wobble and flattens car for a clean landing!)
         if (inp.brake) {
@@ -1143,6 +1149,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
           }
           r.vy = 0;
           r.airPitch = 0;
+          r.airRoll = 0;
         }
       }
 
@@ -1198,7 +1205,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
           r.airPitch = -0.32;
           if (r.isHuman) {
             tmSynth?.playTurboPad(true);
-            race.turboBanner = { text: '🛫 MEGA JUMP!! (Tap Brake for Air-Brake!)', color: '#c084fc', t: 1.3 };
+            race.turboBanner = { text: '🛫 MEGA JUMP!! (Steer Mid-Air · Brake to Air-Brake!)', color: '#c084fc', t: 1.3 };
           }
         }
       }
@@ -1459,7 +1466,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
           z: sp.z + sp.rz * r.lat,
           yaw: sp.yaw + r.headingOffset + r.yawSlip,
           pitch: r.airY > 0.15 ? r.airPitch : sp.pitch,
-          roll: -(sp.bank || 0) + (r.drifting ? r.steerVis * 0.14 : 0),
+          roll: -(sp.bank || 0) + (r.airY > 0.15 ? (r.airRoll || 0) : (r.drifting ? r.steerVis * 0.14 : 0)),
           steer: r.steerVis,
           wheelSpin: r.wheelSpin,
           speedKmh: r.speed * 3.6,

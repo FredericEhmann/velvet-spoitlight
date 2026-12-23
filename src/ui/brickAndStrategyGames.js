@@ -122,7 +122,7 @@ export function mountBrickBreaker2p(container, opts = {}) {
         title: '🧱⚡ 2-Player Velvet Brick Breaker',
         showCoopBar: false
       })}
-      <div class="between" style="gap:8px;flex-wrap:wrap;font-size:0.8rem;">
+      <div class="between mg-hud" style="gap:8px;flex-wrap:wrap;font-size:0.8rem;">
         <div class="row" style="gap:8px;flex-wrap:wrap;">
           <span class="tag tag-gold" id="bb2-stage">Stage 1/${MAX_STAGES}</span>
           <span class="tag tag-emerald" id="bb2-score">Score: 0</span>
@@ -219,7 +219,7 @@ export function mountBrickBreaker2p(container, opts = {}) {
     if (finished) return;
     finished = true;
     recordMatchStreakOutcome('arcade_brick_breaker', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); }
     const pct = clamp(Math.round(won ? 76 + lives * 5 : 24 + stageNum * 12), 20, 100);
     setTimeout(() => {
       finishCb({
@@ -586,7 +586,7 @@ export function mountElementTd2v2(container, opts = {}) {
   container.innerHTML = `
     <div class="modal-card mg-cute-stage stack" style="max-width:1080px;gap:8px;padding:12px 14px;background:linear-gradient(155deg,#121c2c,#070914);border-color:#22c55e;">
       ${renderMgQolToolbarHtml({ gameId: 'arcade_element_td', title: '🔥💧🌿 2v2 Element TD (6 Elements & Dual Combos)', showCoopBar: false })}
-      <div class="between" style="gap:6px;flex-wrap:wrap;font-size:0.78rem;">
+      <div class="between mg-hud" style="gap:6px;flex-wrap:wrap;font-size:0.78rem;">
         <div class="row" style="gap:6px;flex-wrap:wrap;">
           <span class="tag tag-gold" id="etd-gold">🪙 240g</span>
           <span class="tag tag-violet" id="etd-ess">💎 2 Essence</span>
@@ -599,10 +599,13 @@ export function mountElementTd2v2(container, opts = {}) {
           <button type="button" class="btn btn-primary btn-xs" id="etd-send-leak">👹 Send Boss Leak (-90g)</button>
         </div>
       </div>
-      <div class="row" id="etd-el-bar" style="gap:5px;flex-wrap:wrap;align-items:center;"></div>
-      <div class="row" id="etd-tower-bar" style="gap:5px;flex-wrap:wrap;align-items:center;"></div>
+      <div class="row mg-keep-bar" id="etd-el-bar" style="gap:5px;flex-wrap:wrap;align-items:center;"></div>
+      <div class="row mg-keep-bar" id="etd-tower-bar" style="gap:5px;flex-wrap:wrap;align-items:center;"></div>
       <div style="position:relative;width:100%;aspect-ratio:960/540;max-height:58vh;border-radius:12px;overflow:hidden;border:1.5px solid rgba(34,197,94,0.45);background:#0a1520;">
         <canvas id="etd-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;height:100%;display:block;touch-action:none;"></canvas>
+      </div>
+      <div class="dim mg-keep-bar" style="font-size:0.68rem;text-align:center;">
+        🎮 <strong>Xbox/PS5 Controls:</strong> D-Pad/Stick Move Pad · <strong>[A]</strong> Build/Upgrade Tower · <strong>[LB/RB/X]</strong> Switch Tower · <strong>[Y]</strong> Unlock Element · <strong>[RT]</strong> Next Wave · <strong>[LT]</strong> Boss Leak (-90g)!
       </div>
     </div>
   `;
@@ -650,7 +653,7 @@ export function mountElementTd2v2(container, opts = {}) {
     }
   }
 
-  container.addEventListener('click', (e) => {
+  const onEtdContainerClick = (e) => {
     const eb = e.target.closest('[data-etd-el]');
     if (eb) {
       const id = eb.getAttribute('data-etd-el');
@@ -668,7 +671,8 @@ export function mountElementTd2v2(container, opts = {}) {
       audio.playClick();
       renderToolbars();
     }
-  });
+  };
+  container.addEventListener('click', onEtdContainerClick);
   container.querySelector('#etd-next-wave')?.addEventListener('click', () => {
     if (wave < MAX_WAVES) { waveTimer = 0.05; gold += 20; audio.playSpark(); }
   });
@@ -727,7 +731,13 @@ export function mountElementTd2v2(container, opts = {}) {
   gamepad.setMinigameHandler(
     (slot, btn) => {
       if (finished) return;
-      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (btn === 'PAUSE') {
+        const menuBtn = container.querySelector('[data-xbox-menu-open]');
+        if (menuBtn) { menuBtn.click(); return; }
+        paused = !paused;
+        audio.playClick();
+        return;
+      }
       if (paused) return;
       if (btn === 'UP' || btn === 'DOWN' || btn === 'LEFT' || btn === 'RIGHT') {
         moveElementPadCursor(btn);
@@ -761,6 +771,7 @@ export function mountElementTd2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
+    container.removeEventListener('click', onEtdContainerClick);
     try { unbindQol(); } catch {}
     releaseGameOrientation();
   };
@@ -771,7 +782,7 @@ export function mountElementTd2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_element_td', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); }
     const pct = clamp(won ? 76 + Math.round(teamLives * 0.8) : 25 + wave * 5, 22, 100);
     setTimeout(() => {
       finishCb({
@@ -891,17 +902,34 @@ export function mountElementTd2v2(container, opts = {}) {
     ctx.stroke();
     ctx.setLineDash([]);
 
+    const selBuildSpec = getBuildCatalog().find((t) => t.id === selectedBuildId) || getBuildCatalog()[0];
+    const selPad = PADS[cursorIdx];
+    if (selPad) {
+      const rng = selPad.tower ? selPad.tower.range : (selBuildSpec?.range || 135);
+      ctx.fillStyle = 'rgba(250,204,21,0.07)';
+      ctx.strokeStyle = 'rgba(250,204,21,0.28)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(selPad.x, selPad.y, rng, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+
     PADS.forEach((pad, idx) => {
       const sel = idx === cursorIdx;
-      ctx.fillStyle = pad.tower ? 'rgba(15,23,42,0.92)' : 'rgba(30,41,59,0.52)';
-      ctx.strokeStyle = sel ? '#facc15' : pad.tower ? pad.tower.col : 'rgba(148,163,184,0.32)';
-      ctx.lineWidth = sel ? 2.4 : 1.4;
+      ctx.fillStyle = sel ? 'rgba(250,204,21,0.20)' : pad.tower ? 'rgba(15,23,42,0.92)' : 'rgba(30,41,59,0.52)';
+      ctx.strokeStyle = sel ? '#fde047' : pad.tower ? pad.tower.col : 'rgba(148,163,184,0.32)';
+      ctx.lineWidth = sel ? 3.0 : 1.4;
       ctx.beginPath(); ctx.roundRect(pad.x - 20, pad.y - 20, 40, 40, 8); ctx.fill(); ctx.stroke();
       if (pad.tower) {
         ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(pad.tower.icon, pad.x, pad.y - 2);
         ctx.font = '900 9px sans-serif'; ctx.fillStyle = '#fde047';
-        ctx.fillText(`L${pad.tower.lvl}`, pad.x, pad.y + 13);
+        ctx.fillText(sel && pad.tower.lvl < 5 ? '[A] UPG' : `L${pad.tower.lvl}`, pad.x, pad.y + 13);
+      } else if (sel) {
+        ctx.globalAlpha = 0.62;
+        ctx.font = '16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(selBuildSpec?.icon || '➕', pad.x, pad.y - 3);
+        ctx.globalAlpha = 1;
+        ctx.font = '900 8px sans-serif'; ctx.fillStyle = '#fef08a';
+        ctx.fillText('[A] BUILD', pad.x, pad.y + 13);
       }
     });
 
@@ -1068,7 +1096,7 @@ export function mountLegionTd2v2(container, opts = {}) {
   container.innerHTML = `
     <div class="modal-card mg-cute-stage stack" style="max-width:1080px;gap:8px;padding:12px 14px;background:linear-gradient(155deg,#1d142e,#080614);border-color:#facc15;">
       ${renderMgQolToolbarHtml({ gameId: 'arcade_legion_td', title: '🛡️👹 2v2 Legion TD — Auto-Battle Squads & King War', showCoopBar: false })}
-      <div class="between" style="gap:6px;flex-wrap:wrap;font-size:0.78rem;">
+      <div class="between mg-hud" style="gap:6px;flex-wrap:wrap;font-size:0.78rem;">
         <div class="row" style="gap:6px;flex-wrap:wrap;">
           <span class="tag tag-gold" id="ltd-gold">🪙 230g (+40/w)</span>
           <span class="tag tag-violet" id="ltd-myth">🔮 30 Mythium (${workers} Workers)</span>
@@ -1082,7 +1110,7 @@ export function mountLegionTd2v2(container, opts = {}) {
           <button type="button" class="btn btn-emerald btn-xs" id="ltd-ready-btn">⚔️ Start Wave Now!</button>
         </div>
       </div>
-      <div class="between" style="gap:6px;flex-wrap:wrap;">
+      <div class="between mg-keep-bar" style="gap:6px;flex-wrap:wrap;">
         <div class="row" id="ltd-fighter-bar" style="gap:5px;flex-wrap:wrap;"></div>
         <div class="row" id="ltd-merc-bar" style="gap:5px;flex-wrap:wrap;">
           ${MERCS.map((m) => `<button type="button" class="btn btn-primary btn-xs" data-ltd-merc="${m.id}" style="font-size:0.68rem;">${m.icon} Send ${m.name} (${m.myth}🔮 → +${m.inc}g/w)</button>`).join('')}
@@ -1091,7 +1119,7 @@ export function mountLegionTd2v2(container, opts = {}) {
       <div style="position:relative;width:100%;aspect-ratio:960/540;max-height:56vh;border-radius:12px;overflow:hidden;border:1.5px solid rgba(250,204,21,0.45);background:#0c0a1c;">
         <canvas id="ltd-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;height:100%;display:block;touch-action:none;"></canvas>
       </div>
-      <div class="dim" style="font-size:0.68rem;text-align:center;">
+      <div class="dim mg-keep-bar" style="font-size:0.68rem;text-align:center;">
         🎮 <strong>Xbox/PS5 Controls:</strong> D-Pad/Stick Move Grid · <strong>[A]</strong> Deploy/Upgrade Fighter · <strong>[LB/RB]</strong> Switch Fighter · <strong>[X]</strong> +Worker (50g) · <strong>[Y]</strong> Send Merc · <strong>[LT]</strong> Upgrade King · <strong>[RT]</strong> Start Wave!
       </div>
     </div>
@@ -1108,7 +1136,7 @@ export function mountLegionTd2v2(container, opts = {}) {
     ).join('');
   }
 
-  container.addEventListener('click', (e) => {
+  const onLtdContainerClick = (e) => {
     const fb = e.target.closest('[data-ltd-f]');
     if (fb) { selFighterId = fb.getAttribute('data-ltd-f'); audio.playClick(); renderFighterBar(); return; }
     const mb = e.target.closest('[data-ltd-merc]');
@@ -1122,7 +1150,8 @@ export function mountLegionTd2v2(container, opts = {}) {
         if (enemyKingHp <= 0) finishLegion(true);
       }
     }
-  });
+  };
+  container.addEventListener('click', onLtdContainerClick);
   container.querySelector('#ltd-worker-btn')?.addEventListener('click', () => {
     if (gold >= 50) { gold -= 50; workers += 1; audio.playSpark(); }
   });
@@ -1149,7 +1178,13 @@ export function mountLegionTd2v2(container, opts = {}) {
   gamepad.setMinigameHandler(
     (slot, btn) => {
       if (finished) return;
-      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (btn === 'PAUSE') {
+        const menuBtn = container.querySelector('[data-xbox-menu-open]');
+        if (menuBtn) { menuBtn.click(); return; }
+        paused = !paused;
+        audio.playClick();
+        return;
+      }
       if (paused) return;
       if (btn === 'LEFT') { cursorCol = (cursorCol + 4) % 5; audio.playClick(); }
       else if (btn === 'RIGHT') { cursorCol = (cursorCol + 1) % 5; audio.playClick(); }
@@ -1188,6 +1223,7 @@ export function mountLegionTd2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
+    container.removeEventListener('click', onLtdContainerClick);
     try { unbindQol(); } catch {}
     releaseGameOrientation();
   };
@@ -1198,7 +1234,7 @@ export function mountLegionTd2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_legion_td', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); }
     const pct = clamp(won ? 78 + Math.round((teamKingHp / teamKingMax) * 20) : 26 + wave * 6, 22, 100);
     setTimeout(() => {
       finishCb({
@@ -1452,7 +1488,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
   container.innerHTML = `
     <div class="modal-card mg-cute-stage stack" style="max-width:1040px;gap:8px;padding:12px 14px;background:linear-gradient(155deg,#181038,#080818);border-color:#c084fc;">
       ${renderMgQolToolbarHtml({ gameId: 'arcade_clash_royale', title: '👑⚡ 2v2 Velvet Clash Royale — Twin-Bridge Elixir Arena', showCoopBar: false })}
-      <div class="between" style="gap:6px;flex-wrap:wrap;font-size:0.8rem;">
+      <div class="between mg-hud" style="gap:6px;flex-wrap:wrap;font-size:0.8rem;">
         <div class="row" style="gap:6px;flex-wrap:wrap;">
           <span class="tag tag-emerald" id="cr-crowns-b">💙 Blue Crowns: 0</span>
           <span class="tag tag-gold" id="cr-clock">⏱️ 2:30</span>
@@ -1463,7 +1499,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
       <div style="position:relative;width:100%;aspect-ratio:900/560;max-height:56vh;border-radius:12px;overflow:hidden;border:1.5px solid rgba(192,132,252,0.5);background:#1b4d2e;">
         <canvas id="cr-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;height:100%;display:block;touch-action:none;"></canvas>
       </div>
-      <div class="between" style="gap:8px;flex-wrap:wrap;align-items:center;">
+      <div class="between mg-keep-bar" style="gap:8px;flex-wrap:wrap;align-items:center;">
         <div class="row" id="cr-hand" style="gap:6px;flex-wrap:wrap;flex:1;"></div>
         <span class="dim" style="font-size:0.68rem;">Tap Arena or Press [1-4] · Controller: [X/Y/B/A] Deploy Top/Bot Lane · [LB/RB] Cycle Card</span>
       </div>
@@ -1483,10 +1519,11 @@ export function mountClashRoyale2v2(container, opts = {}) {
     `).join('');
   }
 
-  container.addEventListener('click', (e) => {
+  const onCrContainerClick = (e) => {
     const b = e.target.closest('[data-cr-slot]');
     if (b) { selectedSlot = Number(b.getAttribute('data-cr-slot')) || 0; renderHandBar(); }
-  });
+  };
+  container.addEventListener('click', onCrContainerClick);
   canvas.addEventListener('pointerdown', (e) => {
     if (paused || finished) return;
     const r = canvas.getBoundingClientRect();
@@ -1507,7 +1544,13 @@ export function mountClashRoyale2v2(container, opts = {}) {
   gamepad.setMinigameHandler(
     (slot, btn) => {
       if (finished) return;
-      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (btn === 'PAUSE') {
+        const menuBtn = container.querySelector('[data-xbox-menu-open]');
+        if (menuBtn) { menuBtn.click(); return; }
+        paused = !paused;
+        audio.playClick();
+        return;
+      }
       if (paused) return;
       if (btn === 'RB') { selectedSlot = (selectedSlot + 1) % 4; renderHandBar(); audio.playClick(); }
       else if (btn === 'LB') { selectedSlot = (selectedSlot + 3) % 4; renderHandBar(); audio.playClick(); }
@@ -1533,6 +1576,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
     gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener('keydown', onKeyDown);
+    container.removeEventListener('click', onCrContainerClick);
     try { unbindQol(); } catch {}
     releaseGameOrientation();
   };
@@ -1550,7 +1594,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_clash_royale', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); }
     const bc = countCrowns('blue'); const rc = countCrowns('red');
     const pct = clamp(won ? 76 + bc * 8 : 30 + bc * 12, 24, 100);
     setTimeout(() => {

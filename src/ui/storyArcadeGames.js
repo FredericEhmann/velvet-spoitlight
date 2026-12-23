@@ -1010,7 +1010,7 @@ export function mountCoopTetrisMinigame(container, opts) {
   function finish(forcedWinner = null) {
     if (finished) return;
     finished = true;
-    cleanupArcadeMinigame();
+    try { cleanupArcadeMinigame(); } catch {}
     const winner = forcedWinner || topOutWinner;
     const won = winner ? winner === 'blue' : blueScore >= evilScore;
     const durStr = fmtClock(elapsedSec);
@@ -1206,15 +1206,21 @@ export function mountCoopTetrisMinigame(container, opts) {
       tetHitFlashCol = '#fef08a';
       tetShockwaves.push({ x: EX + (COLS * CELL) / 2, y: EY + 80, r: 22, maxR: 280, col: '#fef08a', life: 1.2 });
       tetSparkBursts.push({ x: EX + (COLS * CELL) / 2, y: EY + 80, p: 0, col: '#fef08a' });
-      audio.playArcadeFoley('ko_boom');
-      screenAuraFlash('gold');
-      screenPunch();
-      const rect = canvas.getBoundingClientRect();
-      burstGoldConfetti(rect.left + rect.width * 0.72, rect.top + rect.height * 0.35, 34);
+      try { audio.playArcadeFoley('ko_boom'); } catch {}
+      try { screenAuraFlash('gold'); } catch {}
+      try { screenPunch(); } catch {}
+      try {
+        const rect = canvas.getBoundingClientRect();
+        burstGoldConfetti(rect.left + rect.width * 0.72, rect.top + rect.height * 0.35, 34);
+      } catch {}
       tetCallouts.push({ text: '💥 TOP OUT — BLUE WINS!!', x: EX + (COLS * CELL) / 2, y: EY + 130, col: '#fef08a', life: 1.8 });
       feedLine = `🏆 TOP-OUT VICTORY!! ${evil1.flag || '⚔️'} ${evil1.short} & ${evil2.flag || '⚔️'} ${evil2.short} hit the ceiling!`;
-      tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
-      tetHype.onKill({ count: 1, victimName: evil1.short, allowSingleFlirt: true });
+      try {
+        tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
+        tetHype.onKill({ count: 1, victimName: evil1.short, allowSingleFlirt: true });
+      } catch (err) {
+        console.warn('[Tetris] top-out hype announcement skipped safely:', err);
+      }
     } else {
       evilKOs = 1;
       evilScore += 500;
@@ -1223,15 +1229,19 @@ export function mountCoopTetrisMinigame(container, opts) {
       tetHitFlash = 0.65;
       tetHitFlashCol = '#fb7185';
       tetShockwaves.push({ x: BX + (COLS * CELL) / 2, y: BY + 80, r: 22, maxR: 260, col: '#fb7185', life: 1.2 });
-      audio.playWarning();
-      screenAuraFlash('crimson');
-      screenPunch();
+      try { audio.playWarning(); } catch {}
+      try { screenAuraFlash('crimson'); } catch {}
+      try { screenPunch(); } catch {}
       tetCallouts.push({ text: '💀 TOPPED OUT — DEFEAT!', x: BX + (COLS * CELL) / 2, y: BY + 130, col: '#fda4af', life: 1.8 });
-      tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
-      tetHype.onPlayerHurt({ amount: 25, sourceName: `${evil1.short} top-out` });
+      try {
+        tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
+        tetHype.onPlayerHurt({ amount: 25, sourceName: `${evil1.short} top-out` });
+      } catch (err) {
+        console.warn('[Tetris] top-out defeat announcement skipped safely:', err);
+      }
       feedLine = `💀 Blue Team hit the ceiling — Evil Team wins by Top-Out!`;
     }
-    updateHud(true);
+    try { updateHud(true); } catch {}
   }
 
   function lockPieceOn(pc) {
@@ -1626,31 +1636,32 @@ export function mountCoopTetrisMinigame(container, opts) {
   function frame(ts) {
     if (finished) return;
     if (!canvas || !canvas.isConnected) { cleanupArcadeMinigame(); return; }
-    const _raw = (ts - lastTs) / 1000;
-    const dt = !Number.isFinite(_raw) || _raw <= 0 || _raw > 0.25 ? 0.016 : Math.min(0.045, _raw);
-    lastTs = ts;
-    tetAnimT += dt;
-    if (tetCallouts.length > 18) tetCallouts.splice(0, tetCallouts.length - 18);
-    if (tetShockwaves.length > 24) tetShockwaves.splice(0, tetShockwaves.length - 24);
-    if (tetSparkBursts.length > 20) tetSparkBursts.splice(0, tetSparkBursts.length - 20);
-    blueShake = Math.max(0, blueShake - dt * 3.8);
-    evilShake = Math.max(0, evilShake - dt * 3.8);
-    blueLockBounce = Math.max(0, blueLockBounce - dt * 6.5);
-    tetSpeedLines = Math.max(0, tetSpeedLines - dt * 1.45);
-    tetHitFlash = Math.max(0, tetHitFlash - dt * 1.8);
+    try {
+      const _raw = (ts - lastTs) / 1000;
+      const dt = !Number.isFinite(_raw) || _raw <= 0 || _raw > 0.25 ? 0.016 : Math.min(0.045, _raw);
+      lastTs = ts;
+      tetAnimT += dt;
+      if (tetCallouts.length > 18) tetCallouts.splice(0, tetCallouts.length - 18);
+      if (tetShockwaves.length > 24) tetShockwaves.splice(0, tetShockwaves.length - 24);
+      if (tetSparkBursts.length > 20) tetSparkBursts.splice(0, tetSparkBursts.length - 20);
+      blueShake = Math.max(0, blueShake - dt * 3.8);
+      evilShake = Math.max(0, evilShake - dt * 3.8);
+      blueLockBounce = Math.max(0, blueLockBounce - dt * 6.5);
+      tetSpeedLines = Math.max(0, tetSpeedLines - dt * 1.45);
+      tetHitFlash = Math.max(0, tetHitFlash - dt * 1.8);
 
-    const feverMult = feverTimer > 0 ? 0.48 : 1.0;
-    const levelGravityMult = 1 + (speedLevel - 1) * 0.14;
-    const dropInterval = Math.max(0.14, 0.72 / (baseSpeedMult * getAssistSpeedMult() * feverMult * levelGravityMult));
-    const evilDropInterval = Math.max(0.15, (0.78 - aiProf.skill * 0.42) / levelGravityMult);
+      const feverMult = feverTimer > 0 ? 0.48 : 1.0;
+      const levelGravityMult = 1 + (speedLevel - 1) * 0.14;
+      const dropInterval = Math.max(0.14, 0.72 / (baseSpeedMult * getAssistSpeedMult() * feverMult * levelGravityMult));
+      const evilDropInterval = Math.max(0.15, (0.78 - aiProf.skill * 0.42) / levelGravityMult);
 
-    if (topOutLoser) {
-      topOutTimer -= dt;
-      if (topOutTimer <= 0) {
-        finish(topOutWinner);
-        return;
-      }
-    } else if (!paused && countdown.active) {
+      if (topOutLoser) {
+        topOutTimer -= dt;
+        if (topOutTimer <= 0) {
+          finish(topOutWinner);
+          return;
+        }
+      } else if (!paused && countdown.active) {
       stepCountdown(countdown, dt);
     } else if (!paused) {
       elapsedSec += dt;
@@ -1943,8 +1954,15 @@ export function mountCoopTetrisMinigame(container, opts) {
     } else if (countdown.active) {
       drawCountdownOnCanvas(ctx, W, H, countdown);
     }
+    } catch (err) {
+      console.warn('[Tetris] frame recovered safely:', err);
+      if (topOutLoser && topOutTimer <= 0 && !finished) {
+        finish(topOutWinner);
+        return;
+      }
+    }
 
-    raf = requestAnimationFrame(frame);
+    if (!finished) raf = requestAnimationFrame(frame);
   }
 
   updateHud();

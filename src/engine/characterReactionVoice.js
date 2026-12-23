@@ -2258,7 +2258,7 @@ export function generateOpponentReaction(
       gameId,
       event,
       lang: 'en',
-      charId: enemyObj?.id || 'opp',
+      charId: charObj?.id || 'opp',
       exc,
       mmrStance: stance
     });

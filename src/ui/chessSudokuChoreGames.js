@@ -172,7 +172,7 @@ export function mountChess2v2(container, opts = {}) {
     if (cap && cap[1] === 'K') {
       finished = true;
       recordMatchStreakOutcome('arcade_chess_2v2', byBlueTeam);
-      if (byBlueTeam) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); chessHype.onVictory(); }
+      if (byBlueTeam) { burstGoldConfetti(); screenAuraFlash('gold'); chessHype.onVictory(); }
       else { chessHype.onDefeat(); }
       const pct = byBlueTeam ? clamp(82 + Math.min(18, Math.round(30 - movesMade * 0.4)), 76, 100) : 34;
       statusMsg = byBlueTeam ? '👑 CHECKMATE KING CAPTURE! YOUR 2v2 TEAM WINS BUGHOUSE CHESS!' : '💀 Enemy Team captured a King!';
@@ -333,7 +333,7 @@ export function mountChess2v2(container, opts = {}) {
     </div>
   `;
 
-  container.addEventListener('click', (e) => {
+  const onChessContainerClick = (e) => {
     const dBtn = e.target.closest('[data-ch-drop]');
     if (dBtn) {
       dropIdxA = dropIdxA === Number(dBtn.getAttribute('data-ch-drop')) ? -1 : Number(dBtn.getAttribute('data-ch-drop'));
@@ -348,7 +348,8 @@ export function mountChess2v2(container, opts = {}) {
       cursorA = { r, c };
       handleSquareClick(r, c);
     }
-  });
+  };
+  container.addEventListener('click', onChessContainerClick);
 
   gamepad.setMinigameHandler((slot, btn) => {
     if (slot !== 0 || finished || paused) return;
@@ -371,6 +372,7 @@ export function mountChess2v2(container, opts = {}) {
   activeCleanup = () => {
     finished = true;
     clearInterval(boardBTimer);
+    container.removeEventListener('click', onChessContainerClick);
     gamepad.setMinigameHandler(null);
     try { chessHype.destroy(); } catch {}
     try { unbindQol(); } catch {}
@@ -466,7 +468,7 @@ export function mountSudoku2v2(container, opts = {}) {
     if (finished) return;
     finished = true;
     recordMatchStreakOutcome('arcade_sudoku_2v2', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); sudokuHype.onVictory(); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); sudokuHype.onVictory(); }
     else { sudokuHype.onDefeat(); }
     const solvedPct = Math.round((countSolved() / totalBlanks) * 100);
     const pct = clamp(won ? Math.max(76, 100 - mistakes * 4) : Math.min(60, Math.round(solvedPct * 0.65)), 20, 100);
@@ -552,7 +554,7 @@ export function mountSudoku2v2(container, opts = {}) {
     </div>
   `;
 
-  container.addEventListener('click', (e) => {
+  const onSudContainerClick = (e) => {
     const cBtn = e.target.closest('[data-sud-cell]');
     if (cBtn) {
       const [r, c] = cBtn.getAttribute('data-sud-cell').split(',').map(Number);
@@ -571,7 +573,8 @@ export function mountSudoku2v2(container, opts = {}) {
       const target = !locked[sel.r][sel.c] ? [sel.r, sel.c] : null;
       if (target) placeDigit(target[0], target[1], solution[target[0]][target[1]]);
     }
-  });
+  };
+  container.addEventListener('click', onSudContainerClick);
   const onKeyDown = (e) => {
     if (finished || paused) return;
     if (e.key >= '1' && e.key <= '9') placeDigit(sel.r, sel.c, Number(e.key));
@@ -606,6 +609,7 @@ export function mountSudoku2v2(container, opts = {}) {
     finished = true;
     clearInterval(tickTimer);
     window.removeEventListener('keydown', onKeyDown);
+    container.removeEventListener('click', onSudContainerClick);
     gamepad.setMinigameHandler(null);
     try { sudokuHype.destroy(); } catch {}
     try { unbindQol(); } catch {}
@@ -682,7 +686,7 @@ export function mountChoreRush2v2(container, opts = {}) {
   container.innerHTML = `
     <div class="modal-card mg-cute-stage stack" style="max-width:1020px;gap:8px;padding:12px 14px;background:linear-gradient(155deg,#1d1430,#090714);border-color:#4ade80;">
       ${renderMgQolToolbarHtml({ gameId: 'arcade_chore_2v2', title: '🧹✨ 2v2 Chore Rush Co-Op — Clean & Tidy The Room!', showCoopBar: false })}
-      <div class="between" style="gap:8px;flex-wrap:wrap;font-size:0.8rem;">
+      <div class="between mg-hud" style="gap:8px;flex-wrap:wrap;font-size:0.8rem;">
         <div class="row" style="gap:8px;flex-wrap:wrap;">
           <span class="tag tag-emerald" id="ch-team">✨ Your Room: 0% Clean</span>
           <span class="tag tag-crimson" id="ch-enemy">😈 Rival Team: 0% Clean</span>
@@ -789,7 +793,7 @@ export function mountChoreRush2v2(container, opts = {}) {
     finished = true;
     gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_chore_2v2', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); choreHype.onVictory(); }
+    if (won) { burstGoldConfetti(); screenAuraFlash('gold'); choreHype.onVictory(); }
     else { choreHype.onDefeat(); }
     const pct = clamp(won ? Math.round(78 + (clockLeft / 75) * 22) : Math.round(teamSparkle * 0.62), 20, 100);
     setTimeout(() => {

@@ -2586,9 +2586,33 @@ body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) {
 }
 
 /* On Xbox TV, hide bulky browser headers, banter strips, QoL bars & touch footers during play — everything lives in [Start] Menu! */
-body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mm-stage-wrap):not(.mg-feedback):not(:has(.mg-big-pad)):not(:has(.mg-cue-pad)):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain),
-body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mm-stage-wrap):not(.mg-feedback):not(:has(.mg-big-pad)):not(:has(.mg-cue-pad)):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain) {
+body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(.mg-keep-bar):not(:has(.mg-canvas)):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mm-stage-wrap):not(.mg-feedback):not(:has(.mg-big-pad)):not(:has(.mg-cue-pad)):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain),
+body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(.mg-keep-bar):not(:has(.mg-canvas)):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mm-stage-wrap):not(.mg-feedback):not(:has(.mg-big-pad)):not(:has(.mg-cue-pad)):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain) {
   display: none !important;
+}
+
+body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) .mg-keep-bar,
+body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) .mg-keep-bar {
+  flex-shrink: 0;
+  justify-content: center;
+}
+
+body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap),
+body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 156px) !important;
+  max-width: 98vw !important;
+  margin: 0 auto !important;
+}
+
+body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) > .mg-canvas,
+body.tv-mode .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) > .mg-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
 }
 
 body.device-xbox .modal-card.mg-cute-stage:has(.mg-canvas) .mg-hud,
@@ -3904,9 +3928,32 @@ body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) {
 }
 
 /* On Phone, hide desktop headers, banter strips, QoL bars & text footers during live play (all inside [≡ Menu]!) */
-body.device-phone .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mlbb-touch-hud):not(.mm-stage-wrap):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain),
-body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mlbb-touch-hud):not(.mm-stage-wrap):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain) {
+body.device-phone .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(.mg-keep-bar):not(:has(.mg-canvas)):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mlbb-touch-hud):not(.mm-stage-wrap):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain),
+body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) > :not(.mg-canvas):not(.mg-hud):not(.mg-keep-bar):not(:has(.mg-canvas)):not(#vase-seed-tray):not(.mlbb-top-bar):not(.mlbb-touch-hud):not(.mm-stage-wrap):not(.xbox-start-menu-overlay):not(.xbox-start-trigger-pill):not(.aaa-showtime-curtain) {
   display: none !important;
+}
+body.device-phone .modal-card.mg-cute-stage:has(.mg-canvas) .mg-keep-bar,
+body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) .mg-keep-bar {
+  flex-shrink: 0;
+  flex-wrap: nowrap !important;
+  overflow-x: auto;
+  max-width: 100vw;
+}
+body.device-phone .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap),
+body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(100dvh - 134px) !important;
+  max-width: 100vw !important;
+  margin: 0 auto !important;
+}
+body.device-phone .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) > .mg-canvas,
+body.device-tablet .modal-card.mg-cute-stage:has(.mg-canvas) > div:has(> .mg-canvas):not(.mm-stage-wrap) > .mg-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
+  object-fit: contain;
 }
 body.device-phone .modal-card.mg-cute-stage.mm-stage .mm-stage-wrap .mg-canvas,
 body.device-tablet .modal-card.mg-cute-stage.mm-stage .mm-stage-wrap .mg-canvas,

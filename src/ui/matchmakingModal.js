@@ -647,7 +647,7 @@ export function open2v2MatchmakingLobby(
   gamepad.setMinigameHandler(
     (_, btn) => {
       if (btn === 'A' || btn === 'START') document.getElementById('mm-start-now-btn')?.click();
-      else if (btn === 'B') document.getElementById('mm-close-btn')?.click();
+      else if (btn === 'B') document.getElementById('mm-cancel-btn')?.click();
       else if (btn === 'LEFT' || btn === 'RIGHT') {
         const modeBtns = [...container.querySelectorAll('[data-mm-mode]')];
         if (modeBtns.length) {

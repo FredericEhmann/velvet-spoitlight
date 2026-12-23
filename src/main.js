@@ -6411,43 +6411,51 @@ document.addEventListener('click', (e) => {
         const mmrChip = rewardResult?.mmrUpdate
           ? `🏅 ${rewardResult.mmrUpdate.deviceIcon || '🖥️'} ${rewardResult.mmrUpdate.deviceLabel || 'PC'} · ${rewardResult.mmrUpdate.taskShort}${rewardResult.mmrUpdate.comboLabel ? ` (${rewardResult.mmrUpdate.comboLabel})` : ''} ${rewardResult.mmrUpdate.delta >= 0 ? '+' : ''}${rewardResult.mmrUpdate.delta} MMR → ${rewardResult.mmrUpdate.newMmr}${rewardResult.mmrUpdate.marginLabel ? ` · ${rewardResult.mmrUpdate.marginLabel}` : ''}`
           : null;
-        if (didWin) {
-          audio.playArcadeFoley('victory_fanfare');
-          celebrateTask({
-            badge: `🏆 VICTORY!! · ${grade.rank}-RANK (${pct}%)`,
-            title: `${arcKind.replace(/^(arcade_|fetzer_)/, '').replace(/_/g, ' ').toUpperCase()} — YOU WON!`,
-            chips: [...(mmrChip ? [mmrChip] : []), ...(rewardResult?.rewards || []).slice(0, 2)],
-            category: 'social',
-            theme: 'gold',
-            sound: 'trophy',
-            rumble: 'trophy'
-          });
-          if (grade.rank === 'S') triggerBossCelebration(`🏆 VICTORY! S-RANK ${pct}%!`);
-        } else {
-          audio.playArcadeFoley('defeat_sting');
-          screenAuraFlash('crimson');
-          screenPunch();
-          gamepad.rumble('big');
+        try {
+          if (didWin) {
+            audio.playArcadeFoley('victory_fanfare');
+            celebrateTask({
+              badge: `🏆 VICTORY!! · ${grade.rank}-RANK (${pct}%)`,
+              title: `${arcKind.replace(/^(arcade_|fetzer_)/, '').replace(/_/g, ' ').toUpperCase()} — YOU WON!`,
+              chips: [...(mmrChip ? [mmrChip] : []), ...(rewardResult?.rewards || []).slice(0, 2)],
+              category: 'social',
+              theme: 'gold',
+              sound: 'trophy',
+              rumble: 'trophy'
+            });
+            if (grade.rank === 'S') triggerBossCelebration(`🏆 VICTORY! S-RANK ${pct}%!`);
+          } else {
+            audio.playArcadeFoley('defeat_sting');
+            screenAuraFlash('crimson');
+            screenPunch();
+            gamepad.rumble('big');
+          }
+        } catch (err) {
+          console.warn('[ArcadeResult] celebration skipped safely:', err);
         }
-        syncCoopPush(`Finished ${arcKind} (${didWin ? 'WON' : 'LOST'} · ${pct}%)`);
-        worldPresence.beat();
+        try { syncCoopPush(`Finished ${arcKind} (${didWin ? 'WON' : 'LOST'} · ${pct}%)`); } catch {}
+        try { worldPresence.beat(); } catch {}
         const postRank = getPlayerPublicRankSummary(worldPresence.snapshot?.leaderboards, worldPresence.playerId, arcKind);
         // Fire AI Ally & Voiced Opponent Victory/Defeat speech IMMEDIATELY BEFORE openModal()
         // so audio starts at 0ms (before Victory Video/DOM mount) and matches the displayed quote!
         const outcomeMode = didWin ? 'victory' : 'defeat';
-        if (!hasRecentlyVoicedOutcome(outcomeMode, 12000)) {
-          if (partyCtx.isAiAllyMode) {
-            if (didWin) announceAiVictorySuperFlirt({ gameTitle: arcKind });
-            else announceAiDefeatReaction({ gameTitle: arcKind });
+        try {
+          if (!hasRecentlyVoicedOutcome(outcomeMode, 12000)) {
+            if (partyCtx.isAiAllyMode) {
+              if (didWin) announceAiVictorySuperFlirt({ gameTitle: arcKind });
+              else announceAiDefeatReaction({ gameTitle: arcKind });
+            }
+            if (!res.alreadyVoicedOutcome) {
+              announceOpponentReaction({
+                event: didWin ? 'player_won' : 'player_lost',
+                gameId: arcKind,
+                excludeCharId: charId,
+                force: true
+              });
+            }
           }
-          if (!res.alreadyVoicedOutcome) {
-            announceOpponentReaction({
-              event: didWin ? 'player_won' : 'player_lost',
-              gameId: arcKind,
-              excludeCharId: charId,
-              force: true
-            });
-          }
+        } catch (err) {
+          console.warn('[ArcadeResult] outcome voice reaction skipped safely:', err);
         }
         openModal(
           renderMinigameResultModal({
