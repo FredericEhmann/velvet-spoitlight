@@ -462,7 +462,10 @@ export function mountCoopTetrisMinigame(container, opts) {
   const BY = 46;
   const EX = 744; // Evil Red Team Board X (12×20 = 252×420)
   const EY = 46;
-  const TIME_LIMIT = 50;
+  const fmtClock = (sec) => {
+    const s = Math.max(0, Math.floor(sec));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  };
 
   let dualCoop = true; // Always 2v2: P1 + P2 (Pad 2 / Phone 2 / Same-MMR Auto-AI) vs 2 Evil Mirror Rivals!
   const [evil1, evil2] = getEvilRivalDuo('arcade_tetris', charDef?.id || 'graxdre');
@@ -513,7 +516,11 @@ export function mountCoopTetrisMinigame(container, opts) {
   let blueSentTotal = 0;
   let piecesPlaced = 0;
   let sparkReady = true;
-  let timeLeft = TIME_LIMIT;
+  let elapsedSec = 0;
+  let speedLevel = 1;
+  let topOutWinner = null; // null | 'blue' | 'evil'
+  let topOutLoser = null;  // null | 'blue' | 'evil'
+  let topOutTimer = 0;
   let paused = false;
   const countdown = createCountdownState(1.95);
   let finished = false;
@@ -547,7 +554,7 @@ export function mountCoopTetrisMinigame(container, opts) {
   let blueDropSeq = 0;
   const undoCooldowns = { p1: 0, p2: 0 };
   const lastOwnDrop = { p1: null, p2: null };
-  let feedLine = `⚔️ 2L (+1) · 3L (+2) · 4L TETRIS (+4) · [LB] & [RB] 2 Separate Hold Slots · [LT] Undo Own Drop!`;
+  let feedLine = `💀 TOP-OUT BATTLE: Play until one team hits the ceiling! · 2L (+1) · 3L (+2) · 4L TETRIS (+4) · [LB/RB] Hold · [LT] Undo!`;
 
   const baseSpeedMult = (skillCalibration?.speedMult || 1.0) * trial.speedMult;
 
@@ -713,12 +720,15 @@ export function mountCoopTetrisMinigame(container, opts) {
   }
 
   function applyGarbageRise(targetSide, count) {
+    if (finished || topOutLoser) return;
     const gridRef = targetSide === 'blue' ? blueBoard : evilBoard;
     const rise = Math.min(4, count);
     if (rise <= 0) return;
+    let pushedOffTop = false;
     let holeCol = Math.floor(Math.random() * COLS);
     for (let i = 0; i < rise; i++) {
       if (i > 0 && Math.random() < 0.25) holeCol = Math.max(0, Math.min(COLS - 1, holeCol + (Math.random() < 0.5 ? -1 : 1)));
+      if (gridRef[0].some((cell) => cell !== null)) pushedOffTop = true;
       gridRef.shift();
       gridRef.push(Array.from({ length: COLS }, (_, c) => (c === holeCol ? null : '__GARBAGE__')));
     }
@@ -743,6 +753,9 @@ export function mountCoopTetrisMinigame(container, opts) {
       life: 1
     });
     audio.playArcadeFoley('garbage_hit', rise);
+    if (pushedOffTop || gridRef[0].some((cell) => cell !== null)) {
+      triggerTopOutLoss(targetSide);
+    }
   }
 
   function spawnAttackOrbs(fromSide, linesCount) {
@@ -781,11 +794,11 @@ export function mountCoopTetrisMinigame(container, opts) {
       ${renderMgQolToolbarHtml()}
 
       <div class="mg-hud" style="margin-bottom:5px;">
-        <div class="metric-pill">💎 Blue (${esc(p1Name)} &amp; ${esc(partnerLabel)}): <strong id="tet-score" style="color:#9cf5d2;">0</strong> · <strong id="tet-bko" style="color:var(--gold-soft);">0 KOs</strong> (<span id="tet-lines">0</span>L)</div>
-        <div class="metric-pill" style="border-color:rgba(225,29,72,0.58);">😈 Evil (${esc(evil1.short)} &amp; ${esc(evil2.short)}): <strong id="tet-evil-score" style="color:#ff85a2;">0</strong> · <strong id="tet-eko" style="color:#fda4af;">0 KOs</strong></div>
+        <div class="metric-pill">💎 Blue (${esc(p1Name)} &amp; ${esc(partnerLabel)}): <strong id="tet-score" style="color:#9cf5d2;">0</strong> · <strong id="tet-bko" style="color:var(--gold-soft);">0L</strong> (<span id="tet-lines">0</span>L)</div>
+        <div class="metric-pill" style="border-color:rgba(225,29,72,0.58);">😈 Evil (${esc(evil1.short)} &amp; ${esc(evil2.short)}): <strong id="tet-evil-score" style="color:#ff85a2;">0</strong> · <strong id="tet-eko" style="color:#fda4af;">0L</strong></div>
         <div class="metric-pill">⚔️ Garbage Sent: <strong id="tet-sent" style="color:#fef08a;">0</strong></div>
         <div class="metric-pill">⏪ Undo [LT]: <strong id="tet-undo-hud" style="color:#bae6fd;">Ready</strong></div>
-        <div class="metric-pill">⏱ <strong id="tet-time">${TIME_LIMIT}s</strong></div>
+        <div class="metric-pill" style="border-color:rgba(251,113,133,0.55);">💀 Top-Out · ⏱ <strong id="tet-time">0:00</strong></div>
       </div>
 
       <canvas id="tetris-canvas" class="mg-canvas" width="${W}" height="${H}" style="border-color:rgba(240,184,91,0.62);background:#100617;"></canvas>
@@ -852,7 +865,7 @@ export function mountCoopTetrisMinigame(container, opts) {
 
   // 📦 Dual Independent Hold Slots: [LB] = Hold Slot 1 · [RB] = Hold Slot 2 (hold up to 2 pieces!)
   function triggerHold(owner = 'p1', bank = 'lb') {
-    if (finished || paused || countdown.active) return;
+    if (finished || paused || countdown.active || topOutLoser) return;
     const isP2 = owner === 'p2' && dualCoop;
     const key = isP2 ? 'p2' : 'p1';
     const curPiece = isP2 ? p2 : p1;
@@ -888,7 +901,7 @@ export function mountCoopTetrisMinigame(container, opts) {
 
   // ⏪ [LT] Undo ONLY Your OWN Last Drop (20s cooldown per player — NEVER undoes your partner/AI's drop!)
   function triggerUndoDrop(owner = 'p1') {
-    if (finished || paused || countdown.active) return;
+    if (finished || paused || countdown.active || topOutLoser) return;
     const key = owner === 'p2' && dualCoop ? 'p2' : 'p1';
     const whoName = key === 'p2' ? partnerLabel : p1Name;
     const cd = undoCooldowns[key] || 0;
@@ -950,20 +963,20 @@ export function mountCoopTetrisMinigame(container, opts) {
 
   let lastTetHudKey = '';
   function updateHud(force = false) {
-    const tSec = Math.ceil(Math.max(0, timeLeft));
+    const tClock = fmtClock(elapsedSec);
     const uSec = Math.ceil(Math.max(0, undoCooldowns.p1));
     const fSec = Math.ceil(Math.max(0, feverCooldown));
     const ftTenths = feverTimer > 0 ? Math.round(feverTimer * 10) : 0;
-    const key = `${blueLines}|${blueScore}|${blueKOs}|${evilScore}|${evilKOs}|${blueSentTotal}|${tSec}|${sparkReady}|${piecesPlaced % 3}|${ftTenths}|${fSec}|${uSec}|${Boolean(lastOwnDrop.p1)}|${feedLine}`;
+    const key = `${blueLines}|${evilLines}|${blueScore}|${evilScore}|${blueSentTotal}|${tClock}|${speedLevel}|${sparkReady}|${piecesPlaced % 3}|${ftTenths}|${fSec}|${uSec}|${Boolean(lastOwnDrop.p1)}|${topOutLoser || ''}|${feedLine}`;
     if (!force && key === lastTetHudKey) return;
     lastTetHudKey = key;
     if (linesEl) linesEl.textContent = String(blueLines);
     if (scoreEl) scoreEl.textContent = String(blueScore);
-    if (bkoEl) bkoEl.textContent = `${blueKOs} KO${blueKOs === 1 ? '' : 's'}`;
+    if (bkoEl) bkoEl.textContent = topOutWinner === 'blue' ? '🏆 WIN!' : topOutLoser === 'blue' ? '💀 TOP OUT' : `LVL ${speedLevel}`;
     if (evilScoreEl) evilScoreEl.textContent = String(evilScore);
-    if (ekoEl) ekoEl.textContent = `${evilKOs} KO${evilKOs === 1 ? '' : 's'}`;
+    if (ekoEl) ekoEl.textContent = topOutWinner === 'evil' ? '😈 WIN' : topOutLoser === 'evil' ? '💥 TOPPED OUT' : `${evilLines}L`;
     if (sentEl) sentEl.textContent = String(blueSentTotal);
-    if (timeEl) timeEl.textContent = `${tSec}s`;
+    if (timeEl) timeEl.textContent = `${tClock}`;
     if (p2SeatEl) p2SeatEl.textContent = getActiveP2SeatBadge(playerMmr);
     if (sparkBtn) {
       sparkBtn.disabled = !sparkReady;
@@ -994,19 +1007,33 @@ export function mountCoopTetrisMinigame(container, opts) {
     if (banterEl) banterEl.textContent = feedLine;
   }
 
-  function finish() {
+  function finish(forcedWinner = null) {
     if (finished) return;
     finished = true;
     cleanupArcadeMinigame();
-    const won = blueKOs > evilKOs || (blueKOs === evilKOs && blueScore >= evilScore);
-    const pct = Math.max(48, Math.min(100, Math.round((won ? 76 : 50) + blueKOs * 8 + Math.min(18, Math.floor(blueLines * 1.5)) + Math.min(10, Math.floor(blueScore / 500)))));
+    const winner = forcedWinner || topOutWinner;
+    const won = winner ? winner === 'blue' : blueScore >= evilScore;
+    const durStr = fmtClock(elapsedSec);
+    const pct = Math.max(
+      36,
+      Math.min(
+        100,
+        Math.round((won ? 80 : 44) + (winner === 'blue' ? 10 : 0) + Math.min(14, Math.floor(blueLines * 0.9)) + Math.min(10, Math.floor(blueScore / 600)))
+      )
+    );
+    const outcomeSummary =
+      winner === 'blue'
+        ? `🏆 TOP-OUT VICTORY in ${durStr}! Evil Team reached the ceiling · Blue ${blueScore} pts (${blueLines}L) · ${blueSentTotal} Garbage Sent`
+        : winner === 'evil'
+        ? `💀 TOP-OUT DEFEAT in ${durStr} — Blue Team reached the ceiling · Blue ${blueScore} pts (${blueLines}L) vs Evil ${evilScore} pts (${evilLines}L)`
+        : `Ended at ${durStr} · Blue ${blueScore} pts (${blueLines}L) vs Evil ${evilScore} pts (${evilLines}L) · ${blueSentTotal} Garbage Sent`;
     onComplete({
       pct,
       grade: gradeFromScore(pct),
-      streak: blueLines + blueKOs * 3,
+      streak: blueLines + (won ? 3 : 0),
       coopBonus: true,
       won,
-      outcomeSummary: `Blue Team ${blueKOs} KO (${blueScore} pts) vs Evil Team ${evilKOs} KO (${evilScore} pts) · ${blueSentTotal} Garbage Sent`,
+      outcomeSummary,
       practiceMode: getMinigameAssists().practiceMode
     });
   }
@@ -1056,10 +1083,12 @@ export function mountCoopTetrisMinigame(container, opts) {
       return 0;
     }
 
+    const hurryBonus = elapsedSec >= 150 ? 2 : elapsedSec >= 90 ? 1 : 0;
     if (side === 'blue') {
       blueLines += cleared;
       blueCombo += 1;
-      const gRaw = calcTetrisGarbage(cleared, blueCombo, blueB2b);
+      const gBase = calcTetrisGarbage(cleared, blueCombo, blueB2b);
+      const gRaw = gBase > 0 ? gBase + hurryBonus : 0;
       if (cleared >= 4) blueB2b = true;
       else blueB2b = false;
       const pts = Math.round((cleared === 4 ? 800 : cleared === 3 ? 500 : cleared === 2 ? 300 : 120) * (1 + Math.min(1, (blueCombo - 1) * 0.2)));
@@ -1114,7 +1143,8 @@ export function mountCoopTetrisMinigame(container, opts) {
     } else {
       evilLines += cleared;
       evilCombo += 1;
-      const gRaw = calcTetrisGarbage(cleared, evilCombo, evilB2b);
+      const gBase = calcTetrisGarbage(cleared, evilCombo, evilB2b);
+      const gRaw = gBase > 0 ? gBase + hurryBonus : 0;
       if (cleared >= 4) evilB2b = true;
       else evilB2b = false;
       evilScore += cleared === 4 ? 760 : cleared === 3 ? 460 : cleared === 2 ? 280 : 110;
@@ -1159,46 +1189,51 @@ export function mountCoopTetrisMinigame(container, opts) {
     return cleared;
   }
 
-  function handleKoReset(side) {
-    const gridRef = side === 'blue' ? blueBoard : evilBoard;
-    if (side === 'blue') shiftBlueUndoCells('koTop12');
-    // Clear top 12 rows so action keeps rolling cleanly for 90s!
-    for (let r = 0; r < 12; r++) gridRef[r] = Array(COLS).fill(null);
-    if (side === 'evil') {
-      blueKOs += 1;
-      blueScore += 550;
+  function triggerTopOutLoss(losingSide) {
+    if (finished || topOutLoser) return;
+    topOutLoser = losingSide;
+    topOutWinner = losingSide === 'blue' ? 'evil' : 'blue';
+    topOutTimer = 1.35;
+    if (losingSide === 'evil') {
+      blueKOs = 1;
+      blueScore += 600;
       evilIncoming = 0;
-      evilShake = 1.4;
-      tetSpeedLines = 1.3;
-      tetHitFlash = 0.65;
+      evilShake = 1.65;
+      tetSpeedLines = 1.45;
+      tetHitFlash = 0.72;
       tetHitFlashCol = '#fef08a';
-      tetShockwaves.push({ x: EX + (COLS * CELL) / 2, y: EY + 180, r: 22, maxR: 260, col: '#fef08a', life: 1.1 });
-      tetSparkBursts.push({ x: EX + (COLS * CELL) / 2, y: EY + 180, p: 0, col: '#fef08a' });
+      tetShockwaves.push({ x: EX + (COLS * CELL) / 2, y: EY + 80, r: 22, maxR: 280, col: '#fef08a', life: 1.2 });
+      tetSparkBursts.push({ x: EX + (COLS * CELL) / 2, y: EY + 80, p: 0, col: '#fef08a' });
       audio.playArcadeFoley('ko_boom');
       screenAuraFlash('gold');
       screenPunch();
       const rect = canvas.getBoundingClientRect();
-      burstGoldConfetti(rect.left + rect.width * 0.72, rect.top + rect.height * 0.42, 30);
-      tetCallouts.push({ text: '💥 KNOCKOUT!! +550!', x: EX + (COLS * CELL) / 2, y: EY + 150, col: '#fef08a', life: 1.8 });
-      feedLine = `🏆 BOOM!! Blue Team KO'd ${evil1.flag || '⚔️'} ${evil1.short} & ${evil2.flag || '⚔️'} ${evil2.short} (+550 pts)!`;
+      burstGoldConfetti(rect.left + rect.width * 0.72, rect.top + rect.height * 0.35, 34);
+      tetCallouts.push({ text: '💥 TOP OUT — BLUE WINS!!', x: EX + (COLS * CELL) / 2, y: EY + 130, col: '#fef08a', life: 1.8 });
+      feedLine = `🏆 TOP-OUT VICTORY!! ${evil1.flag || '⚔️'} ${evil1.short} & ${evil2.flag || '⚔️'} ${evil2.short} hit the ceiling!`;
       tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
       tetHype.onKill({ count: 1, victimName: evil1.short, allowSingleFlirt: true });
     } else {
-      evilKOs += 1;
-      evilScore += 420;
+      evilKOs = 1;
+      evilScore += 500;
       blueIncoming = 0;
-      blueShake = 1.3;
+      blueShake = 1.65;
+      tetHitFlash = 0.65;
+      tetHitFlashCol = '#fb7185';
+      tetShockwaves.push({ x: BX + (COLS * CELL) / 2, y: BY + 80, r: 22, maxR: 260, col: '#fb7185', life: 1.2 });
       audio.playWarning();
-      tetCallouts.push({ text: '😈 EVIL KO! REVIVED!', x: BX + (COLS * CELL) / 2, y: BY + 150, col: '#fda4af', life: 1.7 });
+      screenAuraFlash('crimson');
+      screenPunch();
+      tetCallouts.push({ text: '💀 TOPPED OUT — DEFEAT!', x: BX + (COLS * CELL) / 2, y: BY + 130, col: '#fda4af', life: 1.8 });
       tetHype.setMatchState({ myScore: blueScore, enemyScore: evilScore });
-      tetHype.onPlayerHurt({ amount: 18, sourceName: `${evil1.short} KO` });
-      feedLine = `😈 Evil Team scored a KO — your top stage cleared! Hit back with a Tetris!`;
+      tetHype.onPlayerHurt({ amount: 25, sourceName: `${evil1.short} top-out` });
+      feedLine = `💀 Blue Team hit the ceiling — Evil Team wins by Top-Out!`;
     }
-    updateHud();
+    updateHud(true);
   }
 
   function lockPieceOn(pc) {
-    if (!pc) return;
+    if (!pc || finished || topOutLoser) return;
     const isBlue = pc.side === 'blue';
     const gridRef = isBlue ? blueBoard : evilBoard;
     const placedCells = cellsOf(pc)
@@ -1235,6 +1270,13 @@ export function mountCoopTetrisMinigame(container, opts) {
       evilScore += 18;
     }
     clearFullRowsOn(pc.side, pc.owner);
+    if (finished || topOutLoser) return;
+
+    // If any locked block reaches Row 0 (the very top of the board), that team loses by Top-Out!
+    if (gridRef[0].some((cell) => cell !== null)) {
+      triggerTopOutLoss(pc.side);
+      return;
+    }
 
     const nextPc = spawnPiece(pc.owner, pc.side);
     const other =
@@ -1255,14 +1297,15 @@ export function mountCoopTetrisMinigame(container, opts) {
     else if (pc.owner === 'e1') e1 = nextPc;
     else e2 = nextPc;
 
-    if (collidesOn(gridRef, nextPc, 0, 0)) {
-      handleKoReset(pc.side);
+    if (collidesOn(gridRef, nextPc, 0, 0) || (other && collidesOn(gridRef, other, 0, 0))) {
+      triggerTopOutLoss(pc.side);
+      return;
     }
     updateHud();
   }
 
   function movePiece(pc, dx, dy) {
-    if (finished || paused || countdown.active || !pc) return false;
+    if (finished || paused || countdown.active || topOutLoser || !pc) return false;
     const gridRef = pc.side === 'blue' ? blueBoard : evilBoard;
     if (!collidesOn(gridRef, pc, dx, dy)) {
       pc.x += dx;
@@ -1275,7 +1318,7 @@ export function mountCoopTetrisMinigame(container, opts) {
   }
 
   function rotatePiece(pc, dir = 1) {
-    if (finished || paused || countdown.active || !pc) return;
+    if (finished || paused || countdown.active || topOutLoser || !pc) return;
     const gridRef = pc.side === 'blue' ? blueBoard : evilBoard;
     const rot = dir < 0 ? rotateMatrixCCW(pc.shape) : rotateMatrix(pc.shape);
     for (const kick of [0, -1, 1, -2, 2]) {
@@ -1289,7 +1332,7 @@ export function mountCoopTetrisMinigame(container, opts) {
   }
 
   function hardDrop(pc) {
-    if (finished || paused || countdown.active || !pc) return;
+    if (finished || paused || countdown.active || topOutLoser || !pc) return;
     const gridRef = pc.side === 'blue' ? blueBoard : evilBoard;
     const startY = pc.y;
     let steps = 0;
@@ -1490,6 +1533,25 @@ export function mountCoopTetrisMinigame(container, opts) {
     ctx.beginPath(); ctx.moveTo(ox + (COLS / 2) * CELL, oy); ctx.lineTo(ox + (COLS / 2) * CELL, oy + ROWS * CELL); ctx.stroke();
     ctx.setLineDash([]);
 
+    // Top-Out Ceiling Danger Line (Row 0 = Instant Loss!)
+    const inDanger = gridRef.slice(0, 5).some((row) => row.some(Boolean));
+    ctx.save();
+    ctx.fillStyle = inDanger ? `rgba(244, 63, 94, ${0.18 + Math.sin(tetAnimT * 10) * 0.08})` : 'rgba(244, 63, 94, 0.08)';
+    ctx.fillRect(ox, oy, COLS * CELL, CELL);
+    ctx.strokeStyle = inDanger ? '#fb7185' : 'rgba(251, 113, 133, 0.45)';
+    ctx.lineWidth = inDanger ? 2.2 : 1.4;
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(ox, oy + CELL);
+    ctx.lineTo(ox + COLS * CELL, oy + CELL);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = inDanger ? '#fda4af' : 'rgba(253, 164, 175, 0.55)';
+    ctx.font = '800 8.5px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(inDanger ? '⚠️ TOP-OUT DANGER!! ⚠️' : '▲ TOP-OUT CEILING ▲', ox + (COLS * CELL) / 2, oy + 13.5);
+    ctx.restore();
+
     // Locked blocks
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -1576,16 +1638,28 @@ export function mountCoopTetrisMinigame(container, opts) {
     tetHitFlash = Math.max(0, tetHitFlash - dt * 1.8);
 
     const feverMult = feverTimer > 0 ? 0.48 : 1.0;
-    const dropInterval = Math.max(0.24, 0.72 / (baseSpeedMult * getAssistSpeedMult() * feverMult));
-    const evilDropInterval = Math.max(0.26, 0.78 - aiProf.skill * 0.42);
+    const levelGravityMult = 1 + (speedLevel - 1) * 0.14;
+    const dropInterval = Math.max(0.14, 0.72 / (baseSpeedMult * getAssistSpeedMult() * feverMult * levelGravityMult));
+    const evilDropInterval = Math.max(0.15, (0.78 - aiProf.skill * 0.42) / levelGravityMult);
 
-    if (!paused && countdown.active) {
+    if (topOutLoser) {
+      topOutTimer -= dt;
+      if (topOutTimer <= 0) {
+        finish(topOutWinner);
+        return;
+      }
+    } else if (!paused && countdown.active) {
       stepCountdown(countdown, dt);
     } else if (!paused) {
-      const prevTimeLeft = timeLeft;
-      timeLeft -= dt;
-      if (prevTimeLeft > 10 && timeLeft <= 10) {
-        tetHype.tactical('match_low_time', { cooldownMs: 20000 });
+      elapsedSec += dt;
+      const nextLevel = Math.min(10, 1 + Math.floor(elapsedSec / 30));
+      if (nextLevel > speedLevel) {
+        speedLevel = nextLevel;
+        tetCallouts.push({ text: `⚡ SPEED LVL ${speedLevel}!`, x: W / 2, y: 120, col: '#fde047', life: 1.5 });
+        if (elapsedSec >= 90 && nextLevel === 4) {
+          feedLine = `🔥 HURRY UP! Speed LVL ${speedLevel} & +1 Bonus Garbage on every multi-line clear!`;
+          audio.playSpark();
+        }
       }
       dropAcc += dt;
       evilDropAcc += dt;
@@ -1622,18 +1696,18 @@ export function mountCoopTetrisMinigame(container, opts) {
       if (dropAcc >= dropInterval) {
         dropAcc = 0;
         movePiece(p1, 0, 1);
-        if (dualCoop && p2) movePiece(p2, 0, 1);
+        if (dualCoop && p2 && !topOutLoser) movePiece(p2, 0, 1);
       }
-      if (evilDropAcc >= evilDropInterval) {
+      if (!topOutLoser && evilDropAcc >= evilDropInterval) {
         evilDropAcc = 0;
         movePiece(e1, 0, 1);
-        movePiece(e2, 0, 1);
+        if (!topOutLoser) movePiece(e2, 0, 1);
       }
 
       // 🤖 MMR-MATCHED CO-OP ALLY & EVIL ENEMY AI (same MMR skill & pace; Ally freely helps across the whole board!)
-      const aiCadence = Math.max(0.14, 0.46 - aiProf.skill * 0.26);
+      const aiCadence = Math.max(0.11, (0.46 - aiProf.skill * 0.26) / (1 + (speedLevel - 1) * 0.08));
       const mmrSkill = aiProf.skill;
-      if (dualCoop && p2 && !p2Ctrl.isHuman && performance.now() - p2LastHumanTs > 3500) {
+      if (!topOutLoser && dualCoop && p2 && !p2Ctrl.isHuman && performance.now() - p2LastHumanTs > 3500) {
         p2AiAcc += dt;
         if (p2AiAcc >= aiCadence * 1.04) {
           p2AiAcc = 0;
@@ -1647,18 +1721,21 @@ export function mountCoopTetrisMinigame(container, opts) {
       }
 
       // 😈 LIVE EVIL MIRROR DUO AI (matched to the exact same MMR tier as your Ally!)
-      evilAi1Acc += dt;
-      if (evilAi1Acc >= aiCadence * 1.02) {
-        evilAi1Acc = 0;
-        stepSmartTetrisAi(e1, evilBoard, 0, 5, mmrSkill, { isAlly: false });
+      if (!topOutLoser) {
+        evilAi1Acc += dt;
+        if (evilAi1Acc >= aiCadence * 1.02) {
+          evilAi1Acc = 0;
+          stepSmartTetrisAi(e1, evilBoard, 0, 5, mmrSkill, { isAlly: false });
+        }
       }
-      evilAi2Acc += dt;
-      if (evilAi2Acc >= aiCadence * 1.08) {
-        evilAi2Acc = 0;
-        stepSmartTetrisAi(e2, evilBoard, 6, COLS - 1, mmrSkill, { isAlly: false });
+      if (!topOutLoser) {
+        evilAi2Acc += dt;
+        if (evilAi2Acc >= aiCadence * 1.08) {
+          evilAi2Acc = 0;
+          stepSmartTetrisAi(e2, evilBoard, 6, COLS - 1, mmrSkill, { isAlly: false });
+        }
       }
 
-      if (timeLeft <= 0) { finish(); return; }
       updateHud();
     }
 
@@ -1681,10 +1758,27 @@ export function mountCoopTetrisMinigame(container, opts) {
 
     // Center VS Battle Console (x = 330..710, center = 520)
     const CX = W / 2;
-    drawOutlinedCallout(ctx, '⚔️ 2v2 VS BATTLE', CX, 66, '#fef08a', 19, 1, 1);
-    drawOutlinedCallout(ctx, `⏱ ${Math.ceil(Math.max(0, timeLeft))}s`, CX, 96, timeLeft <= 15 ? '#fb7185' : '#ffffff', 24, 1, 1);
+    drawOutlinedCallout(ctx, '⚔️ 2v2 TOP-OUT BATTLE', CX, 66, '#fef08a', 18, 1, 1);
+    drawOutlinedCallout(
+      ctx,
+      `⏱ ${fmtClock(elapsedSec)} · LVL ${speedLevel}${elapsedSec >= 90 ? ' 🔥' : ''}`,
+      CX,
+      96,
+      elapsedSec >= 90 ? '#fde047' : '#ffffff',
+      20,
+      1,
+      1
+    );
 
-    // KO Scoreboard Box
+    // Team Lines & Stack Height Scoreboard Box
+    const getStackH = (gridRef) => {
+      for (let r = 0; r < ROWS; r++) {
+        if (gridRef[r].some(Boolean)) return ROWS - r;
+      }
+      return 0;
+    };
+    const blueH = getStackH(blueBoard);
+    const evilH = getStackH(evilBoard);
     ctx.fillStyle = 'rgba(20, 8, 36, 0.88)';
     ctx.strokeStyle = 'rgba(240,184,91,0.55)';
     ctx.lineWidth = 1.6;
@@ -1692,9 +1786,9 @@ export function mountCoopTetrisMinigame(container, opts) {
     ctx.roundRect(CX - 155, 114, 310, 56, 12);
     ctx.fill();
     ctx.stroke();
-    drawOutlinedCallout(ctx, `💎 ${blueKOs} KO`, CX - 82, 136, '#9cf5d2', 17, 1, 1);
+    drawOutlinedCallout(ctx, `💎 ${blueLines}L (${blueH}/20)`, CX - 82, 136, blueH >= 15 ? '#fda4af' : '#9cf5d2', 14.5, 1, 1);
     drawOutlinedCallout(ctx, 'VS', CX, 142, '#f0b85b', 13, 1, 1);
-    drawOutlinedCallout(ctx, `😈 ${evilKOs} KO`, CX + 82, 136, '#ff85a2', 17, 1, 1);
+    drawOutlinedCallout(ctx, `😈 ${evilLines}L (${evilH}/20)`, CX + 82, 136, evilH >= 15 ? '#fde047' : '#ff85a2', 14.5, 1, 1);
     ctx.fillStyle = '#d8b4fe';
     ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
     ctx.textAlign = 'center';
@@ -1833,7 +1927,16 @@ export function mountCoopTetrisMinigame(container, opts) {
       drawFloatingScorePop(ctx, co.text, co.x, co.y, co.col || '#fff8dc', co.life, 18);
     });
 
-    if (paused) {
+    if (topOutLoser) {
+      drawCanvasOverlayMessage(ctx, W, H, {
+        title: topOutWinner === 'blue' ? '🏆 TOP-OUT VICTORY!!' : '💀 TOP OUT — DEFEAT!',
+        subtitle:
+          topOutWinner === 'blue'
+            ? `Evil Team hit the ceiling at ${fmtClock(elapsedSec)} — Blue Team wins!`
+            : `Blue Team hit the ceiling at ${fmtClock(elapsedSec)} — Evil Team wins!`,
+        accent: topOutWinner === 'blue' ? '#38d399' : '#fb7185'
+      });
+    } else if (paused) {
       drawCanvasOverlayMessage(ctx, W, H, { title: '⏸ 2v2 TETRIS PAUSED', subtitle: 'Press [Start / P] to Resume · [R] Restart', accent: '#f0b85b' });
     } else if (countdown.active) {
       drawCountdownOnCanvas(ctx, W, H, countdown);
