@@ -36,12 +36,12 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
-const COLS = 15;
-const TILE = 40;
-const W = 1040;
-const H = 620;
-const MAZE_W = COLS * TILE; // 600
-const MAZE_X = Math.floor((W - MAZE_W) / 2); // 220 (clean side panels on left & right for P1 & P2 HUD!)
+const COLS = 27;
+const TILE = 36;
+const W = 1320;
+const H = 680;
+const MAZE_W = COLS * TILE; // 972px panoramic ultra-wide PAC-MAN 256 mega-maze!
+const MAZE_X = Math.floor((W - MAZE_W) / 2); // 174px sleek HUD panels on left & right!
 
 // Direction vectors (world row r increases UPWARD! col c increases RIGHTWARD!)
 const DIRS = {
@@ -53,66 +53,71 @@ const DIRS = {
 const DIR_LIST = ['up', 'down', 'left', 'right'];
 const OPPOSITE_DIR = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
-// Handcrafted 15-col symmetrical PAC-MAN 256 maze chunks (guaranteed open vertical trunks at cols 1, 4, 7, 10, 13!)
-// '#' = neon wall, '.' = dot corridor, ' ' = open empty space, '=' = warp tunnel row
+// Handcrafted 27-col ULTRA-WIDE symmetrical PAC-MAN 256 maze chunks!
+// Every row is strictly 27 chars wide with 7 continuous vertical highways (cols 1, 5, 9, 13, 17, 21, 25) + warp tunnels!
 const MAZE_CHUNKS = [
   [
-    '#.............#',
-    '#.###.###.###.#',
-    '#.#.........#.#',
-    '#.#.###.###.#.#',
-    '#.............#',
-    '###.#.###.#.###'
+    '#.........................#',
+    '#.###.###.###.###.###.###.#',
+    '#.#.......#.....#.......#.#',
+    '#.##..###.##...##.###..##.#',
+    '#.........................#',
+    '###.#.###.##...##.###.#.###'
   ],
   [
-    '#.............#',
-    '#.###.#.#.###.#',
-    '...............', // Wrap-around horizontal warp tunnel!
-    '#.###.#.#.###.#',
-    '#...#.....#...#',
-    '###.#.###.#.###'
+    '#.........................#',
+    '#.###.#.###.#.#.###.#.###.#',
+    '...........................', // Panoramic wrap-around horizontal warp tunnel!
+    '#.###.#.###.#.#.###.#.###.#',
+    '#...#####...#.#...#####...#',
+    '###.#.###.##...##.###.#.###'
   ],
   [
-    '#.............#',
-    '#.##.#####.##.#',
-    '#..#...#...#..#',
-    '#.##.#.#.#.##.#',
-    '#....#...#....#',
-    '####.#.#.#.####'
+    '#.........................#',
+    '#.##..###.##...##.###..##.#',
+    '#..#....#...#.#...#....#..#',
+    '#.#.###.#.#.#.#.#.#.###.#.#',
+    '#.........................#',
+    '#.###.###.###.###.###.###.#'
   ],
   [
-    '#.............#',
-    '#.###.###.###.#',
-    '#.............#',
-    '###.#.###.#.###',
-    '#...#.....#...#',
-    '#.#.#######.#.#'
+    '#.........................#',
+    '#.###.###.###.###.###.###.#',
+    '#.........................#',
+    '###.#.###.##...##.###.#.###',
+    '#.#.......#.....#.......#.#',
+    '#...#####...#.#...#####...#'
   ],
   [
-    '#.............#',
-    '#.##.##.##.##.#',
-    '#.............#',
-    '#.##.#####.##.#',
-    '#.............#',
-    '###..##.##..###'
+    '#.........................#',
+    '#.#.###.#.#.#.#.#.#.###.#.#',
+    '#.........................#',
+    '#.##..###.##...##.###..##.#',
+    '#.........................#',
+    '#.###.#.###.#.#.###.#.###.#'
   ],
   [
-    '#.............#',
-    '#.#.#######.#.#',
-    '...............', // Wrap-around horizontal warp tunnel!
-    '#.#.###.###.#.#',
-    '#.............#',
-    '#.###.#.#.###.#'
+    '#.........................#',
+    '#...#####...#.#...#####...#',
+    '...........................', // Panoramic wrap-around horizontal warp tunnel!
+    '#.#.......#.....#.......#.#',
+    '#.........................#',
+    '#.###.###.###.###.###.###.#'
   ]
 ];
 
+// 10 OVERPOWERED GOD-TIER PAC-MAN 256 POWER-UPS!
 const POWERUPS = [
-  { id: 'laser',   icon: '⚡', name: 'LASER',      col: '#38bdf8', dur: 6.5 },
-  { id: 'fire',    icon: '🔥', name: 'FIRE TRAIL', col: '#fb923c', dur: 7.0 },
-  { id: 'freeze',  icon: '❄️', name: 'FREEZE',     col: '#67e8f9', dur: 5.5 },
-  { id: 'tornado', icon: '🌪️', name: 'TORNADO',    col: '#a78bfa', dur: 6.5 },
-  { id: 'bomb',    icon: '💣', name: 'BOMB BLAST', col: '#f43f5e', dur: 0.4 },
-  { id: 'magnet',  icon: '🧲', name: 'DOT MAGNET', col: '#facc15', dur: 8.0 }
+  { id: 'laser',     icon: '⚡', name: 'HYPER LASER',  col: '#38bdf8', dur: 9.5 },
+  { id: 'fire',      icon: '🔥', name: 'INFERNO NOVA', col: '#fb923c', dur: 10.0 },
+  { id: 'freeze',    icon: '❄️', name: 'ZERO FREEZE',  col: '#67e8f9', dur: 9.0 },
+  { id: 'tornado',   icon: '🌪️', name: '3× HURRICANE', col: '#a78bfa', dur: 10.0 },
+  { id: 'bomb',      icon: '💣', name: 'MEGA NUKE',    col: '#f43f5e', dur: 5.0 },
+  { id: 'magnet',    icon: '🧲', name: 'BLACK HOLE',   col: '#facc15', dur: 11.0 },
+  { id: 'giant',     icon: '🌟', name: 'GIANT TITAN',  col: '#fde047', dur: 9.5 },
+  { id: 'lightning', icon: '🌩️', name: 'CHAIN BOLT',   col: '#22d3ee', dur: 9.0 },
+  { id: 'blitz',     icon: '🛡️', name: 'PLASMA BLITZ', col: '#4ade80', dur: 9.5 },
+  { id: 'meteor',    icon: '☄️', name: 'METEOR RAIN',  col: '#f97316', dur: 9.0 }
 ];
 
 const FRUITS = [
@@ -296,8 +301,11 @@ export function mountPacman256Game(container, opts = {}) {
   let highestGenRow = -1;
   let chunkCounter = 0;
   let ghosts = [];
-  let fireTiles = []; // { c, r, life, ownerSlot }
-  let tornados = [];  // { c, r, life, vx, vy }
+  let fireTiles = []; // { c, r, life, owner }
+  let tornados = [];  // { c, r, life, vc, vr, owner }
+  let shockwaves = []; // { c, r, rad, maxRad, col, life, maxLife }
+  let lightningArcs = []; // { pts: [{c,r}], col, life, maxLife }
+  let meteors = []; // { c, r, startC, startR, t, dur, owner }
   let reviveHeart = null; // { c, r, forSlot }
   let sparks = [];
   let callouts = [];
@@ -308,25 +316,31 @@ export function mountPacman256Game(container, opts = {}) {
   function ensureMazeUpTo(targetRow) {
     while (highestGenRow < targetRow) {
       if (highestGenRow < 0) {
-        // Safe crisp starting lobby plaza (rows 0..5) with open corridors & welcoming dots!
+        // Safe crisp 27-col ultra-wide starting plaza (rows 0..5) with open corridors & starter OP Power-Up!
         const startPattern = [
-          '###############',
-          '#.............#',
-          '#.###.###.###.#',
-          '#.............#',
-          '#.###.#.#.###.#',
-          '#.............#'
+          '###########################',
+          '#.........................#',
+          '#.###.###.###.###.###.###.#',
+          '#.........................#',
+          '#.###.#.###.#.#.###.#.###.#',
+          '#.........................#'
         ];
         for (let i = 0; i < startPattern.length; i++) {
           const rIdx = ++highestGenRow;
           const cells = startPattern[i].split('').map((ch, cIdx) => ({
             wall: ch === '#',
-            dot: ch === '.' && rIdx >= 2 && !(rIdx === 3 && (cIdx === 5 || cIdx === 9)),
+            dot: ch === '.' && rIdx >= 2 && !(rIdx === 3 && (cIdx === 9 || cIdx === 17)),
             pellet: false,
             powerup: null,
             fruit: null
           }));
           mazeRows.set(rIdx, cells);
+        }
+        // Welcoming overpowered power-up right ahead in center boulevard!
+        const welcomeCell = mazeRows.get(5)?.[Math.floor(COLS / 2)];
+        if (welcomeCell && !welcomeCell.wall) {
+          welcomeCell.dot = false;
+          welcomeCell.powerup = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
         }
         continue;
       }
@@ -334,7 +348,8 @@ export function mountPacman256Game(container, opts = {}) {
       const chunk = MAZE_CHUNKS[chunkCounter % MAZE_CHUNKS.length];
       chunkCounter += 1;
       const startR = highestGenRow + 1;
-      // Pick 1 walkable tile in this chunk for a Power-Up, 1 for a Power Pellet, 1 for a Fruit, and spawn 1-2 ghosts!
+      const walkableLeft = [];
+      const walkableRight = [];
       const walkableTiles = [];
       for (let i = 0; i < chunk.length; i++) {
         const rIdx = ++highestGenRow;
@@ -350,49 +365,65 @@ export function mountPacman256Game(container, opts = {}) {
             powerup: null,
             fruit: null
           });
-          if (!isWall && c >= 1 && c <= COLS - 2) walkableTiles.push({ r: rIdx, c });
+          if (!isWall && c >= 1 && c <= COLS - 2) {
+            const spot = { r: rIdx, c };
+            walkableTiles.push(spot);
+            if (c < COLS / 2) walkableLeft.push(spot);
+            else walkableRight.push(spot);
+          }
         }
         mazeRows.set(rIdx, cells);
       }
 
+      const pickOpenFrom = (arr) => {
+        if (!arr.length) return null;
+        const idx = Math.floor(Math.random() * arr.length);
+        const picked = arr.splice(idx, 1)[0];
+        const mainIdx = walkableTiles.indexOf(picked);
+        if (mainIdx >= 0) walkableTiles.splice(mainIdx, 1);
+        return picked;
+      };
       const pickOpen = () => {
         if (!walkableTiles.length) return null;
         const idx = Math.floor(Math.random() * walkableTiles.length);
         return walkableTiles.splice(idx, 1)[0];
       };
 
-      // Guarantee fun Pac-Man 256 power-ups & pellets regularly!
-      if (chunkCounter % 2 === 1) {
-        const pt = pickOpen();
+      // Spawn 2 OVERPOWERED Power-Ups EVERY SINGLE CHUNK (one left wing, one right wing for 2P chaos!!)!
+      [walkableLeft, walkableRight].forEach((sideArr) => {
+        const pt = pickOpenFrom(sideArr);
         if (pt) {
           const pu = POWERUPS[Math.floor(Math.random() * POWERUPS.length)];
           const cell = mazeRows.get(pt.r)[pt.c];
           cell.dot = false;
           cell.powerup = pu;
         }
+      });
+
+      // Classic Power Pellet every chunk!
+      const pelletSpot = pickOpen();
+      if (pelletSpot) {
+        const cell = mazeRows.get(pelletSpot.r)[pelletSpot.c];
+        cell.dot = false;
+        cell.pellet = true;
       }
-      if (chunkCounter % 2 === 0) {
-        const pt = pickOpen();
-        if (pt) {
-          const cell = mazeRows.get(pt.r)[pt.c];
-          cell.dot = false;
-          cell.pellet = true;
-        }
-      }
-      if (Math.random() < 0.72) {
+
+      // 1-2 Bonus Fruits across the wide arena!
+      const fruitCount = Math.random() < 0.55 ? 2 : 1;
+      for (let f = 0; f < fruitCount; f++) {
         const ft = pickOpen();
         if (ft) {
-          const fr = FRUITS[Math.min(FRUITS.length - 1, Math.floor(startR / 18) + (Math.random() < 0.4 ? 1 : 0))];
+          const fr = FRUITS[Math.min(FRUITS.length - 1, Math.floor(startR / 16) + (Math.random() < 0.45 ? 1 : 0))];
           const cell = mazeRows.get(ft.r)[ft.c];
           cell.dot = false;
           cell.fruit = fr;
         }
       }
 
-      // Spawn Ghosts ahead in the new chunk (scales nicely with altitude & MMR!)
-      if (startR >= 9) {
+      // Spawn rich Ghost Squads across the wide 27-col maze (prime targets for OP power-ups!)
+      if (startR >= 8) {
         const ghostPool = ['blinky', 'pinky', 'inky', 'sue', 'funky', 'spunky'];
-        const count = startR > 35 ? 2 : (chunkCounter % 2 === 0 ? 2 : 1);
+        const count = startR > 30 ? 3 : 2;
         for (let g = 0; g < count; g++) {
           const gtSpot = pickOpen();
           if (!gtSpot) break;
@@ -443,6 +474,9 @@ export function mountPacman256Game(container, opts = {}) {
       powerT: 0,
       laserCd: 0,
       fireDropAcc: 0,
+      bombDropCd: 0,
+      boltCd: 0,
+      meteorCd: 0,
       score: 0,
       dots: 0,
       ghostsEaten: 0,
@@ -453,10 +487,10 @@ export function mountPacman256Game(container, opts = {}) {
     };
   }
 
-  ensureMazeUpTo(26);
+  ensureMazeUpTo(28);
   const players = [
-    makePlayer(0, p1Short, 5, 3, '#facc15', '#38bdf8', false),
-    makePlayer(1, p2Short, 9, 3, '#fb7185', '#34d399', true)
+    makePlayer(0, p1Short, 9, 3, '#facc15', '#38bdf8', false),
+    makePlayer(1, p2Short, 17, 3, '#fb7185', '#34d399', true)
   ];
 
   let p2HumanTs = twoPadsInit ? performance.now() : 0;
@@ -508,7 +542,7 @@ export function mountPacman256Game(container, opts = {}) {
       const row = mazeRows.get(targetR + dr);
       if (!row) continue;
       for (let dc = 0; dc < COLS; dc++) {
-        const c = (7 + (dc % 2 === 0 ? Math.floor(dc / 2) : -Math.ceil(dc / 2)) + COLS) % COLS;
+        const c = (Math.floor(COLS / 2) + (dc % 2 === 0 ? Math.floor(dc / 2) : -Math.ceil(dc / 2)) + COLS) % COLS;
         if (!row[c].wall) {
           reviveHeart = { c, r: targetR + dr, forSlot: downSlot };
           addCallout(`💖 REVIVE ${players[downSlot].name} AHEAD!`, c, targetR + dr, '#ff9ec4', 15);
@@ -549,65 +583,113 @@ export function mountPacman256Game(container, opts = {}) {
     burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 34);
     gamepad.rumble('big');
 
-    // Wipe EVERY visible ghost on screen!
+    // Wipe EVERY visible ghost on the entire 27-col wide screen + push Glitch Wave back!
     ghosts.forEach((g) => {
-      if (Math.abs(g.r - cameraRow) < 12) {
+      if (Math.abs(g.r - cameraRow) < 16) {
         spawnSparksWorld(g.c, g.r, '#fef08a', 14);
         teamScore += 256;
       }
     });
-    ghosts = ghosts.filter((g) => Math.abs(g.r - cameraRow) >= 12);
-    addCallout('💥 256 GLITCH NUKE!! +2560!!', 7, pl.r + 1.5, '#fef08a', 24);
+    ghosts = ghosts.filter((g) => Math.abs(g.r - cameraRow) >= 16);
+    glitchRow -= 6.0;
+    players.forEach((p) => { if (p.alive) p.invulnT = Math.max(p.invulnT, 4.0); });
+    shockwaves.push({ c: pl.c, r: pl.r, rad: 1.0, maxRad: 15.0, col: '#fef08a', life: 0.75, maxLife: 0.75 });
+    addCallout('💥 256 GLITCH NUKE!! +2560!!', Math.floor(COLS / 2), pl.r + 1.5, '#fef08a', 26);
+  }
+
+  function detonateBombAt(pl, bc, br, radius = 9.5, label = '💣 MEGA NUKE +600!') {
+    screenPunch(radius >= 8 ? 7 : 4);
+    gamepad.rumble(radius >= 8 ? 'big' : 'tap');
+    spawnSparksWorld(bc, br, '#fb7185', radius >= 8 ? 36 : 20);
+    shockwaves.push({ c: bc, r: br, rad: 0.8, maxRad: radius, col: '#f43f5e', life: 0.55, maxLife: 0.55 });
+    // Obliterate EVERY ghost inside the massive blast radius!
+    for (let i = ghosts.length - 1; i >= 0; i--) {
+      const g = ghosts[i];
+      if (Math.hypot(g.c - bc, g.r - br) <= radius) {
+        killGhost(i, pl, label);
+      }
+    }
+    // Also vacuum every dot & fruit inside the blast crater for insane chain combos!
+    const rInt = Math.ceil(radius * 0.72);
+    for (let dr = -rInt; dr <= rInt; dr++) {
+      for (let dc = -rInt; dc <= rInt; dc++) {
+        if (Math.hypot(dc, dr) <= radius * 0.72) {
+          const row = mazeRows.get(Math.round(br) + dr);
+          const cc = ((Math.round(bc) + dc) % COLS + COLS) % COLS;
+          const cell = row?.[cc];
+          if (cell && (cell.dot || cell.fruit)) eatTileItem(pl, cc, Math.round(br) + dr);
+        }
+      }
+    }
   }
 
   function killGhost(gIdx, byPlayer, bonusLabel = '') {
     const g = ghosts[gIdx];
     if (!g) return;
-    chompCombo = Math.min(4, chompCombo + 1);
-    const pts = 200 * Math.pow(2, chompCombo - 1);
+    const wasFrozen = g.frozenT > 0;
+    const gx = g.c, gy = g.r;
+    chompCombo = Math.min(6, chompCombo + 1);
+    const pts = 250 * Math.pow(2, Math.min(4, chompCombo - 1));
     teamScore += pts;
     if (byPlayer) {
       byPlayer.score += pts;
       byPlayer.ghostsEaten += 1;
     }
     synth.playGhostChomp(chompCombo);
-    spawnSparksWorld(g.c, g.r, g.col, 14);
-    addCallout(bonusLabel || `+${pts}!`, g.c, g.r, '#fef08a', 14);
+    spawnSparksWorld(g.c, g.r, g.col, 16);
+    addCallout(bonusLabel || `+${pts}!`, g.c, g.r, '#fef08a', 15);
     ghosts.splice(gIdx, 1);
+
+    // OVERPOWERED ZERO FREEZE CHAIN SHATTER: shattering a frozen ghost blasts nearby ghosts in 4.5-tile ice nova!
+    if (wasFrozen) {
+      shockwaves.push({ c: gx, r: gy, rad: 0.5, maxRad: 4.5, col: '#67e8f9', life: 0.4, maxLife: 0.4 });
+      for (let j = ghosts.length - 1; j >= 0; j--) {
+        if (Math.hypot(ghosts[j].c - gx, ghosts[j].r - gy) <= 4.5) {
+          killGhost(j, byPlayer, '❄️ ICE CHAIN SHATTER!');
+        }
+      }
+    }
   }
 
   function activatePowerup(pl, pu) {
     synth.playPowerUp();
-    teamScore += 150;
-    pl.score += 150;
-    addCallout(`${pu.icon} ${pu.name}!!`, pl.c, pl.r + 0.6, pu.col, 17);
+    teamScore += 250;
+    pl.score += 250;
+    screenAuraFlash('gold');
+    addCallout(`${pu.icon} ${pu.name}!!`, pl.c, pl.r + 0.7, pu.col, 20);
     if (pu.id === 'bomb') {
-      screenPunch(5);
-      spawnSparksWorld(pl.c, pl.r, '#fb7185', 26);
-      for (let i = ghosts.length - 1; i >= 0; i--) {
-        const g = ghosts[i];
-        if (Math.hypot(g.c - pl.c, g.r - pl.r) <= 4.8) {
-          killGhost(i, pl, '💣 BOOM +400!');
-        }
-      }
+      detonateBombAt(pl, pl.c, pl.r, 9.5, '💣 MEGA NUKE!!');
+      pl.powerId = 'bomb';
+      pl.powerT = pu.dur;
+      pl.bombDropCd = 1.25;
+      pl.invulnT = Math.max(pl.invulnT, 3.0);
       return;
     }
     if (pu.id === 'freeze') {
       globalFreezeT = pu.dur;
-      ghosts.forEach((g) => { if (Math.abs(g.r - cameraRow) < 12) g.frozenT = pu.dur; });
+      shockwaves.push({ c: pl.c, r: pl.r, rad: 1.0, maxRad: 16.0, col: '#67e8f9', life: 0.65, maxLife: 0.65 });
+      ghosts.forEach((g) => { if (Math.abs(g.r - cameraRow) < 16) g.frozenT = pu.dur; });
     }
     if (pu.id === 'tornado') {
-      tornados.push({ c: pl.c, r: pl.r, life: pu.dur, vc: 0, vr: 3.5, owner: pl });
+      // Unleash THREE (3) giant homing super-hurricanes across the wide maze!
+      [-1.5, 0, 1.5].forEach((offset) => {
+        tornados.push({ c: (pl.c + offset + COLS) % COLS, r: pl.r + 0.5, life: pu.dur, vc: offset * 1.4, vr: 4.8, owner: pl });
+      });
+    }
+    if (pu.id === 'giant' || pu.id === 'blitz' || pu.id === 'fire') {
+      pl.invulnT = Math.max(pl.invulnT, 1.5);
     }
     pl.powerId = pu.id;
     pl.powerT = pu.dur;
+    pl.boltCd = 0.05;
+    pl.meteorCd = 0.1;
   }
 
   // =========================================================================
   // CLEAN ARCADE SHELL HTML
   // =========================================================================
   container.innerHTML = `
-    <div class="modal-card mg-card" style="max-width:1180px;padding:10px 12px;border-color:rgba(250,204,21,0.72);background:linear-gradient(155deg,#070b22,#140826);">
+    <div class="modal-card mg-card" style="max-width:1380px;padding:10px 12px;border-color:rgba(250,204,21,0.72);background:linear-gradient(155deg,#070b22,#140826);">
       <div class="between" style="margin-bottom:5px;gap:8px;flex-wrap:wrap;align-items:center;">
         <div class="row" style="gap:7px;flex-wrap:wrap;align-items:center;">
           <strong style="font-size:1.08rem;color:#fef08a;">🟡👻 PAC-MAN 256 · 2-PLAYER CO-OP</strong>
@@ -798,13 +880,24 @@ export function mountPacman256Game(container, opts = {}) {
       (dv.dr < 0 && nextR < rr);
 
     if (passingCenter && !isWalkable(aheadC, aheadR)) {
-      ent.c = rc;
-      ent.r = rr;
-      if (isPlayer && ent.queuedDir && ent.queuedDir !== ent.dir) {
-        const qv = DIRS[ent.queuedDir];
-        if (isWalkable(rc + qv.dc, rr + qv.dr)) ent.dir = ent.queuedDir;
+      // 🌟 OVERPOWERED GIANT TITAN SMASHES STRAIGHT THROUGH INTERIOR NEON WALLS!!
+      const wrapAheadC = ((aheadC % COLS) + COLS) % COLS;
+      const aheadRow = mazeRows.get(aheadR);
+      if (isPlayer && ent.powerId === 'giant' && aheadR >= 1 && wrapAheadC >= 1 && wrapAheadC <= COLS - 2 && aheadRow?.[wrapAheadC]?.wall) {
+        aheadRow[wrapAheadC].wall = false;
+        teamScore += 50;
+        ent.score += 50;
+        spawnSparksWorld(wrapAheadC, aheadR, '#60a5fa', 12);
+        screenPunch(2);
+      } else {
+        ent.c = rc;
+        ent.r = rr;
+        if (isPlayer && ent.queuedDir && ent.queuedDir !== ent.dir) {
+          const qv = DIRS[ent.queuedDir];
+          if (isWalkable(rc + qv.dc, rr + qv.dr)) ent.dir = ent.queuedDir;
+        }
+        return;
       }
-      return;
     }
 
     // Gently keep centered on perpendicular axis so corners feel crisp!
@@ -879,13 +972,13 @@ export function mountPacman256Game(container, opts = {}) {
       pl.score += 100;
       synth.playPowerUp();
       ghosts.forEach((g) => {
-        if (Math.abs(g.r - cameraRow) < 12) {
-          g.frightT = 7.0;
+        if (Math.abs(g.r - cameraRow) < 16) {
+          g.frightT = 9.5;
           g.asleep = false;
           g.dir = OPPOSITE_DIR[g.dir] || 'down';
         }
       });
-      addCallout('🔵 POWER PELLET!!', tc, tr + 0.5, '#60a5fa', 16);
+      addCallout('🔵 SUPER POWER PELLET!!', tc, tr + 0.5, '#60a5fa', 17);
     }
     if (cell.powerup) {
       const pu = cell.powerup;
@@ -948,56 +1041,156 @@ export function mountPacman256Game(container, opts = {}) {
         if (pl.invulnT > 0) pl.invulnT = Math.max(0, pl.invulnT - dt);
         if (pl.slot === 1 && !p2Live) steerSoloAiPartner(pl, dt);
 
-        const spdBoost = pl.powerId === 'fire' || pl.powerId === 'magnet' ? 1.12 : 1.0;
+        const spdBoost =
+          pl.powerId === 'blitz' ? 1.45
+          : pl.powerId === 'fire' ? 1.32
+          : pl.powerId === 'giant' ? 1.24
+          : pl.powerId === 'magnet' ? 1.25
+          : pl.powerId ? 1.12
+          : 1.0;
         stepPacEntity(pl, dt, baseSpeed * spdBoost, true);
-        pl.mouthPhase += dt * 16;
+        pl.mouthPhase += dt * (pl.powerId === 'blitz' ? 24 : 16);
 
         const tc = Math.round(pl.c);
         const tr = Math.round(pl.r);
         if (tr > maxAltitude) maxAltitude = tr;
         eatTileItem(pl, tc, tr);
 
-        // Magnet Power-Up vacuums nearby dots & fruits in 3.2-tile radius!
+        // 🧲 OVERPOWERED BLACK-HOLE MAGNET: 6.5-tile gravity vortex vacuums ALL dots, fruits, pellets & power-ups + repels ghosts!
         if (pl.powerId === 'magnet') {
-          for (let dr = -3; dr <= 3; dr++) {
-            for (let dc = -3; dc <= 3; dc++) {
-              if (Math.hypot(dc, dr) <= 3.2) eatTileItem(pl, tc + dc, tr + dr);
+          for (let dr = -6; dr <= 6; dr++) {
+            for (let dc = -6; dc <= 6; dc++) {
+              if (Math.hypot(dc, dr) <= 6.5) eatTileItem(pl, tc + dc, tr + dr);
+            }
+          }
+          ghosts.forEach((g) => {
+            const gd = Math.hypot(g.c - pl.c, g.r - pl.r);
+            if (gd < 5.5 && gd > 0.1) {
+              g.frightT = Math.max(g.frightT, 1.5);
+            }
+          });
+        }
+
+        // 🌟 OVERPOWERED GIANT TITAN: 3-lane-wide dot carpet + 2.4-tile ghost stomp crusher!
+        if (pl.powerId === 'giant') {
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              eatTileItem(pl, tc + dc, tr + dr);
+            }
+          }
+          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
+            if (Math.hypot(ghosts[gi].c - pl.c, ghosts[gi].r - pl.r) <= 2.35) {
+              killGhost(gi, pl, '🌟 TITAN STOMP!!');
             }
           }
         }
 
-        // Fire Trail drops scorching flames behind you!
-        if (pl.powerId === 'fire') {
-          pl.fireDropAcc += dt;
-          if (pl.fireDropAcc >= 0.14) {
-            pl.fireDropAcc = 0;
-            fireTiles.push({ c: tc, r: tr, life: 2.8, owner: pl });
-            if (fireTiles.length > 32) fireTiles.shift();
+        // 🛡️ OVERPOWERED PLASMA BLITZ: 4 orbiting plasma saw-blades shred ghosts in 3.2-tile radius + collect nearby dots!
+        if (pl.powerId === 'blitz') {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              if (Math.hypot(dc, dr) <= 2.4) eatTileItem(pl, tc + dc, tr + dr);
+            }
+          }
+          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
+            if (Math.hypot(ghosts[gi].c - pl.c, ghosts[gi].r - pl.r) <= 3.2) {
+              killGhost(gi, pl, '🛡️ BLITZ SHRED!!');
+            }
           }
         }
 
-        // Laser Beam fires continuously down the corridor ahead!
-        if (pl.powerId === 'laser') {
-          pl.laserCd -= dt;
-          if (pl.laserCd <= 0) {
-            pl.laserCd = 0.22;
-            const dv = DIRS[pl.dir];
-            let beamLen = 0;
-            for (let step = 1; step <= 7; step++) {
-              const bc = ((tc + dv.dc * step) + COLS) % COLS;
-              const br = tr + dv.dr * step;
-              if (!isWalkable(bc, br)) break;
-              beamLen = step;
-              for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-                if (Math.hypot(ghosts[gi].c - bc, ghosts[gi].r - br) < 0.85) {
-                  killGhost(gi, pl, '⚡ ZAPPED!');
+        // 💣 MEGA NUKE AFTERSHOCKS: drops 3 extra cluster bombs behind you while running!
+        if (pl.powerId === 'bomb') {
+          pl.bombDropCd -= dt;
+          if (pl.bombDropCd <= 0) {
+            pl.bombDropCd = 1.35;
+            detonateBombAt(pl, pl.c, pl.r, 5.8, '💣 CLUSTER BLAST!!');
+          }
+        }
+
+        // 🔥 OVERPOWERED INFERNO NOVA: leaves a wide 3×3 blazing fire wall behind you!
+        if (pl.powerId === 'fire') {
+          pl.fireDropAcc += dt;
+          if (pl.fireDropAcc >= 0.09) {
+            pl.fireDropAcc = 0;
+            for (let fdr = -1; fdr <= 1; fdr++) {
+              for (let fdc = -1; fdc <= 1; fdc++) {
+                if (Math.abs(fdr) + Math.abs(fdc) <= 1) {
+                  fireTiles.push({ c: ((tc + fdc) + COLS) % COLS, r: tr + fdr, life: 4.8, owner: pl });
                 }
               }
             }
-            if (beamLen > 0) {
-              laserFlash.push({ c: pl.c, r: pl.r, dir: pl.dir, len: beamLen, life: 0.16 });
+            if (fireTiles.length > 90) fireTiles.splice(0, fireTiles.length - 90);
+          }
+        }
+
+        // ⚡ OVERPOWERED HYPER LASER: 3-LANE-WIDE 18-TILE WALL-PIERCING PLASMA CANNON + AUTO-COLLECTS DOTS!
+        if (pl.powerId === 'laser') {
+          pl.laserCd -= dt;
+          if (pl.laserCd <= 0) {
+            pl.laserCd = 0.16;
+            const dv = DIRS[pl.dir];
+            const perpC = dv.dr !== 0 ? 1 : 0;
+            const perpR = dv.dc !== 0 ? 1 : 0;
+            const beamLen = 18;
+            [-1, 0, 1].forEach((lane) => {
+              const oc = pl.c + perpC * lane;
+              const or = pl.r + perpR * lane;
+              for (let step = 1; step <= beamLen; step++) {
+                const bc = ((Math.round(oc) + dv.dc * step) % COLS + COLS) % COLS;
+                const br = Math.round(or) + dv.dr * step;
+                const row = mazeRows.get(br);
+                if (row?.[bc]?.dot || row?.[bc]?.fruit) eatTileItem(pl, bc, br);
+                for (let gi = ghosts.length - 1; gi >= 0; gi--) {
+                  if (Math.hypot(ghosts[gi].c - bc, ghosts[gi].r - br) < 1.15) {
+                    killGhost(gi, pl, '⚡ HYPER ZAPPED!!');
+                  }
+                }
+              }
+              laserFlash.push({ c: oc, r: or, dir: pl.dir, len: beamLen, life: 0.18, thick: lane === 0 ? 18 : 9 });
+            });
+            synth.playLaser();
+          }
+        }
+
+        // 🌩️ OVERPOWERED CHAIN LIGHTNING STORM: arcs across up to 5 ghosts anywhere within 12 tiles!
+        if (pl.powerId === 'lightning') {
+          pl.boltCd -= dt;
+          if (pl.boltCd <= 0) {
+            pl.boltCd = 0.34;
+            const targets = ghosts
+              .map((g, idx) => ({ g, idx, d: Math.hypot(g.c - pl.c, g.r - pl.r) }))
+              .filter((x) => x.d <= 12.5)
+              .sort((a, b) => a.d - b.d)
+              .slice(0, 5);
+            if (targets.length > 0) {
+              const pts = [{ c: pl.c, r: pl.r }, ...targets.map((t) => ({ c: t.g.c, r: t.g.r }))];
+              lightningArcs.push({ pts, col: '#22d3ee', life: 0.32, maxLife: 0.32 });
               synth.playLaser();
+              // Kill from highest index downward so splice never shifts indices!
+              targets.sort((a, b) => b.idx - a.idx).forEach((t) => killGhost(t.idx, pl, '🌩️ CHAIN ZAPPED!!'));
             }
+          }
+        }
+
+        // ☄️ OVERPOWERED METEOR BARRAGE: rains fiery homing meteors across the entire 27-col wide maze!
+        if (pl.powerId === 'meteor') {
+          pl.meteorCd -= dt;
+          if (pl.meteorCd <= 0) {
+            pl.meteorCd = 0.38;
+            const visibleGhosts = ghosts.filter((g) => Math.abs(g.r - cameraRow) < 12);
+            const target = visibleGhosts.length
+              ? visibleGhosts[Math.floor(Math.random() * visibleGhosts.length)]
+              : { c: 2 + Math.random() * (COLS - 4), r: cameraRow - 4 + Math.random() * 11 };
+            meteors.push({
+              c: target.c,
+              r: target.r,
+              startC: target.c + (Math.random() - 0.5) * 5,
+              startR: target.r + 9,
+              t: 0,
+              dur: 0.36,
+              owner: pl
+            });
           }
         }
 
@@ -1066,7 +1259,7 @@ export function mountPacman256Game(container, opts = {}) {
       tornados = tornados.filter((t) => {
         t.life -= dt;
         if (t.life <= 0) return false;
-        // Steer gently toward closest ghost!
+        // High-speed homing hurricane hunts ghosts across the wide 27-col maze AND vacuums dots/fruits!
         let nearG = null, bestD = 99;
         for (const g of ghosts) {
           const d = Math.hypot(g.c - t.c, g.r - t.r);
@@ -1074,15 +1267,53 @@ export function mountPacman256Game(container, opts = {}) {
         }
         if (nearG) {
           const ang = Math.atan2(nearG.r - t.r, nearG.c - t.c);
-          t.c += Math.cos(ang) * 5.4 * dt;
-          t.r += Math.sin(ang) * 5.4 * dt;
+          t.c += Math.cos(ang) * 8.4 * dt;
+          t.r += Math.sin(ang) * 8.4 * dt;
         } else {
-          t.r += 3.5 * dt;
+          t.r += 5.2 * dt;
+          t.c += Math.sin(animT * 3 + t.life) * 3.2 * dt;
+        }
+        t.c = ((t.c % COLS) + COLS) % COLS;
+        // Vacuum dots & fruits along the hurricane's path!
+        const trc = Math.round(t.c), trr = Math.round(t.r);
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const row = mazeRows.get(trr + dr);
+            const cc = ((trc + dc) % COLS + COLS) % COLS;
+            if (row?.[cc]?.dot || row?.[cc]?.fruit) eatTileItem(t.owner, cc, trr + dr);
+          }
         }
         for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-          if (Math.hypot(ghosts[gi].c - t.c, ghosts[gi].r - t.r) < 1.1) {
-            killGhost(gi, t.owner, '🌪️ LAUNCHED!');
+          if (Math.hypot(ghosts[gi].c - t.c, ghosts[gi].r - t.r) < 1.85) {
+            killGhost(gi, t.owner, '🌪️ HURRICANE KO!');
           }
+        }
+        return true;
+      });
+
+      // Update Falling Meteors!
+      meteors = meteors.filter((m) => {
+        m.t += dt;
+        if (m.t >= m.dur) {
+          shockwaves.push({ c: m.c, r: m.r, rad: 0.5, maxRad: 3.8, col: '#f97316', life: 0.42, maxLife: 0.42 });
+          spawnSparksWorld(m.c, m.r, '#fb923c', 18);
+          screenPunch(3);
+          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
+            if (Math.hypot(ghosts[gi].c - m.c, ghosts[gi].r - m.r) <= 3.8) {
+              killGhost(gi, m.owner, '☄️ METEOR SMASH!!');
+            }
+          }
+          // Also collect dots inside crater!
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              if (Math.hypot(dc, dr) <= 2.4) {
+                const row = mazeRows.get(Math.round(m.r) + dr);
+                const cc = ((Math.round(m.c) + dc) % COLS + COLS) % COLS;
+                if (row?.[cc]?.dot || row?.[cc]?.fruit) eatTileItem(m.owner, cc, Math.round(m.r) + dr);
+              }
+            }
+          }
+          return false;
         }
         return true;
       });
@@ -1165,9 +1396,11 @@ export function mountPacman256Game(container, opts = {}) {
 
         // Check collision against living players!
         for (const pl of alivePlayers) {
-          if (Math.hypot(pl.c - g.c, pl.r - g.r) < 0.72) {
-            if (g.frightT > 0 || g.frozenT > 0) {
-              killGhost(gi, pl, g.frozenT > 0 ? '❄️ SHATTERED!' : '');
+          const hitRad = pl.powerId === 'giant' ? 1.7 : 0.76;
+          if (Math.hypot(pl.c - g.c, pl.r - g.r) < hitRad) {
+            const isOffensiveGod = pl.powerId === 'giant' || pl.powerId === 'fire' || pl.powerId === 'blitz' || pl.powerId === 'bomb';
+            if (g.frightT > 0 || g.frozenT > 0 || isOffensiveGod) {
+              killGhost(gi, pl, g.frozenT > 0 ? '❄️ SHATTERED!' : isOffensiveGod ? '💥 OVERPOWERED KO!' : '');
               break;
             } else if (pl.invulnT <= 0) {
               knockOutPlayer(pl, 'ghost');
@@ -1301,29 +1534,90 @@ export function mountPacman256Game(container, opts = {}) {
       const dv = DIRS[lf.dir];
       const p1 = worldToScreen(lf.c + dv.dc * lf.len, lf.r + dv.dr * lf.len);
       ctx.save();
-      ctx.globalAlpha = lf.life / 0.16;
+      ctx.globalAlpha = Math.min(1, lf.life / 0.16);
       ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 14;
+      ctx.lineWidth = lf.thick || 16;
       ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = Math.max(4, (lf.thick || 16) * 0.36);
       ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
       ctx.restore();
       return true;
+    });
+
+    // Expanding Mega-Bomb, Ice Shatter & Meteor Shockwaves!
+    shockwaves = shockwaves.filter((sw) => {
+      sw.life -= dt;
+      if (sw.life <= 0) return false;
+      const prog = 1 - sw.life / sw.maxLife;
+      const radPx = (sw.rad + (sw.maxRad - sw.rad) * prog) * TILE;
+      const pt = worldToScreen(sw.c, sw.r);
+      ctx.save();
+      ctx.globalAlpha = (1 - prog) * 0.75;
+      ctx.strokeStyle = sw.col;
+      ctx.lineWidth = 6 * (1 - prog) + 2;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, radPx, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = (1 - prog) * 0.16;
+      ctx.fillStyle = sw.col;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, radPx, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      return true;
+    });
+
+    // Jagged Chain Lightning Bolts!
+    lightningArcs = lightningArcs.filter((arc) => {
+      arc.life -= dt;
+      if (arc.life <= 0) return false;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, arc.life / arc.maxLife);
+      for (let i = 0; i < arc.pts.length - 1; i++) {
+        const a = worldToScreen(arc.pts[i].c, arc.pts[i].r);
+        const b = worldToScreen(arc.pts[i + 1].c, arc.pts[i + 1].r);
+        const mx = (a.x + b.x) * 0.5 + (Math.random() - 0.5) * 26;
+        const my = (a.y + b.y) * 0.5 + (Math.random() - 0.5) * 26;
+        ctx.strokeStyle = arc.col;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(mx, my); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      ctx.restore();
+      return true;
+    });
+
+    // Blazing Falling Meteors + Target Reticles!
+    meteors.forEach((m) => {
+      const u = Math.min(1, m.t / m.dur);
+      const curC = m.startC + (m.c - m.startC) * u;
+      const curR = m.startR + (m.r - m.startR) * u;
+      const targetPt = worldToScreen(m.c, m.r);
+      const curPt = worldToScreen(curC, curR);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.72)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(targetPt.x, targetPt.y, 18 * (1.2 - u * 0.4), 0, Math.PI * 2); ctx.stroke();
+      const mg = ctx.createRadialGradient(curPt.x, curPt.y, 2, curPt.x, curPt.y, 20);
+      mg.addColorStop(0, '#ffffff'); mg.addColorStop(0.4, '#fef08a'); mg.addColorStop(0.75, '#f97316'); mg.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(curPt.x, curPt.y, 20, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     });
 
     tornados.forEach((t) => {
       const pt = worldToScreen(t.c, t.r);
       ctx.save();
       ctx.translate(pt.x, pt.y);
-      ctx.rotate(animT * 14);
+      ctx.rotate(animT * 16);
+      ctx.fillStyle = 'rgba(167, 139, 250, 0.22)';
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = '#a78bfa';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 1.4); ctx.stroke();
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 1.45); ctx.stroke();
       ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, 11, Math.PI, Math.PI * 2.5); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(0, 0, 14, Math.PI, Math.PI * 2.5); ctx.stroke();
       ctx.restore();
     });
 
@@ -1422,53 +1716,77 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.translate(pt.x, pt.y);
       if (pl.invulnT > 0 && Math.floor(animT * 14) % 2 === 0) ctx.globalAlpha = 0.55;
 
-      // Glowing power-up aura ring!
+      // Glowing power-up aura ring + Special Orbiting Plasma Blades & Black-Hole Magnet Vortex!
+      const isGiant = pl.powerId === 'giant';
+      const bodyScale = isGiant ? 2.15 : 1.0;
+      if (pl.powerId === 'magnet') {
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 3.2 * TILE + Math.sin(animT * 10) * 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      if (pl.powerId === 'blitz') {
+        // 4 spinning neon emerald plasma saw-blades orbiting the player!
+        for (let b = 0; b < 4; b++) {
+          const ba = animT * 9 + (b * Math.PI) / 2;
+          const bx = Math.cos(ba) * 2.25 * TILE;
+          const by = Math.sin(ba) * 2.25 * TILE;
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.32)';
+          ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#4ade80';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(bx, by, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
       if (pl.powerId) {
         const pObj = POWERUPS.find((p) => p.id === pl.powerId);
         ctx.strokeStyle = pObj?.col || '#fef08a';
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 21 + Math.sin(animT * 12) * 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = isGiant ? 4.5 : 3;
+        ctx.beginPath(); ctx.arc(0, 0, (20 + Math.sin(animT * 12) * 2.5) * bodyScale, 0, Math.PI * 2); ctx.stroke();
       } else {
         ctx.strokeStyle = pl.accentCol;
         ctx.lineWidth = 2;
         ctx.globalAlpha *= 0.65;
-        ctx.beginPath(); ctx.arc(0, 0, 18.5, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, 17.5, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = pl.invulnT > 0 && Math.floor(animT * 14) % 2 === 0 ? 0.55 : 1;
       }
 
       ctx.save();
+      ctx.scale(bodyScale, bodyScale);
       ctx.rotate(dv.ang);
       const bite = 0.14 + Math.abs(Math.sin(pl.mouthPhase)) * 0.58;
       // Glossy 3D spherical arcade Pac-Man body!
       const pg = ctx.createRadialGradient(-5, -6, 2, 0, 0, 16.5);
       pg.addColorStop(0, '#ffffff');
-      pg.addColorStop(0.32, pl.bodyCol);
+      pg.addColorStop(0.32, isGiant ? '#fde047' : pl.bodyCol);
       pg.addColorStop(1, pl.slot === 0 ? '#d97706' : '#db2777');
       ctx.fillStyle = pg;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.arc(0, 0, 15.5, bite, Math.PI * 2 - bite);
+      ctx.arc(0, 0, 14.5, bite, Math.PI * 2 - bite);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,0.48)';
+      ctx.strokeStyle = isGiant ? '#ffffff' : 'rgba(255,255,255,0.48)';
       ctx.lineWidth = 1.4;
       ctx.stroke();
       // Glossy specular sheen + expressive eye
       ctx.fillStyle = 'rgba(255,255,255,0.45)';
       ctx.beginPath(); ctx.ellipse(-5, -7, 4.5, 2.3, -0.5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath(); ctx.arc(2, -8, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(2, -7.5, 2.4, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(2.8, -8.8, 0.9, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(2.8, -8.3, 0.9, 0, Math.PI * 2); ctx.fill();
       // Stylish Pink Ribbon Bow for P2 Ms. Pac-Man (GraxDRE)!
       if (pl.isMs) {
         ctx.fillStyle = '#ef4444';
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.moveTo(-6, -13); ctx.lineTo(-14, -19); ctx.lineTo(-12, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(-6, -12); ctx.lineTo(-14, -18); ctx.lineTo(-12, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(-6, -13); ctx.lineTo(1, -20); ctx.lineTo(-1, -11); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(-6, -12); ctx.lineTo(1, -19); ctx.lineTo(-1, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
 
@@ -1478,8 +1796,9 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.fillStyle = pl.accentCol;
       ctx.strokeStyle = 'rgba(4,6,18,0.9)';
       ctx.lineWidth = 3;
-      ctx.strokeText(pl.slot === 0 ? `P1 ${pl.name}` : `P2 ${pl.name}`, 0, -23);
-      ctx.fillText(pl.slot === 0 ? `P1 ${pl.name}` : `P2 ${pl.name}`, 0, -23);
+      const nameY = isGiant ? -42 : -22;
+      ctx.strokeText(pl.slot === 0 ? `P1 ${pl.name}` : `P2 ${pl.name}`, 0, nameY);
+      ctx.fillText(pl.slot === 0 ? `P1 ${pl.name}` : `P2 ${pl.name}`, 0, nameY);
       ctx.restore();
     });
 
@@ -1556,100 +1875,113 @@ export function mountPacman256Game(container, opts = {}) {
     ctx.strokeRect(MAZE_X, 1, MAZE_W, H - 2);
 
     // =========================================================================
-    // CRISP LEFT & RIGHT SIDE ARCADE HUD PANELS (ZERO OBSTRUCTION ON MAZE!)
+    // SLEEK COMPACT LEFT & RIGHT HUD RAILS (MAXIMIZES 27-COL ULTRA-WIDE MAZE!)
     // =========================================================================
-    // Left Panel: P1 Card + Live 256 Chain Meter!
+    const lx = 10;
+    const lw = MAZE_X - 20;
     ctx.save();
     ctx.fillStyle = 'rgba(12, 16, 38, 0.92)';
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(14, 18, MAZE_X - 30, 162, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(lx, 16, lw, 160, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#7dd3fc';
-    ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`👑 P1 · ${p1Short}`, 28, 42);
+    ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`👑 P1 · ${p1Short}`, lx + 12, 38);
     ctx.fillStyle = players[0].alive ? '#4ade80' : '#fb7185';
-    ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(players[0].alive ? '● ALIVE & CHOMPING' : '💖 DOWN — GRAB HEART!', 28, 62);
+    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(players[0].alive ? '● ALIVE & CHOMPING' : '💖 DOWN — GRAB HEART!', lx + 12, 56);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${players[0].score.toLocaleString()}`, 28, 92);
+    ctx.font = '900 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`${players[0].score.toLocaleString()}`, lx + 12, 86);
     const p1Pu = players[0].powerId ? POWERUPS.find((p) => p.id === players[0].powerId) : null;
     ctx.fillStyle = p1Pu ? p1Pu.col : '#94a3b8';
-    ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(p1Pu ? `${p1Pu.icon} ${p1Pu.name} (${players[0].powerT.toFixed(1)}s)` : 'Power-Up: Ready', 28, 122);
+    ctx.font = '800 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(p1Pu ? `${p1Pu.icon} ${p1Pu.name}` : 'Power-Up: Ready', lx + 12, 114);
+    if (p1Pu) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${players[0].powerT.toFixed(1)}s ACTIVE!`, lx + 12, 130);
+    }
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Dots: ${players[0].dots} · Ghosts: ${players[0].ghostsEaten}`, 28, 148);
+    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Dots: ${players[0].dots} · KO: ${players[0].ghostsEaten}`, lx + 12, 156);
 
     // 256 Chain Gauge (Left Lower!)
     ctx.fillStyle = 'rgba(18, 10, 36, 0.94)';
     ctx.strokeStyle = dotChain >= 200 ? '#facc15' : 'rgba(250, 204, 21, 0.55)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(14, 198, MAZE_X - 30, 152, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(lx, 190, lw, 166, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fef08a';
-    ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('⚡ 256 DOT CHAIN', 28, 224);
-    ctx.font = '900 34px "Plus Jakarta Sans", sans-serif';
+    ctx.font = '900 11.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('⚡ 256 DOT CHAIN', lx + 12, 214);
+    ctx.font = '900 32px "Plus Jakarta Sans", sans-serif';
     ctx.fillStyle = dotChain >= 150 ? '#fb923c' : '#ffffff';
-    ctx.fillText(`${dotChain}`, 28, 266);
+    ctx.fillText(`${dotChain}`, lx + 12, 254);
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`/ 256 FOR NUKE!`, 96, 264);
-    // Progress bar
-    const cw = MAZE_X - 58;
+    ctx.font = '800 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`/ 256 NUKE`, lx + 78, 252);
+    const cw = lw - 24;
     ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.beginPath(); ctx.roundRect(28, 290, cw, 12, 6); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(lx + 12, 274, cw, 11, 6); ctx.fill();
     ctx.fillStyle = '#facc15';
-    ctx.beginPath(); ctx.roundRect(28, 290, cw * Math.min(1, dotChain / 256), 12, 6); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(lx + 12, 274, cw * Math.min(1, dotChain / 256), 11, 6); ctx.fill();
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Best Chain: ${bestChain} · Nukes: ${nukesTriggered}`, 28, 326);
+    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Best: ${bestChain} · Nukes: ${nukesTriggered}`, lx + 12, 306);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`27-COL ULTRA WIDE`, lx + 12, 334);
 
-    // Right Panel: P2 Card + Team Score & Power-Up Legend!
-    const rx = MAZE_X + MAZE_W + 16;
-    const rw = W - rx - 14;
+    // Right Panel: P2 Card + Team Score & All 10 OP Power-Ups Legend!
+    const rx = MAZE_X + MAZE_W + 10;
+    const rw = W - rx - 10;
     ctx.fillStyle = 'rgba(28, 12, 34, 0.92)';
     ctx.strokeStyle = '#34d399';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(rx, 18, rw, 162, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(rx, 16, rw, 160, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#6ee7b7';
-    ctx.font = '900 13px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`🎀 P2 · ${p2Short}`, rx + 14, 42);
+    ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`🎀 P2 · ${p2Short}`, rx + 12, 38);
     ctx.fillStyle = players[1].alive ? '#4ade80' : '#fb7185';
-    ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(players[1].alive ? '● ALIVE & CHOMPING' : '💖 DOWN — GRAB HEART!', rx + 14, 62);
+    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(players[1].alive ? '● ALIVE & CHOMPING' : '💖 DOWN — GRAB HEART!', rx + 12, 56);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 22px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${players[1].score.toLocaleString()}`, rx + 14, 92);
+    ctx.font = '900 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`${players[1].score.toLocaleString()}`, rx + 12, 86);
     const p2Pu = players[1].powerId ? POWERUPS.find((p) => p.id === players[1].powerId) : null;
     ctx.fillStyle = p2Pu ? p2Pu.col : '#94a3b8';
-    ctx.font = '800 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(p2Pu ? `${p2Pu.icon} ${p2Pu.name} (${players[1].powerT.toFixed(1)}s)` : 'Power-Up: Ready', rx + 14, 122);
+    ctx.font = '800 10.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(p2Pu ? `${p2Pu.icon} ${p2Pu.name}` : 'Power-Up: Ready', rx + 12, 114);
+    if (p2Pu) {
+      ctx.fillStyle = '#fef08a';
+      ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${players[1].powerT.toFixed(1)}s ACTIVE!`, rx + 12, 130);
+    }
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Dots: ${players[1].dots} · Ghosts: ${players[1].ghostsEaten}`, rx + 14, 148);
+    ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Dots: ${players[1].dots} · KO: ${players[1].ghostsEaten}`, rx + 12, 156);
 
-    // Team Score & Power-Up Quick Key (Right Lower!)
+    // Team Score & All 10 OP Power-Ups Quick Key (Right Lower!)
     ctx.fillStyle = 'rgba(14, 10, 28, 0.94)';
     ctx.strokeStyle = 'rgba(250, 204, 21, 0.5)';
     ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.roundRect(rx, 198, rw, 260, 12); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(rx, 190, rw, 344, 12); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fef08a';
-    ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('🏆 TEAM SCORE', rx + 14, 222);
+    ctx.font = '900 11.5px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('🏆 TEAM SCORE', rx + 12, 212);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 26px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`${teamScore.toLocaleString()}`, rx + 14, 254);
+    ctx.font = '900 22px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`${teamScore.toLocaleString()}`, rx + 12, 240);
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText(`Altitude: Row ${maxAltitude}`, rx + 14, 276);
+    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText(`Altitude: Row ${maxAltitude}`, rx + 12, 260);
     ctx.fillStyle = '#fef08a';
-    ctx.font = '900 11px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('POWER-UPS:', rx + 14, 304);
+    ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('10 OP POWER-UPS:', rx + 12, 286);
     POWERUPS.forEach((pu, idx) => {
       ctx.fillStyle = pu.col;
-      ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${pu.icon} ${pu.name}`, rx + 14, 326 + idx * 21);
+      ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText(`${pu.icon} ${pu.name}`, rx + 12, 306 + idx * 21.5);
     });
     ctx.restore();
 
