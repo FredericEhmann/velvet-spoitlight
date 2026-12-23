@@ -7,6 +7,7 @@ import { applyGameOrientation, releaseGameOrientation } from '../engine/screenOr
 import { bindMgQolToolbar, renderMgQolToolbarHtml, safeFrameDt } from '../engine/minigameAssists.js';
 import { getUniversalMmrDifficulty, recordMatchStreakOutcome } from '../engine/teamArenaMmr.js';
 import { getActiveAiCompanion } from '../engine/partyManager.js';
+import { createAllyHypeSession } from '../engine/allyHypeAnnouncer.js';
 import { readXboxSplitPad } from '../engine/xboxSplitscreen.js';
 import { burstGoldConfetti, screenAuraFlash } from './juice.js';
 import { gradeFromScore } from './minigames.js';
@@ -36,9 +37,19 @@ export function mountChess2v2(container, opts = {}) {
   cleanupChessSudokuChoreGames();
   const finishCb = getFinishCb(opts);
   const p1Name = opts.p1Name || 'You';
-  const p2Name = opts.p2Name || getActiveAiCompanion()?.name?.split(' ')[0] || 'Partner';
+  const allyComp = getActiveAiCompanion();
+  const p2Name = opts.p2Name || allyComp?.name?.split(' ')[0] || 'Partner';
   const mmr = Number(opts.teamMmr || opts.skillCalibration?.mmr || 1000);
   const diff = getUniversalMmrDifficulty(mmr);
+  const chessHype = createAllyHypeSession({
+    allyName: allyComp?.name || p2Name,
+    allyIcon: allyComp?.flag || '♟️',
+    allyCharId: allyComp?.id || null,
+    isAiAlly: true,
+    hasOpponents: true,
+    gameId: 'arcade_chess_2v2',
+    announceStart: true
+  });
 
   const GLYPHS = {
     wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
@@ -161,7 +172,8 @@ export function mountChess2v2(container, opts = {}) {
     if (cap && cap[1] === 'K') {
       finished = true;
       recordMatchStreakOutcome('arcade_chess_2v2', byBlueTeam);
-      if (byBlueTeam) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+      if (byBlueTeam) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); chessHype.onVictory(); }
+      else { chessHype.onDefeat(); }
       const pct = byBlueTeam ? clamp(82 + Math.min(18, Math.round(30 - movesMade * 0.4)), 76, 100) : 34;
       statusMsg = byBlueTeam ? '👑 CHECKMATE KING CAPTURE! YOUR 2v2 TEAM WINS BUGHOUSE CHESS!' : '💀 Enemy Team captured a King!';
       renderBoards();
@@ -197,7 +209,10 @@ export function mountChess2v2(container, opts = {}) {
         }
       }
       const cap = runSmartChessAi(boardB, 'b', reserveP1);
-      if (cap) statusMsg = `🎁 ${p2Name} captured ${GLYPHS[`w${cap[1]}`] || cap[1]} on Board B → Added to YOUR Drop Reserve!`;
+      if (cap) {
+        statusMsg = `🎁 ${p2Name} captured ${GLYPHS[`w${cap[1]}`] || cap[1]} on Board B → Added to YOUR Drop Reserve!`;
+        if (VALS[cap[1]] >= 3) chessHype.tactical('chess_check', { cooldownMs: 14000 });
+      }
       if (checkVictory(cap, true)) return;
       turnB = 'w';
     } else {
@@ -242,6 +257,7 @@ export function mountChess2v2(container, opts = {}) {
         movesMade += 1;
         turnA = 'b';
         audio.playSuccess();
+        chessHype.onGoodMove({ kind: 'big_play', forceFlirt: true });
         renderBoards();
         triggerEnemyAMove();
       }
@@ -256,6 +272,10 @@ export function mountChess2v2(container, opts = {}) {
         movesMade += 1;
         audio.playClick();
         if (checkVictory(cap, true)) return;
+        if (cap) {
+          if (VALS[cap[1]] >= 5) chessHype.onKill({ count: 1, victimName: cap[1] === 'Q' ? 'Enemy Queen' : 'Enemy Rook', allowSingleFlirt: true });
+          else chessHype.onGoodMove({ kind: 'good_move' });
+        }
         turnA = 'b';
         renderBoards();
         triggerEnemyAMove();
@@ -277,6 +297,7 @@ export function mountChess2v2(container, opts = {}) {
       if (finished) return;
       const cap = runSmartChessAi(boardA, 'b', null);
       if (checkVictory(cap, false)) return;
+      if (cap && VALS[cap[1]] >= 3) chessHype.onPlayerHurt({ amount: VALS[cap[1]] * 2 });
       turnA = 'w';
       renderBoards();
     }, 480);
@@ -351,6 +372,7 @@ export function mountChess2v2(container, opts = {}) {
     finished = true;
     clearInterval(boardBTimer);
     gamepad.setMinigameHandler(null);
+    try { chessHype.destroy(); } catch {}
     try { unbindQol(); } catch {}
   };
   renderBoards();
@@ -363,9 +385,20 @@ export function mountSudoku2v2(container, opts = {}) {
   cleanupChessSudokuChoreGames();
   const finishCb = getFinishCb(opts);
   const p1Name = opts.p1Name || 'Player 1';
-  const p2Name = opts.p2Name || getActiveAiCompanion()?.name?.split(' ')[0] || 'Partner';
+  const sudAlly = getActiveAiCompanion();
+  const p2Name = opts.p2Name || sudAlly?.name?.split(' ')[0] || 'Partner';
   const mmr = Number(opts.teamMmr || opts.skillCalibration?.mmr || 1000);
   const diff = getUniversalMmrDifficulty(mmr);
+  const sudokuHype = createAllyHypeSession({
+    allyName: sudAlly?.name || p2Name,
+    allyIcon: sudAlly?.flag || '🔢',
+    allyCharId: sudAlly?.id || null,
+    isAiAlly: true,
+    hasOpponents: true,
+    gameId: 'arcade_sudoku_2v2',
+    announceStart: true
+  });
+  let sudStreak = 0;
 
   // Guaranteed-valid randomized 9x9 Sudoku generator via Latin base + band/stack/digit permutations!
   const perm = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
@@ -411,9 +444,19 @@ export function mountSudoku2v2(container, opts = {}) {
     if (digit === solution[r][c]) {
       locked[r][c] = true;
       audio.playSpark();
+      if (!byPartner) {
+        sudStreak += 1;
+        if (sudStreak % 5 === 0) sudokuHype.onKill({ count: 1, allowSingleFlirt: true });
+        else if (sudStreak % 3 === 0) sudokuHype.onGoodMove({ kind: 'good_move' });
+      }
       if (countSolved() >= totalBlanks) endSudoku(true);
     } else {
-      if (!byPartner) mistakes += 1;
+      if (!byPartner) {
+        mistakes += 1;
+        sudStreak = 0;
+        if (mistakes % 2 === 0) sudokuHype.coach('coach_universal_mistake', { detail: 'arcade_sudoku_2v2', cooldownMs: 14000 });
+        else sudokuHype.onPlayerHurt({ amount: 5 });
+      }
       audio.playWarning();
     }
     renderSudoku();
@@ -423,7 +466,8 @@ export function mountSudoku2v2(container, opts = {}) {
     if (finished) return;
     finished = true;
     recordMatchStreakOutcome('arcade_sudoku_2v2', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); sudokuHype.onVictory(); }
+    else { sudokuHype.onDefeat(); }
     const solvedPct = Math.round((countSolved() / totalBlanks) * 100);
     const pct = clamp(won ? Math.max(76, 100 - mistakes * 4) : Math.min(60, Math.round(solvedPct * 0.65)), 20, 100);
     setTimeout(() => {
@@ -563,6 +607,7 @@ export function mountSudoku2v2(container, opts = {}) {
     clearInterval(tickTimer);
     window.removeEventListener('keydown', onKeyDown);
     gamepad.setMinigameHandler(null);
+    try { sudokuHype.destroy(); } catch {}
     try { unbindQol(); } catch {}
   };
   renderSudoku();
@@ -575,9 +620,21 @@ export function mountChoreRush2v2(container, opts = {}) {
   cleanupChessSudokuChoreGames();
   const finishCb = getFinishCb(opts);
   const p1Name = opts.p1Name || 'Player 1';
-  const p2Name = opts.p2Name || getActiveAiCompanion()?.name?.split(' ')[0] || 'Partner';
+  const choreAlly = getActiveAiCompanion();
+  const p2Name = opts.p2Name || choreAlly?.name?.split(' ')[0] || 'Partner';
   const mmr = Number(opts.teamMmr || opts.skillCalibration?.mmr || 1000);
   const diff = getUniversalMmrDifficulty(mmr);
+  const choreHype = createAllyHypeSession({
+    allyName: choreAlly?.name || p2Name,
+    allyIcon: choreAlly?.flag || '🧹',
+    allyCharId: choreAlly?.id || null,
+    isAiAlly: true,
+    hasOpponents: true,
+    gameId: 'arcade_chore_2v2',
+    announceStart: true
+  });
+  let choreMilestone = 0;
+  let choreLowTimeCalled = false;
 
   const W = 940;
   const H = 520;
@@ -668,6 +725,7 @@ export function mountChoreRush2v2(container, opts = {}) {
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
+    try { choreHype.destroy(); } catch {}
     try { unbindQol(); } catch {}
     releaseGameOrientation();
   };
@@ -683,6 +741,7 @@ export function mountChoreRush2v2(container, opts = {}) {
       teamSparkle = Math.min(100, teamSparkle + 14);
       addSparkle(W * 0.5, 72, '🛏️ BED MADE +14%!');
       audio.playSuccess();
+      choreHype.onGoodMove({ kind: 'big_play', forceFlirt: true });
     }
     // Check drop station if carrying
     if (pl.carry) {
@@ -720,7 +779,8 @@ export function mountChoreRush2v2(container, opts = {}) {
     if (finished) return;
     finished = true;
     recordMatchStreakOutcome('arcade_chore_2v2', won);
-    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
+    if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); choreHype.onVictory(); }
+    else { choreHype.onDefeat(); }
     const pct = clamp(won ? Math.round(78 + (clockLeft / 75) * 22) : Math.round(teamSparkle * 0.62), 20, 100);
     setTimeout(() => {
       finishCb({
@@ -785,6 +845,10 @@ export function mountChoreRush2v2(container, opts = {}) {
       stepCleanerInteractions(p1);
       stepCleanerInteractions(p2);
       for (let i = sparkles.length - 1; i >= 0; i--) { sparkles[i].life -= dt; sparkles[i].y -= 28 * dt; if (sparkles[i].life <= 0) sparkles.splice(i, 1); }
+
+      if (teamSparkle >= 35 && choreMilestone < 1) { choreMilestone = 1; choreHype.onKill({ count: 1, allowSingleFlirt: true }); }
+      else if (teamSparkle >= 70 && choreMilestone < 2) { choreMilestone = 2; choreHype.onKill({ count: 2, allowSingleFlirt: true }); }
+      if (clockLeft <= 10 && !choreLowTimeCalled) { choreLowTimeCalled = true; choreHype.tactical('match_low_time'); }
 
       if (teamSparkle >= 100) { endChore(true); return; }
       if (enemySparkle >= 100 || clockLeft <= 0) { endChore(teamSparkle >= enemySparkle); return; }

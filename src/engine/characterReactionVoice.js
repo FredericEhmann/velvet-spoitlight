@@ -18,6 +18,12 @@ import {
   generateGermanTacticalCallout,
   isGermanSpeaker
 } from './germanVoiceLines.js';
+import {
+  buildGameFittedAllyReaction,
+  buildGameFittedOpponentReaction,
+  EXTRA_GAME_COACH_TIPS,
+  EXTRA_GAME_TACTICAL_CALLOUTS
+} from './gameVoiceProfiles.js';
 
 const ORIGIN_DIALECT_FLAVORS = [
   // Exact Country / City / Cultural Flavors (strict word boundaries to prevent substring collisions!)
@@ -398,7 +404,7 @@ function generatePlatonicFriendReaction(
   const cid = String(charObj?.id || 'ally');
   const buddy = getPlatonicCallsign(cid);
   const exc = flavor.exclaim || 'Let’s go!';
-  const isCs = /dust2|cs_|counter/i.test(String(gameId || ''));
+  const isCs = /dust2|^cs_|arcade_cs|counter/i.test(String(gameId || ''));
   const mVars = buildMatchupSpeechVars(matchupCtx);
   const mStance = mVars.stance;
   const isWild = persona.style === 'psycho_harley';
@@ -443,6 +449,30 @@ function generatePlatonicFriendReaction(
     });
     return { text: varied, emotion, badge };
   };
+
+  // --- GAME-FITTED PLATONIC TEAMMATE REACTIONS (ALL 78+ GAMES — CHESS, RACING, FIFA, CARDS, TD, PUZZLES, CHORES, ETC.!) ---
+  const skipFriendGameFit =
+    isCs ||
+    (event === 'match_start' && mVars.wrMmrContrast !== 'none') ||
+    event.startsWith('card_suggest') ||
+    event.startsWith('heropower_suggest') ||
+    event === 'hero_pick' ||
+    event === 'lobby_enter' ||
+    event === 'searching_match' ||
+    ((event === 'ramp' || event === 'block') && /magic|hearthstone|spire/i.test(String(gameId || '')));
+  if (!skipFriendGameFit) {
+    const fittedFriend = buildGameFittedAllyReaction({
+      gameId,
+      event,
+      lang: 'en',
+      style: persona.style,
+      canFlirt: false,
+      charId: cid,
+      exc,
+      buddy
+    });
+    if (fittedFriend) return fittedFriend;
+  }
 
   // Authentic Harley Quinn Friend Mode lines (100% chaotic Brooklyn Harley energy, ZERO flirting!)
   if (isWild) {
@@ -721,7 +751,7 @@ export function generateCharacterAllyReaction(
   const spet = flavor.softPet;
   const exc = flavor.exclaim;
   const style = persona.style;
-  const isCs = /dust2|cs_|counter/i.test(String(gameId || ''));
+  const isCs = /dust2|^cs_|arcade_cs|counter/i.test(String(gameId || ''));
   const mVars = buildMatchupSpeechVars(matchupCtx);
   const mStance = mVars.stance;
   const key = `${charObj?.id || 'ally'}_${isCs ? 'cs_' : ''}${style}_${event}_${mood}_${mStance}`;
@@ -888,6 +918,33 @@ export function generateCharacterAllyReaction(
         `Crosshairs head-level, {pet}!! Cover my angles and we own both bombsites!! 🎯💋`
       ], 'joyful_excited', 'LOCK & LOAD! 🔫');
     }
+  }
+
+  // --- 0B. AUTHENTIC GAME-FITTED AI ALLY REACTIONS (ALL 78+ GAMES — FITS CHESS, RACING, FIFA, SOULCALIBUR, CREATURE CRUSH, PETTY UNGODLINESS, WOW, TD, CHORES, ETC.!) ---
+  const skipAllyGameFit =
+    isCs ||
+    (event === 'match_start' && mVars.wrMmrContrast !== 'none') ||
+    event.startsWith('card_suggest') ||
+    event.startsWith('heropower_suggest') ||
+    event === 'hero_pick' ||
+    event === 'lobby_enter' ||
+    event === 'searching_match' ||
+    ((event === 'ramp' || event === 'block') && /magic|hearthstone|spire/i.test(String(gameId || '')));
+  if (!skipAllyGameFit) {
+    const fittedAlly = buildGameFittedAllyReaction({
+      gameId,
+      event,
+      lang: 'en',
+      style,
+      canFlirt: true,
+      charId: charObj?.id || 'ally',
+      exc,
+      pet,
+      spet,
+      dpet: flavor.domPet || pet,
+      fetish
+    });
+    if (fittedAlly) return fittedAlly;
   }
 
   // --- 1. CARD SUGGESTION REACTIONS ---
@@ -1949,7 +2006,7 @@ export function generateOpponentReaction(
   const style = canFlirt ? rawStyle : 'platonic_friend';
   const flavor = getCountryFlavor(charObj);
   const exc = flavor.exc || 'Whoa!';
-  const isCs = /dust2|cs_|counter/i.test(String(gameId || ''));
+  const isCs = /dust2|^cs_|arcade_cs|counter/i.test(String(gameId || ''));
   const mVars = buildMatchupSpeechVars(matchupCtx);
   const stance =
     matchupCtx?.stance === 'intimidated' || matchupCtx?.stance === 'cocky'
@@ -2163,6 +2220,26 @@ export function generateOpponentReaction(
         `{exc} Too crisp on the crosshair!! Queue back up if you dare challenge our A-Site hold!!`,
         `Counter-Strike domination!! Come back when you can out-aim us at Mid doors!!`
       ], 'dominant_command', 'RIVAL WON DUST 2 👑');
+    }
+  }
+
+  // --- AUTHENTIC GAME-FITTED OPPONENT REACTIONS (ALL 78+ GAMES — WITH MMR/WINRATE AWARENESS!) ---
+  if (!isCs && !(event === 'match_start' && mVars.wrMmrContrast !== 'none')) {
+    const fittedOpp = buildGameFittedOpponentReaction({
+      gameId,
+      event,
+      lang: 'en',
+      charId: enemyObj?.id || 'opp',
+      exc,
+      mmrStance: stance
+    });
+    if (fittedOpp) {
+      if (event === 'match_start' && stance === 'intimidated') {
+        fittedOpp.text = `Whoa, ${mVars.myMmr} with a ${mVars.myWr}… ${fittedOpp.text}`;
+      } else if (event === 'match_start' && stance === 'cocky') {
+        fittedOpp.text = `Stepping up to our ${mVars.oppMmr} and ${mVars.oppWr}? ${fittedOpp.text}`;
+      }
+      return fittedOpp;
     }
   }
 
@@ -2984,6 +3061,10 @@ export function generateTacticalCallout(charObj, { callout = 'match_low_time', d
       `Sealing point right now, {pet} — let's celebrate!`
     ], 'joyful_excited', '🏆 MATCH POINT!');
   }
+  if (EXTRA_GAME_TACTICAL_CALLOUTS[callout]) {
+    const spec = EXTRA_GAME_TACTICAL_CALLOUTS[callout];
+    return pick(spec.en, spec.emo || 'joyful_excited', spec.badge || '📡 CALLOUT');
+  }
   return pick([
     `Ten seconds left, {pet} — go all out!`,
     `{exc} Final ten seconds! Give it everything, {pet}!`,
@@ -3350,7 +3431,7 @@ export function generateCoachTip(charObj, { mistake = 'generic', detail = '', al
       `listen to the bass pulse and keep relaxed wrists for streak perfection!`
     ]
   };
-  const fallbackCore = gameSpecificTips[det] || [
+  const fallbackCore = EXTRA_GAME_COACH_TIPS[det]?.en || gameSpecificTips[det] || [
     `shake off that slip-up — take a breath, watch their pattern, and punish their next opening!`,
     `no worries — stay calm, reset your rhythm, and strike right back!`,
     `read their timing once and you'll own the rest of this round!`,

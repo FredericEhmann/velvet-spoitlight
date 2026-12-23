@@ -33,6 +33,12 @@ function pickDe(key, arr) {
 }
 
 import { isCharacterAllowedBySpokenLanguages, resolveCharacterSpeechLanguage } from './languagePreferences.js';
+import {
+  buildGameFittedAllyReaction,
+  buildGameFittedOpponentReaction,
+  EXTRA_GAME_COACH_TIPS,
+  EXTRA_GAME_TACTICAL_CALLOUTS
+} from './gameVoiceProfiles.js';
 
 export function isGermanSpeaker(charObj = null) {
   if (!charObj) return false;
@@ -176,10 +182,37 @@ export function generateGermanAllyReaction(
   { event = 'good_move', mood = 'even', style = 'switch_playful', canFlirt = true, heroName = '', cardName = '', amount = 0, matchupCtx = null, gameId = '' } = {}
 ) {
   const cid = String(charObj?.id || 'de');
-  const isCs = /dust2|cs_|counter/i.test(String(gameId || ''));
+  const isCs = /dust2|^cs_|arcade_cs|counter/i.test(String(gameId || ''));
   const vars = makeDeVars(charObj, { heroName, cardName, amount, matchupCtx });
   const key = `de_ally_${cid}_${canFlirt ? style : 'friend'}_${isCs ? 'cs_' : ''}${event}_${mood}`;
   const out = (arr, emotion, badge) => ({ text: fillVars(pickDe(key, arr), vars), emotion, badge });
+
+  // --- GAME-FITTED NATIVE GERMAN REACTIONS (ALL 78+ GAMES — STRICT FRIEND vs DATE + DIALECTS!) ---
+  const skipDeGameFit =
+    isCs ||
+    ((event === 'lobby_enter' || event === 'searching_match' || event === 'match_start') && vars.wrMmrContrast !== 'none') ||
+    event.startsWith('card_suggest') ||
+    event.startsWith('heropower_suggest') ||
+    event === 'hero_pick' ||
+    event === 'lobby_enter' ||
+    event === 'searching_match' ||
+    ((event === 'ramp' || event === 'block') && /magic|hearthstone|spire/i.test(String(gameId || '')));
+  if (!skipDeGameFit) {
+    const fittedDe = buildGameFittedAllyReaction({
+      gameId,
+      event,
+      lang: 'de',
+      style,
+      canFlirt,
+      charId: cid,
+      exc: vars.exc,
+      pet: vars.pet,
+      spet: vars.spet,
+      dpet: vars.dpet,
+      buddy: vars.buddy
+    });
+    if (fittedDe) return fittedDe;
+  }
 
   // --- A. GERMAN FRIEND MODE (ZERO FLIRTING!) ---
   if (!canFlirt) {
@@ -638,11 +671,30 @@ export function generateGermanOpponentReaction(
   { event = 'took_big_dmg', style = 'switch_playful', canFlirt = true, amount = 0, matchupCtx = null, isSecondRival = false, gameId = '' } = {}
 ) {
   const cid = String(enemyObj?.id || 'de_opp');
-  const isCs = /dust2|cs_|counter/i.test(String(gameId || ''));
+  const isCs = /dust2|^cs_|arcade_cs|counter/i.test(String(gameId || ''));
   const stance = matchupCtx?.stance || 'even';
   const vars = makeDeVars(enemyObj, { amount, matchupCtx });
   const key = `de_opp_${cid}_${event}_${stance}_${isSecondRival ? 2 : 1}`;
   const out = (arr, emotion, badge) => ({ text: fillVars(pickDe(key, arr), vars), emotion, badge });
+
+  if (!isCs && !(event === 'match_start' && vars.wrMmrContrast !== 'none')) {
+    const fittedDeOpp = buildGameFittedOpponentReaction({
+      gameId,
+      event,
+      lang: 'de',
+      charId: cid,
+      exc: vars.exc,
+      mmrStance: stance
+    });
+    if (fittedDeOpp) {
+      if (event === 'match_start' && stance === 'intimidated') {
+        fittedDeOpp.text = `Uff, ${vars.myMmr} und ${vars.myWr}… ${fittedDeOpp.text}`;
+      } else if (event === 'match_start' && stance === 'cocky') {
+        fittedDeOpp.text = `Gegen unsere ${vars.oppMmr} und ${vars.oppWr}? ${fittedDeOpp.text}`;
+      }
+      return fittedDeOpp;
+    }
+  }
 
   if (event === 'match_start') {
     if (vars.wrMmrContrast === 'high_wr_lower_mmr') {
@@ -823,9 +875,10 @@ export function generateGermanTacticalCallout(charObj, { callout = 'match_low_ti
     moba_ult_ready: [`Dein Ultimate ist bereit, {who} — zünde es im nächsten Kampf!`],
     moba_low_hp: [`Vorsicht, {who} — niedrige HP, kurz heilen oder zurückporten!`]
   };
-  const pool = map[callout] || [`Noch zehn Sekunden, {who} — jetzt volle Power!`];
+  const extraTac = EXTRA_GAME_TACTICAL_CALLOUTS[callout];
+  const pool = map[callout] || extraTac?.de || [`Noch zehn Sekunden, {who} — jetzt volle Power!`];
   const line = pickDe(`de_tac_${charObj?.id}_${callout}`, pool).replace(/\{who\}/g, who).replace(/\{exc\}/g, vars.exc);
-  return { text: line, emotion: /attack|boss|lethal|defuse|match_point/.test(callout) ? 'joyful_excited' : 'surprised_gasp', badge: '🇩🇪 ANSAGE' };
+  return { text: line, emotion: extraTac?.emo || (/attack|boss|lethal|defuse|match_point/.test(callout) ? 'joyful_excited' : 'surprised_gasp'), badge: extraTac?.badge || '🇩🇪 ANSAGE' };
 }
 
 export function generateGermanCoachTip(charObj, { mistake = 'generic', detail = '', canFlirt = true } = {}) {
@@ -848,7 +901,7 @@ export function generateGermanCoachTip(charObj, { mistake = 'generic', detail = 
     coach_fps_dry_fire: `Magazin leer mitten im Duell — kurz hinter die Kiste zum Nachladen!`,
     coach_moba_turret_aggro: `Angriffe auf Helden im gegnerischen Turm ziehen Turm-Aggro — kurz rausgehen, bis Vasallen tanken!`
   };
-  const core = tips[mistake] || `kurzer Profi-Tipp: ruhig bleiben, Muster lesen und den nächsten Fehler eiskalt bestrafen!`;
+  const core = tips[mistake] || EXTRA_GAME_COACH_TIPS[det]?.de?.[0] || `kurzer Profi-Tipp: ruhig bleiben, Muster lesen und den nächsten Fehler eiskalt bestrafen!`;
   const prefix = canFlirt ? `Kleiner Tipp für dich, ${who}:` : `Kurzer Coach-Tipp, ${who}:`;
   return { text: `${prefix} ${core}`, emotion: canFlirt ? 'playful_tease' : 'joyful_excited', badge: '🎓 COACH-TIPP' };
 }

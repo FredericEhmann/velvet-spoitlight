@@ -3,6 +3,9 @@
 // earn real Studio Cash, Reputation, Harmony & Voice Praise when you complete them, and keep streaks alive!
 
 import { saveState } from '../engine/state.js';
+import { showAllyFlirtToast } from '../engine/allyHypeAnnouncer.js';
+import { generateCharacterAllyReaction } from '../engine/characterReactionVoice.js';
+import { getActiveAiCompanion } from '../engine/partyManager.js';
 
 function esc(s) {
   return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -108,6 +111,25 @@ export function toggleRealLifeTaskComplete(state, taskId) {
   store.history.unshift({ title: task.title, date: td, cashEarned, streak: task.streak });
   if (store.history.length > 25) store.history.pop();
   saveState(state);
+  try {
+    const comp = getActiveAiCompanion();
+    if (comp) {
+      const react = generateCharacterAllyReaction(comp, {
+        event: task.streak >= 3 ? 'big_play' : 'good_move',
+        mood: 'winning',
+        gameId: 'real_life_tasks'
+      });
+      showAllyFlirtToast({
+        allyName: comp.name,
+        allyIcon: comp.flag || '✅',
+        allyCharId: comp.id,
+        text: react.text,
+        badge: task.streak >= 3 ? `🔥 ${task.streak}-DAY STREAK!` : '✅ REAL-LIFE WIN!',
+        emotion: react.emotion,
+        speak: true
+      });
+    }
+  } catch {}
   return { task, completed: true, cashEarned };
 }
 

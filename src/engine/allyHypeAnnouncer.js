@@ -15,6 +15,7 @@ import {
   onRomancePrefChange
 } from './partyManager.js';
 import { generateCharacterAllyReaction, generateCoachTip, generateOpponentReaction, generateTacticalCallout } from './characterReactionVoice.js';
+import { getGameBannerStyle } from './gameVoiceProfiles.js';
 import { getEvilRivalDuo } from '../data/evilAlterEgos.js';
 import { evaluateMatchupStance, getActiveMatchMmrBanner } from './teamArenaMmr.js';
 
@@ -46,7 +47,17 @@ const URGENT_TACTICAL_CALLOUTS = new Set([
   'wordle_low_tries',
   'kart_final_lap',
   'match_low_time',
-  'skate_overtime'
+  'skate_overtime',
+  'fifa_final_minute',
+  'f1_final_lap',
+  'soulcalibur_ringout',
+  'wow_boss_enrage',
+  'petty_awakening',
+  'crush_flip_chain',
+  'chess_check',
+  'td_leak_alert',
+  'clash_overtime',
+  'brick_multiball'
 ]);
 
 function getTacticalPriority(callout = '') {
@@ -175,6 +186,7 @@ let lastSpokenAllyTs = 0;
 let allySpeechBusyUntil = 0;
 let activeDedicatedHypeCount = 0;
 let activeUniversalSession = null;
+let lastActiveGameId = '';
 
 function ensureOverlayRoot() {
   if (typeof document === 'undefined' || !document.body) return null;
@@ -753,7 +765,7 @@ export function announceAiVictorySuperFlirt({ gameTitle = '', gameId = '', custo
     return lastSpokenOutcome.text;
   }
   lastLifecycleFlirtTs = Date.now();
-  const gCtx = gameId || gameTitle;
+  const gCtx = gameId || gameTitle || lastActiveGameId;
   const prewarm = !customText ? consumePrewarmedVictory(comp, gCtx) : null;
   const reuse =
     !customText &&
@@ -805,7 +817,7 @@ export function announceAiDefeatReaction({ gameTitle = '', gameId = '', force = 
     lastRenderedBannerLine.mode === 'defeat' && lastRenderedBannerLine.compId === comp.id
       ? lastRenderedBannerLine
       : null;
-  const gCtx = gameId || gameTitle;
+  const gCtx = gameId || gameTitle || lastActiveGameId;
   const react = reuse || generateCharacterAllyReaction(comp, { event: 'defeat', mood: 'losing', matchupCtx: getLiveMatchupCtx(), gameId: gCtx });
   lastSpokenOutcome = {
     mode: 'defeat',
@@ -947,6 +959,7 @@ export function announceOpponentReaction({
 export function renderAiFlirtBannerCardHtml({
   mode = 'victory', // 'victory' | 'defeat' | 'select' | 'searching'
   heroName = '',
+  gameId = '',
   customLine = '',
   compact = false
 } = {}) {
@@ -974,7 +987,7 @@ export function renderAiFlirtBannerCardHtml({
   const react =
     customLine && allowFlirt
       ? { text: customLine, emotion: mode === 'defeat' ? 'sad_melancholic' : 'whisper_passionate', badge: '' }
-      : recentSpoken || generateCharacterAllyReaction(comp, { event: evName, heroName, matchupCtx: getLiveMatchupCtx(), allowFlirt });
+      : recentSpoken || generateCharacterAllyReaction(comp, { event: evName, heroName, gameId: gameId || lastActiveGameId, matchupCtx: getLiveMatchupCtx(), allowFlirt });
 
   lastRenderedBannerLine = { mode, compId: comp.id, allowFlirt, text: react.text, emotion: react.emotion };
 
@@ -1039,6 +1052,7 @@ export function createAllyHypeSession({
   _isUniversal = false
 } = {}) {
   let destroyed = false;
+  if (gameId && gameId !== 'arcade') lastActiveGameId = gameId;
   if (!_isUniversal) {
     activeDedicatedHypeCount += 1;
     lastSpokenOutcome.ts = 0;
@@ -1109,13 +1123,13 @@ export function createAllyHypeSession({
     curAllyName = picked.name;
     curAllyIcon = picked.flag || curAllyIcon;
     curAllyCharId = picked.id;
-    prewarmVictoryVoice(picked);
+    prewarmVictoryVoice(picked, gameId);
   });
 
   // Pre-warm a fresh Victory Super-Flirt MP3 into RAM early in the match so Victory plays at 0ms latency!
   if (activeIsAi) {
     prewarmTimer = setTimeout(() => {
-      if (!destroyed && activeIsAi) prewarmVictoryVoice(curAllyObj);
+      if (!destroyed && activeIsAi) prewarmVictoryVoice(curAllyObj, gameId);
     }, 450);
   }
 
@@ -1330,10 +1344,11 @@ export function createAllyHypeSession({
     dmgBurstTotal = 0;
 
     if (isMassive && isFace) {
+      const gStyle = getGameBannerStyle(gameId);
       showKillBanner({
-        title: `💥 MASSIVE HIT! -${showTotal} HP!!`,
-        subtitle: sourceName ? `${sourceName} just shattered their squad!` : 'Devastating damage blowout!',
-        tone: 'fire',
+        title: gStyle ? gStyle.bigTitle : `💥 MASSIVE HIT! -${showTotal} HP!!`,
+        subtitle: gStyle ? gStyle.bigSub : (sourceName ? `${sourceName} just shattered their squad!` : 'Devastating damage blowout!'),
+        tone: gStyle?.tone || 'fire',
         tier: 3,
         durationMs: 2250
       });
@@ -1378,7 +1393,20 @@ export function createAllyHypeSession({
     let tier = 1;
     let voiceText = '';
 
-    if (rapidCount >= 5) {
+    const gStyle = getGameBannerStyle(gameId);
+    if (gStyle) {
+      if (rapidCount >= 2 || wipe) {
+        title = gStyle.multiTitle;
+        subtitle = gStyle.multiSub;
+        tone = gStyle.tone || 'gold';
+        tier = 3;
+      } else {
+        title = gStyle.killTitle;
+        subtitle = victimName ? `${victimName} — ${gStyle.killSub}` : gStyle.killSub;
+        tone = gStyle.tone || 'gold';
+        tier = 2;
+      }
+    } else if (rapidCount >= 5) {
       title = '👑 PENTA KILL!!';
       subtitle = wipe ? 'TOTAL BOARD WIPE · ABSOLUTE LEGEND!!' : `${rapidCount} ELIMINATIONS IN A ROW!!`;
       tone = 'legendary'; tier = 5; voiceText = 'Penta Kill!';
