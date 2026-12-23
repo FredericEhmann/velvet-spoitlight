@@ -115,7 +115,8 @@ const NAV_ROWS = Math.ceil(WORLD_H / NAV_CELL); // 42
 
 const BLUE_TEAM_GATE = { x: 1300, y: 3110 };
 const RED_TEAM_GATE = { x: 4500, y: 1090 };
-const TURRET_HOME_FULL_DIST = 640;
+const TURRET_HOME_FULL_DIST = 820;
+const HOME_DEFENSE_ZONE_DIST = 820;
 const TURRET_PROXY_MAX_DIST = 2400;
 
 const MAX_SUPPLY_CAP = 200;
@@ -3115,13 +3116,14 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       minD = dist(bx, by, fallbackGate.x, fallbackGate.y);
     }
     if (minD <= TURRET_HOME_FULL_DIST) {
-      return { dist: Math.round(minD), dmgMult: 1.0, cdMult: 1.0, healMult: 1.0, takenMult: 1.0, pct: 100, isProxy: false };
+      // STRONG HOME DEFENDER'S ADVANTAGE: Home Fortress turrets fire faster, hit harder, heal shields better & take -28% damage!
+      return { dist: Math.round(minD), dmgMult: 1.35, cdMult: 0.78, healMult: 1.40, takenMult: 0.72, pct: 135, isProxy: false, isHomeFortress: true };
     }
     const t = clamp((minD - TURRET_HOME_FULL_DIST) / (TURRET_PROXY_MAX_DIST - TURRET_HOME_FULL_DIST), 0, 1);
-    const dmgMult = 1.0 - t * 0.68;     // Drops smoothly from 100% down to 32% damage far from any allied Main!
-    const cdMult = 1.0 + t * 0.50;      // Fires up to 50% slower when proxied offensively!
-    const healMult = 1.0 - t * 0.62;    // Shield Battery healing drops up to 62% when proxied offensively!
-    const takenMult = 1.0 + t * 0.85;   // Takes up to 1.85x incoming damage so defenders can crush proxy cannons!
+    const dmgMult = 1.0 - t * 0.78;     // Drops steeply from 100% down to 22% damage far from any allied Main!
+    const cdMult = 1.0 + t * 0.75;      // Fires up to 75% slower when proxied offensively!
+    const healMult = 1.0 - t * 0.75;    // Shield Battery healing drops up to 75% when proxied offensively!
+    const takenMult = 1.0 + t * 1.25;   // Takes up to 2.25x incoming damage so defenders crush proxy cannons!
     return {
       dist: Math.round(minD),
       dmgMult,
@@ -3129,8 +3131,28 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       healMult,
       takenMult,
       pct: Math.round(dmgMult * 100),
-      isProxy: true
+      isProxy: true,
+      isHomeFortress: false
     };
+  }
+
+  function isUnitInHomeDefenseZone(ent) {
+    if (!ent || ent.team === 2 || ent.owner < 0) return false;
+    let hasFriendlyMain = false;
+    for (const h of buildings) {
+      if (h.dead || !h.complete || h.team !== ent.team) continue;
+      if (h.type === 'hatchery' || h.type === 'lair') {
+        hasFriendlyMain = true;
+        if (distSq(ent.x, ent.y, h.x, h.y) <= HOME_DEFENSE_ZONE_DIST * HOME_DEFENSE_ZONE_DIST) {
+          return true;
+        }
+      }
+    }
+    if (!hasFriendlyMain) {
+      const gate = ent.team === 0 ? BLUE_TEAM_GATE : RED_TEAM_GATE;
+      return distSq(ent.x, ent.y, gate.x, gate.y) <= HOME_DEFENSE_ZONE_DIST * HOME_DEFENSE_ZONE_DIST;
+    }
+    return false;
   }
 
   function buildCannonRushDeclaration(playerIdx) {
@@ -4995,11 +5017,20 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         return false;
       }
       reviveMeta = players[owner]?.deadHeroes?.[unitType] || null;
+      if (reviveMeta) {
+        if (owner === 0 && !silent) {
+          const secsLeft = Math.max(1, Math.ceil(reviveMeta.reviveLeft || 1));
+          showBanner(`✨ ${uInfo(0, unitType).name} (Lv ${reviveMeta.level || 1}) is auto-reviving FREE at your ${bInfo(0, 'altar').name} in ${secsLeft}s!`, false, '#fde047');
+        }
+        return false;
+      }
       if (!reviveMeta) {
+        const deadHeroCount = Object.keys(players[owner]?.deadHeroes || {}).length;
         const activeHeroCount = units.filter((u) => !u.dead && u.owner === owner && u.isHero).length
+          + deadHeroCount
           + buildings.reduce((sum, b) => sum + (!b.dead && b.owner === owner ? b.queue.filter((q) => q.kind === 'unit' && getUnitDef(owner, q.unitType).isHero).length : 0), 0);
         if (activeHeroCount >= 3) {
-          if (owner === 0 && !silent) showBanner(`👑 Hero Cap Reached (3/3 Active Heroes)! You can revive fallen Heroes anytime!`, true);
+          if (owner === 0 && !silent) showBanner(`👑 Hero Cap Reached (3/3 Squad Heroes — fallen Heroes auto-revive automatically!)`, true);
           return false;
         }
       }
@@ -6707,12 +6738,17 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
     }
 
     let dmg = Math.max(1, rawDmg * atkMult * scanMult - (ignoreArmor ? 0 : baseArmor + upgArmor + raceArmorBonus + auraArmor));
-    // Offensive Proxy Defensive Structures (far from any own or allied Main Building) take MUCH more damage!
+    // STRONG DEFENDER'S ADVANTAGE:
+    //  1) Home defensive turrets take -28% dmg (0.72x), while Offensive Proxy turrets take up to 2.25x dmg!
+    //  2) Other friendly buildings inside Home Defense Zone take -16% dmg!
+    //  3) Defending units & heroes on Home Turf take -22% dmg (Workers take -30% dmg vs harass)!
     if (target.isBuilding && isDefensiveTurretType(target.owner, target.type)) {
       const hf = getDefensiveStructureHomeFactor(target);
-      if (hf.isProxy) {
-        dmg = Math.max(1, dmg * hf.takenMult);
-      }
+      dmg = Math.max(1, dmg * hf.takenMult);
+    } else if (target.isBuilding && isUnitInHomeDefenseZone(target)) {
+      dmg = Math.max(1, dmg * 0.84);
+    } else if (!target.isBuilding && isUnitInHomeDefenseZone(target)) {
+      dmg = Math.max(1, dmg * (target.type === 'drone' ? 0.70 : 0.78));
     }
     // Human Footman Defend (-50% ranged missile damage!)
     if (!target.isBuilding && target.defendMode && isRanged) {
@@ -6885,16 +6921,19 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
             }
           }
         }
-        // Save fallen Hero for Altar / Hero Command Revival (ALL 7 RACES — preserves Level, XP & Items!)
-        if (target.isHero && (players[target.owner]?.race?.universe === 'WC3' || isRtsCustomHeroId(target.type))) {
+        // Save fallen Hero for FREE AUTOMATIC Shrine Revival (ALL 7 RACES — preserves Level, XP, Items & Bonus Dmg!)
+        if (target.isHero && target.owner >= 0 && players[target.owner]) {
+          const reviveTotal = Math.round(10 + (target.heroLevel || 1) * 2.2);
           players[target.owner].deadHeroes[target.type] = {
             level: target.heroLevel || 1,
             xp: target.heroXp || 0,
             items: Array.isArray(target.items) ? target.items.slice(0, 3) : [],
-            bonusDmg: target.bonusDmg || 0
+            bonusDmg: target.bonusDmg || 0,
+            reviveTotal,
+            reviveLeft: reviveTotal
           };
           if (target.owner === 0) {
-            showBanner(`💀 Your ${uInfo(0, target.type).name} (Lv ${target.heroLevel || 1}) fell! Select your ${bInfo(0, 'altar').name} to Revive!`, true, '#f43f5e');
+            showBanner(`💀 Your ${uInfo(0, target.type).name} (Lv ${target.heroLevel || 1}) fell! Auto-reviving FREE in ${reviveTotal}s!`, true, '#f43f5e');
           }
         }
         try {
@@ -7258,16 +7297,17 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         continue;
       }
 
-      // Passive Race Building Regeneration, Terran Red-HP Burn & Protoss Plasma Shield Recharge!
+      // Passive Race Building Regeneration (+ Home Defender's Advantage Fortification Repair!), Terran Red-HP Burn & Protoss Plasma Shield Recharge!
       if (bRace.id === 'terran' && b.hp > 0 && b.hp < b.maxHp * 0.35) {
         // Authentic SC2 Terran: badly damaged buildings catch fire until an SCV repairs them!
         b.hp = Math.max(1, b.hp - 1.6 * dt);
       } else if (b.hp < b.maxHp) {
-        const reg = bRace.spreadsCreep ? (bRace.id === 'undead' && getWc3DayPhase().isNight ? 1.8 : 1.1) : 0.25;
+        const homeRepair = isUnitInHomeDefenseZone(b) ? 2.2 : 0;
+        const reg = (bRace.spreadsCreep ? (bRace.id === 'undead' && getWc3DayPhase().isNight ? 1.8 : 1.1) : 0.25) + homeRepair;
         b.hp = Math.min(b.maxHp, b.hp + reg * dt);
       }
-      if (b.maxShield > 0 && b.shield < b.maxShield && animT - (b.lastDamagedAt || -99) > 4.5) {
-        b.shield = Math.min(b.maxShield, b.shield + 8.5 * dt);
+      if (b.maxShield > 0 && b.shield < b.maxShield && animT - (b.lastDamagedAt || -99) > 3.5) {
+        b.shield = Math.min(b.maxShield, b.shield + (isUnitInHomeDefenseZone(b) ? 13.0 : 8.5) * dt);
       }
 
       // Town Hall & Shield Battery Energy regeneration (Orbital Command MULE/Scan, Nexus Chrono, Shield Battery, WC3 Macro Abilities!)
@@ -7603,6 +7643,79 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         }
       }
     }
+    updateAutoHeroRevives(dt);
+  }
+
+  function updateAutoHeroRevives(dt) {
+    for (let pi = 0; pi < players.length; pi++) {
+      const p = players[pi];
+      if (!p || !p.deadHeroes) continue;
+      const entries = Object.entries(p.deadHeroes);
+      if (!entries.length) continue;
+
+      // Prefer a completed Shrine/Altar (1.0x speed), or fallback to Main Building / any completed structure (0.72x speed)
+      const spawnHost = buildings.find((b) => !b.dead && b.owner === pi && b.complete && b.type === 'altar')
+        || buildings.find((b) => !b.dead && b.owner === pi && b.complete && (b.type === 'hatchery' || b.type === 'lair'))
+        || buildings.find((b) => !b.dead && b.owner === pi && b.complete);
+      if (!spawnHost) continue;
+
+      const hasAltar = spawnHost.type === 'altar';
+      const speedMult = (hasAltar ? 1.0 : 0.72) * (spawnHost.chronoTimer > 0 ? 1.75 : 1.0);
+
+      for (const [heroType, dh] of entries) {
+        if (!dh) { delete p.deadHeroes[heroType]; continue; }
+        const alreadyAlive = units.some((u) => !u.dead && u.owner === pi && u.type === heroType);
+        if (alreadyAlive) {
+          delete p.deadHeroes[heroType];
+          continue;
+        }
+        const alreadyQueued = buildings.some((b) => !b.dead && b.owner === pi && b.queue.some((q) => q.kind === 'unit' && q.unitType === heroType));
+        if (alreadyQueued) continue;
+
+        if (!Number.isFinite(dh.reviveTotal) || dh.reviveTotal <= 0) {
+          dh.reviveTotal = Math.round(10 + (dh.level || 1) * 2.2);
+        }
+        if (!Number.isFinite(dh.reviveLeft)) {
+          dh.reviveLeft = dh.reviveTotal;
+        }
+        dh.reviveLeft = Math.max(0, dh.reviveLeft - dt * speedMult);
+
+        if (dh.reviveLeft <= 0) {
+          delete p.deadHeroes[heroType];
+          const rx = spawnHost.rallyX != null ? spawnHost.rallyX : spawnHost.x + (p.team === 0 ? 75 : -75);
+          const ry = spawnHost.rallyY != null ? spawnHost.rallyY : spawnHost.y + (p.team === 0 ? -55 : 55);
+          const ang = Math.atan2(ry - spawnHost.y, rx - spawnHost.x);
+          const spawnX = clamp(spawnHost.x + Math.cos(ang) * (spawnHost.radius + 22), 40, WORLD_W - 40);
+          const spawnY = clamp(spawnHost.y + Math.sin(ang) * (spawnHost.radius + 22), 40, WORLD_H - 40);
+          const udef = getUnitDef(pi, heroType);
+          const revived = createUnit(pi, heroType, spawnX, spawnY, {
+            heroLevel: dh.level || 1,
+            heroXp: dh.xp || 0,
+            items: Array.isArray(dh.items) ? dh.items.slice(0, 3) : [],
+            bonusDmg: dh.bonusDmg || 0
+          });
+          revived.order = 'attack_move';
+          revived.tx = clamp(rx + (Math.random() - 0.5) * 32, 40, WORLD_W - 40);
+          revived.ty = clamp(ry + (Math.random() - 0.5) * 32, 40, WORLD_H - 40);
+          if (pi === 0 && autoBaseMode) {
+            const allyLead = units.find((u) => !u.dead && u.owner === 0 && u.id !== revived.id && (u.isHero || !getUnitDef(0, u.type).isWorker));
+            if (allyLead) {
+              revived.tx = allyLead.x + (Math.random() - 0.5) * 55;
+              revived.ty = allyLead.y + (Math.random() - 0.5) * 55;
+            }
+            if (!activeHeroId) activeHeroId = revived.id;
+          }
+          addFx({ kind: 'beam', x0: revived.x, y0: revived.y - 190, x1: revived.x, y1: revived.y, life: 0.78, maxLife: 0.78, col: udef?.color || '#fde047' });
+          addFx({ kind: 'ring', x: revived.x, y: revived.y, r: 10, maxR: 48, life: 0.55, maxLife: 0.55, col: '#fde047' });
+          addFx({ kind: 'text', x: revived.x, y: revived.y - 32, text: `✨ AUTO-REVIVED Lv ${revived.heroLevel}!`, col: udef?.color || '#fde047', life: 1.8, maxLife: 1.8 });
+          recalcSupply(pi);
+          if (pi === 0) {
+            playZergSfx('upgrade');
+            showBanner(`✨ ${uInfo(0, heroType).name} (Lv ${revived.heroLevel}) auto-revived at ${bInfo(0, spawnHost.type).name}!`, false, '#fde047');
+          }
+        }
+      }
+    }
   }
 
   function resolveUnitMovement(u, tx, ty, dt) {
@@ -7634,6 +7747,8 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
     if (u.militiaTimer > 0) spd *= 1.24;
     if (u.defendMode) spd *= 0.78;
     if (u.slowTimer > 0) spd *= 0.62;
+    // Home Territory Defender's Advantage: +14% Move Speed on home turf to intercept rushes & drops!
+    if (isUnitInHomeDefenseZone(u)) spd *= 1.14;
     // Undead Death Knight Unholy Aura (+15% Speed!)
     if (rObj?.id === 'undead' && u.type !== 'drone') {
       for (const h of units) {
@@ -7698,6 +7813,11 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
 
     if (u.stimTimer > 0) cdMult *= 0.64;
     if (u.bloodlustTimer > 0) cdMult *= 0.72;
+    // Home Territory Defender's Advantage: +18% Attack Speed & +12% Damage when fighting on home turf!
+    if (isUnitInHomeDefenseZone(u)) {
+      cdMult *= 0.84;
+      auraDmgMult *= 1.12;
+    }
 
     u.angle = Math.atan2(target.y - u.y, target.x - u.x);
     const baseCd = (u.siegeMode && def.siegeCd) ? def.siegeCd : def.cd;
@@ -7975,7 +8095,8 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         u.shield = Math.min(u.maxShield, u.shield + 9.2 * dt);
       }
 
-      // Passive Race HP & Shield Regeneration + Hero Regen / Shield / Mana Auras!
+      // Passive Race HP & Shield Regeneration + Hero Regen / Shield / Mana Auras + Home Territory Defender's Advantage!
+      const inHomeDefZone = isUnitInHomeDefenseZone(u);
       if (u.hp < u.maxHp && u.type !== 'egg') {
         let raceRegen = uRace.stats?.regenPerSec ?? 0.4;
         if (uRace.id === 'undead' && isOnCreep(u.x, u.y)) raceRegen += 2.6;
@@ -7989,17 +8110,21 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         }
         const reg = (def.regen || 0.2) + raceRegen * 0.45;
         const combatScale = animT - u.lastDamagedAt > 4 ? 1.0 : 0.35;
-        u.hp = Math.min(u.maxHp, u.hp + reg * combatScale * dt);
+        const homeHpRegen = inHomeDefZone ? (u.isHero ? 6.5 : 4.5) : 0;
+        u.hp = Math.min(u.maxHp, u.hp + (reg * combatScale + homeHpRegen) * dt);
       }
       if (u.maxShield > 0 && u.shield < u.maxShield) {
+        if (inHomeDefZone) {
+          u.shield = Math.min(u.maxShield, u.shield + 6.5 * dt);
+        }
         if (units.some((h) => !h.dead && h.team === u.team && h.isHero && getUnitDef(h.owner, h.type).aura?.kind === 'shields' && dist(h.x, h.y, u.x, u.y) <= 250)) {
           u.shield = Math.min(u.maxShield, u.shield + 6.5 * dt);
         }
       }
 
-      // Caster / Hero Energy regeneration (+ Archmage Brilliance / Custom Hero Mana Aura / Obsidian Spirit Aura!)
+      // Caster / Hero Energy regeneration (+ Archmage Brilliance / Custom Hero Mana Aura / Obsidian Spirit Aura / Home Turf!)
       if (u.maxEnergy > 0 && u.energy < u.maxEnergy) {
-        let bonusRegen = 0;
+        let bonusRegen = inHomeDefZone ? 1.4 : 0;
         for (const h of units) {
           if (h.dead || h.team !== u.team || dist(h.x, h.y, u.x, u.y) > 255) continue;
           const hdef = getUnitDef(h.owner, h.type);
@@ -9063,19 +9188,17 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
           morphZerglingToBaneling(playerIdx, myLings, true);
         }
       }
-      // Zerg AI also summons & revives its 3 Race Heroes at the Brood Hero Shrine!
+      // Zerg AI summons its 3 Race Heroes at the Brood Hero Shrine (fallen Heroes auto-revive FREE automatically!)
       const zAltar = myBuildings.find((b) => b.complete && b.type === 'altar' && b.queue.length < 2);
       if (zAltar) {
         const squad = playerHeroSquads[playerIdx] || [];
         const pickHero = squad.find((hid) => {
           const ud = getUnitDef(playerIdx, hid);
           const aliveOrQ = units.some((u) => !u.dead && u.owner === playerIdx && u.type === hid)
-            || zAltar.queue.some((q) => q.kind === 'unit' && q.unitType === hid);
+            || zAltar.queue.some((q) => q.kind === 'unit' && q.unitType === hid)
+            || Boolean(p.deadHeroes?.[hid]);
           if (aliveOrQ) return false;
-          const rev = p.deadHeroes?.[hid];
-          const mc = rev ? Math.round((ud.min || 210) * 0.55) : (ud.min || 210);
-          const gc = rev ? Math.round((ud.gas || 75) * 0.4) : (ud.gas || 75);
-          return p.minerals >= mc && p.gas >= gc;
+          return p.minerals >= (ud.min || 210) && p.gas >= (ud.gas || 75);
         });
         if (pickHero) queueUnitAtProductionBuildings(playerIdx, [zAltar], pickHero, true);
       }
@@ -9094,12 +9217,10 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
           if (ud.req && !hasTech(playerIdx, ud.req)) return false;
           if (ud.isHero) {
             const aliveOrQ = units.some((u) => !u.dead && u.owner === playerIdx && u.type === ut)
-              || myBuildings.some((mb) => mb.queue.some((q) => q.kind === 'unit' && q.unitType === ut));
+              || myBuildings.some((mb) => mb.queue.some((q) => q.kind === 'unit' && q.unitType === ut))
+              || Boolean(p.deadHeroes?.[ut]);
             if (aliveOrQ) return false;
-            const rev = p.deadHeroes?.[ut];
-            const mc = rev ? Math.round((ud.min || 210) * 0.55) : (ud.min || 210);
-            const gc = rev ? Math.round((ud.gas || 75) * 0.4) : (ud.gas || 75);
-            return p.minerals >= mc && p.gas >= gc;
+            return p.minerals >= (ud.min || 210) && p.gas >= (ud.gas || 75);
           }
           if (ut === 'queen' && myQueens.length >= 2) return false;
           return p.minerals >= (ud.min || 0) && p.gas >= (ud.gas || 0);
@@ -9257,18 +9378,21 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       const aliveHero = isHeroBtn ? units.find((u) => !u.dead && u.owner === 0 && u.type === uType) : null;
       const queuedHero = isHeroBtn ? buildings.some((b) => !b.dead && b.owner === 0 && b.queue.some((q) => q.kind === 'unit' && q.unitType === uType)) : false;
       const deadHero = isHeroBtn ? players[0]?.deadHeroes?.[uType] || null : null;
-      const minC = deadHero ? Math.round((d.min || 210) * 0.55) : (d.min || 0);
-      const gasC = deadHero ? Math.round((d.gas || 75) * 0.4) : (d.gas || 0);
-      const costStr = aliveHero ? `Lv ${aliveHero.heroLevel || 1} ✓` : queuedHero ? 'Summon…' : fmtCost(minC, gasC);
+      const reviveSecs = deadHero ? Math.max(1, Math.ceil(deadHero.reviveLeft || 1)) : 0;
+      const minC = d.min || 0;
+      const gasC = d.gas || 0;
+      const costStr = aliveHero ? `Lv ${aliveHero.heroLevel || 1} ✓` : deadHero ? `⏳ ${reviveSecs}s` : queuedHero ? 'Summon…' : fmtCost(minC, gasC);
       const cntLbl = (d.count || 1) > 1 ? ` ×${d.count}` : '';
       const label = deadHero ? `✨${(d.short || ri.name).slice(0, 7)}` : `${(d.short || ri.name).slice(0, 9)}${cntLbl}`;
-      const actionVerb = deadHero ? `Revive ${ri.name} (Lv ${deadHero.level})` : isHeroBtn ? `Summon Hero ${ri.name}` : `Train ${ri.name}`;
+      const actionVerb = isHeroBtn ? `Summon Hero ${ri.name}` : `Train ${ri.name}`;
       slots[slotIdx] = {
         key, icon: ri.icon, label, cost: costStr,
         desc: aliveHero
           ? `👑 ${ri.name} (Lv ${aliveHero.heroLevel || 1}) is already fighting on the battlefield!`
+          : deadHero
+          ? `✨ ${ri.name} (Lv ${deadHero.level || 1}) is auto-reviving FREE at your ${bInfo(0, 'altar').name} in ${reviveSecs}s! (Keeps Level, XP & Items)`
           : `${actionVerb} (${fmtCostLong(minC, gasC)}, ${d.sup} ${isWc3P1 ? 'food' : 'sup'})${lockedByTech ? ` — Requires ${bInfo(0, d.req).name}!` : ` — ${ri.desc}`}`,
-        locked: Boolean(lockedByTech || aliveHero || queuedHero),
+        locked: Boolean(lockedByTech || aliveHero || queuedHero || deadHero),
         run: () => queueUnitAtProductionBuildings(0, hostList, uType)
       };
     };
@@ -9590,37 +9714,14 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       upgBtn(1, 'w', 'missile');
       upgBtn(2, 'e', 'carapace');
     } else if (sub.isBuilding && sub.type === 'altar') {
-      // 👑 UNIVERSAL 15-HERO ALTAR / HERO COMMAND (ALL 7 SC2 & WC3 RACES — Browse all 15 Heroes across 5 Pages!)
+      // 👑 UNIVERSAL 15-HERO SHRINE / ALTAR (ALL 7 SC2 & WC3 RACES — ALL 15 HEROES SHOWN SIMULTANEOUSLY ON THE 5×3 GRID!)
       const allRaceHeroes = getRtsHeroesForRace(p1Race.id);
       const chosenSquad = playerHeroSquads[0] || [];
       const orderedHeroes = [
         ...chosenSquad.map((id) => allRaceHeroes.find((h) => h.id === id)).filter(Boolean),
         ...allRaceHeroes.filter((h) => !chosenSquad.includes(h.id))
       ];
-      const totalPages = Math.max(1, Math.ceil(orderedHeroes.length / 3));
-      const curPage = ((altarHeroPage % totalPages) + totalPages) % totalPages;
-      const pageHeroes = orderedHeroes.slice(curPage * 3, curPage * 3 + 3);
-      const keysOrder = ['q', 'w', 'e'];
-      pageHeroes.forEach((h, idx) => addTrainSlot(idx, keysOrder[idx], h.id, items));
-      slots[3] = {
-        key: 'r', icon: '📖', label: `Heroes ${curPage + 1}/${totalPages}`, cost: '15 Total',
-        desc: `Cycle through ALL ${orderedHeroes.length} Legendary ${p1Race.short} Heroes [R] (Page ${curPage + 1}/${totalPages})!`,
-        run: () => { altarHeroPage = (curPage + 1) % totalPages; playZergSfx('select'); }
-      };
-      slots[4] = {
-        key: 't', icon: '🚩', label: 'Rally', cost: '',
-        desc: `Set Rally Point for ${bInfo(0, 'altar').name} [T + Click]`,
-        active: commandMode === 'rally',
-        run: () => { commandMode = 'rally'; }
-      };
-      if (isWc3P1) {
-        const shopNm = WC3_SHOP_NAMES[p1Race.id] || 'Item Shop';
-        slots[13] = {
-          key: 'v', icon: '🏪', label: 'Shop [V]', cost: 'Gold',
-          desc: `Open ${shopNm} [V]: Buy Healing Potion, Healing Scroll, Scroll of Town Portal & Dust of Appearance!`,
-          run: () => { buildMenu = 'wc3_shop'; commandMode = null; playZergSfx('select'); }
-        };
-      }
+      orderedHeroes.slice(0, 15).forEach((h, idx) => addTrainSlot(idx, GRID_KEYS[idx], h.id, items));
     } else if (sub.isBuilding && !p1Race.usesLarva && isProductionBuildingForRace(0, sub.type)) {
       // AUTHENTIC NON-ZERG DIRECT PRODUCTION BUILDINGS (Barracks, Gateway/Warp Gate, Factory, Starport, Robo, Stargate, Altar, Sanctum, Lodge, Ancients, Crypt, Temple, Boneyard!)
       const prodUnits = p1Race.productionMap?.[sub.type] || [];
@@ -10062,7 +10163,11 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       const shStr = h.maxShield > 0 ? ` · 🛡️ ${Math.round(h.shield)}/${h.maxShield}` : '';
       const lvStr = h.isHero ? `👑 Lv ${h.heroLevel || 1} (${h.heroXp || 0}/${(h.heroLevel || 1) * 120} XP) · ` : '';
       const auraStr = hDef?.aura ? ` · ✨ ${hDef.aura.label}` : '';
-      subtitle = `${lvStr}HP ${Math.round(h.hp)}/${h.maxHp}${shStr} · Energy ${Math.floor(h.energy)}/${h.maxEnergy}${auraStr}`;
+      const homeTag = isUnitInHomeDefenseZone(h) ? ' · 🛡️ HOME DEF +BUFF' : '';
+      subtitle = `${lvStr}HP ${Math.round(h.hp)}/${h.maxHp}${shStr} · Energy ${Math.floor(h.energy)}/${h.maxEnergy}${auraStr}${homeTag}`;
+    } else if (sub.isBuilding && sub.type === 'altar') {
+      const shopTip = isWc3P1 ? ' · Item Shop at Main Base [4]→[V]' : '';
+      subtitle = `ALL 15 ${p1Race.short} Heroes shown at once! Fallen Heroes Auto-Revive FREE · Right-Click sets Rally${shopTip}`;
     } else if (sub.isBuilding && items.length === 1) {
       const b = items[0];
       const remSec = getBuildingQueueRemainingSec(b);
@@ -13095,7 +13200,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       ctx.fillText('⚡ NO PYLON', sx, sy - b.radius - 18);
       ctx.restore();
     }
-    // Distance-Scaled Offensive Proxy Turret Warning Badge (shows exact weakened % when far from any allied Main!)
+    // Distance-Scaled Home Fortress (+135%) vs Offensive Proxy Turret Badge!
     if (b.complete && isDefensiveTurretType(b.owner, b.type)) {
       const hf = getDefensiveStructureHomeFactor(b);
       if (hf.isProxy && hf.pct < 95) {
@@ -13111,6 +13216,21 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         ctx.roundRect(sx - pw * 0.5, sy - b.radius - 28, pw, 13, 4);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = hf.pct <= 55 ? '#fdba74' : '#fef08a';
+        ctx.fillText(lbl, sx, sy - b.radius - 19);
+        ctx.restore();
+      } else if (hf.isHomeFortress && (b.attackAnim > 0 || b.hp < b.maxHp || selectedIds.has(b.id))) {
+        ctx.save();
+        ctx.font = '900 9px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        const lbl = `🛡️ HOME ${hf.pct}%`;
+        const pw = ctx.measureText(lbl).width + 8;
+        ctx.fillStyle = 'rgba(6, 78, 59, 0.88)';
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(sx - pw * 0.5, sy - b.radius - 28, pw, 13, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#bbf7d0';
         ctx.fillText(lbl, sx, sy - b.radius - 19);
         ctx.restore();
       }
@@ -14197,8 +14317,8 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       ctx.fillStyle = previewHf.isProxy ? '#fdba74' : '#86efac';
       ctx.fillText(
         previewHf.isProxy
-          ? `⚠️ Offensive Proxy: ${previewHf.pct}% Power (Weaker far from Main!)`
-          : '🛡️ Home Defense: 100% Full Power',
+          ? `⚠️ Offensive Proxy: ${previewHf.pct}% Power (Weakened far from Main!)`
+          : `🛡️ Home Fortress: ${previewHf.pct}% Dmg · +28% RoF · -28% Dmg Taken!`,
         0,
         def.radius + 16
       );
@@ -14872,7 +14992,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         const hu = units.find((u) => !u.dead && u.owner === 0 && u.type === ht);
         if (hu) return `${ht}:A:${hu.heroLevel || 1}:${Math.round((hu.hp / hu.maxHp) * 20)}:${Math.round(((hu.energy || 0) / Math.max(1, hu.maxEnergy || 1)) * 20)}:${Math.round((hu.heroXp || 0) / 10)}:${(hu.items || []).join(',')}`;
         const dh = p.deadHeroes?.[ht];
-        if (dh) return `${ht}:D:${dh.level || 1}`;
+        if (dh) return `${ht}:D:${dh.level || 1}:${Math.ceil(dh.reviveLeft || 0)}`;
         return `${ht}:N`;
       })
       .join('|') + `|altar:${buildings.some((b) => !b.dead && b.owner === 0 && b.type === 'altar') ? 1 : 0}`;
@@ -14929,12 +15049,18 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
             }
             const dh = p.deadHeroes?.[ht];
             if (dh) {
+              const revSecs = Math.max(1, Math.ceil(dh.reviveLeft || 1));
+              const revPct = clamp(Math.round((1 - (dh.reviveLeft || 0) / Math.max(1, dh.reviveTotal || 12)) * 100), 0, 100);
               return `
-                <button type="button" class="wc3-hero-card is-fallen" data-wc3-focus-altar="1" title="Hero fell! Click to select ${esc(altarMeta.name)} & Revive!">
-                  <span style="font-size:1.15rem;">💀</span>
+                <button type="button" class="wc3-hero-card is-fallen" data-wc3-focus-altar="1" title="${esc(info.name)} (Lv.${dh.level || 1}) is auto-reviving FREE at your ${esc(altarMeta.name)} in ${revSecs}s!">
+                  <span style="font-size:1.15rem;">✨</span>
                   <div class="wc3-hero-bars">
-                    <div style="font-weight:900;font-size:0.66rem;color:#fda4af;">${esc(info.name)} (Lv.${dh.level || 1})</div>
-                    <div style="font-size:0.6rem;color:#fde68a;">Click ${esc(altarMeta.short)} to Revive!</div>
+                    <div style="display:flex;justify-content:space-between;font-weight:900;font-size:0.66rem;gap:4px;">
+                      <span style="color:#fda4af;">${esc(info.name)}</span>
+                      <span style="color:#fde047;">⏳ ${revSecs}s</span>
+                    </div>
+                    <div class="wc3-hbar"><div style="width:${revPct}%;background:#facc15;"></div></div>
+                    <div style="font-size:0.58rem;color:#fde68a;">Auto-Reviving FREE (Lv.${dh.level || 1})</div>
                   </div>
                 </button>`;
             }
@@ -14968,7 +15094,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       const actH = getActiveActionHero();
       const armyNow = getP1ControllableCombatUnits();
       const spells = getHeroActionSpells(actH);
-      const aSig = `${actH?.id || 0}|${armyNow.length}|${aliveHeroes.map((h) => `${h.id}:${Math.round(h.hp)}:${Math.floor(h.energy || 0)}:${h.heroLevel || 1}`).join(',')}|${Object.keys(p.deadHeroes || {}).join(',')}`;
+      const aSig = `${actH?.id || 0}|${armyNow.length}|${aliveHeroes.map((h) => `${h.id}:${Math.round(h.hp)}:${Math.floor(h.energy || 0)}:${h.heroLevel || 1}`).join(',')}|${Object.entries(p.deadHeroes || {}).map(([ht, dh]) => `${ht}:${Math.ceil(dh?.reviveLeft || 0)}`).join(',')}`;
       if (aSig !== lastActionHudSig) {
         lastActionHudSig = aSig;
         const badgeEl = document.getElementById('rts-action-army-badge');
@@ -14997,12 +15123,18 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
           });
           Object.entries(p.deadHeroes || {}).forEach(([ht, dh]) => {
             const info = uInfo(0, ht);
+            const revSecs = Math.max(1, Math.ceil(dh?.reviveLeft || 1));
+            const revPct = clamp(Math.round((1 - (dh?.reviveLeft || 0) / Math.max(1, dh?.reviveTotal || 12)) * 100), 0, 100);
             cards.push(`
               <div class="rts-ahero-pill is-dead">
-                <span style="font-size:1.15rem;">💀</span>
+                <span style="font-size:1.15rem;">✨</span>
                 <div class="rts-ahero-bars">
-                  <div style="font-size:0.66rem;font-weight:900;color:#fda4af;">${esc(info.name)}</div>
-                  <div style="font-size:0.58rem;color:#fde68a;">Auto-Reviving at Altar…</div>
+                  <div style="display:flex;justify-content:space-between;font-size:0.66rem;font-weight:900;gap:4px;">
+                    <span style="color:#fda4af;">${esc(info.name)}</span>
+                    <span style="color:#fde047;">⏳ ${revSecs}s</span>
+                  </div>
+                  <div class="rts-ahero-bar"><div style="width:${revPct}%;background:#facc15;"></div></div>
+                  <div style="font-size:0.56rem;color:#fde68a;">Auto-Reviving FREE…</div>
                 </div>
               </div>`);
           });
@@ -15073,7 +15205,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       .slice(0, 24)
       .map((e) => `${e.id}:${e.type}:${Math.round((e.hp / e.maxHp) * 10)}:${e.isBuilding ? (e.queue?.length || 0) : 0}`)
       .join(',');
-    const slotSig = card.slots.map((s) => (s ? `${s.key}:${s.label}:${s.locked ? 1 : 0}:${s.active ? 1 : 0}` : '_')).join('|');
+    const slotSig = card.slots.map((s) => (s ? `${s.key}:${s.label}:${s.cost || ''}:${s.locked ? 1 : 0}:${s.active ? 1 : 0}` : '_')).join('|');
     const consoleSig = `${cgCounts.join(',')}|${card.title}|${card.subtitle}|${wfSig}|${slotSig}`;
 
     if (consoleSig !== lastConsoleSig) {
