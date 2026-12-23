@@ -122,7 +122,7 @@ export async function sendRemoteP2Input({ matchId, lx = 0, ly = 0, btn = '' } = 
 // Unified 60fps P2 live input reader — call inside any 2v2 game's frame() loop!
 export function getSeat2LiveControl({ keys = {}, p2HumanTs = 0 } = {}) {
   const pad1 = gamepad.getLivePad(1);
-  if (pad1.connected && (Math.abs(pad1.lx) > 0.08 || Math.abs(pad1.ly) > 0.08 || pad1.up || pad1.down || pad1.left || pad1.right || pad1.a || pad1.x || pad1.b || pad1.y || pad1.rt)) {
+  if (pad1.connected && (Math.abs(pad1.lx) > 0.08 || Math.abs(pad1.ly) > 0.08 || pad1.up || pad1.down || pad1.left || pad1.right || pad1.a || pad1.x || pad1.b || pad1.y || pad1.lb || pad1.rb || pad1.lt || pad1.rt)) {
     return {
       isHuman: true,
       source: 'pad2',
@@ -181,7 +181,7 @@ export function getSeat2LiveControl({ keys = {}, p2HumanTs = 0 } = {}) {
 
 export function getActiveP2SeatBadge(mmr = null) {
   const pad1 = gamepad.getLivePad(1);
-  if (pad1.connected) return '🎮 P2: Xbox Controller 2 (Couch Co-Op)';
+  if (pad1.connected) return '🎮🎮 Freder Seric & GraxDRE (2 Controllers)';
   if (remoteState.active && performance.now() - remoteState.lastTs < 6000) {
     return `📱 P2: ${activeMatch?.seats?.blue2?.name || 'Partner'} (2nd Phone Live!)`;
   }

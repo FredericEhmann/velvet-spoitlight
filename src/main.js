@@ -6538,6 +6538,13 @@ document.addEventListener('click', (e) => {
         opts.arenaMatch.matchup = activeMatchup;
       }
       setActiveMatchMmrBanner(activeMatchup);
+      // With 2 Controllers connected, ALWAYS show Freder Seric playing with GraxDRE!
+      const twoPadsLive = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+      if (twoPadsLive) {
+        opts.coop = true;
+        opts.p1Name = 'Freder Seric';
+        opts.p2Name = 'GraxDRE';
+      }
       // Guarantee distinct P1 vs P2 display names across every arcade game (prevents duplicate reticles/banners!)
       if (opts.p1Name && opts.p2Name && String(opts.p1Name).trim().toLowerCase() === String(opts.p2Name).trim().toLowerCase()) {
         const sP1 = String(state?.coop?.players?.p1?.name || state?.playerName || '').trim();

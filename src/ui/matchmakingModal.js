@@ -69,21 +69,27 @@ export function open2v2MatchmakingLobby(
 ) {
   cleanupMatchmakingModal();
 
-  // If Random AI Ally (Default) is active, roll a fresh game-weighted regional ally with slightly different MMR for THIS match!
-  const initDevKey = getActiveMmrDeviceKey({ modeOverride: getSavedMatchmakingMode() });
+  const padCount = gamepad.getCount ? gamepad.getCount() : 0;
+  // With 2 Controllers connected, ALWAYS show Freder Seric playing with GraxDRE!
+  if (padCount >= 2) {
+    p1Name = 'Freder Seric';
+    p2Name = 'GraxDRE';
+  }
+  const initDevKey = getActiveMmrDeviceKey({ modeOverride: padCount >= 2 ? 'xbox_2pad' : getSavedMatchmakingMode() });
   const initEntry = state ? getTaskMmrEntry(state, gameId, 'p1', initDevKey) : null;
   const initPlayerMmr = Math.round(Number(initEntry?.mmr || mmr || 1000));
   const partyAtOpen = getActivePartyContext(state);
   let rolledAlly = null;
-  if (partyAtOpen.isAiAllyMode && isRandomAiAllyMode()) {
+  if (padCount < 2 && partyAtOpen.isAiAllyMode && isRandomAiAllyMode()) {
     rolledAlly = rollRandomAiAllyForGame({ gameId, playerMmr: initPlayerMmr });
   }
-  const activeAllyComp = rolledAlly?.companion || getActiveAiCompanion(charDef?.id || 'graxdre', { gameId });
-  const effectiveP2Name = partyAtOpen.isAiAllyMode && activeAllyComp ? activeAllyComp.name : p2Name;
-  const effectiveAllyId = activeAllyComp?.id || charDef?.id || 'graxdre';
+  const activeAllyComp = padCount >= 2
+    ? getActiveAiCompanion('graxdre', { gameId })
+    : (rolledAlly?.companion || getActiveAiCompanion(charDef?.id || 'graxdre', { gameId }));
+  const effectiveP2Name = padCount >= 2 ? 'GraxDRE' : (partyAtOpen.isAiAllyMode && activeAllyComp ? activeAllyComp.name : p2Name);
+  const effectiveAllyId = padCount >= 2 ? 'graxdre' : (activeAllyComp?.id || charDef?.id || 'graxdre');
   const [evil1, evil2] = getEvilRivalDuo(gameId, effectiveAllyId);
   const regionalProfile = getRegionalProfileForGame(gameId);
-  const padCount = gamepad.getCount ? gamepad.getCount() : 0;
 
   const RTS_RACE_META = {
     random: { icon: '🎲', name: 'Random (SC2 × WC3)' },
@@ -217,9 +223,10 @@ export function open2v2MatchmakingLobby(
   const previewMatchup = buildGameMatchupPreview(gameId);
 
   let mode = getSavedMatchmakingMode();
-  if (mode === 'auto') {
-    if (padCount >= 2) mode = 'xbox_2pad';
-    else if (Boolean(state?.coop?.enabled)) mode = 'two_phones';
+  if (padCount >= 2) {
+    mode = 'xbox_2pad';
+  } else if (mode === 'auto') {
+    if (Boolean(state?.coop?.enabled)) mode = 'two_phones';
     else mode = 'online_2v2';
   }
 
@@ -318,10 +325,10 @@ export function open2v2MatchmakingLobby(
       rivals: [evil1, evil2],
       remainingSec: 0,
       seats: {
-        blue1: { type: 'human_local', name: p1Name, personaId: 'freder', source: `👑 Local P1 · ${curMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
+        blue1: { type: 'human_local', name: p1Name, portrait: p1Name === 'Freder Seric' ? 'assets/images/freder.jpg' : '', personaId: 'freder', source: `👑 Local P1 · ${curMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
         blue2:
           mode === 'xbox_2pad' || (mode !== 'solo_ai' && padCount >= 2)
-            ? { type: 'human_local', name: p2Name, personaId: 'graxdre', source: `🎮 Xbox Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
+            ? { type: 'human_local', name: p2Name, portrait: p2Name === 'GraxDRE' ? 'assets/images/graxdre.jpg' : '', personaId: 'graxdre', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
             : { type: 'ai', name: `${activeAllyComp?.flag || '💋'} ${effectiveP2Name}`, portrait: activeAllyComp?.portrait || '', personaId: effectiveAllyId, source: `${allyMmrSub} · ${previewMatchup.blueSeatTags[1] || ''}` },
         red1: { type: 'ai', name: `${evil1.flag || '⚔️'} ${evil1.name}`, portrait: evil1.portrait || '', personaId: evil1.id, source: `🎙️ ${evil1.origin || 'Rival'} · ${o1.mmr} MMR · ${o1.wrLabel} · ${previewMatchup.redSeatTags[0] || 'Voiced Rival'}` },
         red2: { type: 'ai', name: `${evil2.flag || '⚔️'} ${evil2.name}`, portrait: evil2.portrait || '', personaId: evil2.id, source: `🎙️ ${evil2.origin || 'Rival'} · ${o2.mmr} MMR · ${o2.wrLabel} · ${previewMatchup.redSeatTags[1] || 'Voiced Rival'}` }
@@ -380,10 +387,10 @@ export function open2v2MatchmakingLobby(
     const o1 = mu.opp1 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
     const o2 = mu.opp2 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
     return match?.seats || {
-      blue1: { type: 'human_local', name: p1Name, source: `${padCount >= 1 ? '🎮 Xbox Controller 1' : '👑 Local Host'} · ${mmrCtx.liveMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
+      blue1: { type: 'human_local', name: p1Name, portrait: p1Name === 'Freder Seric' ? 'assets/images/freder.jpg' : '', source: `${padCount >= 1 ? '🎮 Controller 1' : '👑 Local Host'} · ${mmrCtx.liveMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
       blue2:
-        mode === 'xbox_2pad'
-          ? { type: 'human_local', name: p2Name, source: `🎮 Xbox Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
+        mode === 'xbox_2pad' || (mode !== 'solo_ai' && padCount >= 2)
+          ? { type: 'human_local', name: p2Name, portrait: p2Name === 'GraxDRE' ? 'assets/images/graxdre.jpg' : '', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
           : { type: 'ai', name: `${activeAllyComp?.flag || '💋'} ${effectiveP2Name}`, portrait: activeAllyComp?.portrait || '', source: `${allyMmrSub} · ${previewMatchup.blueSeatTags[1] || ''}` },
       red1: { type: 'ai', name: `${evil1.flag || '⚔️'} ${evil1.name}`, portrait: evil1.portrait || '', source: `🎙️ ${evil1.origin || 'Rival'} · ${o1.mmr} MMR · ${o1.wrLabel} · ${previewMatchup.redSeatTags[0] || 'Voiced Rival'}` },
       red2: { type: 'ai', name: `${evil2.flag || '⚔️'} ${evil2.name}`, portrait: evil2.portrait || '', source: `🎙️ ${evil2.origin || 'Rival'} · ${o2.mmr} MMR · ${o2.wrLabel} · ${previewMatchup.redSeatTags[1] || 'Voiced Rival'}` }

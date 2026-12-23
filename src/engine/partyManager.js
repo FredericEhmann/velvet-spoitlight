@@ -454,10 +454,12 @@ export function getActivePartyContext(state = null) {
   const myId = worldPresence.playerId;
   const otherPartyMembers = partyMembers.filter((m) => m.playerId !== myId);
 
-  const allyNames = inOnlineParty
+  const allyNames = gpCount >= 2
+    ? ['GraxDRE']
+    : inOnlineParty
     ? otherPartyMembers.map((m) => m.name)
     : hasHumanPartner
-    ? [state?.coop?.players?.p2?.name || 'Player 2']
+    ? [state?.coop?.players?.p2?.name || 'GraxDRE']
     : [aiCompanion.name];
 
   const EXTRA_RIVAL_NAMES = [

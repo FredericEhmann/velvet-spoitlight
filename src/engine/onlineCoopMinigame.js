@@ -7,6 +7,7 @@ import { worldPortal } from './worldPortal.js';
 import { offlineSync } from './offlineSync.js';
 import { worldPresence } from './worldPresence.js';
 import { getActivePartyContext } from './partyManager.js';
+import { gamepad } from './gamepad.js';
 
 function esc(str) {
   return String(str ?? '')
@@ -23,14 +24,20 @@ export function getOnlineCoopContext(state, myNameOverride = '') {
   const isOnlineCoop = pCtx.inOnlineParty;
   const localCoopOn = !isOnlineCoop && pCtx.localPlayers >= 2;
   const coopActive = isOnlineCoop || localCoopOn;
-  const rawP1State = String(state?.coop?.players?.p1?.name || state?.playerName || 'Player 1').trim() || 'Player 1';
-  const rawP2State = String(state?.coop?.players?.p2?.name || 'Player 2').trim() || 'Player 2';
-  // In Local Couch 2P Co-Op (e.g. 2 Xbox/PS5 Controllers), Controller 1 is ALWAYS P1 and Controller 2 is ALWAYS P2!
-  // Never let Controller 2 pressing [A] (or a cached world display name matching P2) overwrite P1 with P2's name!
-  let p1Name = localCoopOn
+  const gpCount = gamepad?.getCount ? gamepad.getCount() : 0;
+  const twoControllers = gpCount >= 2;
+  const rawP1State = String(state?.coop?.players?.p1?.name || state?.playerName || 'Freder Seric').trim() || 'Freder Seric';
+  const rawP2State = String(state?.coop?.players?.p2?.name || 'GraxDRE').trim() || 'GraxDRE';
+  // With 2 Controllers connected, ALWAYS display Freder Seric playing together with GraxDRE!
+  // In Local Couch 2P Co-Op, Controller 1 is ALWAYS P1 and Controller 2 is ALWAYS P2!
+  let p1Name = twoControllers
+    ? 'Freder Seric'
+    : localCoopOn
     ? rawP1State
     : (myNameOverride || worldPresence.getDisplayName(rawP1State));
-  let p2Name = isOnlineCoop
+  let p2Name = twoControllers
+    ? 'GraxDRE'
+    : isOnlineCoop
     ? (pCtx.otherPartyMembers[0]?.name || 'Party Mate')
     : localCoopOn
     ? rawP2State

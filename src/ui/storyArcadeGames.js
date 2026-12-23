@@ -191,8 +191,10 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
             ${
               partyCtx.inOnlineParty
                 ? `🌐 Party ${esc(partyCtx.formatLabel)} (${partyCtx.humanCount}P Connected)`
+                : (gamepad?.getCount ? gamepad.getCount() : 0) >= 2
+                ? `🎮🎮 2 Controllers · Freder Seric &amp; GraxDRE`
                 : partyCtx.hasHumanPartner
-                ? `🎮 2P Local Couch`
+                ? `🎮 2P Local Couch · Freder Seric &amp; GraxDRE`
                 : esc(soloModeTag)
             }
           </span>
@@ -2489,13 +2491,17 @@ const GEM_TYPES = [
 ];
 
 export function mountCoopBejeweledMinigame(container, opts) {
-  const { charDef, stakesMode = 'romance', coop = false, p1Name = 'P1', p2Name = 'P2', trialMode = 'standard', skillCalibration = null, onComplete } = opts;
+  const twoPadsNow = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+  const { charDef, stakesMode = 'romance', coop: rawCoop = false, p1Name: rawP1Name = 'Freder Seric', p2Name: rawP2Name = 'GraxDRE', trialMode = 'standard', skillCalibration = null, onComplete } = opts;
+  const coop = Boolean(rawCoop || twoPadsNow);
+  const p1Name = twoPadsNow ? 'Freder Seric' : (rawP1Name || 'Freder Seric');
+  const p2Name = twoPadsNow ? 'GraxDRE' : (rawP2Name || 'GraxDRE');
   cleanupBdsmMinigame();
   cleanupEverydayMinigame();
   cleanupArcadeMinigame({ preserveMatch: true });
 
   const first = (charDef?.name || 'GraxDRE').split(' ')[0];
-  const partnerLabel = p2Name && p2Name !== p1Name ? p2Name : first;
+  const partnerLabel = twoPadsNow ? 'GraxDRE' : (p2Name && p2Name !== p1Name ? p2Name : first);
   const N = 8;
   const CELL = 50;
   const W = 1080;
@@ -2699,8 +2705,8 @@ export function mountCoopBejeweledMinigame(container, opts) {
           <span class="tag ${jewAiProf.tierCls}">${esc(jewAiProf.badge)}</span>
         </div>
         <div class="row" style="gap:5px;flex-wrap:wrap;">
-          <button id="jew-ctrl-mode-btn" class="btn btn-primary btn-xs">🎮 Classic (Hold A / R-Stick)</button>
-          <button id="jew-hint-btn" class="btn btn-ghost btn-xs">💡 Hint [LB/RB]</button>
+          <button id="jew-ctrl-mode-btn" class="btn btn-primary btn-xs">🎮 Hold X/A/B/Y + Dir / R-Stick</button>
+          <button id="jew-hint-btn" class="btn btn-ghost btn-xs">💡 Hint [LB]</button>
           <button id="jew-shuffle-btn" class="btn btn-ghost btn-xs">🔀 Shuffle</button>
           <button id="jew-finish-now" class="btn btn-ghost btn-xs">✓ Finish</button>
           <button class="btn btn-ghost btn-sm" data-close-modal>✕</button>
@@ -2720,11 +2726,11 @@ export function mountCoopBejeweledMinigame(container, opts) {
 
       <div class="between" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center;">
         <div class="row" style="gap:6px;flex-wrap:wrap;">
-          <button id="jew-muse-btn" class="btn btn-gold btn-xs">✨ Muse Cross-Blast [Y] (100%)</button>
+          <button id="jew-muse-btn" class="btn btn-gold btn-xs">✨ Muse Cross-Blast [RB/RT] (100%)</button>
           <button id="jew-auto-swap" class="btn btn-primary btn-xs">🤝 Partner Quick-Swap</button>
         </div>
         <div id="jew-banter" class="dim" style="font-size:0.71rem;max-width:560px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-          🎮 Xbox: Stick Move · Hold [A]+Nudge or R-Stick · 🌟 Swap/Double-Tap Glowing Stars with ANY gem to Blast Row+Col or Zap Color!
+          🎮 2-Pad Controls: Hold ANY Button [X/A/B/Y] + Up/Down/Left/Right (or Tap + Dir / R-Stick) to Swap! [LB] Hint · [RB/RT] Muse Blast!
         </div>
       </div>
     </div>
@@ -3277,21 +3283,26 @@ export function mountCoopBejeweledMinigame(container, opts) {
     ctrlMode = ctrlMode === 'classic' ? 'blitz' : 'classic';
     selected = null;
     selectedP2 = null;
-    ctrlModeBtn.textContent = ctrlMode === 'blitz' ? '⚡ Blitz (Y↑ B→ A↓ X←)' : '🎮 Classic (Hold A / R-Stick)';
+    ctrlModeBtn.textContent = ctrlMode === 'blitz' ? '⚡ Blitz (Y↑ B→ A↓ X←)' : '🎮 Hold X/A/B/Y + Dir / R-Stick';
     ctrlModeBtn.className = `btn ${ctrlMode === 'blitz' ? 'btn-gold' : 'btn-primary'} btn-xs`;
     audio.playSpark();
     feedLine =
       ctrlMode === 'blitz'
-        ? '⚡ Blitz Face-Button Swap ON! Y↑ B→ A↓ X← snap-swaps immediately around your cursor!'
-        : '🎮 Classic Xbox Bejeweled 2/3 ON! Hold [A] + nudge Stick/D-Pad, or flick Right Stick!';
+        ? '⚡ Blitz Face-Button Swap ON! Y↑ B→ A↓ X← (plus Hold ANY Button + Dir) snap-swaps immediately!'
+        : '🎮 Classic 2-Controller Swap ON! Hold or Tap ANY Button [X/A/B/Y] + Up/Down/Left/Right (or R-Stick)!';
     updateHud();
   });
 
   // 🎮 AUTHENTIC XBOX BEJEWELED 2 & 3 CONTROLS (BOTH Pad 1 & Pad 2 Supported!)
+  // Supports ALL 3 natural timings on ALL 4 face buttons (X, A, B, Y):
+  //   1) Hold X/A/B/Y + press Up/Down/Left/Right -> Immediate directional swap!
+  //   2) Tap X/A/B/Y to lock gem, then press Up/Down/Left/Right -> Immediate directional swap!
+  //   3) Hold Up/Down/Left/Right + press X/A/B/Y -> Immediate directional swap!
+  //   + Right-Stick Flick instant directional swap!
   gamepad.setMinigameHandler(
     (slot, btn) => {
       if (finished) return;
-      if (btn === 'PAUSE') { container.querySelector('[data-mg-qol-pause]')?.click(); return; }
+      if (btn === 'PAUSE') { container.querySelector('[data-xbox-menu-open], [data-mg-qol-pause]')?.click(); return; }
       if (btn === 'VIEW') { mountCoopBejeweledMinigame(container, opts); return; }
       if (paused) return;
 
@@ -3301,6 +3312,7 @@ export function mountCoopBejeweledMinigame(container, opts) {
       const sel = isP2 ? selectedP2 : selected;
       const actor = isP2 ? 'p2' : 'p1';
       const setSel = (val) => { if (isP2) selectedP2 = val; else selected = val; };
+      const livePad = gamepad.getLivePad(slot);
 
       const directSwap = (dr, dc) => {
         const nr = Math.max(0, Math.min(N - 1, cur.r + dr));
@@ -3312,9 +3324,18 @@ export function mountCoopBejeweledMinigame(container, opts) {
         if (ok) jewCallouts.push({ text: '✨ SWAP!', x: BX + nc * CELL + CELL / 2, y: BY + nr * CELL + CELL / 2, col: '#fef08a', life: 1.1 });
       };
 
+      const getHeldDir = () => {
+        if (livePad.up) return [-1, 0];
+        if (livePad.down) return [1, 0];
+        if (livePad.left) return [0, -1];
+        if (livePad.right) return [0, 1];
+        return null;
+      };
+
       const stepDir = (dr, dc) => {
-        const holdingA = gamepad.getLivePad(slot).a;
-        if (ctrlMode === 'classic' && holdingA) { directSwap(dr, dc); return; }
+        // Hold ANY face button (X, A, B, or Y) + direction -> immediate swap in that direction!
+        const holdingAnyFace = Boolean(livePad.a || livePad.b || livePad.x || livePad.y);
+        if (holdingAnyFace) { directSwap(dr, dc); return; }
         const nr = Math.max(0, Math.min(N - 1, cur.r + dr));
         const nc = Math.max(0, Math.min(N - 1, cur.c + dc));
         if (ctrlMode === 'classic' && sel) {
@@ -3336,34 +3357,49 @@ export function mountCoopBejeweledMinigame(container, opts) {
       if (btn === 'DOWN') { stepDir(1, 0); return; }
       if (btn === 'LEFT') { stepDir(0, -1); return; }
       if (btn === 'RIGHT') { stepDir(0, 1); return; }
-      if (btn === 'LB' || btn === 'RB') { document.getElementById('jew-hint-btn')?.click(); return; }
-
-      if (ctrlMode === 'blitz') {
-        if (btn === 'Y') directSwap(-1, 0);
-        else if (btn === 'B') directSwap(0, 1);
-        else if (btn === 'A') directSwap(1, 0);
-        else if (btn === 'X') directSwap(0, -1);
+      if (btn === 'LB') { document.getElementById('jew-hint-btn')?.click(); return; }
+      if (btn === 'RB' || btn === 'LT' || btn === 'RT') {
+        if (museCharge >= 100) museBtn?.click();
+        else document.getElementById('jew-hint-btn')?.click();
         return;
       }
 
-      if (btn === 'A') {
-        if (!sel) { setSel({ ...cur }); audio.playSpark(); }
-        else if (sel.r === cur.r && sel.c === cur.c) {
+      const isFaceBtn = btn === 'A' || btn === 'B' || btn === 'X' || btn === 'Y';
+      if (isFaceBtn) {
+        // If player is ALREADY holding a direction while tapping X/A/B/Y -> instant directional swap!
+        const heldD = getHeldDir();
+        if (heldD) {
+          directSwap(heldD[0], heldD[1]);
+          return;
+        }
+        if (ctrlMode === 'blitz') {
+          if (btn === 'Y') directSwap(-1, 0);
+          else if (btn === 'B') directSwap(0, 1);
+          else if (btn === 'A') directSwap(1, 0);
+          else if (btn === 'X') directSwap(0, -1);
+          return;
+        }
+        // Classic mode: ANY face button (X, A, B, or Y) selects/swaps/detonates so "X + Dir", "A + Dir", "B + Dir", "Y + Dir" all feel identical!
+        if (!sel) {
+          setSel({ ...cur });
+          audio.playSpark();
+        } else if (sel.r === cur.r && sel.c === cur.c) {
           if (getGemSpecial(blueGrid[cur.r]?.[cur.c])) {
             setSel(null);
             lastActionAt = performance.now();
             resolveCascadesOn('blue', actor, { keys: [`${cur.r},${cur.c}`], zapColor: null, doubleStar: false });
           } else {
             setSel(null);
+            audio.playClick();
           }
+        } else if (Math.abs(sel.r - cur.r) + Math.abs(sel.c - cur.c) === 1) {
+          attemptSwapBlue(sel, { ...cur }, actor);
+          setSel(null);
+        } else {
+          setSel({ ...cur });
+          audio.playSpark();
         }
-        else if (Math.abs(sel.r - cur.r) + Math.abs(sel.c - cur.c) === 1) { attemptSwapBlue(sel, { ...cur }, actor); setSel(null); }
-        else { setSel({ ...cur }); audio.playSpark(); }
-      } else if (btn === 'B') { setSel(null); audio.playClick(); }
-      else if (btn === 'Y') {
-        if (museCharge >= 100) museBtn?.click();
-        else document.getElementById('jew-hint-btn')?.click();
-      } else if (btn === 'X') { ctrlModeBtn?.click(); }
+      }
     },
     { dasMs: 155, arrMs: 72, consumeRb: true, rightStickFlick: true }
   );

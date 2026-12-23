@@ -243,12 +243,17 @@ export function cleanupVaseSmasher() {
 }
 
 export function mountVaseSmasherGame(container, opts = {}) {
-  const { charDef, coop = false, p1Name: rawP1Prop = 'P1', p2Name: rawP2Prop = 'P2', skillCalibration = null, onComplete } = opts;
+  const { charDef, coop: rawCoop = false, p1Name: rawP1Prop = 'Freder Seric', p2Name: rawP2Prop = 'GraxDRE', skillCalibration = null, onComplete } = opts;
   cleanupVaseSmasher();
+  gamepad.clearFocus?.();
 
-  // Guarantee distinct P1 vs P2 display names on reticles, tray badges & banners!
-  const rawP1 = String(rawP1Prop || 'Player 1').trim() || 'Player 1';
-  const rawP2 = String(rawP2Prop || 'Partner').trim() || 'Partner';
+  const twoPadsConnected = () => (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+  const coop = Boolean(rawCoop || twoPadsConnected());
+
+  // With 2 Controllers connected, ALWAYS show Freder Seric playing with GraxDRE!
+  // Also guarantee distinct P1 vs P2 display names in all modes!
+  const rawP1 = twoPadsConnected() ? 'Freder Seric' : (String(rawP1Prop || 'Freder Seric').trim() || 'Freder Seric');
+  const rawP2 = twoPadsConnected() ? 'GraxDRE' : (String(rawP2Prop || 'GraxDRE').trim() || 'GraxDRE');
   let p1Name = rawP1;
   let p2Name = rawP2;
   if (p1Name.toLowerCase() === p2Name.toLowerCase()) {
@@ -327,26 +332,61 @@ export function mountVaseSmasherGame(container, opts = {}) {
   }
   function stepPlayerSeed(slot = 0, delta = 1) {
     if (seedTray.length === 0) return;
+    const otherSlot = slot === 1 ? 0 : 1;
+    const otherUid = getPlayerSelUid(otherSlot);
     const curIdx = getPlayerSelIdx(slot);
-    const nextIdx =
-      curIdx < 0
-        ? delta < 0
-          ? seedTray.length - 1
-          : 0
-        : (curIdx + delta + seedTray.length) % seedTray.length;
+    let nextIdx;
+    if (curIdx < 0) {
+      // When picking from empty hand, prefer a packet NOT currently held by your partner so you never collide!
+      const startIdx = delta < 0 ? seedTray.length - 1 : 0;
+      const freeIdx = seedTray.findIndex((s) => s.uid !== otherUid);
+      nextIdx = seedTray[startIdx]?.uid !== otherUid ? startIdx : (freeIdx >= 0 ? freeIdx : startIdx);
+    } else {
+      nextIdx = (curIdx + delta + seedTray.length) % seedTray.length;
+    }
+    // Strictly update ONLY this player's selection — NEVER touch the partner's selection!
     setPlayerSelUid(slot, seedTray[nextIdx]?.uid ?? null);
     audio.playClick();
     renderTray();
   }
-  function consumeSeedAtIndex(idx) {
+  function consumeSeedAtIndex(idx, actorSlot = 0) {
     if (idx < 0 || idx >= seedTray.length) return null;
-    const removed = seedTray.splice(idx, 1)[0];
+    const picked = seedTray[idx];
+    if (!picked) return null;
+    // If your partner is currently highlighting this exact packet UID, check if there is another copy of the
+    // exact same plant type in the tray and consume THAT copy instead so your partner's highlight NEVER even moves!
+    let removeIdx = idx;
+    const partnerSlot = actorSlot === 1 ? 0 : actorSlot === 0 ? 1 : -1;
+    const partnerUid = partnerSlot >= 0 ? getPlayerSelUid(partnerSlot) : null;
+    if (partnerUid != null && picked.uid === partnerUid) {
+      const altIdx = seedTray.findIndex((s, i) => i !== idx && s.type === picked.type);
+      if (altIdx >= 0) removeIdx = altIdx;
+    }
+    const removed = seedTray.splice(removeIdx, 1)[0];
     if (!removed) return null;
-    // Preserve every player's independent selection by UID!
-    // If a player happened to hold the exact consumed packet, only seamlessly point to another copy of the SAME plant type (or clear to null) — NEVER jump them to a different plant!
-    const sameTypeCopy = seedTray.find((s) => s.type === removed.type) || null;
-    if (p1SelUid === removed.uid) p1SelUid = sameTypeCopy ? sameTypeCopy.uid : null;
-    if (p2SelUid === removed.uid) p2SelUid = sameTypeCopy ? sameTypeCopy.uid : null;
+    // Reconcile ONLY if a player pointed to the removed UID:
+    // • A partner holding a different packet UID is 100% UNTOUCHED!
+    // • If this player just planted their held seed, try another copy of the SAME plant type (preferring one the partner isn't holding), else clear to null.
+    // • Never jump either player onto a different plant type!
+    const findSameTypeFor = (slot) => {
+      const otherUid = getPlayerSelUid(slot === 1 ? 0 : 1);
+      return seedTray.find((s) => s.type === removed.type && s.uid !== otherUid)
+        || seedTray.find((s) => s.type === removed.type)
+        || null;
+    };
+    if (p1SelUid === removed.uid) {
+      const rep = findSameTypeFor(0);
+      p1SelUid = rep ? rep.uid : null;
+    }
+    if (p2SelUid === removed.uid) {
+      const rep = findSameTypeFor(1);
+      p2SelUid = rep ? rep.uid : null;
+    }
+    // If actor consumed an alternate copy (so partner's UID was preserved untouched), also clear/refresh actor's own hand!
+    if (removeIdx !== idx && (actorSlot === 0 || actorSlot === 1) && getPlayerSelUid(actorSlot) === picked.uid) {
+      const rep = findSameTypeFor(actorSlot);
+      setPlayerSelUid(actorSlot, rep ? rep.uid : null);
+    }
     return removed;
   }
   let sunCombo = 0;
@@ -612,11 +652,12 @@ export function mountVaseSmasherGame(container, opts = {}) {
   let p2Cur = { r: 1, c: 6 };
   let p1Vis = { x: MARGIN_L + p1Cur.c * CELL_W, y: MARGIN_T + p1Cur.r * CELL_H };
   let p2Vis = { x: MARGIN_L + p2Cur.c * CELL_W, y: MARGIN_T + p2Cur.r * CELL_H };
-  let p2HumanTs = 0;
+  let p2HumanTs = coop ? performance.now() : 0;
   let phone2StepCd = 0;
-  let allyAiEnabled = true;
+  // In 2-Controller / 2P Couch Co-Op, default Ally AI OFF so it NEVER wakes up and steals either player's selected plant!
+  let allyAiEnabled = !coop;
   let lastAiUiMode = '';
-  const P2_HUMAN_HOLD_MS = 8500;
+  const P2_HUMAN_HOLD_MS = 18000;
   const aiHelperName = coop ? p2Name : `${first} AI`;
   const aiPartner = {
     state: 'idle', // 'idle' | 'gliding' | 'thinking'
@@ -639,6 +680,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     aiPartner.thought = '';
   }
   function isP2HumanActive() {
+    if (twoPadsConnected()) return true;
     const p2Ctrl = getSeat2LiveControl({ p2HumanTs });
     if (p2Ctrl.isHuman) {
       p2HumanTs = performance.now();
@@ -751,8 +793,8 @@ export function mountVaseSmasherGame(container, opts = {}) {
       const bType = bonusTypes[Math.floor(Math.random() * bonusTypes.length)];
       const newBonusSeed = { uid: nextUid++, type: bType };
       seedTray.push(newBonusSeed);
-      // Never overwrite either player's currently selected plant!
-      if (!coop && !isP2HumanActive() && p1SelUid == null) {
+      // NEVER overwrite P1's or P2's currently selected plant! (Only auto-equip in 1P solo if hand was completely empty)
+      if (!coop && !isP2HumanActive() && getPlayerSelIdx(0) < 0) {
         p1SelUid = newBonusSeed.uid;
       }
       const d = DEFENDERS[bType];
@@ -1137,8 +1179,9 @@ export function mountVaseSmasherGame(container, opts = {}) {
       if (v.contentType === 'plant') {
         const newSeed = { uid: nextUid++, type: v.contentId };
         seedTray.push(newSeed);
-        // Only auto-select the newly revealed plant for the player who smashed the vase (NEVER change partner's selection!)
-        if (!actOpts.preserveSel && (actorSlot === 0 || actorSlot === 1)) {
+        // Only auto-select the newly revealed plant for the acting player IF their own hand was empty
+        // (NEVER hijacks their own chosen plant, and NEVER touches their partner's selection!)
+        if (!actOpts.preserveSel && (actorSlot === 0 || actorSlot === 1) && getPlayerSelIdx(actorSlot) < 0) {
           setPlayerSelUid(actorSlot, newSeed.uid);
         }
         const d = DEFENDERS[v.contentId] || DEFENDERS.pea;
@@ -1221,7 +1264,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
 
     // Cherry-Pop can detonate right on any tile!
     if (picked.type === 'cherry') {
-      consumeSeedAtIndex(mySeedIdx);
+      consumeSeedAtIndex(mySeedIdx, actorSlot);
       detonateCherry(r, c);
       updateHud();
       return;
@@ -1233,7 +1276,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
       return;
     }
 
-    consumeSeedAtIndex(mySeedIdx);
+    consumeSeedAtIndex(mySeedIdx, actorSlot);
     const ctr = tileCenter(r, c);
     plants.push({
       id: nextUid++,
@@ -1273,7 +1316,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     if (!def) return false;
     if (picked.type !== 'cherry' && plants.some((p) => p.r === r && p.c === c)) return false;
 
-    consumeSeedAtIndex(idx);
+    consumeSeedAtIndex(idx, 'ai');
 
     if (picked.type === 'cherry') {
       detonateCherry(r, c);
@@ -1691,7 +1734,9 @@ export function mountVaseSmasherGame(container, opts = {}) {
   });
 
   trayEl?.addEventListener('click', (e) => {
-    if (e.target.closest('[data-vase-cancel-seed]')) {
+    const cancelBtn = e.target.closest('[data-vase-cancel-seed]');
+    if (cancelBtn) {
+      cancelBtn.blur?.();
       p1SelUid = null;
       audio.playClick();
       renderTray();
@@ -1699,6 +1744,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     }
     const b = e.target.closest('[data-vase-pick-seed]');
     if (b) {
+      b.blur?.();
       const uid = Number(b.getAttribute('data-vase-pick-seed'));
       if (seedTray.some((s) => s.uid === uid)) {
         p1SelUid = uid;
@@ -2150,10 +2196,10 @@ export function mountVaseSmasherGame(container, opts = {}) {
         checkWaveCleared();
       }
 
-      // Detect live Human P2 (Xbox Controller 2 / Arrow keys in Co-Op / Phone 2) — Human P2 ALWAYS takes immediate precedence!
+      // Detect live Human P2 (2 Controllers / Xbox Pad 2 / Arrow keys in Co-Op / Phone 2) — Human P2 ALWAYS takes immediate precedence!
       const p2Ctrl = getSeat2LiveControl({ p2HumanTs });
-      if (p2Ctrl.isHuman) p2HumanTs = performance.now();
-      const humanP2Active = p2Ctrl.isHuman || (p2HumanTs > 0 && performance.now() - p2HumanTs < P2_HUMAN_HOLD_MS);
+      if (p2Ctrl.isHuman || twoPadsConnected()) p2HumanTs = performance.now();
+      const humanP2Active = twoPadsConnected() || p2Ctrl.isHuman || (p2HumanTs > 0 && performance.now() - p2HumanTs < P2_HUMAN_HOLD_MS);
       if (p2Ctrl.source === 'phone2') {
         phone2StepCd = Math.max(0, phone2StepCd - dt);
         if (phone2StepCd <= 0 && (Math.abs(p2Ctrl.lx) > 0.35 || Math.abs(p2Ctrl.ly) > 0.35)) {
@@ -2287,7 +2333,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     drawGardenBackdrop(ctx, W, H, MARGIN_L, MARGIN_T, CELL_W, CELL_H, ROWS, COLS, animT);
 
     // 2) Live Translucent Ghost-Plant Placement Preview + 3×3 Blast/X-Ray Range Highlight (100% Independent Per Player!)
-    const drawHumanP2 = p2HumanTs > 0 && performance.now() - p2HumanTs < P2_HUMAN_HOLD_MS;
+    const drawHumanP2 = twoPadsConnected() || (p2HumanTs > 0 && performance.now() - p2HumanTs < P2_HUMAN_HOLD_MS);
     const p1HeldSeed = getPlayerSelSeed(0);
     const p2HeldSeed = getPlayerSelSeed(1);
     if (!paused) {
