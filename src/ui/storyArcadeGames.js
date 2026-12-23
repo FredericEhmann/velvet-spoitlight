@@ -57,6 +57,7 @@ import { cleanupSoulCalibur3d } from './soulCalibur3dGame.js';
 import { cleanupPettyUngodliness } from './pettyUngodlinessGame.js';
 import { cleanupCreatureCrushDcg } from './creatureCrushDcgGame.js';
 import { cleanupBoggle2v2 } from './boggle2v2Game.js';
+import { cleanupNbaHangtime3d } from './nbaHangtime3dGame.js';
 import {
   clearActiveArenaMatch,
   getActiveP2SeatBadge,
@@ -115,6 +116,7 @@ export function cleanupArcadeMinigame({ preserveMatch = false } = {}) {
   cleanupPettyUngodliness();
   cleanupCreatureCrushDcg();
   cleanupBoggle2v2();
+  cleanupNbaHangtime3d();
   if (!preserveMatch) clearActiveArenaMatch();
   if (typeof activeArcadeCleanup === 'function') {
     try { activeArcadeCleanup(); } catch {}

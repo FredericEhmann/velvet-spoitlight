@@ -2777,6 +2777,10 @@ export const EXTRA_GAME_COACH_TIPS = {
     en: ['rotate back to corner boost after centering a ball so one of us always guards our net!', 'jump and hold forward plus jump again right before impact for a booming dodge-flip power shot!'],
     de: ['rotiere nach einer Flanke zum Eck-Boost zurück, damit unser Tor immer abgesichert ist!']
   },
+  arcade_nba_hangtime_2v2: {
+    en: ['tap Pass when your teammate cuts near the rim to trigger an unstoppable Alley-Oop slam!', 'release Shoot right inside the green zone on the shot meter and hit three straight buckets to ignite On Fire!'],
+    de: ['tipp Pass an wenn dein Teammate zum Korb zieht für einen unaufhaltsamen Alley-Oop-Dunk!', 'lass Wurf genau im grünen Fenster los und triff drei Körbe in Folge für On Fire!']
+  },
   arcade_trackmania_3d: {
     en: ['tap brake briefly while turning above 180 km/h to trigger a speed-keeping Neo-Drift around hairpins!', 'tap brake in mid-air off mega-ramps to air-brake and stick a flat landing without losing momentum!'],
     de: ['tippe beim Einlenken über 180 km/h kurz die Bremse an für einen sauberen Drift ohne Tempo-Verlust!']

@@ -608,6 +608,20 @@ export const DEVICE_GAME_CATALOG = [
     }
   },
   {
+    id: 'arcade_nba_hangtime_2v2',
+    name: 'NBA Hangtime 3D Legends (2v2 · MJ, LeBron, Shaq, Kobe, Curry!)',
+    icon: '🏀🔥',
+    category: 'arena2v2',
+    modeTag: '3D WebGL 2v2 Basketball · 8 All-Time NBA Legends · On Fire & Shatter Glass!',
+    desc: 'High-flying 3D WebGL NBA Hangtime 2v2 Legends! Pick Michael Jordan, LeBron James, Shaquille O\'Neal, Kareem Abdul-Jabbar, Magic Johnson, Kobe Bryant, Stephen Curry, or Scottie Pippen for P1 & P2 — throw soaring Alley-Oops, shatter tempered-glass backboards, drain Curry logo 3s & Kareem Skyhooks, and ignite HE\'S ON FIRE & TEAM FIRE under floodlit stadium lights!',
+    devices: { xbox: 'ideal', xbox2: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
+    controlHint: {
+      xbox: 'L-Stick Move · [A/X] Shoot & Monster Dunk · [B] Pass / Alley-Oop / Steal · [RT/LB] Turbo & Shove · [Y] Block / Cam',
+      kbMouse: 'WASD/Arrows Move · [Space/J] Shoot & Dunk · [E/K] Pass / Alley-Oop / Steal · [Shift] Turbo & Shove · [C] Cam',
+      touch: 'Landscape Virtual Stick + Big SHOOT/DUNK, PASS/STEAL, TURBO & BLOCK Touch Buttons!'
+    }
+  },
+  {
     id: 'arcade_rocket_league_3d',
     name: 'Velvet Rocket League 3D · Aerial Boost Soccar Arena',
     icon: '🚗⚽🚀',
@@ -1573,7 +1587,7 @@ export function getActiveInputCategory() {
 }
 
 const TWO_PAD_IDEAL_GAMES = new Set([
-  'arcade_wow_3d', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_moba',
+  'arcade_wow_3d', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_nba_hangtime_2v2', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_moba',
   'arcade_dust2', 'arcade_zerg_2v2', 'arcade_mario_maker', 'arcade_tetris', 'arcade_tennis',
   'arcade_jewels', 'arcade_wordle', 'arcade_magic_2v2', 'arcade_hearthstone_2v2',
   'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_paperio',

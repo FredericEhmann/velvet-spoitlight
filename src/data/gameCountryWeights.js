@@ -221,6 +221,11 @@ const GAME_REGIONAL_PROFILES = {
     label: '🇫🇷🇩🇪🇬🇧🇸🇪🇵🇱🇳🇱 Trackmania Nations Cup Pool',
     weights: { FR: 28, DE: 22, GB: 12, SE: 10, PL: 9, NL: 8, US: 7, _WILD: 4 }
   },
+  // NBA Hangtime / Basketball: USA (#1 NBA epicenter!), Philippines (#1 passionate NBA fan nation!), Canada, France, Germany, Spain, Australia, Japan, China!
+  basketball_nba: {
+    label: '🇺🇸 USA · 🇵🇭 Philippines · 🇨🇦🇫🇷🇩🇪🇪🇸 Global NBA Legends Pool',
+    weights: { US: 34, PH: 18, CA: 10, FR: 8, DE: 8, ES: 6, AU: 5, JP: 4, CN: 4, _WILD: 3 }
+  },
   // Global Music / Stage / Default balanced worldwide mix
   global_stage: {
     label: '🌍 Global Velvet All-Stars Pool',
@@ -242,6 +247,7 @@ export function getRegionalProfileForGame(gameId = '') {
   if (/arcade_gt_3d|gran_turismo/.test(g)) return GAME_REGIONAL_PROFILES.gran_turismo;
   if (/arcade_f1_3d|formula/.test(g)) return GAME_REGIONAL_PROFILES.formula_one;
   if (/rocket_league|rocketleague/.test(g)) return GAME_REGIONAL_PROFILES.rocket_league;
+  if (/nba_hangtime|basketball/.test(g)) return GAME_REGIONAL_PROFILES.basketball_nba;
   if (/trackmania/.test(g)) return GAME_REGIONAL_PROFILES.trackmania;
   if (/ilonggo|merienda/.test(g)) return GAME_REGIONAL_PROFILES.filipino;
   if (/bomber|mario|kart|skate|mvc2|contra|tetris|puzzle|tennis|paperio|vampire|hangtime|jewel|jumprun/.test(g)) {

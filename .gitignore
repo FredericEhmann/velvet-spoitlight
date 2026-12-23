@@ -5,9 +5,10 @@ public_tunnel_url.txt
 # Large downloadable binary (>50MB)
 tools/cloudflared.exe
 
-# Python bytecode & OS caches
+# Python bytecode, atomic save temps & OS caches
 __pycache__/
 *.pyc
 *.pyo
+*.tmp
 .DS_Store
 Thumbs.db

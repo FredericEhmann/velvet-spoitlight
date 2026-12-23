@@ -40,6 +40,7 @@ export const GAME_ORIENTATION_MAP = {
   arcade_gt_3d: 'landscape',
   arcade_f1_3d: 'landscape',
   arcade_rocket_league_3d: 'landscape',
+  arcade_nba_hangtime_2v2: 'landscape',
   arcade_trackmania_3d: 'landscape',
   arcade_dust2: 'landscape',
   arcade_zerg_2v2: 'landscape',
