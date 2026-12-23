@@ -1208,7 +1208,8 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       const wantYaw = Math.atan2(dx, dz);
       const diffYaw = wrapAngle(wantYaw - car.yaw);
 
-      const steer = clamp(diffYaw * (2.1 + skill * 0.9), -1, 1);
+      // In WebGL Y-up coordinates, steer > 0 turns RIGHT (decreases yaw), so AI steers -diffYaw!
+      const steer = clamp(-diffYaw * (2.1 + skill * 0.9), -1, 1);
       const drift = Math.abs(diffYaw) > 1.05 && Math.hypot(car.vx, car.vz) > 16;
       const throttle = Math.abs(diffYaw) > 2.35 && dist < 14 ? -0.75 : 1.0;
 
@@ -1250,14 +1251,15 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       const fwdX = Math.sin(car.yaw) * Math.cos(car.pitch);
       const fwdY = -Math.sin(car.pitch);
       const fwdZ = Math.cos(car.yaw) * Math.cos(car.pitch);
-      const rightX = Math.cos(car.yaw);
-      const rightZ = -Math.sin(car.yaw);
+      // True WebGL screen-right vector: cross(forward, up) = (-cos(yaw), 0, sin(yaw))
+      const rightX = -Math.cos(car.yaw);
+      const rightZ = Math.sin(car.yaw);
 
       const horizSpeed = Math.hypot(car.vx, car.vz);
       const fwdDot = car.vx * Math.sin(car.yaw) + car.vz * Math.cos(car.yaw);
       const latDot = car.vx * rightX + car.vz * rightZ;
 
-      car.steerVis += (inp.steer * 0.42 - car.steerVis) * Math.min(1, dt * 14);
+      car.steerVis += (-inp.steer * 0.42 - car.steerVis) * Math.min(1, dt * 14);
       car.wheelSpin += fwdDot * dt * 1.1;
 
       const canAct = match.phase === 'play' || match.phase === 'goal';
@@ -1275,7 +1277,8 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         const speedTurnFactor = clamp(horizSpeed / 9.5, 0.18, 1.0) * (1.0 - clamp(horizSpeed / 90, 0, 0.34));
         const turnMult = car.drifting ? 1.72 : 1.0;
         const dirSign = fwdDot >= -1.2 ? 1 : -1;
-        car.yaw = wrapAngle(car.yaw + activeInp.steer * car.spec.turnRate * turnMult * speedTurnFactor * dirSign * dt);
+        // Steer RIGHT (steer > 0) decreases yaw (turns nose toward screen-right -X when facing +Z)!
+        car.yaw = wrapAngle(car.yaw - activeInp.steer * car.spec.turnRate * turnMult * speedTurnFactor * dirSign * dt);
 
         // Drive acceleration & braking
         const accel = activeInp.throttle >= 0 ? 36.0 : (fwdDot > 2.5 ? 58.0 : 25.0);
@@ -1286,8 +1289,8 @@ export function mountRocketLeague3dGame(container, opts = {}) {
 
         // Lateral tire grip (tight grip normally, smooth slide during Powerslide Drift!)
         const grip = car.drifting ? 2.4 : 11.5;
-        const newRightX = Math.cos(car.yaw);
-        const newRightZ = -Math.sin(car.yaw);
+        const newRightX = -Math.cos(car.yaw);
+        const newRightZ = Math.sin(car.yaw);
         const newLat = car.vx * newRightX + car.vz * newRightZ;
         const dampLat = newLat * Math.min(1, grip * dt);
         car.vx -= newRightX * dampLat;
@@ -1316,9 +1319,9 @@ export function mountRocketLeague3dGame(container, opts = {}) {
           // Pitch up (pull back S / stick down -> negative pitch = nose UP!) & air-yaw / air-roll!
           car.pitch = clamp(car.pitch + activeInp.pitchIn * 3.1 * dt, -1.25, 1.15);
           if (activeInp.drift) {
-            car.roll = clamp(car.roll - activeInp.steer * 4.4 * dt, -Math.PI, Math.PI);
+            car.roll = clamp(car.roll + activeInp.steer * 4.4 * dt, -Math.PI, Math.PI);
           } else {
-            car.yaw = wrapAngle(car.yaw + activeInp.steer * 2.55 * dt);
+            car.yaw = wrapAngle(car.yaw - activeInp.steer * 2.55 * dt);
             car.roll *= Math.max(0, 1 - dt * 4);
           }
         }
@@ -1351,12 +1354,13 @@ export function mountRocketLeague3dGame(container, opts = {}) {
             const sinY = Math.sin(car.yaw);
             const cosY = Math.cos(car.yaw);
             const imp = car.spec.flipPower;
-            car.vx += (sinY * nf + cosY * ns) * imp;
-            car.vz += (cosY * nf - sinY * ns) * imp;
+            // Forward = (sinY, cosY), Screen-Right = (-cosY, sinY)
+            car.vx += (sinY * nf - cosY * ns) * imp;
+            car.vz += (cosY * nf + sinY * ns) * imp;
             car.vy = Math.max(car.vy * 0.25, 3.2);
             car.flipTimer = 0.42;
             car.flipPitchRate = nf * (Math.PI * 2 / 0.42);
-            car.flipRollRate = -ns * (Math.PI * 2 / 0.42);
+            car.flipRollRate = ns * (Math.PI * 2 / 0.42);
             if (car.isHuman) rlSynth?.playJump(true);
             spawnBurst(car.x, car.y + 0.5, car.z, 8, boostFx.core, 10, 0.32, 0.35);
           } else {

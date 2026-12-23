@@ -781,14 +781,30 @@ function mountMotorsport3dSeries(container, opts = {}, series = 'gt') {
     if (typeof unbindToolbar === 'function') { try { unbindToolbar(); } catch {} }
     unbindToolbar = bindMgQolToolbar(container, {
       gameId,
-      title: `${circuit.name} (Race ${raceIdx + 1}/3)`,
-      onPauseChange: (p) => { paused = p; if (p) engineSfx?.update(0, 0, false); },
+      gameTitle: `${circuit.name} (Race ${raceIdx + 1}/3)`,
+      onPauseToggle: () => {
+        paused = !paused;
+        if (paused) engineSfx?.update(0, 0, false);
+        return paused;
+      },
       onRestart: () => startGrandPrixRace(raceIdx),
       onQuit: () => {
         cleanupMotorsport3d();
         document.querySelector('[data-close-modal]')?.click();
       }
     });
+
+    // Lock ALL controller inputs strictly to driving so Left Stick / B Brake / RB never jump to top menu!
+    gamepad.clearFocus?.();
+    try { document.activeElement?.blur?.(); } catch {}
+    gamepad.setMinigameHandler(
+      (slot, btn) => {
+        if (btn === 'PAUSE') {
+          container.querySelector('[data-xbox-menu-open]')?.click();
+        }
+      },
+      { consumeRb: true, suppressRightStickScroll: true }
+    );
 
     const toggleTeamOrder = () => {
       race.teamOrder = race.teamOrder === 'push' ? 'defend_tow' : 'push';
@@ -1058,7 +1074,8 @@ function mountMotorsport3dSeries(container, opts = {}, series = 'gt') {
 
         // Advance along 3D Spline + Lap Counting!
         const prevLap = Math.floor(Math.max(0, r.totalDist) / track.totalLen) + 1;
-        const forwardStep = r.drv.isHuman && !r.finished
+        const isManualRacer = (r.drv.isHuman || (splitActive && r === race.mate)) && !r.finished;
+        const forwardStep = isManualRacer
           ? Math.max(0, r.speed * Math.cos(r.headingOffset) * dt)
           : r.speed * dt;
         r.totalDist += forwardStep;
@@ -1104,6 +1121,7 @@ function mountMotorsport3dSeries(container, opts = {}, series = 'gt') {
     function finishCurrentGpRace() {
       if (race.phase === 'podium') return;
       race.phase = 'podium';
+      gamepad.setMinigameHandler(null);
       engineSfx?.stop();
 
       // Award Official FIA / GT Points to ALL 12 Drivers AND their 6 Constructor Teams!

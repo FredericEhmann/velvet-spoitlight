@@ -791,11 +791,11 @@ export function mountTrackmania3dGame(container, opts = {}) {
       s: 0,
       lat: 0,
       speed: 0,      // m/s (1 m/s ≈ 3.6 km/h -> 110 m/s ≈ 396 km/h!)
-      latVel: 0,
+      headingOffset: 0, // TRUE world heading relative to road tangent (ZERO autosteering!)
       airY: 0,       // Height above track spline surface!
       vy: 0,
       airPitch: 0,
-      yawSlip: 0,    // Drift slip angle!
+      yawSlip: 0,    // Visual drift slip angle!
       steerVis: 0,
       wheelSpin: 0,
       drifting: false,
@@ -858,7 +858,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
       r.s = 2;
       r.lat = latOff;
       r.speed = 0;
-      r.latVel = 0;
+      r.headingOffset = 0;
       r.airY = 0;
       r.vy = 0;
       r.airPitch = 0;
@@ -913,7 +913,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
       r.s = Math.max(2, r.lastCpS);
       r.lat = clamp(r.lastCpLat, -track.roadHalfWidth * 0.45, track.roadHalfWidth * 0.45);
       r.speed = Math.min(r.lastCpSpeed || 45, 58); // Flying Trackmania CP respawn!
-      r.latVel = 0;
+      r.headingOffset = 0;
       r.airY = 0.2;
       r.vy = 0;
       r.airPitch = 0;
@@ -1034,15 +1034,17 @@ export function mountTrackmania3dGame(container, opts = {}) {
       if (r.isHuman) {
         inp = race.phase === 'racing' ? readHumanTmInput(r) : { gas: 0, brake: false, steer: 0 };
       } else {
-        // AI Ghost Racers follow clean racing line scaled cleanly to MMR skill!
-        const wantLat = clamp(-spAhead.curvature * 140, -track.roadHalfWidth * 0.52, track.roadHalfWidth * 0.52);
-        const latErr = wantLat - r.lat;
-        const steer = clamp(latErr * 0.16, -1, 1);
+        // AI Ghost Racers steer cleanly using the EXACT same manual heading physics (no cheating!)
+        const wantLat = clamp(-Math.sign(spAhead.curvature || 0) * track.roadHalfWidth * 0.42, -track.roadHalfWidth * 0.55, track.roadHalfWidth * 0.55);
+        const wantHeading = clamp(-(wantLat - r.lat) * 0.045 + spAhead.curvature * 12, -0.55, 0.55);
+        const headErr = wantHeading - r.headingOffset;
+        const steer = clamp(-headErr * 2.8, -1, 1);
         const sharpCorner = Math.abs(spAhead.curvature) > 0.011 && r.speed > 76;
         inp = race.phase === 'racing' ? { gas: 1, brake: sharpCorner && r.skill > 0.5, steer } : { gas: 0, brake: false, steer: 0 };
       }
 
-      r.steerVis += (inp.steer * 0.42 - r.steerVis) * Math.min(1, dt * 16);
+      // Front wheels visually turn into the direction you steer (-inp.steer in WebGL Y-up coordinates)
+      r.steerVis += (-inp.steer * 0.44 - r.steerVis) * Math.min(1, dt * 16);
       r.braking = inp.brake;
       if (r.turboTimer > 0) r.turboTimer = Math.max(0, r.turboTimer - dt);
       if (r.reactorTimer > 0) r.reactorTimer = Math.max(0, r.reactorTimer - dt);
@@ -1052,8 +1054,11 @@ export function mountTrackmania3dGame(container, opts = {}) {
       const boostBonus = (r.turboTimer > 0 ? 32.0 : 0) + (r.reactorTimer > 0 ? 22.0 : 0);
       const maxSpd = baseMaxSpeed + boostBonus;
 
+      // Advance forward along spline using true projected world velocity!
+      const dsStep = Math.max(0, r.speed * Math.cos(r.headingOffset) * dt);
+
       if (!inAir) {
-        // Authentic Trackmania Neo-Drift: tapping Brake while steering above 52 m/s kicks out a controlled speed-keeping drift!
+        // Authentic Trackmania Neo-Drift: tapping Brake while steering above 180 km/h kicks out a controlled speed-keeping drift!
         r.drifting = Boolean(inp.brake && Math.abs(inp.steer) > 0.25 && r.speed > 50);
 
         const accel = (r.turboTimer > 0 ? 78 : r.reactorTimer > 0 ? 64 : 44) * (r.isHuman ? 1.0 : 0.86 + r.skill * 0.18);
@@ -1065,7 +1070,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
         if (inp.brake && !r.drifting) {
           r.speed -= 58 * dt;
         } else if (r.drifting) {
-          r.speed -= 8.5 * dt; // Drifting scrubs far less speed while carving tight hairpins!
+          r.speed -= 7.5 * dt; // Drifting scrubs far less speed while carving tight hairpins!
         }
 
         // Aerodynamic drag & cap
@@ -1074,39 +1079,51 @@ export function mountTrackmania3dGame(container, opts = {}) {
         }
         r.speed = clamp(r.speed, 0, 136);
 
-        // ZERO Autosteering — Pure manual cornering + centrifugal outward push in curves + banking assist!
-        const steerPower = (r.drifting ? 31.5 : 23.5) * clamp(r.speed / 32, 0.22, 1.38);
-        const centrifugal = -sp.curvature * r.speed * r.speed * 0.28 + Math.sin(sp.bank || 0) * 18.0;
-        const targetLatVel = inp.steer * steerPower + centrifugal;
-        r.latVel += (targetLatVel - r.latVel) * Math.min(1, (r.drifting ? 5.2 : 9.5) * dt);
-        r.lat += r.latVel * dt;
+        // =========================================================================
+        // 100% REAL MANUAL DRIVING PHYSICS (ZERO AUTOSTEERING!)
+        //   • Steer LEFT (inp.steer < 0)  -> +yaw -> car curves LEFT (-lat) into left turns!
+        //   • Steer RIGHT (inp.steer > 0) -> -yaw -> car curves RIGHT (+lat) into right turns!
+        //   • No Steering (inp.steer = 0) -> car travels STRAIGHT in world space toward the OUTSIDE of every curve!
+        // =========================================================================
+        const bankGripBonus = 1.0 + Math.abs(sp.bank || 0) * 0.45;
+        const speedTurnFactor = clamp(r.speed / 12, 0, 1) * (1.0 - clamp((r.speed - 56) / 190, 0, 0.30));
+        const manualTurnRate = (r.drifting ? 2.85 : 2.18) * bankGripBonus;
+        const manualYawRate = -inp.steer * manualTurnRate * speedTurnFactor;
 
-        // Drift slip angle visual
-        const wantSlip = r.drifting ? inp.steer * 0.36 : inp.steer * 0.10;
-        r.yawSlip += (wantSlip - r.yawSlip) * Math.min(1, dt * 9);
+        // Track turns underneath the car by +sp.curvature * dsStep -> with 0 steering, relative heading shifts by -sp.curvature * dsStep (car goes STRAIGHT to OUTSIDE wall!)
+        r.headingOffset = clamp(r.headingOffset + manualYawRate * dt - sp.curvature * dsStep, -1.16, 1.16);
+        r.lat += -r.speed * Math.sin(r.headingOffset) * dt;
+
+        // Crisp visual Neo-Drift slip angle
+        const wantSlip = r.drifting ? -inp.steer * 0.24 : 0;
+        r.yawSlip += (wantSlip - r.yawSlip) * Math.min(1, dt * 10);
         r.airPitch *= Math.max(0, 1 - dt * 12);
 
-        // Side barrier bounce (smooth wall-rub like Trackmania Stadium!)
-        const maxLat = track.roadHalfWidth + 1.2;
-        if (r.lat < -maxLat) {
-          r.lat = -maxLat;
-          if (r.latVel < 0) r.latVel = -r.latVel * 0.22;
-          r.speed *= 0.96;
-          if (r.isHuman && r.speed > 45) audio.playHit();
-        } else if (r.lat > maxLat) {
+        // Side barrier scrape & deflection (never wedges sideways, punishes wall hits cleanly!)
+        const maxLat = track.roadHalfWidth + 1.1;
+        if (r.lat > maxLat) {
           r.lat = maxLat;
-          if (r.latVel > 0) r.latVel = -r.latVel * 0.22;
-          r.speed *= 0.96;
-          if (r.isHuman && r.speed > 45) audio.playHit();
+          if (r.headingOffset < 0) {
+            r.speed *= 0.84;
+            r.headingOffset = Math.max(0.04, -r.headingOffset * 0.20);
+            if (r.isHuman && r.speed > 40) audio.playHit();
+          }
+        } else if (r.lat < -maxLat) {
+          r.lat = -maxLat;
+          if (r.headingOffset > 0) {
+            r.speed *= 0.84;
+            r.headingOffset = Math.min(-0.04, -r.headingOffset * 0.20);
+            if (r.isHuman && r.speed > 40) audio.playHit();
+          }
         }
       } else {
-        // TRUE 3D TRACKMANIA AIR CONTROL & AIR-BRAKING!
+        // TRUE 3D TRACKMANIA AIR TRAJECTORY & AIR-BRAKING (car flies straight along launch heading!)
         r.drifting = false;
         const airGrav = r.reactorTimer > 0 ? 15.5 : 26.5;
         r.vy -= airGrav * dt;
         r.airY += r.vy * dt;
-        r.lat += clamp(r.latVel * 0.72 + inp.steer * 8.0, -24, 24) * dt;
-        r.lat = clamp(r.lat, -(track.roadHalfWidth + 2.4), track.roadHalfWidth + 2.4);
+        r.headingOffset = clamp(r.headingOffset - inp.steer * 0.35 * dt - sp.curvature * dsStep, -1.16, 1.16);
+        r.lat = clamp(r.lat - r.speed * Math.sin(r.headingOffset) * dt, -(track.roadHalfWidth + 2.2), track.roadHalfWidth + 2.2);
 
         // Air-Brake (pressing Brake in mid-air kills pitch wobble and flattens car for a clean landing!)
         if (inp.brake) {
@@ -1127,7 +1144,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
       }
 
       const prevS = r.s;
-      r.s += r.speed * dt;
+      r.s += dsStep;
       r.wheelSpin += r.speed * dt * 1.15;
 
       // Lap-local arc length for Turbos, Reactors, Ramps & Checkpoints!
@@ -1437,9 +1454,9 @@ export function mountTrackmania3dGame(container, opts = {}) {
           x: sp.x + sp.rx * r.lat,
           y: sp.y + bankLift + r.airY,
           z: sp.z + sp.rz * r.lat,
-          yaw: sp.yaw + r.yawSlip,
+          yaw: sp.yaw + r.headingOffset + r.yawSlip,
           pitch: r.airY > 0.15 ? r.airPitch : sp.pitch,
-          roll: (sp.bank || 0) + (r.drifting ? r.steerVis * 0.14 : 0),
+          roll: -(sp.bank || 0) + (r.drifting ? r.steerVis * 0.14 : 0),
           steer: r.steerVis,
           wheelSpin: r.wheelSpin,
           speedKmh: r.speed * 3.6,
@@ -1475,7 +1492,7 @@ export function mountTrackmania3dGame(container, opts = {}) {
         const p1 = racers[0];
         if (p1) tmSynth?.updateEngine(p1.speed * 3.6, p1.turboTimer > 0 || p1.reactorTimer > 0, p1.airY > 0.2);
 
-        // Smooth Chase / Hood Camera per Human Racer
+        // Smooth Chase / Hood Camera following the car's TRUE world heading!
         racers.forEach((r) => {
           if (!r.isHuman) return;
           const sp = track.sampleAtS(r.s);
@@ -1483,11 +1500,14 @@ export function mountTrackmania3dGame(container, opts = {}) {
           const cx = sp.x + sp.rx * r.lat;
           const cy = sp.y + bankLift + r.airY;
           const cz = sp.z + sp.rz * r.lat;
+          const camYaw = sp.yaw + r.headingOffset * (r.camMode === 2 ? 1.0 : 0.72);
+          const cfx = Math.sin(camYaw);
+          const cfz = Math.cos(camYaw);
 
           const backDist = r.camMode === 2 ? -0.4 : r.camMode === 1 ? 14.5 : 10.2;
           const camH = r.camMode === 2 ? 1.55 : r.camMode === 1 ? 5.2 : 3.9;
-          const wantEye = [cx - sp.fx * backDist, cy + camH, cz - sp.fz * backDist];
-          const wantTgt = [cx + sp.fx * 28, cy + 1.5 + sp.fy * 12, cz + sp.fz * 28];
+          const wantEye = [cx - cfx * backDist, cy + camH, cz - cfz * backDist];
+          const wantTgt = [cx + cfx * 28, cy + 1.5 + sp.fy * 12, cz + cfz * 28];
           const k = Math.min(1, dt * 11);
           for (let i = 0; i < 3; i++) {
             r.camEye[i] += (wantEye[i] - r.camEye[i]) * k;
