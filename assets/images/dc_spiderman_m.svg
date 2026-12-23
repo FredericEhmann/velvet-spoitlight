@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 533" width="400" height="533">
+  <defs>
+    <radialGradient id="bg_dc_spiderman_m" cx="50%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#420c14"/>
+      <stop offset="100%" stop-color="#0d0c24"/>
+    </radialGradient>
+    <radialGradient id="glow_dc_spiderman_m" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#f87171" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#f87171" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin_dc_spiderman_m" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#f8d8c2"/>
+      <stop offset="100%" stop-color="#d6b095"/>
+    </linearGradient>
+    <linearGradient id="hair_dc_spiderman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#805337"/>
+      <stop offset="55%" stop-color="#523320"/>
+      <stop offset="100%" stop-color="#0d0c24"/>
+    </linearGradient>
+    <linearGradient id="out_dc_spiderman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="533" fill="url(#bg_dc_spiderman_m)"/>
+  <circle cx="200" cy="210" r="190" fill="url(#glow_dc_spiderman_m)"/>
+  <!-- Cinematic Studio Bokeh -->
+  <circle cx="62" cy="86" r="24" fill="#f87171" opacity="0.18"/>
+  <circle cx="342" cy="112" r="32" fill="#f8fafc" opacity="0.16"/>
+  <circle cx="84" cy="390" r="18" fill="#f8fafc" opacity="0.14"/>
+  <circle cx="328" cy="356" r="26" fill="#f87171" opacity="0.16"/>
+
+  
+  
+
+  <!-- Neck & Shoulders -->
+  <path d="M174 268 L174 334 L226 334 L226 268 Z" fill="url(#skin_dc_spiderman_m)"/>
+  <path d="M64 533 Q64 342 162 324 L200 342 L238 324 Q336 342 336 533 Z" fill="url(#out_dc_spiderman_m)" stroke="#f87171" stroke-width="2.5"/>
+  <path d="M168 328 Q200 364 232 328" fill="none" stroke="#f8fafc" stroke-width="3.5" opacity="0.88"/>
+
+  
+        <path d="M128 170 Q128 252 200 286 Q272 252 272 170 Q272 104 200 104 Q128 104 128 170 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+        <g stroke="#18181b" stroke-width="1.4" opacity="0.45" fill="none">
+          <line x1="200" y1="104" x2="200" y2="286"/><line x1="130" y1="196" x2="270" y2="196"/>
+          <line x1="146" y1="132" x2="254" y2="256"/><line x1="254" y1="132" x2="146" y2="256"/>
+          <ellipse cx="200" cy="196" rx="34" ry="42"/><ellipse cx="200" cy="196" rx="58" ry="70"/>
+        </g>
+        <path d="M148 188 Q170 168 190 198 Q168 214 148 188 Z" fill="#ffffff" stroke="#18181b" stroke-width="5"/>
+        <path d="M252 188 Q230 168 210 198 Q232 214 252 188 Z" fill="#ffffff" stroke="#18181b" stroke-width="5"/>
+        
+  
+  
+
+  <!-- Glossy Rim Vignette -->
+  <rect x="3" y="3" width="394" height="527" rx="14" fill="none" stroke="#f87171" stroke-opacity="0.48" stroke-width="4"/>
+</svg>

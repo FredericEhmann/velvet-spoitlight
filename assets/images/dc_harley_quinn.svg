@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 533" width="400" height="533">
+  <defs>
+    <radialGradient id="bg_dc_harley_quinn" cx="50%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#450a24"/>
+      <stop offset="100%" stop-color="#0f0716"/>
+    </radialGradient>
+    <radialGradient id="glow_dc_harley_quinn" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#fb7185" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin_dc_harley_quinn" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#fff0ea"/>
+      <stop offset="100%" stop-color="#e8cdc2"/>
+    </linearGradient>
+    <linearGradient id="hair_dc_harley_quinn" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#0f0716"/>
+    </linearGradient>
+    <linearGradient id="out_dc_harley_quinn" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#dc2626"/>
+      <stop offset="100%" stop-color="#18181b"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="533" fill="url(#bg_dc_harley_quinn)"/>
+  <circle cx="200" cy="210" r="190" fill="url(#glow_dc_harley_quinn)"/>
+  <!-- Cinematic Studio Bokeh -->
+  <circle cx="62" cy="86" r="24" fill="#fb7185" opacity="0.18"/>
+  <circle cx="342" cy="112" r="32" fill="#fb7185" opacity="0.16"/>
+  <circle cx="84" cy="390" r="18" fill="#fb7185" opacity="0.14"/>
+  <circle cx="328" cy="356" r="26" fill="#fb7185" opacity="0.16"/>
+
+  
+  
+        <path d="M116 142 Q50 175 44 315 Q58 370 86 385 Q92 285 118 215 Z" fill="#dc2626"/>
+        <path d="M284 142 Q350 175 356 315 Q342 370 314 385 Q308 285 282 215 Z" fill="#18181b"/>
+        <path d="M116 142 Q66 178 60 280 Q82 255 112 200 Z" fill="#f87171" opacity="0.55"/>
+        <path d="M284 142 Q334 178 340 280 Q318 255 288 200 Z" fill="#38bdf8" opacity="0.38"/>
+        <circle cx="114" cy="144" r="14" fill="#18181b" stroke="#fb7185" stroke-width="3"/>
+        <circle cx="286" cy="144" r="14" fill="#dc2626" stroke="#f8fafc" stroke-width="3"/>
+        <ellipse cx="200" cy="164" rx="88" ry="90" fill="url(#hair_dc_harley_quinn)"/>
+        
+
+  <!-- Neck & Shoulders -->
+  <path d="M174 268 L174 334 L226 334 L226 268 Z" fill="url(#skin_dc_harley_quinn)"/>
+  <path d="M82 533 Q82 342 162 324 L200 342 L238 324 Q318 342 318 533 Z" fill="url(#out_dc_harley_quinn)" stroke="#fb7185" stroke-width="2.5"/>
+  <path d="M168 328 Q200 364 232 328" fill="none" stroke="#fb7185" stroke-width="3.5" opacity="0.88"/>
+
+  
+        <path d="M136 170 Q136 252 200 286 Q264 252 264 170 Q264 104 200 104 Q136 104 136 170 Z" fill="url(#skin_dc_harley_quinn)"/>
+        
+        <ellipse cx="152" cy="214" rx="16" ry="8" fill="#fb7185" opacity="0.28"/><ellipse cx="248" cy="214" rx="16" ry="8" fill="#fb7185" opacity="0.28"/>
+        
+          <ellipse cx="166" cy="192" rx="14" ry="10" fill="#ffffff"/>
+          <ellipse cx="234" cy="192" rx="14" ry="10" fill="#ffffff"/>
+          <circle cx="167" cy="192" r="7.5" fill="#38bdf8"/>
+          <circle cx="233" cy="192" r="7.5" fill="#38bdf8"/>
+          <circle cx="167" cy="192" r="3.6" fill="#0b0812"/>
+          <circle cx="233" cy="192" r="3.6" fill="#0b0812"/>
+          <circle cx="163" cy="189" r="2.6" fill="#ffffff"/>
+          <circle cx="229" cy="189" r="2.6" fill="#ffffff"/>
+          
+          <path d="M148 188 Q166 177 183 188" fill="none" stroke="#181020" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M217 188 Q234 177 252 188" fill="none" stroke="#181020" stroke-width="3.2" stroke-linecap="round"/>
+        
+          <path d="M148 174 Q166 167 184 172" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>
+          <path d="M216 172 Q234 167 252 174" fill="none" stroke="#fde68a" stroke-width="3" stroke-linecap="round"/>
+        
+        <path d="M198 206 Q195 220 202 223" fill="none" stroke="#e8cdc2" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M174 240 Q200 268 226 238 Q200 250 178 242 Z" fill="#ffffff" stroke="#e11d48" stroke-width="3.2"/>
+        
+  
+            <path d="M124 168 Q136 94 200 94 Q264 94 276 168 Q244 124 200 130 Q156 124 124 168 Z" fill="url(#hair_dc_harley_quinn)"/>
+            <path d="M148 118 Q195 102 248 118" fill="none" stroke="#ffffff" stroke-width="4" opacity="0.55" stroke-linecap="round"/>
+            
+  <path d="M144 192 L166 178 L184 192 L166 206 Z" fill="#f43f5e" opacity="0.28"/><path d="M216 192 L234 178 L256 192 L234 206 Z" fill="#38bdf8" opacity="0.28"/><path d="M254 220 l5 -5 l5 5 l-5 7 z" fill="#18181b"/><rect x="164" y="294" width="72" height="16" rx="8" fill="#18181b" stroke="#fb7185" stroke-width="2.5"/>
+
+  <!-- Glossy Rim Vignette -->
+  <rect x="3" y="3" width="394" height="527" rx="14" fill="none" stroke="#fb7185" stroke-opacity="0.48" stroke-width="4"/>
+</svg>

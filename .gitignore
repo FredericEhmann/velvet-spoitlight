@@ -1,0 +1,13 @@
+# Local secrets & active tunnel state (never commit live passwords/HMAC secrets!)
+access_auth.json
+public_tunnel_url.txt
+
+# Large downloadable binary (>50MB)
+tools/cloudflared.exe
+
+# Python bytecode & OS caches
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db

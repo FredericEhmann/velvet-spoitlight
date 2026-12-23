@@ -1,0 +1,1745 @@
+[
+ {
+  "filename": "altani.jpg",
+  "tier": 1,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 24 year old Mongolian woman Altani from Ulaanbaatar with long silky black hair, delicate silver nomad earrings, deep indigo velvet collar coat, poetic serene gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "amina.jpg",
+  "tier": 1,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old West African woman Amina from Senegal with warm glowing dark skin, braided updo with gold cuffs, velvet burgundy evening top, confident affectionate smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_batman_m.jpg",
+  "tier": 1,
+  "pool": "male_eu",
+  "prompt": "handsome brooding 32 year old dark-haired billionaire vigilante man Bruce with chiseled jawline, intense steel-blue eyes, tailored matte obsidian armored collar coat, moody nocturnal golden rim lighting, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_black_cat.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "alluring gorgeous 25 year old woman Felicia with voluminous platinum-silver hair, sparkling emerald green eyes, sleek black velvet catsuit with plush white faux-fur collar trim, mischievous smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_captain_marvel.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "radiant gorgeous 28 year old athletic blonde woman Carol with wavy golden blonde hair, piercing blue eyes, sleek navy crimson and gold flight jacket with gold star accent, fearless confident smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_catwoman.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "sultry gorgeous 26 year old brunette woman Selina with sleek short black hair, emerald green cat-like eyes, sleek black leather turtleneck catsuit, silver goggles pushed up on forehead, playful smirk, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_harley_quinn.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 24 year old chaotic playful woman Harley inspired cosplayer with blonde twin pigtails dipped in crimson and electric blue, sparkling mischievous blue eyes, playful red-and-black leather diamond collar jacket, cheeky grin, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_jean_phoenix.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "stunning gorgeous 27 year old woman Jean with long fiery copper-red hair, luminous green eyes, emerald green and burnished gold couture bodysuit, warm golden flame rim light, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_poison_ivy.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "mesmerizing gorgeous 26 year old woman Pamela with fiery cascading crimson red hair, glowing emerald green eyes, lush botanical dark green velvet dress accented with delicate ivy leaves, alluring smirk, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_psylocke.jpg",
+  "tier": 1,
+  "pool": "female_east_asian",
+  "prompt": "mysterious gorgeous 26 year old British-Japanese woman Betsy with long silky violet-tinted jet black hair, intense dark eyes, sleek royal indigo and obsidian couture sash outfit, subtle magenta butterfly light glow, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_raven.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "enigmatic gorgeous 23 year old pale gothic woman Rachel with sleek midnight-indigo bob hair, expressive amethyst eyes, delicate crimson forehead gem jewel, deep indigo velvet hooded cloak, shy intense gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_rogue.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "charismatic gorgeous 25 year old Southern brunette woman Rogue with rich chestnut hair featuring a bold white front streak, emerald eyes, forest green and warm amber leather bomber jacket, playful Southern smirk, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_scarlet_witch.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "enchanting gorgeous 27 year old Eastern European woman Wanda with long auburn-red waves, subtle crimson filigree crown headpiece, deep scarlet velvet coat, mystical crimson rim glow, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_she_hulk.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "stunning charismatic 28 year old statuesque athletic woman Jennifer with subtle emerald-tinted olive glamour lighting, glossy dark waves, crisp tailored white and violet executive blazer, bright confident grin, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_spider_gwen.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "stylish gorgeous 22 year old blonde woman Gwen with chic asymmetrical blonde bob haircut, bright blue eyes, white-and-black streetwear hooded jacket with vibrant magenta inner hood lining, warm sweet smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_spiderman_m.jpg",
+  "tier": 1,
+  "pool": "male_eu",
+  "prompt": "charming handsome 23 year old athletic brown-haired young man Peter with warm hazel eyes, tousled chestnut hair, modern crimson and navy tech athletic zip jacket, bright friendly heroic smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_starfire.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "radiant gorgeous 24 year old exotic woman Kori with warm sunlit bronze skin, dramatic flowing crimson-magenta hair, luminous emerald green eyes, iridescent royal purple velvet outfit, joyous warm smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_storm.jpg",
+  "tier": 1,
+  "pool": "female_african",
+  "prompt": "breathtaking regal 28 year old East African goddess woman Ororo with luminous dark brown skin, cascading platinum-white hair, striking luminous light eyes, black and gold regal collar cape, electric starlight aura, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_superman_m.jpg",
+  "tier": 1,
+  "pool": "male_eu",
+  "prompt": "handsome noble 30 year old man Clark with classic black hair with a single forehead curl, warm sky-blue eyes, sharp jawline, deep royal blue tailored coat with crimson accent collar, reassuring warm smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_wonder_woman.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "regal gorgeous 27 year old Mediterranean Amazonian warrior woman Diana with flowing raven black waves, golden royal tiara circlet, crimson and gold embroidered corset armor, radiant heroic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "dc_zatanna.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "glamorous gorgeous 26 year old Italian-American stage magician woman Zatanna with glossy jet-black waves, sparkling blue eyes, sleek black satin tuxedo blazer, crisp white bow-tie, chic miniature black top hat, dazzling smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "jiyeon.jpg",
+  "tier": 1,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 23 year old South Korean woman Jiyeon from Seoul with glossy dark layered hair, soft rose makeup, modern black velvet blazer, captivating K-pop idol charm, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "kanya.jpg",
+  "tier": 1,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 23 year old Thai woman Kanya from Bangkok with sleek jet-black wavy hair, warm golden-brown eyes, emerald silk halter top, enchanting sweet smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "marisol.jpg",
+  "tier": 1,
+  "pool": "female_latina",
+  "prompt": "gorgeous 25 year old Mexican-Latina woman Marisol from Guadalajara with rich chestnut curls, gold hoop earrings, crimson off-shoulder velvet blouse, radiant charismatic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_doom_f.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "aristocratic breathtaking 28 year old Eastern European sovereign woman Victoria von Doom with piercing ice-green eyes, rich forest-emerald velvet hooded cloak fastened with ornate silver clasps, holding a sleek silver filigree masquerade half-mask beside her cheek, regal dominant expression, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_doom_m.jpg",
+  "tier": 1,
+  "pool": "male_eu",
+  "prompt": "commanding aristocratic 34 year old European monarch sorcerer man Victor von Doom wearing a sleek sculpted brushed-silver knight half-mask catching warm gold light, piercing fierce eyes beneath an ornate forest-emerald velvet cloak hood, imperial authority, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_strange_grief_f.jpg",
+  "tier": 1,
+  "pool": "female_goth_alt",
+  "prompt": "hauntingly gorgeous 29 year old tragic sorceress woman Stephania with dark wavy raven hair streaked with silver at the temples, intense sorrowful emerald-lit eyes, ornate dark obsidian and deep plum sorcerer high-collar cloak, glowing antique emerald amulet, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_strange_grief_m.jpg",
+  "tier": 1,
+  "pool": "male_eu",
+  "prompt": "intense handsome 34 year old brooding sorcerer man Stephen with dark swept hair and silver temples, neat dark goatee, shadowed sorrowful eyes, ornate dark obsidian and midnight-purple high-collar mystic cloak, subtle emerald relic glow, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_thanos_f.jpg",
+  "tier": 1,
+  "pool": "female_hero",
+  "prompt": "imperious breathtaking 31 year old regal cosmic empress woman Thanasia with luminous deep lavender-bronze cinematic lighting, sculpted cheekbones, gleaming ornate brushed-gold imperial collar armor, commanding fierce gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_thanos_m.jpg",
+  "tier": 1,
+  "pool": "male_diverse",
+  "prompt": "formidable imposing 38 year old heavily built cosmic warlord man Thanos with sculpted intense features, dramatic amethyst-violet moody studio lighting, gleaming ornate burnished-gold imperial breastplate and collar, commanding stern gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_mv_watcher_m.jpg",
+  "tier": 1,
+  "pool": "male_diverse",
+  "prompt": "imposing regal 36 year old cosmic mystic man Uatu with luminous glowing silver-blue eyes, noble bald or silver-haired visage, deep celestial sapphire and metallic silver starlit mantle cloak, cosmic nebula light, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_annika.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 26 year old German woman Annika from Düsseldorf with chic platinum-blonde bob haircut, emerald green eyes, royal plum silk evening top and pearl choker, poised confident smirk, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_emilia.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 24 year old German woman Emilia from Stuttgart with sleek chestnut ponytail, bright sky-blue eyes, crisp white-and-teal motorsport zip collar jacket, warm energetic smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_felix_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome charismatic 25 year old German man Felix from Köln with tousled brown hair, lively green eyes, stylish dark leather zip jacket, bright friendly grin, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_jana.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "cute gorgeous 23 year old German esports gamer woman Jana from Köln with dark brown high ponytail, bright hazel-green eyes, sleek gaming headset resting around her neck, dark tech hoodie, enthusiastic warm smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_jonas_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome warm 24 year old German musician man Jonas from Leipzig with tousled sandy-blonde hair, gentle blue eyes, soft navy knit scarf and wool coat, sincere warm smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_jule.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "radiant gorgeous 23 year old German woman Jule from Hamburg with honey-blonde wavy hair, light natural freckles, amber eyes, cozy caramel leather jacket over warm scarf, bright playful smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_katrin.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "warm gorgeous 25 year old German woman Katrin from Dresden with glossy chestnut curls, warm brown eyes, cozy cinnamon-brown cashmere turtleneck, affectionate gentle smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_lara.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "sun-kissed gorgeous 24 year old German woman Lara from Sylt with long golden-blonde beach waves, clear blue eyes, small gold hoop earrings, navy coastal cashmere sweater, radiant joyful smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_lukas_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome charming 26 year old German man Lukas from Berlin with neat dark brown hair, bright blue eyes, sleek studio headphones around neck, tailored charcoal bomber jacket, relaxed confident smirk, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_maximilian_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome distinguished 29 year old German gentleman Maximilian from Frankfurt with slicked dark hair, cool grey-blue eyes, tailored dark charcoal suit and gold tie pin, poised charismatic smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_mia.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "adorable gorgeous 22 year old German woman Mia from Heidelberg with warm auburn waves, delicate round tortoiseshell glasses, emerald green knit turtleneck, shy sweet affectionate smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_paula.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "sweet gorgeous 22 year old German woman Paula from Freiburg with soft chestnut wavy hair and satin hair ribbon, dreamy hazel-violet eyes, rose velvet blouse, warm gentle blushing smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "de_viktoria.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "striking gorgeous 28 year old German aristocratic woman Viktoria from München with sleek jet-black updo, sharp green eyes, burgundy velvet choker and dark couture gown, alluring dominant gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_celina.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 22 year old Austria woman Celina Moser from Klagenfurt, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_katharina.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 23 year old Austria woman Katharina Gruber from Wien, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_laura.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 25 year old Austria woman Laura Pichler from Innsbruck, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_miriam.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 22 year old Austria woman Miriam Leitner from Graz, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_nadine.jpg",
+  "tier": 2,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Black Austria woman Nadine Bauer from Linz with rich dark glowing skin and stylish natural afro curls or braids, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_sebastian_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome Austrian man Sebastian Mayer, 27 years old from Wien, Wiener Filmkomponist & Taktik-Kumpel, tailored stylish evening jacket, authentic charismatic expression, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_tobias_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome Austrian man Tobias Berger, 25 years old from Innsbruck, Tiroler Bergsportler & FIFA-Kapitän, tailored stylish evening jacket, authentic charismatic expression, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_valerie.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 24 year old Austria woman Valerie Hofer from Salzburg, wearing chic delicate framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_alessia.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 23 year old Switzerland woman Alessia Meier from Bern, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_chiara.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 25 year old Switzerland woman Chiara Huber from Luzern, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_flavia.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 28 year old Switzerland woman Flavia Frei from St. Gallen, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_melina.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 22 year old Switzerland woman Melina Widmer from Zug, wearing chic delicate framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_nico_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome Swiss man Nico Steiner, 26 years old from Zürich, Zürcher Esports-Analyst & Uhrmacher, tailored stylish evening jacket, authentic charismatic expression, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_noemi.jpg",
+  "tier": 2,
+  "pool": "female_de",
+  "prompt": "gorgeous 24 year old Switzerland woman Noemi Keller from Zürich, wearing chic delicate framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_selina.jpg",
+  "tier": 2,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Black Switzerland woman Selina Schmid from Basel with rich dark glowing skin and stylish natural afro curls or braids, black lace velvet gothic choker, dark smoky eyeshadow, dramatic jet-black hair, vibrant stylized anime-inspired wig and velvet fantasy cosplay collar, sparkling playful eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_yannick_m.jpg",
+  "tier": 2,
+  "pool": "male_eu",
+  "prompt": "handsome Swiss man Yannick Baumann, 25 years old from Bern, Berner Bergführer & Co-Op Partner, tailored stylish evening jacket, authentic charismatic expression, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_at_sub_diana_metal.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Black Austria woman Diana Varga from Wien with rich dark glowing skin and stylish natural afro curls or braids, studded black leather jacket, silver chain necklace, flowing dark hair, fierce rocker charm, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_ch_sub_elena_goth.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "stunning 23 year old alternative Switzerland woman Elena Zumstein from Zürich, wearing chic delicate framed glasses, black lace velvet gothic choker, dark smoky eyeshadow, dramatic jet-black hair, vibrant stylized anime-inspired wig and velvet fantasy cosplay collar, sparkling playful eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_amara.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Black Germany woman Amara Mensah from Berlin with rich dark glowing skin and stylish natural afro curls or braids, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_chloe.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Black Germany woman Chloé Okafor from Frankfurt with rich dark glowing skin and stylish natural afro curls or braids, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_freya_metal.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "stunning 25 year old alternative Germany woman Freya Bauer from Hamburg, studded black leather jacket, silver chain necklace, flowing dark hair, fierce rocker charm, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_kiki_cos.jpg",
+  "tier": 3,
+  "pool": "female_de",
+  "prompt": "gorgeous 22 year old Germany woman Kiki Vogt from Köln, vibrant stylized anime-inspired wig and velvet fantasy cosplay collar, sparkling playful eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_kira_biker.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old Black Germany woman Kira Novak from Stuttgart with rich dark glowing skin and stylish natural afro curls or braids, fitted distressed black leather biker jacket, wind-swept hair, bold confident smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_linh.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 22 year old East-Asian Germany woman Linh Nguyen from Berlin with glossy dark hair and captivating dark eyes, vibrant stylized anime-inspired wig and velvet fantasy cosplay collar, sparkling playful eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_maja_punk.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "stunning 23 year old alternative Germany woman Maja Schulze from Hamburg, edgy colored hair streak, studded leather collar jacket, rebellious cute grin, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_mei.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 24 year old East-Asian Germany woman Mei-Ling Chen from Düsseldorf with glossy dark hair and captivating dark eyes, wearing chic delicate framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_naomi.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Black Germany woman Naomi Diallo from Hamburg with rich dark glowing skin and stylish natural afro curls or braids, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_raven.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Black Germany woman Raven Krüger from Leipzig with rich dark glowing skin and stylish natural afro curls or braids, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_samira_book.jpg",
+  "tier": 3,
+  "pool": "female_de",
+  "prompt": "gorgeous 25 year old Germany woman Samira Al-Mansoor from Heidelberg, wearing chic delicate framed glasses, tailored dark tweed blazer, cream silk blouse, classic scholarly elegance, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_tessa_nerd.jpg",
+  "tier": 3,
+  "pool": "female_de",
+  "prompt": "gorgeous 23 year old Germany woman Tessa Hoffmann from München, wearing chic delicate framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_yuna.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 23 year old East-Asian Germany woman Yuna Kim from München with glossy dark hair and captivating dark eyes, elegant velvet evening attire, warm natural beauty, enchanting warm gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_de_sub_zoe_rave.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "stunning 24 year old alternative Germany woman Zoé Hartmann from Berlin, sleek neon-lit clubwear, stylish futuristic silver earrings, Berlin night-club glow, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_aria_egirl.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Black woman Aria Frost from Vancouver, Canada with luminous rich brown skin, victorian black lace velvet choker, dark plum lipstick, smoky eyeliner, raven hair, elaborate glossy fantasy cosplay costume collar and shimmering styled hair, bright playful smile, pastel pink-streaked hair, cute cat-ear gaming headphones, winged eyeliner, playful heart blush, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_chloe_li.jpg",
+  "tier": 3,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old woman Chloe Li from San Francisco, USA, wearing stylish framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_ember_rave.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 24 year old alternative woman Ember Cruz from Miami, USA, glittering festival eye gems, iridescent neon clubwear top, electric warm smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_hana_park.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 24 year old Asian woman Hana Park from Los Angeles, USA with silky dark hair, victorian black lace velvet choker, dark plum lipstick, smoky eyeliner, raven hair, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_hazel_acad.jpg",
+  "tier": 3,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old woman Hazel Thorne from Oxford, UK, wearing stylish framed glasses, dark wool blazer over crisp ivory collar, vintage gold locket, warm intellectual charm, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_imani.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Black woman Imani Carter from Toronto, Canada with luminous rich brown skin, black leather battle jacket with silver studs, silver rings, wild dark waves, intense rockstar eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_jade_skater.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 22 year old alternative woman Jade Mercer from Los Angeles, USA, relaxed vintage streetwear hoodie, subtle silver hoop earrings, sunlit effortless cool grin, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_lilith_goth.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 24 year old alternative woman Lilith Blackwood from London, UK, victorian black lace velvet choker, dark plum lipstick, smoky eyeliner, raven hair, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_maya.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Black woman Maya Sterling from London, UK with luminous rich brown skin, elaborate glossy fantasy cosplay costume collar and shimmering styled hair, bright playful smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_nia.jpg",
+  "tier": 3,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old woman Nia Vance from Brooklyn, USA, wearing stylish framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_nyx_cos.jpg",
+  "tier": 3,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old woman Nyx Sterling from Seattle, USA, elaborate glossy fantasy cosplay costume collar and shimmering styled hair, bright playful smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_piper_nerd.jpg",
+  "tier": 3,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old woman Piper Hayes from Austin, USA, wearing stylish framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_priya_rao.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 25 year old Asian woman Priya Rao from London, UK with silky dark hair, wearing stylish framed glasses, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_ruby_rockabilly.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 26 year old alternative woman Ruby Delacroix from New Orleans, USA, classic vintage victory-roll hairstyle, red satin scarf, bold winged eyeliner, ruby lipstick, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_scarlett_metal.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 25 year old alternative woman Scarlett Irons from Los Angeles, USA, black leather battle jacket with silver studs, silver rings, wild dark waves, intense rockstar eyes, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_suki_tan.jpg",
+  "tier": 3,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 22 year old Asian woman Suki Tan from Sydney, Australia with silky dark hair, elaborate glossy fantasy cosplay costume collar and shimmering styled hair, bright playful smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_vex_cyber.jpg",
+  "tier": 3,
+  "pool": "female_goth_alt",
+  "prompt": "gorgeous 24 year old alternative woman Vex Holloway from Manchester, UK, futuristic techwear high-collar jacket, subtle magenta and cyan neon reflections, sleek hair, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_sub_en_zuri.jpg",
+  "tier": 3,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Black woman Zuri Brooks from Atlanta, USA with luminous rich brown skin, stylish velvet couture attire, radiant warm expressive smile, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ad.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Andorra woman Laia Martí from Andorra la Vella, cozy Alpine elegance, Pyrenees Chalet Muse, wearing refined modern silk-and-velvet evening attire inspired by Andorra, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ae.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old United Arab Emirates woman Mariam Al-Maktoum from Dubai, opulent Emirati elegance, Dubai Marina Skyline Muse, wearing refined modern silk-and-velvet evening attire inspired by United Arab Emirates, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_af.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Afghanistan woman Soraya Rahimi from Kabul, tender Central-Asian elegance, Lapis-Lazuli Silk Poet, wearing refined modern silk-and-velvet evening attire inspired by Afghanistan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ag.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Antigua and Barbuda woman Tiana Richards from St. John's, sunny Caribbean elegance, 365-Beaches Soca Muse, wearing refined modern silk-and-velvet evening attire inspired by Antigua and Barbuda, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_al.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Albania woman Elira Hoxha from Tirana, warm Mediterranean elegance, Adriatic Violinist, wearing refined modern silk-and-velvet evening attire inspired by Albania, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_am.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Armenia woman Ani Grigoryan from Yerevan, soulful Armenian elegance, Pink-City Duduk & Piano Muse, wearing refined modern silk-and-velvet evening attire inspired by Armenia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_az.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Azerbaijan woman Leyla Mammadova from Baku, velvety Azerbaijani elegance, Caspian Flame-Towers Siren, wearing refined modern silk-and-velvet evening attire inspired by Azerbaijan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ba.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Bosnia and Herzegovina woman Amina Hadžić from Sarajevo, soulful Balkan elegance, Old-Bridge Café Singer, wearing refined modern silk-and-velvet evening attire inspired by Bosnia and Herzegovina, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bb.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Barbados woman Shayla Brathwaite from Bridgetown, radiant Caribbean elegance, Bajan Sunset R&B Star, wearing refined modern silk-and-velvet evening attire inspired by Barbados, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bd.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 22 year old Bangladesh woman Tasnim Rahman from Dhaka, graceful Bengali elegance, Monsoon Classical Dancer, wearing refined modern silk-and-velvet evening attire inspired by Bangladesh, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_be.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Belgium woman Chloé Peeters from Brussels, velvety Flemish-French elegance, Artisan Chocolatier, wearing refined modern silk-and-velvet evening attire inspired by Belgium, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bf.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Burkina Faso woman Aminata Ouédraogo from Ouagadougou, warm West African elegance, Sahel Cinema Starlet, wearing refined modern silk-and-velvet evening attire inspired by Burkina Faso, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bg.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Bulgaria woman Ralitsa Dimitrova from Sofia, lyrical Balkan elegance, Rose-Valley Soprano, wearing refined modern silk-and-velvet evening attire inspired by Bulgaria, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bh.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Bahrain woman Noor Al-Khalifa from Manama, luxurious Gulf elegance, Pearl-Island Oud Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Bahrain, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bi.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Burundi woman Inès Niyonkuru from Bujumbura, gentle East African elegance, Lake-Tanganyika Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Burundi, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bj.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Benin woman Afiavi Houngbédji from Cotonou, radiant West African elegance, Coastal Afropop Dancer, wearing refined modern silk-and-velvet evening attire inspired by Benin, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bn.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 24 year old Brunei woman Aisyah Rahman from Bandar Seri Begawan, gentle Bornean elegance, Water-Village Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Brunei, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bo.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 24 year old Bolivia woman Camila Quispe from La Paz, dreamy Andean elegance, Uyuni Starlight Mirror Muse, wearing refined modern silk-and-velvet evening attire inspired by Bolivia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bs.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Bahamas woman Kendra Rolle from Nassau, breezy Bahamian elegance, Pink-Sands Island Siren, wearing refined modern silk-and-velvet evening attire inspired by Bahamas, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bt.jpg",
+  "tier": 4,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 23 year old Bhutan woman Pema Dorji from Thimphu, serene Bhutanese elegance, Himalayan Mist Flutist, wearing refined modern silk-and-velvet evening attire inspired by Bhutan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_by.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Belarus woman Alina Kavalenka from Minsk, graceful Slavic elegance, Ballet Conservatoire Star, wearing refined modern silk-and-velvet evening attire inspired by Belarus, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_bz.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 23 year old Belize woman Marisol Castillo from Belize City, warm Caribbean-Latin elegance, Barrier-Reef Acoustic Muse, wearing refined modern silk-and-velvet evening attire inspired by Belize, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cd.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old DR Congo woman Merveille Kasongo from Kinshasa, electric Central African elegance, Kinshasa Soukous Diva, wearing refined modern silk-and-velvet evening attire inspired by DR Congo, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cf.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Central African Republic woman Nadine Koyangbo from Bangui, tender Central African elegance, Ubangi Acoustic Singer, wearing refined modern silk-and-velvet evening attire inspired by Central African Republic, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cg.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Congo woman Clarisse Makaya from Brazzaville, silky Congolese elegance, Brazzaville Rumba Queen, wearing refined modern silk-and-velvet evening attire inspired by Congo, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cl.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 25 year old Chile woman Valentina Rojas from Santiago, melodic Chilean elegance, Patagonia Indie Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Chile, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_co.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 26 year old Colombia woman Sofía Restrepo from Medellín, passionate Colombian elegance, Eternal-Spring Salsa Muse, wearing refined modern silk-and-velvet evening attire inspired by Colombia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cr.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 27 year old Costa Rica woman Valeria Mora from San José, radiant Central-American elegance, Pura-Vida Rainforest Muse, wearing refined modern silk-and-velvet evening attire inspired by Costa Rica, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cu.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 21 year old Cuba woman Dayana Morales from Havana, sultry Cuban elegance, Old-Havana Bolero Siren, wearing refined modern silk-and-velvet evening attire inspired by Cuba, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cv.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Cabo Verde woman Soraia Monteiro from Praia, breezy Lusophone-African elegance, Morna Island Songstress, wearing refined modern silk-and-velvet evening attire inspired by Cabo Verde, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cy.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Cyprus woman Eleni Georgiou from Limassol, golden island elegance, Aegean Sunset Harpist, wearing refined modern silk-and-velvet evening attire inspired by Cyprus, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_cz.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Czechia woman Tereza Nováková from Prague, dreamy Bohemian elegance, Old-Town Bookshop Muse, wearing refined modern silk-and-velvet evening attire inspired by Czechia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_dj.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Djibouti woman Fardosa Hassan from Djibouti City, radiant Horn-of-Africa elegance, Red-Sea Pearl Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Djibouti, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_dk.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Denmark woman Freja Lindholm from Copenhagen, cozy Nordic elegance, Hygge Candlelight Stylist, wearing refined modern silk-and-velvet evening attire inspired by Denmark, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_dm.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Dominica woman Celine Baptiste from Roseau, lush Caribbean elegance, Nature-Isle Creole Singer, wearing refined modern silk-and-velvet evening attire inspired by Dominica, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_do.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 23 year old Dominican Republic woman Yanelis Peña from Santo Domingo, warm Dominican elegance, Bachata Moonlight Dancer, wearing refined modern silk-and-velvet evening attire inspired by Dominican Republic, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_dz.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Algeria woman Yasmine Benali from Algiers, velvety Maghreb elegance, Casbah Oud & Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Algeria, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ec.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 24 year old Ecuador woman Gabriela Paredes from Quito, sweet Andean elegance, Galápagos Horizon Artist, wearing refined modern silk-and-velvet evening attire inspired by Ecuador, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ee.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Estonia woman Kertu Tamm from Tallinn, ethereal Nordic-Baltic elegance, Baltic Indie Synth Artist, wearing refined modern silk-and-velvet evening attire inspired by Estonia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_eg.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Egypt woman Salma El-Masry from Cairo, golden Egyptian elegance, Nile Moonlight Belly-Dancer, wearing refined modern silk-and-velvet evening attire inspired by Egypt, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_er.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Eritrea woman Saba Tekle from Asmara, graceful Eritrean elegance, Asmara Art-Deco Café Muse, wearing refined modern silk-and-velvet evening attire inspired by Eritrea, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_es.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Spain woman Lucía Navarro from Seville, fiery-tender Spanish elegance, Andalusian Flamenco Rose, wearing refined modern silk-and-velvet evening attire inspired by Spain, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_fi.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Finland woman Aino Virtanen from Helsinki, serene Finnish elegance, Northern-Lights Cellist, wearing refined modern silk-and-velvet evening attire inspired by Finland, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_fj.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 23 year old Fiji woman Lani Koroi from Suva, warm Pacific-Island elegance, Bula-Lagoon Hibiscus Muse, wearing refined modern silk-and-velvet evening attire inspired by Fiji, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_fm.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 26 year old Micronesia woman Moana Neth from Palikir, serene Micronesian elegance, Emerald-Reef Dancer, wearing refined modern silk-and-velvet evening attire inspired by Micronesia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ga.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Gabon woman Ornella Ondo from Libreville, velvety Gabonese elegance, Rainforest Jazz Chanteuse, wearing refined modern silk-and-velvet evening attire inspired by Gabon, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gd.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old Grenada woman Nadia Charles from St. George's, fragrant Caribbean elegance, Spice-Isle Velvet Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Grenada, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ge.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Georgia woman Nino Beridze from Tbilisi, warm Georgian elegance, Tbilisi Velvet Wine-Bar Singer, wearing refined modern silk-and-velvet evening attire inspired by Georgia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gm.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Gambia woman Fatou Jallow from Banjul, sunny West African elegance, Smiling-Coast Kora Muse, wearing refined modern silk-and-velvet evening attire inspired by Gambia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gn.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Guinea woman Mariama Barry from Conakry, vibrant West African elegance, Conakry Percussion Dancer, wearing refined modern silk-and-velvet evening attire inspired by Guinea, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gq.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Equatorial Guinea woman Estela Nguema from Malabo, warm Afro-Hispanic elegance, Bioko Island Soprano, wearing refined modern silk-and-velvet evening attire inspired by Equatorial Guinea, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gr.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Greece woman Nefeli Papadopoulou from Santorini, luminous Greek elegance, Cyclades Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Greece, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gt.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 27 year old Guatemala woman Ximena Morales from Antigua, poetic Guatemalan elegance, Volcano-Lantern Harpist, wearing refined modern silk-and-velvet evening attire inspired by Guatemala, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gw.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Guinea-Bissau woman Binta Mendes from Bissau, gentle Lusophone-African elegance, Bijagós Island Singer, wearing refined modern silk-and-velvet evening attire inspired by Guinea-Bissau, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_gy.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 21 year old Guyana woman Priyanka Persaud from Georgetown, warm Guyanese elegance, Emerald-Falls Singer, wearing refined modern silk-and-velvet evening attire inspired by Guyana, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_hn.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 23 year old Honduras woman Daniela Mejía from Tegucigalpa, sunny Honduran elegance, Roatán Reef Acoustic Muse, wearing refined modern silk-and-velvet evening attire inspired by Honduras, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_hr.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Croatia woman Ivana Kovačević from Dubrovnik, sunlit Dalmatian elegance, Adriatic Yacht Muse, wearing refined modern silk-and-velvet evening attire inspired by Croatia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ht.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Haiti woman Fabienne Pierre from Port-au-Prince, passionate Haitian elegance, Kompa Velvet Chanteuse, wearing refined modern silk-and-velvet evening attire inspired by Haiti, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_hu.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Hungary woman Eszter Nagy from Budapest, passionate Hungarian elegance, Danube Operetta Dancer, wearing refined modern silk-and-velvet evening attire inspired by Hungary, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ie.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Ireland woman Saoirse Gallagher from Dublin, warm Irish elegance, Emerald Folk Harpist, wearing refined modern silk-and-velvet evening attire inspired by Ireland, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_il.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Israel woman Noa Mizrahi from Tel Aviv, sunlit Tel-Aviv elegance, Mediterranean Synth-Pop Muse, wearing refined modern silk-and-velvet evening attire inspired by Israel, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_iq.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Iraq woman Layla Al-Rashid from Baghdad, enchanting Mesopotamian elegance, Tigris Lantern Oud Muse, wearing refined modern silk-and-velvet evening attire inspired by Iraq, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ir.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Iran woman Shirin Farhadi from Shiraz, silky Persian elegance, Rose-Garden Persian Poet, wearing refined modern silk-and-velvet evening attire inspired by Iran, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_is.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Iceland woman Katla Jónsdóttir from Reykjavik, crystalline Icelandic elegance, Aurora Lagoon Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Iceland, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_it.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Italy woman Giulia Conti from Milan, velvety Italian elegance, Milanese Silk Couturier, wearing refined modern silk-and-velvet evening attire inspired by Italy, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_jm.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Jamaica woman Brianna Campbell from Kingston, silky Jamaican elegance, Kingston Lovers-Rock Siren, wearing refined modern silk-and-velvet evening attire inspired by Jamaica, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_jo.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Jordan woman Rana Al-Haddad from Amman, warm Levantine elegance, Rose-Petra Starlight Muse, wearing refined modern silk-and-velvet evening attire inspired by Jordan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_kg.jpg",
+  "tier": 4,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 24 year old Kyrgyzstan woman Aigerim Asanova from Bishkek, luminous Central-Asian elegance, Tian-Shan Silk Dancer, wearing refined modern silk-and-velvet evening attire inspired by Kyrgyzstan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ki.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 24 year old Kiribati woman Teiti Bwebwe from Tarawa, gentle Micronesian elegance, Equator-Atoll Starlight Singer, wearing refined modern silk-and-velvet evening attire inspired by Kiribati, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_km.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old Comoros woman Zainab Said from Moroni, fragrant Indian-Ocean elegance, Perfume-Isles Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Comoros, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_kn.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Saint Kitts and Nevis woman Aaliyah Browne from Basseterre, radiant Caribbean elegance, Sugar-Bay Yacht Hostess, wearing refined modern silk-and-velvet evening attire inspired by Saint Kitts and Nevis, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_kp.jpg",
+  "tier": 4,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 27 year old North Korea woman Soo-Min Choe from Pyongyang, delicate Korean elegance, Classical Gayageum Harpist, wearing refined modern silk-and-velvet evening attire inspired by North Korea, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_kw.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Kuwait woman Dalal Al-Sabah from Kuwait City, elegant Gulf elegance, Arabian-Bay Couture Muse, wearing refined modern silk-and-velvet evening attire inspired by Kuwait, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lb.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Lebanon woman Yara Khoury from Beirut, glamorous Levantine elegance, Beirut Rooftop Velvet Siren, wearing refined modern silk-and-velvet evening attire inspired by Lebanon, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lc.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Saint Lucia woman Kiana Auguste from Castries, luminous Caribbean elegance, Pitons Sunset Singer, wearing refined modern silk-and-velvet evening attire inspired by Saint Lucia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_li.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Liechtenstein woman Sina Büchel from Vaduz, refined Alpine elegance, Alpine Castle Violinist, wearing refined modern silk-and-velvet evening attire inspired by Liechtenstein, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lr.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Liberia woman Miatta Cooper from Monrovia, silky Liberian elegance, Atlantic Coast R&B Muse, wearing refined modern silk-and-velvet evening attire inspired by Liberia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ls.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Lesotho woman Mpho Mokoena from Maseru, serene Highland African elegance, Mountain-Kingdom Songbird, wearing refined modern silk-and-velvet evening attire inspired by Lesotho, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lt.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Lithuania woman Ieva Kazlauskaitė from Vilnius, poetic Baltic elegance, Amber Coast Painter, wearing refined modern silk-and-velvet evening attire inspired by Lithuania, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lu.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Luxembourg woman Céline Schmit from Luxembourg City, chic multilingual elegance, Grand-Ducal Harpist, wearing refined modern silk-and-velvet evening attire inspired by Luxembourg, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_lv.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Latvia woman Līga Ozoliņa from Riga, graceful Baltic elegance, Art-Nouveau Pianist, wearing refined modern silk-and-velvet evening attire inspired by Latvia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ly.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Libya woman Nour Al-Mansouri from Tripoli, poetic North African elegance, Mediterranean Jasmine Poet, wearing refined modern silk-and-velvet evening attire inspired by Libya, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mc.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Monaco woman Camille Grimaldi-Vial from Monte Carlo, glamorous Riviera elegance, Riviera Gala Hostess, wearing refined modern silk-and-velvet evening attire inspired by Monaco, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_md.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Moldova woman Doina Rusu from Chișinău, sweet Eastern-European elegance, Vineyard Romance Singer, wearing refined modern silk-and-velvet evening attire inspired by Moldova, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_me.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Montenegro woman Milica Vuković from Kotor, emerald coastal elegance, Bay-of-Kotor Velvet Muse, wearing refined modern silk-and-velvet evening attire inspired by Montenegro, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mg.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Madagascar woman Mialy Rakoto from Antananarivo, enchanting Malagasy elegance, Vanilla-Island Harpist, wearing refined modern silk-and-velvet evening attire inspired by Madagascar, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mh.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 25 year old Marshall Islands woman Leilani Kabua from Majuro, sweet Pacific-Island elegance, Coral-Lagoon Ukulele Muse, wearing refined modern silk-and-velvet evening attire inspired by Marshall Islands, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mk.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old North Macedonia woman Jovana Stojanova from Ohrid, lyrical Balkan elegance, Lake-Ohrid Silk Dancer, wearing refined modern silk-and-velvet evening attire inspired by North Macedonia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ml.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Mali woman Oumou Traoré from Bamako, soulful West African elegance, Bamako Blues Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Mali, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mr.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Mauritania woman Aissata Mint Ahmed from Nouakchott, mystic Saharan elegance, Desert-Dune Lute Muse, wearing refined modern silk-and-velvet evening attire inspired by Mauritania, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mt.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Malta woman Maya Borg from Valletta, honey-stone island elegance, Harbor Candlelight Muse, wearing refined modern silk-and-velvet evening attire inspired by Malta, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mu.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 24 year old Mauritius woman Ananya Ramgoolam from Port Louis, tropical Indian-Ocean elegance, Lagoon Sega Dancer, wearing refined modern silk-and-velvet evening attire inspired by Mauritius, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mv.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 26 year old Maldives woman Amina Shareef from Malé, dreamy Indian-Ocean elegance, Turquoise-Atoll Island Muse, wearing refined modern silk-and-velvet evening attire inspired by Maldives, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mw.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Malawi woman Chisomo Banda from Lilongwe, sweet Southern African elegance, Warm-Heart Lake Singer, wearing refined modern silk-and-velvet evening attire inspired by Malawi, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mx.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 25 year old Mexico woman Fernanda Delgado from Mexico City, passionate Mexican elegance, Roma-Norte Velvet Bolero Muse, wearing refined modern silk-and-velvet evening attire inspired by Mexico, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_mz.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Mozambique woman Lúcia Mondlane from Maputo, warm Coastal African elegance, Maputo Marrabenta Siren, wearing refined modern silk-and-velvet evening attire inspired by Mozambique, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ne.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old Niger woman Zeinabou Issa from Niamey, graceful Sahelian elegance, Niger-River Silk Weaver, wearing refined modern silk-and-velvet evening attire inspired by Niger, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ni.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 26 year old Nicaragua woman Isabella Ortega from Granada, tender Nicaraguan elegance, Colonial-Courtyard Poet, wearing refined modern silk-and-velvet evening attire inspired by Nicaragua, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_nl.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Netherlands woman Sanne van Dijk from Amsterdam, warm Dutch elegance, Canal-House Florist, wearing refined modern silk-and-velvet evening attire inspired by Netherlands, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_no.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Norway woman Ingrid Solberg from Oslo, radiant Norwegian elegance, Fjord Acoustic Singer, wearing refined modern silk-and-velvet evening attire inspired by Norway, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_nr.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 27 year old Nauru woman Talia Deiye from Yaren, sunny Island elegance, Pacific-Sunset Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Nauru, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_nz.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 21 year old New Zealand woman Aroha Williams from Auckland, warm Kiwi elegance, Aotearoa Indie-Folk Muse, wearing refined modern silk-and-velvet evening attire inspired by New Zealand, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_om.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Oman woman Maha Al-Balushi from Muscat, serene Omani elegance, Frankincense-Bay Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Oman, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pa.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 27 year old Panama woman Paola Mendoza from Panama City, glamorous Panamanian elegance, Skyline-Bay Salsa Dancer, wearing refined modern silk-and-velvet evening attire inspired by Panama, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pe.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 22 year old Peru woman Paloma Mendoza from Cusco, mystic Peruvian elegance, Andean Golden-Sun Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Peru, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pg.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 23 year old Papua New Guinea woman Kila Somare from Port Moresby, vibrant Melanesian elegance, Bird-of-Paradise Dancer, wearing refined modern silk-and-velvet evening attire inspired by Papua New Guinea, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pk.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 22 year old Pakistan woman Zoya Siddiqui from Lahore, velvety South-Asian elegance, Lahore Starlight Ghazal Singer, wearing refined modern silk-and-velvet evening attire inspired by Pakistan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pl.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Poland woman Zofia Kowalska from Kraków, tender Polish elegance, Kraków Chopin Pianist, wearing refined modern silk-and-velvet evening attire inspired by Poland, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ps.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Palestine woman Leila Haddad from Bethlehem, heartfelt Levantine elegance, Olive-Grove Violin Muse, wearing refined modern silk-and-velvet evening attire inspired by Palestine, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pt.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Portugal woman Inês Ferreira from Lisbon, soulful Lusitanian elegance, Alfama Fado Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Portugal, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_pw.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 22 year old Palau woman Kelei Remengesau from Ngerulmud, luminous Palauan elegance, Rock-Islands Pearl Diver, wearing refined modern silk-and-velvet evening attire inspired by Palau, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_py.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 21 year old Paraguay woman Araceli Benítez from Asunción, angelic South-American elegance, Paraguayan Harp Virtuoso, wearing refined modern silk-and-velvet evening attire inspired by Paraguay, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_qa.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Qatar woman Alia Al-Thani from Doha, regal Gulf elegance, Doha Pearl-Bay Luxury Muse, wearing refined modern silk-and-velvet evening attire inspired by Qatar, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ro.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Romania woman Ioana Marinescu from Bucharest, enchanting Romanian elegance, Carpathian Velvet Violinist, wearing refined modern silk-and-velvet evening attire inspired by Romania, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_rs.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Serbia woman Teodora Petrović from Belgrade, warm Serbian elegance, Danube Night-Club Siren, wearing refined modern silk-and-velvet evening attire inspired by Serbia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sa.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Saudi Arabia woman Reem Al-Otaibi from Riyadh, luxurious Arabian elegance, Desert-Moon Velvet Poet, wearing refined modern silk-and-velvet evening attire inspired by Saudi Arabia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sb.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 25 year old Solomon Islands woman Eleni Mae from Honiara, tender Melanesian elegance, Emerald-Bay Panpipe Muse, wearing refined modern silk-and-velvet evening attire inspired by Solomon Islands, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sc.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 22 year old Seychelles woman Chloé Hoareau from Victoria, dreamy Creole elegance, Coral-Cove Island Muse, wearing refined modern silk-and-velvet evening attire inspired by Seychelles, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sd.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Sudan woman Rania Osman from Khartoum, soulful Sudanese elegance, Two-Niles Jasmine Singer, wearing refined modern silk-and-velvet evening attire inspired by Sudan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_se.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 23 year old Sweden woman Astrid Lindberg from Stockholm, silky Swedish elegance, Archipelago Pop Songstress, wearing refined modern silk-and-velvet evening attire inspired by Sweden, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_si.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 21 year old Slovenia woman Nika Kovač from Ljubljana, serene Alpine-Slavic elegance, Lake-Bled Swan Ballerina, wearing refined modern silk-and-velvet evening attire inspired by Slovenia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sk.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Slovakia woman Simona Horváthová from Bratislava, sweet Slovak elegance, Tatra Conservatory Muse, wearing refined modern silk-and-velvet evening attire inspired by Slovakia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sl.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Sierra Leone woman Isatu Kamara from Freetown, warm West African elegance, Freetown Oceanfront Singer, wearing refined modern silk-and-velvet evening attire inspired by Sierra Leone, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sm.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old San Marino woman Chiara Belluzzi from San Marino, classic Italian elegance, Hilltop Tower Soprano, wearing refined modern silk-and-velvet evening attire inspired by San Marino, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sn.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Senegal woman Awa Diop from Dakar, silky Senegalese elegance, Dakar Teranga Fashion Muse, wearing refined modern silk-and-velvet evening attire inspired by Senegal, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_so.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Somalia woman Hana Warsame from Mogadishu, velvety Somali elegance, Indian-Ocean Poetry Muse, wearing refined modern silk-and-velvet evening attire inspired by Somalia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sr.jpg",
+  "tier": 4,
+  "pool": "female_south_asian",
+  "prompt": "gorgeous 26 year old Suriname woman Anouk Mahabier from Paramaribo, warm Dutch-Caribbean elegance, Paramaribo Jazz Chanteuse, wearing refined modern silk-and-velvet evening attire inspired by Suriname, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ss.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old South Sudan woman Nyibol Garang from Juba, striking East African elegance, White-Nile Runway Model, wearing refined modern silk-and-velvet evening attire inspired by South Sudan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_st.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old São Tomé and Príncipe woman Beatriz Costa from São Tomé, sweet tropical elegance, Cocoa-Island Acoustic Muse, wearing refined modern silk-and-velvet evening attire inspired by São Tomé and Príncipe, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sv.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 25 year old El Salvador woman Andrea Meléndez from San Salvador, warm Salvadoran elegance, Pacific-Surf Acoustic Muse, wearing refined modern silk-and-velvet evening attire inspired by El Salvador, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sy.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Syria woman Rasha Al-Khatib from Damascus, poetic Levantine elegance, Jasmine-Courtyard Harpist, wearing refined modern silk-and-velvet evening attire inspired by Syria, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_sz.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 26 year old Eswatini woman Lindiwe Dlamini from Mbabane, warm Southern African elegance, Royal Valley Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Eswatini, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_td.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Chad woman Halima Mahamat from N'Djamena, graceful Sahelian elegance, Sahara Starlight Poet, wearing refined modern silk-and-velvet evening attire inspired by Chad, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tg.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 21 year old Togo woman Kafui Mensah from Lomé, sunny West African elegance, Lomé Palm-Beach Dancer, wearing refined modern silk-and-velvet evening attire inspired by Togo, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tj.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 27 year old Tajikistan woman Farzona Karimova from Dushanbe, graceful Persian-Central elegance, Pamir-Mountain Silk Dancer, wearing refined modern silk-and-velvet evening attire inspired by Tajikistan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tl.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 21 year old Timor-Leste woman Celina Soares from Dili, sunny Timorese elegance, Coral-Coast Acoustic Muse, wearing refined modern silk-and-velvet evening attire inspired by Timor-Leste, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tm.jpg",
+  "tier": 4,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 23 year old Turkmenistan woman Gülşat Berdiýewa from Ashgabat, regal Central-Asian elegance, Marble-City Silk Muse, wearing refined modern silk-and-velvet evening attire inspired by Turkmenistan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tn.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Tunisia woman Ines Trabelsi from Tunis, breezy Tunisian elegance, Sidi-Bou-Said Jasmine Muse, wearing refined modern silk-and-velvet evening attire inspired by Tunisia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_to.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 26 year old Tonga woman Mele Kaufusi from Nuku'alofa, warm Tongan elegance, Friendly-Isles Silk Dancer, wearing refined modern silk-and-velvet evening attire inspired by Tonga, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tr.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 22 year old Turkey woman Elif Yılmaz from Istanbul, captivating Turkish elegance, Bosphorus Velvet Vocalist, wearing refined modern silk-and-velvet evening attire inspired by Turkey, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tt.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 27 year old Trinidad and Tobago woman Soca-Star Keisha Ali from Port of Spain, electric Caribbean elegance, Carnival Steelpan Queen, wearing refined modern silk-and-velvet evening attire inspired by Trinidad and Tobago, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_tv.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 27 year old Tuvalu woman Fetuu Sopoaga from Funafuti, sweet Polynesian elegance, Lagoon-Moonlight Songbird, wearing refined modern silk-and-velvet evening attire inspired by Tuvalu, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ua.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Ukraine woman Daryna Kovalenko from Kyiv, luminous Ukrainian elegance, Kyiv Symphony Harpist, wearing refined modern silk-and-velvet evening attire inspired by Ukraine, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_uy.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 21 year old Uruguay woman Florencia Silva from Montevideo, velvety Rioplatense elegance, Punta-del-Este Tango Muse, wearing refined modern silk-and-velvet evening attire inspired by Uruguay, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_uz.jpg",
+  "tier": 4,
+  "pool": "female_east_asian",
+  "prompt": "gorgeous 25 year old Uzbekistan woman Madina Karimova from Samarkand, enchanting Uzbek elegance, Silk-Road Turquoise Dancer, wearing refined modern silk-and-velvet evening attire inspired by Uzbekistan, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_va.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 25 year old Vatican City woman Beatrice Moretti from Vatican City, reverent classical elegance, Renaissance Art Restorer, wearing refined modern silk-and-velvet evening attire inspired by Vatican City, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_vc.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old Saint Vincent and the Grenadines woman Tasha Providence from Kingstown, breezy Caribbean elegance, Grenadines Lagoon Muse, wearing refined modern silk-and-velvet evening attire inspired by Saint Vincent and the Grenadines, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ve.jpg",
+  "tier": 4,
+  "pool": "female_latina",
+  "prompt": "gorgeous 22 year old Venezuela woman Mariana Herrera from Caracas, radiant Venezuelan elegance, Orchid-Gala Beauty Queen, wearing refined modern silk-and-velvet evening attire inspired by Venezuela, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_vu.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 21 year old Vanuatu woman Kalora Tari from Port Vila, sunny Melanesian elegance, Blue-Lagoon Island Muse, wearing refined modern silk-and-velvet evening attire inspired by Vanuatu, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ws.jpg",
+  "tier": 4,
+  "pool": "female_se_asian",
+  "prompt": "gorgeous 24 year old Samoa woman Sina Tuilagi from Apia, warm Samoan elegance, Polynesian Siva Graceful Muse, wearing refined modern silk-and-velvet evening attire inspired by Samoa, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_xk.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 24 year old Kosovo woman Dafina Berisha from Pristina, tender Balkan elegance, Acoustic Lounge Singer, wearing refined modern silk-and-velvet evening attire inspired by Kosovo, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_ye.jpg",
+  "tier": 4,
+  "pool": "female_eu",
+  "prompt": "gorgeous 26 year old Yemen woman Arwa Al-Hamdani from Sana'a, mystic Arabian elegance, Mocha-Starlight Lute Muse, wearing refined modern silk-and-velvet evening attire inspired by Yemen, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_za.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 25 year old South Africa woman Thandiwe Mkhize from Cape Town, radiant South African elegance, Cape-Town Amapiano Muse, wearing refined modern silk-and-velvet evening attire inspired by South Africa, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_zm.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 23 year old Zambia woman Mutale Phiri from Lusaka, warm Zambian elegance, Victoria-Falls Acoustic Star, wearing refined modern silk-and-velvet evening attire inspired by Zambia, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ },
+ {
+  "filename": "portrait_wn_zw.jpg",
+  "tier": 4,
+  "pool": "female_african",
+  "prompt": "gorgeous 24 year old Zimbabwe woman Rudo Moyo from Harare, golden Zimbabwean elegance, Harare Mbira Soul Singer, wearing refined modern silk-and-velvet evening attire inspired by Zimbabwe, affectionate devoted sweet smile, soft romantic gaze, editorial glamour studio portrait, warm golden rim lighting, deep dark plum velvet bokeh background, 85mm canon f1.4 photography, crisp skin texture, expressive captivating eyes, realistic cinematic headshot",
+  "negative": "cartoon, anime, illustration, 3d render, plastic skin, deformed, blurry, watermark, text, logo, signature, lowres, ugly, extra limbs, cropped head"
+ }
+]

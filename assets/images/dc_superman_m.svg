@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 533" width="400" height="533">
+  <defs>
+    <radialGradient id="bg_dc_superman_m" cx="50%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#0d2659"/>
+      <stop offset="100%" stop-color="#061026"/>
+    </radialGradient>
+    <radialGradient id="glow_dc_superman_m" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#60a5fa" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#60a5fa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin_dc_superman_m" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#f5d5be"/>
+      <stop offset="100%" stop-color="#d4ac91"/>
+    </linearGradient>
+    <linearGradient id="hair_dc_superman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3f3f46"/>
+      <stop offset="55%" stop-color="#18181b"/>
+      <stop offset="100%" stop-color="#061026"/>
+    </linearGradient>
+    <linearGradient id="out_dc_superman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="100%" stop-color="#dc2626"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="533" fill="url(#bg_dc_superman_m)"/>
+  <circle cx="200" cy="210" r="190" fill="url(#glow_dc_superman_m)"/>
+  <!-- Cinematic Studio Bokeh -->
+  <circle cx="62" cy="86" r="24" fill="#60a5fa" opacity="0.18"/>
+  <circle cx="342" cy="112" r="32" fill="#facc15" opacity="0.16"/>
+  <circle cx="84" cy="390" r="18" fill="#facc15" opacity="0.14"/>
+  <circle cx="328" cy="356" r="26" fill="#60a5fa" opacity="0.16"/>
+
+  <path d="M88 332 L38 520 L362 520 L312 332 Z" fill="#b91c1c" stroke="#facc15" stroke-width="3"/>
+  <ellipse cx="200" cy="162" rx="86" ry="88" fill="url(#hair_dc_superman_m)"/>
+
+  <!-- Neck & Shoulders -->
+  <path d="M174 268 L174 334 L226 334 L226 268 Z" fill="url(#skin_dc_superman_m)"/>
+  <path d="M64 533 Q64 342 162 324 L200 342 L238 324 Q336 342 336 533 Z" fill="url(#out_dc_superman_m)" stroke="#60a5fa" stroke-width="2.5"/>
+  <path d="M168 328 Q200 364 232 328" fill="none" stroke="#facc15" stroke-width="3.5" opacity="0.88"/>
+
+  
+        <path d="M128 170 Q128 252 200 286 Q272 252 272 170 Q272 104 200 104 Q128 104 128 170 Z" fill="url(#skin_dc_superman_m)"/>
+        
+        
+        
+          <ellipse cx="166" cy="192" rx="14" ry="10" fill="#ffffff"/>
+          <ellipse cx="234" cy="192" rx="14" ry="10" fill="#ffffff"/>
+          <circle cx="167" cy="192" r="7.5" fill="#38bdf8"/>
+          <circle cx="233" cy="192" r="7.5" fill="#38bdf8"/>
+          <circle cx="167" cy="192" r="3.6" fill="#0b0812"/>
+          <circle cx="233" cy="192" r="3.6" fill="#0b0812"/>
+          <circle cx="163" cy="189" r="2.6" fill="#ffffff"/>
+          <circle cx="229" cy="189" r="2.6" fill="#ffffff"/>
+          
+          <path d="M148 172 Q166 165 184 170" fill="none" stroke="#18181b" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M216 170 Q234 165 252 172" fill="none" stroke="#18181b" stroke-width="4.2" stroke-linecap="round"/>
+        
+        <path d="M198 206 Q195 220 202 223" fill="none" stroke="#d4ac91" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M178 242 Q200 264 222 242" fill="none" stroke="#bd786d" stroke-width="3.2" stroke-linecap="round"/>
+        
+  
+            <path d="M124 162 Q136 92 200 92 Q264 92 276 162 Q246 122 200 124 Q154 122 124 162 Z" fill="url(#hair_dc_superman_m)"/>
+            <path d="M196 116 Q180 142 198 152 Q212 154 206 142" fill="none" stroke="#18181b" stroke-width="6" stroke-linecap="round"/>
+            
+  <polygon points="168,364 232,364 242,388 200,430 158,388" fill="#facc15" stroke="#dc2626" stroke-width="5"/><text x="200" y="405" text-anchor="middle" fill="#dc2626" font-size="34" font-weight="900" font-family="Georgia,serif">S</text>
+
+  <!-- Glossy Rim Vignette -->
+  <rect x="3" y="3" width="394" height="527" rx="14" fill="none" stroke="#60a5fa" stroke-opacity="0.48" stroke-width="4"/>
+</svg>

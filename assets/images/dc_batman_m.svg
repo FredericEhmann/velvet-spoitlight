@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 533" width="400" height="533">
+  <defs>
+    <radialGradient id="bg_dc_batman_m" cx="50%" cy="32%" r="74%">
+      <stop offset="0%" stop-color="#141c2e"/>
+      <stop offset="100%" stop-color="#05070e"/>
+    </radialGradient>
+    <radialGradient id="glow_dc_batman_m" cx="50%" cy="40%" r="55%">
+      <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#94a3b8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="skin_dc_batman_m" x1="30%" y1="0%" x2="70%" y2="100%">
+      <stop offset="0%" stop-color="#f0d2bc"/>
+      <stop offset="100%" stop-color="#c9a58b"/>
+    </linearGradient>
+    <linearGradient id="hair_dc_batman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="55%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#05070e"/>
+    </linearGradient>
+    <linearGradient id="out_dc_batman_m" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="400" height="533" fill="url(#bg_dc_batman_m)"/>
+  <circle cx="200" cy="210" r="190" fill="url(#glow_dc_batman_m)"/>
+  <!-- Cinematic Studio Bokeh -->
+  <circle cx="62" cy="86" r="24" fill="#94a3b8" opacity="0.18"/>
+  <circle cx="342" cy="112" r="32" fill="#facc15" opacity="0.16"/>
+  <circle cx="84" cy="390" r="18" fill="#facc15" opacity="0.14"/>
+  <circle cx="328" cy="356" r="26" fill="#94a3b8" opacity="0.16"/>
+
+  
+  
+        <path d="M122 140 L110 38 L158 102 Z" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+        <path d="M278 140 L290 38 L242 102 Z" fill="#0f172a" stroke="#475569" stroke-width="2"/>
+        <ellipse cx="200" cy="172" rx="88" ry="96" fill="#0f172a"/>
+        
+
+  <!-- Neck & Shoulders -->
+  <path d="M174 268 L174 334 L226 334 L226 268 Z" fill="url(#skin_dc_batman_m)"/>
+  <path d="M64 533 Q64 342 162 324 L200 342 L238 324 Q336 342 336 533 Z" fill="url(#out_dc_batman_m)" stroke="#94a3b8" stroke-width="2.5"/>
+  <path d="M168 328 Q200 364 232 328" fill="none" stroke="#facc15" stroke-width="3.5" opacity="0.88"/>
+
+  
+        <path d="M128 170 Q128 252 200 286 Q272 252 272 170 Q272 104 200 104 Q128 104 128 170 Z" fill="url(#skin_dc_batman_m)"/>
+        
+            <path d="M126 170 Q128 102 200 102 Q272 102 274 170 L264 226 L230 222 L200 206 L170 222 L136 226 Z" fill="#0f172a"/>
+            <polygon points="152,190 184,184 180,198" fill="#e0f2fe"/>
+            <polygon points="248,190 216,184 220,198" fill="#e0f2fe"/>
+            
+        
+        
+        <path d="M198 206 Q195 220 202 223" fill="none" stroke="#c9a58b" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M182 248 L218 248" fill="none" stroke="#a97568" stroke-width="3.2" stroke-linecap="round"/>
+        
+  
+  <ellipse cx="200" cy="390" rx="38" ry="22" fill="#facc15"/><path d="M168 390 Q182 376 192 386 L200 374 L208 386 Q218 376 232 390 Q216 394 200 404 Q184 394 168 390 Z" fill="#0f172a"/>
+
+  <!-- Glossy Rim Vignette -->
+  <rect x="3" y="3" width="394" height="527" rx="14" fill="none" stroke="#94a3b8" stroke-opacity="0.48" stroke-width="4"/>
+</svg>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b060f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <title>Velvet &amp; Spotlight — Casting, Stage &amp; Heart</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Dynamic Venue Backdrop + Animated Spotlight Canvas -->
+    <div id="backdrop-image" class="backdrop-image"></div>
+    <canvas id="stage-canvas" class="stage-canvas"></canvas>
+    <div class="backdrop-vignette"></div>
+
+    <!-- Top Status HUD -->
+    <header class="top-hud">
+      <div class="brand">
+        <span class="brand-gem">✦</span>
+        <div>
+          <h1 id="hud-studio-name">Velvet &amp; Spotlight</h1>
+          <p id="hud-venue-name" class="muted">The Crimson Mic Lounge</p>
+        </div>
+      </div>
+
+      <div class="hud-metrics" id="hud-metrics"></div>
+
+      <div class="hud-actions">
+        <button id="btn-start-game-hub" class="btn btn-gold btn-sm" data-open-start-hub="start" title="Start a Game, Switch Playing Solo ↔ Together, Scoped Inventory &amp; Highscores">▶ Start</button>
+        <button id="btn-arcade-hub" class="btn btn-primary btn-sm" data-open-arcade-hub title="All Games Arcade — Every Single Game, 2v2 Arena, Hearthstone 2v2, Velvet Spire, Beat/Rap Studio, MV Editor, Dream Chat, Ilonggo &amp; Empire in One Place!" style="font-weight:800;box-shadow:0 0 16px rgba(244,63,94,0.45);">🕹️ Arcade (All Games)</button>
+        <button id="btn-real-tasks" class="btn btn-ghost btn-sm" data-open-real-tasks title="Real-World Tasks, Chores &amp; Daily Habit Tracker — earn Velvet Studio Cash, Reputation &amp; Streaks for real-life wins!" style="border-color:rgba(74,222,128,0.55);color:#86efac;">✅ Real Tasks</button>
+        <button id="btn-sync-status" class="btn btn-ghost btn-sm" title="Offline Play &amp; Auto Server Sync Status">📶 Synced</button>
+        <button id="btn-leaderboards" class="btn btn-ghost btn-sm" title="Public Minigame MMR Leaderboards &amp; All Co-Player Rankings">🏆 Ranks</button>
+        <button id="btn-world-portal" class="btn btn-ghost btn-sm" title="Browse, enter or create public &amp; password-protected worlds">🌍 Worlds</button>
+        <button id="btn-world-lobby" class="btn btn-ghost btn-sm" title="See everyone online right now, interact, accept/reject/block & read the continuous shared story">🟢 Online (1)</button>
+        <button id="btn-creator" class="btn btn-ghost btn-sm" data-nav="creator" title="Create Custom Characters, Venues, Shows, Stage Sets, Roles & Leagues">✨ Create</button>
+        <button id="btn-coop" class="btn btn-ghost btn-sm" title="2-Player Co-Op (2 Controllers or 2 Phones on Wi-Fi)">👥 Co-Op</button>
+        <button id="btn-couple-bridge" class="btn btn-ghost btn-sm" data-open-couple-bridge title="Couple's Compromise Bridge, Turn Tokens &amp; Zero-Argument Date-Night Matcher">💑 Couple</button>
+        <button id="btn-ambience" class="btn btn-ghost btn-sm" title="Toggle Midnight Velvet Lounge Music">🎷 Lounge Off</button>
+        <button id="btn-spoken-langs" class="btn btn-ghost btn-sm" data-open-spoken-languages title="Configure Spoken Languages (auto-detected by region; hides characters speaking none of your selected languages!)">🌐 Languages</button>
+        <button id="btn-voice" class="btn btn-ghost btn-sm" title="Toggle Character Speech (TTS)">🎙 Voice On</button>
+        <button id="btn-mute" class="btn btn-ghost btn-sm" title="Toggle Music &amp; SFX">🔊 Audio On</button>
+        <button id="btn-fullscreen" class="btn btn-ghost btn-sm" data-toggle-fullscreen title="Go Fullscreen on any device (PC, Xbox TV, Phone &amp; Tablet)">⛶ Fullscreen</button>
+        <button id="btn-next-week" class="btn btn-gold btn-sm">Next Week ⟶</button>
+      </div>
+    </header>
+
+    <!-- Live Incoming Online Player Invite Banner (Accept / Reject / Block) -->
+    <div id="incoming-invite-root" class="incoming-invite-root"></div>
+
+    <!-- Pending Manual Character Reactions Banner (When a Character's Reaction Is Held!) -->
+    <div id="pending-reaction-root" class="incoming-invite-root"></div>
+
+    <!-- Live Guest World Sync Banner (Shown Whenever Visiting Another Player's World!) -->
+    <div id="guest-visit-bar-root"></div>
+
+    <!-- Interactive Same-Screen Local Couch Co-Op Dock (Shows Both Players Live!) -->
+    <div id="couch-coop-bar-root"></div>
+
+    <!-- Main Layout -->
+    <div class="workspace">
+      <aside class="sidebar">
+        <nav id="main-nav" class="nav-list"></nav>
+
+        <div class="sidebar-footer">
+          <div class="mini-card">
+            <div class="mini-label">Studio Pace</div>
+            <div id="hud-action-pips" class="action-pips"></div>
+            <div class="mini-sub">Unlimited actions — advance week whenever you like!</div>
+          </div>
+          <button id="btn-reset-save" class="btn btn-ghost btn-xs">↺ New Career</button>
+        </div>
+      </aside>
+
+      <main id="main-view" class="main-view"></main>
+    </div>
+
+    <!-- Mobile / Tablet Thumb Bottom Dock -->
+    <nav id="mobile-dock" class="mobile-dock" aria-label="Mobile Navigation"></nav>
+
+    <!-- Xbox Series S / Living-Room TV Controller Legend Bar -->
+    <div id="xbox-legend" class="xbox-legend hidden" aria-label="Controller Guide">
+      <span><kbd class="xb-a">A</kbd> Select</span>
+      <span><kbd class="xb-b">B</kbd> Back</span>
+      <span><kbd class="xb-x">X</kbd>/<kbd class="xb-y">Y</kbd> Minigames &amp; Quiz</span>
+      <span><kbd>LB</kbd>/<kbd>RB</kbd> Tabs · <kbd>RB</kbd> Sim MG</span>
+      <span><kbd>R-Stick</kbd> Scroll</span>
+      <span><kbd>View</kbd> Switch P1↔P2</span>
+      <span><kbd>Menu</kbd> Next Week</span>
+    </div>
+  </div>
+
+  <!-- Modal Layer -->
+  <div id="modal-root" class="modal-root hidden"></div>
+
+  <!-- Toast Layer -->
+  <div id="toast-root" class="toast-root"></div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
