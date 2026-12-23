@@ -137,6 +137,7 @@ import {
 import { cleanupMotorsport3d, mountFormula13dGame, mountGranTurismo3dGame } from './ui/motorsport3dGame.js';
 import { cleanupRocketLeague3d, mountRocketLeague3dGame } from './ui/rocketLeague3dGame.js';
 import { cleanupNbaHangtime3d, mountNbaHangtime3dGame } from './ui/nbaHangtime3dGame.js';
+import { cleanupPacman256, mountPacman256Game } from './ui/pacman256Game.js';
 import { cleanupTrackmania3d, mountTrackmania3dGame } from './ui/trackmania3dGame.js';
 import { cleanupBoggle2v2, mountBoggle2v2Game } from './ui/boggle2v2Game.js';
 import { cleanupMagic2v2, mountMagic2v2Game } from './ui/magic2v2Game.js';
@@ -1542,6 +1543,7 @@ function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false }
   cleanupMotorsport3d();
   cleanupRocketLeague3d();
   cleanupNbaHangtime3d();
+  cleanupPacman256();
   cleanupTrackmania3d();
   cleanupBoggle2v2();
   cleanupMagic2v2();
@@ -6627,6 +6629,7 @@ document.addEventListener('click', (e) => {
         else if (arcKind === 'arcade_mvc2') mountMvc2Arena2v2(root, opts);
         else if (arcKind === 'arcade_contra') mountContra2v2(root, opts);
         else if (arcKind === 'arcade_baby_puzzle') mountBabyPuzzleFighter2v2(root, opts);
+        else if (arcKind === 'arcade_pacman_256') mountPacman256Game(root, opts);
         else if (arcKind === 'arcade_moba') mountVelvetMoba2v2(root, opts);
         else if (arcKind === 'arcade_paperio') mountPaperIo2v2(root, opts);
         else if (arcKind === 'arcade_brick_breaker') mountBrickBreaker2p(root, opts);
@@ -6669,6 +6672,7 @@ document.addEventListener('click', (e) => {
       const LOBBY_SELF_FLIRT_GAMES = new Set(['arcade_magic_2v2', 'arcade_hearthstone_2v2', 'arcade_moba', 'arcade_mvc2', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_nba_hangtime_2v2', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_wow_3d', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush']);
       const COOP_ONLY_NO_OPP_GAMES = new Set([
         'arcade_ilonggo_lingo',
+        'arcade_pacman_256',
         'arcade_mario_maker',
         'arcade_vase_smasher',
         'arcade_jumprun',

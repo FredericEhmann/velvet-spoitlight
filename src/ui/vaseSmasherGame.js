@@ -37,9 +37,11 @@ function esc(str) {
 
 const DEFENDERS = {
   pea: { id: 'pea', icon: '🌻', name: 'Star-Pea', role: 'Shoot', hp: 90, color: '#4ade80', bg: 'linear-gradient(180deg,#166534,#052e16)', desc: 'Fires fast golden star-peas down the lane!' },
-  snow: { id: 'snow', icon: '❄️', name: 'Frost-Pea', role: 'Freeze', hp: 90, color: '#60a5fa', bg: 'linear-gradient(180deg,#1e3a8a,#0f172a)', desc: 'Chills & slows shamblers by 50%!' },
+  threepeater: { id: 'threepeater', icon: '🌿', name: 'Threepeater', role: '3-Lane', hp: 95, color: '#22c55e', bg: 'linear-gradient(180deg,#15803d,#052e16)', desc: 'Triple-Shot Plant! Fires 3 peas at once across its lane AND the lanes above & below!' },
+  splitpea: { id: 'splitpea', icon: '🫛', name: 'Split Pea', role: 'Fwd+Back', hp: 95, color: '#10b981', bg: 'linear-gradient(180deg,#065f46,#022c22)', desc: 'Backshooting Plant! Fires 1 pea FORWARD and 2 rapid peas BACKWARD to clear rear zombies!' },
+  snow: { id: 'snow', icon: '❄️', name: 'Frost-Pea', role: 'Freeze', hp: 90, color: '#60a5fa', bg: 'linear-gradient(180deg,#1e3a8a,#0f172a)', desc: 'Chills & slows shamblers by 50% (and slows Jack-in-the-Box fuses)!' },
   nut: { id: 'nut', icon: '🥜', name: 'Velvet Nut', role: 'Shield', hp: 280, color: '#d97706', bg: 'linear-gradient(180deg,#78350f,#291509)', desc: 'Cute armored shield blocking rushers!' },
-  squash: { id: 'squash', icon: '🥔', name: 'Hop-Squash', role: 'Crush', hp: 100, color: '#a3e635', bg: 'linear-gradient(180deg,#3f6212,#1a2e05)', desc: 'Leaps & flattens the nearest rusher (320 DMG)!' },
+  squash: { id: 'squash', icon: '🥔', name: 'Hop-Squash', role: 'Crush', hp: 100, color: '#a3e635', bg: 'linear-gradient(180deg,#3f6212,#1a2e05)', desc: 'Leaps & flattens the nearest rusher (350 DMG)!' },
   cherry: { id: 'cherry', icon: '🍒', name: 'Cherry-Pop', role: '3×3 Boom', hp: 80, color: '#f43f5e', bg: 'linear-gradient(180deg,#881337,#2a0814)', desc: '3×3 confetti explosion (480 DMG)!' },
   lantern: { id: 'lantern', icon: '💡', name: 'X-Ray Lamp', role: 'Reveal', hp: 85, color: '#facc15', bg: 'linear-gradient(180deg,#713f12,#271706)', desc: 'Reveals what hides inside 3×3 mystery vases!' }
 };
@@ -56,6 +58,29 @@ function renderSeedPacketSvg(type) {
       <circle cx="24.4" cy="15.3" r="0.8" fill="#fff"/><circle cx="30.4" cy="15.3" r="0.8" fill="#fff"/>
       <ellipse cx="22" cy="20" rx="2.4" ry="1.3" fill="#ff7eb6" opacity="0.8"/>
       <path d="M26 21 Q28 23.5 30 21" stroke="#141016" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (type === 'threepeater') {
+    return `<svg viewBox="0 0 64 44" width="54" height="36" aria-hidden="true">
+      <ellipse cx="30" cy="40" rx="15" ry="3.5" fill="#15803d"/>
+      <path d="M29 38 Q22 25 18 14 M30 38 Q33 25 35 18 M30 38 Q26 30 22 28" stroke="#22c55e" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+      <circle cx="19" cy="12" r="7.5" fill="#4ade80" stroke="#dcfce7" stroke-width="1.4"/>
+      <circle cx="37" cy="18" r="8" fill="#4ade80" stroke="#dcfce7" stroke-width="1.4"/>
+      <circle cx="23" cy="28" r="7.5" fill="#22c55e" stroke="#dcfce7" stroke-width="1.4"/>
+      <ellipse cx="28" cy="12" rx="4" ry="3.2" fill="#16a34a"/><ellipse cx="47" cy="18" rx="4.5" ry="3.6" fill="#16a34a"/><ellipse cx="32" cy="28" rx="4" ry="3.2" fill="#16a34a"/>
+      <circle cx="18" cy="11" r="1.4" fill="#141016"/><circle cx="36" cy="17" r="1.5" fill="#141016"/><circle cx="22" cy="27" r="1.4" fill="#141016"/>
+    </svg>`;
+  }
+  if (type === 'splitpea') {
+    return `<svg viewBox="0 0 64 44" width="54" height="36" aria-hidden="true">
+      <ellipse cx="32" cy="39" rx="15" ry="4" fill="#065f46"/>
+      <path d="M32 38 L32 22" stroke="#10b981" stroke-width="5.5" stroke-linecap="round"/>
+      <circle cx="23" cy="19" r="9.5" fill="#10b981" stroke="#a7f3d0" stroke-width="1.6"/>
+      <ellipse cx="11" cy="19" rx="5.5" ry="4.8" fill="#059669" stroke="#a7f3d0" stroke-width="1.3"/>
+      <circle cx="41" cy="19" r="9.5" fill="#34d399" stroke="#d1fae5" stroke-width="1.6"/>
+      <ellipse cx="53" cy="19" rx="5.5" ry="4.8" fill="#10b981" stroke="#d1fae5" stroke-width="1.3"/>
+      <circle cx="22" cy="17.5" r="1.7" fill="#022c22"/><circle cx="42" cy="17.5" r="1.7" fill="#022c22"/>
+      <text x="32" y="10" text-anchor="middle" font-size="9" font-weight="900" fill="#fef08a">◀▶</text>
     </svg>`;
   }
   if (type === 'snow') {
@@ -118,16 +143,31 @@ const ZOMBIE_TYPES = {
   basic: { id: 'basic', icon: '🧟', name: 'Stage-Crasher', hp: 105, speed: 22, dmg: 18, color: '#84cc16' },
   cone: { id: 'cone', icon: '🚧', name: 'Cone-Hat Diva', hp: 210, speed: 20, dmg: 20, color: '#fb923c' },
   bucket: { id: 'bucket', icon: '🪣', name: 'Bucket Bouncer', hp: 360, speed: 18, dmg: 24, color: '#94a3b8' },
+  jackbox: { id: 'jackbox', icon: '💣🤡', name: 'Jack-in-the-Box Zombie', hp: 235, speed: 34, dmg: 22, color: '#f43f5e', explodes: true },
   imp: { id: 'imp', icon: '👶', name: 'Goblin Imp', hp: 75, speed: 44, dmg: 14, color: '#a3e635' },
   garg: { id: 'garg', icon: '👹', name: 'GARGANTUAR BOSS', hp: 540, speed: 12, dmg: 110, color: '#e11d48', isBoss: true }
 };
 
-// 👹🔊 Distinct Voiced Gargantuar Boss Personas + Squeaky Yeeted Goblin Imp!
+// 👹🔊 Distinct Deep Pitched-Down Undead Zombie Personas (Gargantuars, Jack-in-the-Box, Shamblers & Imp!)
 const PVZ_BOSS_PERSONAS = [
   { id: 'pvz_garg_boss', voiceCharId: 'pvz_garg_boss', name: 'Gargantuar Crushzilla', flag: '👹', portrait: '' },
   { id: 'pvz_garg_crusher', voiceCharId: 'pvz_garg_crusher', name: 'Mega-Gargantuar Vase-Crusher', flag: '🗿', portrait: '' },
   { id: 'pvz_garg_overlord', voiceCharId: 'pvz_garg_overlord', name: 'Dread Gargantuar Lord Stomp', flag: '👑👹', portrait: '' }
 ];
+const PVZ_JACKBOX_PERSONA = {
+  id: 'pvz_jackbox_zombie',
+  voiceCharId: 'pvz_jackbox_zombie',
+  name: 'Jack-in-the-Box Zombie',
+  flag: '💣',
+  portrait: ''
+};
+const PVZ_SHAMBLER_PERSONA = {
+  id: 'pvz_zombie_shambler',
+  voiceCharId: 'pvz_zombie_shambler',
+  name: 'Undead Shambler',
+  flag: '🧟',
+  portrait: ''
+};
 const PVZ_GOBLIN_IMP_PERSONA = {
   id: 'pvz_goblin_imp',
   voiceCharId: 'pvz_goblin_imp',
@@ -181,31 +221,36 @@ export function buildEndlessVaseWaveSpec(waveNum = 1, ROWS = 5, COLS = 9) {
   // Safe Green Plant Vases taper naturally like high-streak PvZ Vasebreaker Endless!
   const greenCount = Math.min(plantCount, lvl <= 4 ? 5 : lvl <= 14 ? 4 : lvl <= 29 ? 3 : 2);
 
-  // Guarantee tactical anti-boss tools proportional to bossCount so Level 40+ rewards true mastery!
+  // Guarantee tactical anti-boss tools + classic Vasebreaker Threepeater (3-lane) & Split Pea (backshooter)!
   const guaranteedPlants = [];
-  const squashNeed = Math.min(Math.max(2, bossCount + 1), Math.max(2, Math.floor(plantCount * 0.35)));
-  const cherryNeed = Math.min(Math.max(1, Math.ceil(bossCount * 0.55)), Math.max(1, Math.floor(plantCount * 0.2)));
+  const squashNeed = Math.min(Math.max(2, bossCount + 1), Math.max(2, Math.floor(plantCount * 0.32)));
+  const cherryNeed = Math.min(Math.max(1, Math.ceil(bossCount * 0.55)), Math.max(1, Math.floor(plantCount * 0.18)));
   const lanternNeed = lvl >= 10 ? 2 : 1;
   for (let i = 0; i < squashNeed; i++) guaranteedPlants.push('squash');
   for (let i = 0; i < cherryNeed; i++) guaranteedPlants.push('cherry');
   for (let i = 0; i < lanternNeed; i++) guaranteedPlants.push('lantern');
+  guaranteedPlants.push('threepeater', 'splitpea');
+  if (lvl >= 3) guaranteedPlants.push('threepeater', 'splitpea');
 
-  const fillerCycle = ['pea', 'snow', 'nut', 'pea', 'snow', 'pea', 'nut', 'squash'];
+  const fillerCycle = ['pea', 'threepeater', 'splitpea', 'snow', 'nut', 'threepeater', 'splitpea', 'squash'];
   const plantIds = [];
   for (let i = 0; i < plantCount; i++) {
     plantIds.push(i < guaranteedPlants.length ? guaranteedPlants[i] : fillerCycle[(i - guaranteedPlants.length) % fillerCycle.length]);
   }
 
-  // Zombie roster escalates steadily: more Buckets, sneaky Imps, Cones & Multi-Gargantuar Bosses!
+  // Zombie roster escalates steadily: Exploding Jack-in-the-Box Zombies, Buckets, Imps, Cones & Multi-Gargantuars!
   const zombieIds = [];
   for (let i = 0; i < bossCount; i++) zombieIds.push('garg');
   const remZombies = zombieCount - bossCount;
+  const jackboxCount = Math.min(Math.max(1, Math.floor((lvl + 1) / 3)), Math.max(1, Math.floor(remZombies * 0.28)));
+  const remAfterJack = Math.max(0, remZombies - jackboxCount);
   const bucketFrac = lvl === 1 ? 0 : lvl <= 4 ? 0.24 : lvl <= 9 ? 0.36 : lvl <= 19 ? 0.48 : lvl <= 29 ? 0.58 : 0.66;
   const impFrac = lvl < 5 ? 0 : lvl < 15 ? 0.14 : 0.18;
   const coneFrac = lvl < 10 ? 0.42 : 0.26;
-  const bucketCount = Math.round(remZombies * bucketFrac);
-  const impCount = Math.round(remZombies * impFrac);
-  const coneCount = Math.min(Math.max(0, remZombies - bucketCount - impCount), Math.round(remZombies * coneFrac));
+  const bucketCount = Math.round(remAfterJack * bucketFrac);
+  const impCount = Math.round(remAfterJack * impFrac);
+  const coneCount = Math.min(Math.max(0, remAfterJack - bucketCount - impCount), Math.round(remAfterJack * coneFrac));
+  for (let i = 0; i < jackboxCount && zombieIds.length < zombieCount; i++) zombieIds.push('jackbox');
   for (let i = 0; i < bucketCount && zombieIds.length < zombieCount; i++) zombieIds.push('bucket');
   for (let i = 0; i < impCount && zombieIds.length < zombieCount; i++) zombieIds.push('imp');
   for (let i = 0; i < coneCount && zombieIds.length < zombieCount; i++) zombieIds.push('cone');
@@ -601,9 +646,41 @@ export function mountVaseSmasherGame(container, opts = {}) {
         sfxCue: 'enemy_taunt',
         priority: VOICE_PRIORITY.OUTCOME,
         lines: [
-          `HAHAHA!! WE MADE IT PAST THE VELVET CURTAIN!! The garden is ours — try again next streak!!`,
-          `VICTORY FOR THE ZOMBIES!! That Streak ${waveNum} ends right here, tiny gardener!!`,
-          `WHOA YEAH!! Stomped straight through the curtain!! Better stack more Squashes next run!!`
+          `BRAAAINSSS!! WE MADE IT PAST THE VELVET CURTAIN!! The garden is ours!!`,
+          `GRAAAH!! VICTORY FOR THE ZOMBIES!! That Streak ${waveNum} ends right here!!`,
+          `UUURGH!! BRAAAINSSS!! Stomped straight through the curtain!!`
+        ]
+      },
+      jackbox_emerge: {
+        badge: '💣 JACK-IN-THE-BOX!!',
+        emotion: 'angry_fierce',
+        sfxCue: 'enemy_taunt',
+        priority: VOICE_PRIORITY.HIGH,
+        lines: [
+          `Hehehehe... pop goes the weasel in ${rowLabel}!! Boom incoming!!`,
+          `Grrraah... winding up my surprise box!! Say goodbye to your plants!!`,
+          `Braaainsss and BOOM!! Kill me fast before my box pops!!`
+        ]
+      },
+      jackbox_explode: {
+        badge: '💥 KABOOM!!',
+        emotion: 'angry_fierce',
+        sfxCue: 'enemy_taunt',
+        priority: VOICE_PRIORITY.HIGH + 2,
+        lines: [
+          `POP GOES THE WEASEL!! KABOOOOM!!`,
+          `HAHAHA!! BOOOOOM!! Your whole 3 by 3 garden is toast!!`
+        ]
+      },
+      zombie_groan: {
+        badge: '🧟 BRAAAINSSS...',
+        emotion: 'angry_fierce',
+        sfxCue: 'enemy_taunt',
+        priority: VOICE_PRIORITY.MEDIUM,
+        lines: [
+          `Braaaaiiiinnnsss... coming down ${rowLabel}...`,
+          `Uuuurggghhh... tasty plants... braaaaiiiinnnsss...`,
+          `Grrraaaahhh... open more vases for us... braaainsss...`
         ]
       }
     };
@@ -729,7 +806,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
 
   function updateRevealFromLanterns() {
     vases.forEach((v) => {
-      v.revealed = false;
+      v.revealed = Boolean(v.revealedByBlast);
     });
     let newlyExposedBossVase = null;
     plants
@@ -789,7 +866,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     addCallout(`+${val} ☀️`, x, y, '#fef08a');
     if (sunBank >= 100) {
       sunBank -= 100;
-      const bonusTypes = ['cherry', 'lantern', 'squash', 'snow', 'pea'];
+      const bonusTypes = ['cherry', 'threepeater', 'splitpea', 'lantern', 'squash', 'snow', 'pea'];
       const bType = bonusTypes[Math.floor(Math.random() * bonusTypes.length)];
       const newBonusSeed = { uid: nextUid++, type: bType };
       seedTray.push(newBonusSeed);
@@ -1220,6 +1297,8 @@ export function mountVaseSmasherGame(container, opts = {}) {
           airT: 0,
           airFromX: 0,
           airToX: 0,
+          fuseT: zt.id === 'jackbox' ? 4.8 + Math.random() * 2.4 : 0,
+          fuseMax: 6.0,
           bossIdx,
           bossPersona,
           chillVoiced: false,
@@ -1236,10 +1315,20 @@ export function mountVaseSmasherGame(container, opts = {}) {
           addCallout(`👹 ${bossPersona.name.toUpperCase()}!!`, ctr.x, ctr.y - 36, '#fde047');
           banterEl.textContent = `🚨 OH NO!! ${bossPersona.name} burst out in Row ${r + 1}!! Smash him with 🥔 Angry Squashes, 🍒 Cherry Bombs & ❄️ Frost-Peas!`;
           speakPvzBoss('boss_emerge', { zombie: spawnedZ, persona: bossPersona, row: r, force: true });
+        } else if (zt.id === 'jackbox') {
+          audio.playArcadeFoley('vase_zombie_pop');
+          screenPunch(3);
+          spawnRing(ctr.x, ctr.y, '#f43f5e', 110, 4.5);
+          addCallout(`💣 JACK-IN-THE-BOX!!`, ctr.x, ctr.y - 16, '#fda4af');
+          banterEl.textContent = `💣 DANGER!! An Exploding Jack-in-the-Box Zombie popped out in Row ${r + 1}! Squash, freeze, or blast him BEFORE he blows up a 3×3 zone!`;
+          speakPvzBoss('jackbox_emerge', { zombie: spawnedZ, persona: PVZ_JACKBOX_PERSONA, row: r, force: true });
         } else {
           audio.playArcadeFoley('vase_zombie_pop');
           addCallout(`${zt.icon} ${zt.name}!`, ctr.x, ctr.y - 10, '#ff9ec4');
           banterEl.textContent = `⚠️ ${zt.icon} ${zt.name} popped out in Row ${r + 1}! Plant a defender in front of them!`;
+          if (Math.random() < 0.45) {
+            speakPvzBoss('zombie_groan', { zombie: spawnedZ, persona: PVZ_SHAMBLER_PERSONA, row: r });
+          }
         }
       }
       updateHud();
@@ -1478,7 +1567,11 @@ export function mountVaseSmasherGame(container, opts = {}) {
       if (emergencyOnly) return null;
 
       // 2D) FROST-PEA / STAR-PEA: Place on safest leftmost open tile (col 0-2) of a lane with active zombies or unsmashed brown vases!
-      const shooterCard = seedTray.find((s) => s.type === 'snow') || seedTray.find((s) => s.type === 'pea');
+      const shooterCard =
+        seedTray.find((s) => s.type === 'threepeater') ||
+        seedTray.find((s) => s.type === 'splitpea') ||
+        seedTray.find((s) => s.type === 'snow') ||
+        seedTray.find((s) => s.type === 'pea');
       if (shooterCard) {
         let bestLane = null;
         for (let r = 0; r < ROWS; r++) {
@@ -1913,6 +2006,49 @@ export function mountVaseSmasherGame(container, opts = {}) {
             spawnRing(pCtr.x + 22, pCtr.y - 7, p.type === 'snow' ? '#bae6fd' : '#bbf7d0', 20, 2.2);
             audio.playArcadeFoley(p.type === 'snow' ? 'frost_pop' : 'pea_pop');
           }
+        } else if (p.type === 'threepeater') {
+          // 🌿 THREEPEATER — Triple-Shot across own lane AND lanes directly above & below!
+          p.cd -= dt;
+          const targetRows = [p.r - 1, p.r, p.r + 1].filter((rr) => rr >= 0 && rr < ROWS);
+          const hasThreat3 = zombies.some((z) => targetRows.includes(z.r) && z.x >= pCtr.x - 12);
+          if (hasThreat3 && p.cd <= 0) {
+            p.cd = 1.22;
+            p.bounce = 0.78;
+            targetRows.forEach((rr) => {
+              const rowY = MARGIN_T + rr * CELL_H + CELL_H / 2 - 7;
+              peas.push({ x: pCtr.x + 18, y: rowY, r: rr, vx: 355, frost: false, trail: [] });
+            });
+            spawnRing(pCtr.x + 20, pCtr.y - 6, '#86efac', 28, 2.5);
+            audio.playArcadeFoley('pea_pop');
+          }
+        } else if (p.type === 'splitpea') {
+          // 🫛 SPLIT PEA — Fires 1 pea FORWARD + 2 rapid peas BACKWARD!
+          p.cd -= dt;
+          if (p.backBurstT > 0) {
+            p.backBurstT -= dt;
+            if (p.backBurstT <= 0) {
+              p.bounce = 0.58;
+              peas.push({ x: pCtr.x - 20, y: pCtr.y - 7, r: p.r, vx: -360, frost: false, trail: [] });
+              spawnRing(pCtr.x - 22, pCtr.y - 7, '#a7f3d0', 18, 2.0);
+              audio.playArcadeFoley('pea_pop');
+            }
+          }
+          const hasFwd = zombies.some((z) => z.r === p.r && z.x >= pCtr.x - 8);
+          const hasBack = zombies.some((z) => z.r === p.r && z.x < pCtr.x + 8);
+          if ((hasFwd || hasBack) && p.cd <= 0) {
+            p.cd = 1.18;
+            p.bounce = 0.76;
+            if (hasFwd) {
+              peas.push({ x: pCtr.x + 20, y: pCtr.y - 7, r: p.r, vx: 355, frost: false, trail: [] });
+              spawnRing(pCtr.x + 22, pCtr.y - 7, '#86efac', 20, 2.2);
+            }
+            if (hasBack) {
+              peas.push({ x: pCtr.x - 20, y: pCtr.y - 7, r: p.r, vx: -360, frost: false, trail: [] });
+              spawnRing(pCtr.x - 22, pCtr.y - 7, '#6ee7b7', 22, 2.2);
+              p.backBurstT = 0.16; // Second rapid backward pea!
+            }
+            audio.playArcadeFoley('pea_pop');
+          }
         } else if (p.type === 'squash') {
           const targetZ = zombies.find((z) => z.r === p.r && z.airT <= 0 && Math.abs(z.x - pCtr.x) < CELL_W * 1.45);
           if (targetZ && !p.hopping && !(p.angryT > 0)) {
@@ -1966,7 +2102,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
         b.trail.push({ x: b.x, y: b.y });
         if (b.trail.length > 7) b.trail.shift();
         b.x += b.vx * dt;
-        if (b.x > W + 16) {
+        if (b.x > W + 16 || b.x < MARGIN_L - 16) {
           peas.splice(i, 1);
           continue;
         }
@@ -2080,6 +2216,46 @@ export function mountVaseSmasherGame(container, opts = {}) {
             speakPvzBoss('imp_fly_chirp', { zombie: spawnedImp, persona: PVZ_GOBLIN_IMP_PERSONA, row: z.r, force: true });
           }, 380);
           hudDirty = true;
+        }
+
+        // 💣 JACK-IN-THE-BOX EXPLODING ZOMBIE COUNTDOWN & 3×3 DETONATION!!
+        if (z.type === 'jackbox' && z.hp > 0 && z.airT <= 0) {
+          z.fuseT = (z.fuseT ?? 5.5) - dt * (z.chillT > 0 ? 0.35 : 1) * aSpeed;
+          if (z.fuseT <= 0) {
+            const zCtrY = MARGIN_T + z.r * CELL_H + CELL_H / 2;
+            const zCol = (z.x - MARGIN_L) / CELL_W;
+            // Massive 3×3 Jack-in-the-Box explosion destroys surrounding plants AND reveals adjacent vases!
+            for (let pi = plants.length - 1; pi >= 0; pi--) {
+              const pl = plants[pi];
+              if (Math.abs(pl.r - z.r) <= 1 && Math.abs(pl.c - zCol) <= 1.55) {
+                const pCtr = tileCenter(pl.r, pl.c);
+                spawnShards(pCtr.x, pCtr.y, '#f43f5e', 12, 'mixed');
+                plants.splice(pi, 1);
+              }
+            }
+            vases.forEach((v) => {
+              if (Math.abs(v.r - z.r) <= 1 && Math.abs(v.c - zCol) <= 1.55) {
+                v.revealedByBlast = true;
+                v.revealed = true;
+              }
+            });
+            updateRevealFromLanterns();
+            spawnShards(z.x, zCtrY, '#f43f5e', 34, 'mixed');
+            spawnShards(z.x, zCtrY, '#fde047', 24, 'star');
+            spawnRing(z.x, zCtrY, '#fb7185', 155, 6.5);
+            spawnRing(z.x, zCtrY, '#fef08a', 110, 4.5);
+            audio.playArcadeFoley('cherry_boom');
+            screenPunch(6);
+            screenAuraFlash('crimson');
+            gamepad.rumble('big');
+            addCallout('💥 JACK-IN-THE-BOX BOOM!!', z.x, zCtrY - 24, '#fda4af');
+            if (banterEl) banterEl.textContent = `💥 KABOOM!! The Jack-in-the-Box Zombie exploded in a 3×3 blast in Row ${z.r + 1}!`;
+            speakPvzBoss('jackbox_explode', { zombie: z, persona: PVZ_JACKBOX_PERSONA, row: z.r, force: true });
+            zombiesDefeatedTotal += 1;
+            zombies.splice(i, 1);
+            hudDirty = true;
+            continue;
+          }
         }
 
         if (z.hp <= 0) {

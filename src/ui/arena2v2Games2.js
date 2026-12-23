@@ -17,6 +17,7 @@ import { getEvilRivalDuo } from '../data/evilAlterEgos.js';
 import { getArenaAiProfile } from '../engine/teamArenaMmr.js';
 import { getActiveP2SeatBadge, getSeat2LiveControl, onRemoteP2Button } from '../engine/arenaSeatInput.js';
 import { cleanupVelvetLegendsMoba, mountVelvetLegendsMoba } from './velvetLegendsMoba.js';
+import { cleanupPuzzleFighter2v2, mountPuzzleFighter2v2 } from './puzzleFighter2v2Game.js';
 import { burstGoldConfetti, screenAuraFlash, screenPunch } from './juice.js';
 import { gradeFromScore } from './minigames.js';
 import {
@@ -46,6 +47,7 @@ let activeArena2Cleanup = null;
 export function cleanupArena2v2Part2() {
   gamepad.setMinigameHandler(null);
   cleanupVelvetLegendsMoba();
+  cleanupPuzzleFighter2v2();
   if (typeof activeArena2Cleanup === 'function') {
     try { activeArena2Cleanup(); } catch {}
     activeArena2Cleanup = null;
@@ -53,11 +55,18 @@ export function cleanupArena2v2Part2() {
 }
 
 // =========================================================================
-// 4. 👶🧩 BABY PUZZLE FIGHTER 2v2 — SUPER PUZZLE FIGHTER KAWAII CLASH!
+// 4. 💎⚔️ SUPER PUZZLE FIGHTER 2v2 — AUTHENTIC 4 SEPARATE WELLS CO-OP!
+//    Delegates to puzzleFighter2v2Game.js (Separate P1 & P2 Boards + Rivals!)
 // =========================================================================
 export function mountBabyPuzzleFighter2v2(container, opts = {}) {
-  const { charDef, coop = false, p1Name = 'P1', p2Name = 'P2', skillCalibration = null, onComplete } = opts;
   cleanupArena2v2Part2();
+  mountPuzzleFighter2v2(container, opts);
+}
+
+// Legacy unused helper placeholder removed cleanly above.
+function _unusedLegacyRemoved() {
+  const { charDef, coop = false, p1Name = 'P1', p2Name = 'P2', skillCalibration = null, onComplete } = {};
+  void charDef; void coop; void p1Name; void p2Name; void skillCalibration; void onComplete;
 
   const first = (charDef?.name || 'Marisol').split(' ')[0];
   const [evil1, evil2] =

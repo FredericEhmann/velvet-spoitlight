@@ -43,6 +43,7 @@ export function resolveGameVoiceDomain(gameId = '') {
 
   // Action, Platformer & Arcade Classics
   if (/mario_maker/.test(raw)) return 'mario_maker';
+  if (/pacman/.test(raw)) return 'pacman_256';
   if (/contra/.test(raw)) return 'contra_run';
   if (/vampire/.test(raw)) return 'vampire_survivors';
   if (/ambush/.test(raw)) return 'infantry_ambush';
@@ -358,6 +359,12 @@ export const GAME_BANNER_STYLES = {
     multiTitle: '🏆 EMPIRE TAKEOVER!!', multiSub: 'Every venture hitting chart-topping records!',
     bigTitle: '📈 MASSIVE GROWTH!!', bigSub: 'Executive brilliance paying off!',
     moveTitle: '💼 SMART MOVE!!', tone: 'gold'
+  },
+  pacman_256: {
+    killTitle: '👻 GHOST CHOMPED!!', killSub: 'Power Pellet & 256 weapons clearing the neon maze!',
+    multiTitle: '💥 256 GLITCH NUKE!!', multiSub: '256 dots in a row — EVERY ghost vaporized!!',
+    bigTitle: '⚡ LASER & FIRE COMBO!!', bigSub: 'Outrunning the rising 256 Glitch wave together!',
+    moveTitle: '🟡 CLEAN CHAIN!!', tone: 'gold'
   }
 };
 
@@ -371,6 +378,61 @@ export function getGameBannerStyle(gameId = '') {
 // Every single one of the 35 game domains speaks its OWN authentic lingo!
 // =========================================================================
 const GAME_VOICE_BANK = {
+  pacman_256: {
+    badge: '🟡 PAC-MAN 256',
+    en: {
+      start: [
+        'Waka waka! Outrun the 256 Glitch wave and let us hit a 256-dot nuke together!',
+        'Laser, Fire Trail, Freeze — grab every power-up and watch out for Pinky dashing down corridors!',
+        'Neon maze is live! Stay ahead of the glitch and grab my Revive Heart if a ghost tags me!'
+      ],
+      good: [
+        'Smooth corner turn! Keep that 256 dot chain alive!',
+        'Nice power-up grab — melt those ghosts right off the corridor!',
+        'Clean ghost chomp! Push upward ahead of the rising glitch wave!'
+      ],
+      big: [
+        'BOOM!! MASSIVE 256 CHAIN — THE WHOLE MAZE IS LIGHTING UP!!',
+        'UNSTOPPABLE!! Laser beams and ghost chomps straight through the labyrinth!!'
+      ],
+      hurt: [
+        'Watch out for Blinky and the 256 Glitch! Grab the glowing Revive Heart ahead!',
+        'Close call in that corridor — take the side warp tunnel to shake them!'
+      ],
+      victory: [
+        'HIGH SCORE LEGEND!! We outran the 256 Glitch and owned the entire neon maze!!',
+        'WHAT A CO-OP RUN!! Ghosts terrified and 256 chains blazing!!'
+      ],
+      defeat: [
+        'The 256 Glitch caught us — run it back right now and beat that high score!',
+        'One more run! Next time we hit the 256 Glitch Nuke twice!'
+      ],
+      oppStart: ['Waka waka — the 256 Glitch and all six ghosts are right behind you!'],
+      oppHit: ['Whoa, stop zapping our ghosts with that Laser!!'],
+      oppHurtPlayer: ['Gotcha in the corridor!!'],
+      oppLose: ['No way you outran the 256 Glitch that far!'],
+      oppWin: ['The 256 Glitch claims another maze run!']
+    },
+    de: {
+      start: [
+        'Waka waka! Lauf der 256-Glitch-Welle davon und lass uns die 256er-Kette knacken!',
+        'Laser, Feuerspur und Frost — schnapp dir jedes Power-up und pass auf Pinky auf!'
+      ],
+      good: [
+        'Sauber um die Ecke! Halt die 256er-Punktekette am Laufen!',
+        'Starkes Power-up — feg die Geister aus dem Gang!'
+      ],
+      big: ['BOOM!! RIESIGE 256ER-KOMBO — ALLE GEISTER WEGGEFEGT!!'],
+      hurt: ['Vorsicht vor der 256-Glitch-Welle! Schnapp dir das Herz vorne zum Wiederbeleben!'],
+      victory: ['NEUER HIGHSCORE!! Wir haben den 256-Glitch komplett abgehängt!!'],
+      defeat: ['Der 256-Glitch hat uns erwischt — sofort noch eine Runde!'],
+      oppStart: ['Die 256-Glitch-Welle kommt!'],
+      oppHit: ['Hey, hör auf unsere Geister mit dem Laser zu grillen!'],
+      oppHurtPlayer: ['Erwischt im Labyrinth!'],
+      oppLose: ['Unglaublicher Highscore!'],
+      oppWin: ['Der 256-Glitch hat gewonnen!']
+    }
+  },
   rocket_league: {
     badge: '🚀 ROCKET COMMS',
     en: {
@@ -2780,6 +2842,10 @@ export const EXTRA_GAME_COACH_TIPS = {
   arcade_nba_hangtime_2v2: {
     en: ['tap Pass when your teammate cuts near the rim to trigger an unstoppable Alley-Oop slam!', 'release Shoot right inside the green zone on the shot meter and hit three straight buckets to ignite On Fire!'],
     de: ['tipp Pass an wenn dein Teammate zum Korb zieht für einen unaufhaltsamen Alley-Oop-Dunk!', 'lass Wurf genau im grünen Fenster los und triff drei Körbe in Folge für On Fire!']
+  },
+  arcade_pacman_256: {
+    en: ['grab Dot Magnet or Laser power-ups to keep your 256-dot chain alive for the huge screen-clearing 256 Nuke!', 'watch Pinky lining up down long corridors and always keep pushing upward ahead of the 256 Glitch wave!'],
+    de: ['schnapp dir Magnet oder Laser, um deine 256er-Kette für die riesige 256-Glitch-Explosion am Laufen zu halten!', 'bleib immer weit vor der 256-Glitch-Welle und schnapp dir das Herz, wenn dein Partner rausfliegt!']
   },
   arcade_trackmania_3d: {
     en: ['tap brake briefly while turning above 180 km/h to trigger a speed-keeping Neo-Drift around hairpins!', 'tap brake in mid-air off mega-ramps to air-brake and stick a flat landing without losing momentum!'],

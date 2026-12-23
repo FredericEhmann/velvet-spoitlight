@@ -233,6 +233,20 @@ function applyEmotionToProfile(profile, emo, { fast = false } = {}) {
   const emoPitch = Number(emo?.pitchDelta || 0);
   const emoVol = Number(emo?.volDelta || 0);
   const isHarley = Boolean(profile.isHarley);
+  const isZombie = Boolean(profile.isZombieVoice);
+  if (isZombie) {
+    // Authentic deep guttural pitched-down monster zombie voice — never speed-lifted or clamped high!
+    const zRate = Math.max(-32, Math.min(-6, baseRate + Math.round(emoRate * 0.35)));
+    const zPitch = Math.max(-40, Math.min(-18, basePitch + Math.round(emoPitch * 0.35)));
+    return {
+      ...profile,
+      neuralRate: `${zRate >= 0 ? '+' : ''}${zRate}%`,
+      neuralPitch: `${zPitch >= 0 ? '+' : ''}${zPitch}Hz`,
+      neuralVolume: '+18%',
+      sapiRate: -4,
+      bassBoost: Math.max(7.5, Number(profile.bassBoost) || 8.0)
+    };
+  }
   const baseLift = fast ? 22 : 16;
   const cleanRate = Math.max(-12, Math.min(isHarley ? 38 : 36, baseRate + baseLift + emoRate));
   const exprPitch = Math.max(-15, Math.min(isHarley ? 18 : 16, basePitch + emoPitch));
@@ -734,45 +748,78 @@ const VOICE_PROFILES = {
   chloe_sg: { dialectLabel: 'Singaporean', neuralVoice: 'en-SG-LunaNeural', neuralRate: '+1%', neuralPitch: '+1Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },
   dara_kh: { dialectLabel: 'Siem Reap Cambodian', neuralVoice: 'km-KH-SreymomNeural', neuralRate: '-3%', neuralPitch: '+3Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
 
-  // Plants vs. Zombies Vasebreaker Bosses & Goblin Imp (Deep Booming Bosses + Squeaky Imp!)
+  // Plants vs. Zombies Vasebreaker Bosses, Exploding Jack-in-the-Box & Shamblers
+  // (TRUE deeply pitched-down monstrous undead zombie voices with preservesPitch = false!)
   pvz_garg_boss: {
     dialectLabel: 'Gargantuar Boss Crushzilla',
     neuralVoice: 'en-US-RogerNeural',
-    neuralRate: '-6%',
-    neuralPitch: '-10Hz',
-    bassBoost: 5.4,
+    neuralRate: '-22%',
+    neuralPitch: '-36Hz',
+    bassBoost: 9.2,
+    isZombieVoice: true,
+    zombiePitchRate: 0.56,
     sapiVoice: 'David',
-    sapiRate: -2,
+    sapiRate: -4,
     gender: 'male'
   },
   pvz_garg_crusher: {
     dialectLabel: 'Mega-Gargantuar Vase-Crusher',
     neuralVoice: 'en-AU-WilliamMultilingualNeural',
-    neuralRate: '-5%',
-    neuralPitch: '-9Hz',
-    bassBoost: 5.2,
+    neuralRate: '-20%',
+    neuralPitch: '-34Hz',
+    bassBoost: 9.0,
+    isZombieVoice: true,
+    zombiePitchRate: 0.58,
     sapiVoice: 'David',
-    sapiRate: -2,
+    sapiRate: -4,
     gender: 'male'
   },
   pvz_garg_overlord: {
     dialectLabel: 'Dread Gargantuar Lord Stomp',
     neuralVoice: 'en-US-ChristopherNeural',
-    neuralRate: '-6%',
-    neuralPitch: '-10Hz',
-    bassBoost: 5.4,
+    neuralRate: '-22%',
+    neuralPitch: '-38Hz',
+    bassBoost: 9.5,
+    isZombieVoice: true,
+    zombiePitchRate: 0.55,
     sapiVoice: 'David',
-    sapiRate: -2,
+    sapiRate: -4,
+    gender: 'male'
+  },
+  pvz_zombie_shambler: {
+    dialectLabel: 'Undead Lawn Zombie',
+    neuralVoice: 'en-US-RogerNeural',
+    neuralRate: '-24%',
+    neuralPitch: '-32Hz',
+    bassBoost: 8.4,
+    isZombieVoice: true,
+    zombiePitchRate: 0.62,
+    sapiVoice: 'David',
+    sapiRate: -4,
+    gender: 'male'
+  },
+  pvz_jackbox_zombie: {
+    dialectLabel: 'Jack-in-the-Box Exploding Zombie',
+    neuralVoice: 'en-GB-RyanNeural',
+    neuralRate: '-14%',
+    neuralPitch: '-26Hz',
+    bassBoost: 7.8,
+    isZombieVoice: true,
+    zombiePitchRate: 0.68,
+    sapiVoice: 'David',
+    sapiRate: -3,
     gender: 'male'
   },
   pvz_goblin_imp: {
     dialectLabel: 'Goblin Imp Gremlin',
     neuralVoice: 'en-GB-OliverNeural',
-    neuralRate: '+8%',
-    neuralPitch: '+10Hz',
-    bassBoost: 1.2,
+    neuralRate: '-10%',
+    neuralPitch: '-20Hz',
+    bassBoost: 6.2,
+    isZombieVoice: true,
+    zombiePitchRate: 0.72,
     sapiVoice: 'David',
-    sapiRate: 3,
+    sapiRate: -2,
     gender: 'male'
   },
 
@@ -935,10 +982,38 @@ function resolveVoicePriority(priority, fallback = VOICE_PRIORITY.MEDIUM) {
   return fallback;
 }
 
-function buildVoiceEqNodes(ctx, sfxCue = '') {
-  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || !sfxCue) return [];
+function buildVoiceEqNodes(ctx, sfxCue = '', seg = null) {
+  const isZombie = Boolean(seg?.profile?.isZombieVoice);
+  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || (!sfxCue && !isZombie)) return [];
   const nodes = [];
   try {
+    if (isZombie) {
+      // Deep Monstrous Undead Zombie Acoustic Filter (massive chest sub-bass, hollow undead throat & raspy growl!)
+      const sub = ctx.createBiquadFilter();
+      sub.type = 'lowshelf';
+      sub.frequency.value = 190;
+      sub.gain.value = 10.5;
+      const throat = ctx.createBiquadFilter();
+      throat.type = 'peaking';
+      throat.frequency.value = 340;
+      throat.Q.value = 1.6;
+      throat.gain.value = 6.2;
+      const darkLp = ctx.createBiquadFilter();
+      darkLp.type = 'lowpass';
+      darkLp.frequency.value = 1650;
+      nodes.push(sub, throat, darkLp);
+      if (typeof ctx.createWaveShaper === 'function') {
+        const shaper = ctx.createWaveShaper();
+        const curve = new Float32Array(256);
+        for (let i = 0; i < 256; i++) {
+          const x = (i * 2) / 256 - 1;
+          curve[i] = Math.tanh(x * 2.1);
+        }
+        shaper.curve = curve;
+        nodes.push(shaper);
+      }
+      return nodes;
+    }
     if (sfxCue.startsWith('enemy')) {
       // Distinct rival stage-intercom acoustic edge (tighter highs + presence bite!)
       const hp = ctx.createBiquadFilter();
@@ -1386,6 +1461,12 @@ class CharacterVoiceEngine {
   }
 
   computeLivePlaybackRate(seg = this.currentSeg) {
+    if (seg?.profile?.isZombieVoice) {
+      // Deeply pitched-down zombie rate (played with preservesPitch = false so voice drops a full octave!)
+      const zBase = Number(seg.profile.zombiePitchRate) || 0.62;
+      const qBump = this.speechQueue.length >= 2 ? 0.06 : 0;
+      return Math.max(0.52, Math.min(0.76, zBase + qBump));
+    }
     const emo = seg?.emotion || EMOTION_PROSODY.tender_love;
     const base = (emo.pbRate || 1.24) * (seg?.fast ? 1.06 : 1.02);
     const qLen = this.speechQueue.length;
@@ -1409,11 +1490,12 @@ class CharacterVoiceEngine {
     return Math.max(1.20, Math.min(3.65, base * catchupMult));
   }
 
-  _applyPlaybackRateSafe(audioEl, rate) {
+  _applyPlaybackRateSafe(audioEl, rate, seg = null) {
     if (!audioEl) return;
-    audioEl.preservesPitch = true;
-    audioEl.mozPreservesPitch = true;
-    audioEl.webkitPreservesPitch = true;
+    const preserve = !Boolean(seg?.profile?.isZombieVoice);
+    audioEl.preservesPitch = preserve;
+    audioEl.mozPreservesPitch = preserve;
+    audioEl.webkitPreservesPitch = preserve;
     try {
       audioEl.playbackRate = rate;
     } catch {
@@ -1430,7 +1512,7 @@ class CharacterVoiceEngine {
     if (targetEl && targetSeg) {
       try {
         const targetRate = this.computeLivePlaybackRate(targetSeg);
-        this._applyPlaybackRateSafe(targetEl, targetRate);
+        this._applyPlaybackRateSafe(targetEl, targetRate, targetSeg);
       } catch {}
     }
     if (lead && lead._isLastSegment && !lead._dovetailFired) {
@@ -1742,7 +1824,7 @@ class CharacterVoiceEngine {
         new Promise((resAudio) => {
           const blobUrl = URL.createObjectURL(new Blob([entry.bytes], { type: entry.mime || 'audio/mpeg' }));
           const audioEl = new Audio(blobUrl);
-          this._applyPlaybackRateSafe(audioEl, targetRate);
+          this._applyPlaybackRateSafe(audioEl, targetRate, seg);
           audioEl.volume = seg.role === 'narrator' ? 1.0 : 0.98;
           this.currentAudioEl = audioEl;
           if (channel) channel.audioEl = audioEl;
@@ -1751,10 +1833,10 @@ class CharacterVoiceEngine {
           let eqNodes = [];
           let panner = null;
           let gainNode = null;
-          if (ctx && (targetPan !== 0 || cueType) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
+          if (ctx && (targetPan !== 0 || cueType || seg?.profile?.isZombieVoice) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
             try {
               mediaSource = ctx.createMediaElementSource(audioEl);
-              eqNodes = buildVoiceEqNodes(ctx, cueType);
+              eqNodes = buildVoiceEqNodes(ctx, cueType, seg);
               panner = ctx.createStereoPanner();
               panner.pan.value = targetPan;
               try { panner.pan.setValueAtTime(targetPan, ctx.currentTime); } catch {}
@@ -1950,10 +2032,15 @@ class CharacterVoiceEngine {
           u.voice = chosenPool[h % chosenPool.length];
         }
         const liveRate = this.computeLivePlaybackRate(seg);
-        u.rate = Math.max(1.42, Math.min(3.0, liveRate * 1.08));
-        const basePitch = seg.profile?.gender === 'male' ? 0.88 : 1.04;
-        const charPitchOffset = ((h % 7) - 3) * 0.025; // fixed per character!
-        u.pitch = Math.max(0.8, Math.min(1.22, basePitch + charPitchOffset));
+        if (seg.profile?.isZombieVoice) {
+          u.rate = 0.72;
+          u.pitch = 0.24;
+        } else {
+          u.rate = Math.max(1.42, Math.min(3.0, liveRate * 1.08));
+          const basePitch = seg.profile?.gender === 'male' ? 0.88 : 1.04;
+          const charPitchOffset = ((h % 7) - 3) * 0.025; // fixed per character!
+          u.pitch = Math.max(0.8, Math.min(1.22, basePitch + charPitchOffset));
+        }
         audio.setDucked(true);
         u.onend = () => {
           if (this.currentSeg === seg) this.currentSeg = null;

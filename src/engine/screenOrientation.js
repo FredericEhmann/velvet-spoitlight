@@ -27,6 +27,7 @@ export const GAME_ORIENTATION_MAP = {
   arcade_bejeweled: 'landscape',
   arcade_jewels: 'landscape',
   arcade_baby_puzzle: 'landscape',
+  arcade_pacman_256: 'landscape',
   arcade_vase_smasher: 'landscape',
   arcade_tennis: 'landscape',
   arcade_jumprun: 'landscape',

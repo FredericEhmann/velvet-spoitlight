@@ -250,7 +250,7 @@ export function getRegionalProfileForGame(gameId = '') {
   if (/nba_hangtime|basketball/.test(g)) return GAME_REGIONAL_PROFILES.basketball_nba;
   if (/trackmania/.test(g)) return GAME_REGIONAL_PROFILES.trackmania;
   if (/ilonggo|merienda/.test(g)) return GAME_REGIONAL_PROFILES.filipino;
-  if (/bomber|mario|kart|skate|mvc2|contra|tetris|puzzle|tennis|paperio|vampire|hangtime|jewel|jumprun/.test(g)) {
+  if (/bomber|mario|kart|skate|mvc2|contra|tetris|puzzle|pacman|tennis|paperio|vampire|hangtime|jewel|jumprun/.test(g)) {
     return GAME_REGIONAL_PROFILES.arcade_jp_west;
   }
   return GAME_REGIONAL_PROFILES.global_stage;

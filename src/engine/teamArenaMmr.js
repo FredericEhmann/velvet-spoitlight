@@ -820,17 +820,31 @@ export const DEVICE_GAME_CATALOG = [
     }
   },
   {
-    id: 'arcade_baby_puzzle',
-    name: 'Baby Puzzle Fighter 2v2 (Crystal-Clear)',
-    icon: '👶🧩',
-    category: 'arena2v2',
-    modeTag: '2v2 Chibi Clash · Live Guide',
-    desc: 'Crystal-clear Super Puzzle Fighter 2v2! Stack color gems, drop spinning Crash Orbs to pop glowing previewed clusters, & watch your visible AI Partner drop combos alongside you!',
-    devices: { xbox: 'ideal', kbMouse: 'ideal', touch: 'great' },
+    id: 'arcade_pacman_256',
+    name: 'PAC-MAN 256 · 2-Player Co-Op Glitch Maze!',
+    icon: '🟡👻',
+    category: 'fetzer',
+    modeTag: '2P Endless Co-Op · 256 Glitch · Laser/Fire/Freeze · Revive Hearts',
+    desc: 'Authentic 2-Player PAC-MAN 256! Outrun the rising 256 Glitch together, chain 256 Pac-Dots in a row for a screen-clearing Glitch Nuke, unleash Laser, Fire Trail, Freeze, Tornado, Bomb & Dot Magnet power-ups against Blinky/Pinky/Inky/Sue/Funky/Spunky, and grab 💖 Revive Hearts to rescue your partner!',
+    devices: { xbox: 'ideal', xbox2: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
     controlHint: {
-      xbox: 'D-Pad/Stick Move · [A/X] Rot L · [B] Rot R · [Down] Fast · [Up] Slam (Watch Glowing Pop Preview!) · [Y] Super!',
-      kbMouse: 'A/D Move · W/Q/E Rotate · S Soft Drop · Space Slam · F Baby Super!',
-      touch: 'Tap Left/Right/Rotate/Slam Quick Pads'
+      xbox: 'Pad 1 Stick/D-Pad = P1 Pac-Man · Pad 2 Stick/D-Pad = P2 Ms. Pac-Man (Silky Corner Buffering!)',
+      kbMouse: 'WASD = P1 Pac-Man · Arrow Keys = P2 Ms. Pac-Man · [P] Pause',
+      touch: 'Swipe Anywhere or Tap Crisp Corner D-Pad!'
+    }
+  },
+  {
+    id: 'arcade_baby_puzzle',
+    name: 'Super Puzzle Fighter 2v2 (4 Separate Wells · Real 2P!)',
+    icon: '💎⚔️',
+    category: 'arena2v2',
+    modeTag: '2v2 Separate Boards · Power Gems · Chains · Counter Shield',
+    desc: 'Real Super Puzzle Fighter 2v2! P1 and P2 each get their OWN completely separate 6×12 gem well and separate falling gem pairs against two Rival wells! Build 2×2+ Power Gems, detonate Crash Orbs & Rainbow Diamonds, cancel incoming Counter Gems for your teammate, and chain massive combos!',
+    devices: { xbox: 'ideal', xbox2: 'ideal', kbMouse: 'ideal', touch: 'great' },
+    controlHint: {
+      xbox: 'Each Pad Controls Its Own Well: Stick/D-Pad Move · [A/X] Rot L · [B/Y] Rot R · [Up/RB] Hard Drop · [Down] Soft Drop',
+      kbMouse: 'P1 (Left Well): A/D Move · W/Q/E Rotate · Space Drop | P2 (2nd Well): Arrows + Enter Drop',
+      touch: 'Swipe Left/Right/Down or Tap to Rotate on P1 Board!'
     }
   },
   {
@@ -1590,7 +1604,7 @@ const TWO_PAD_IDEAL_GAMES = new Set([
   'arcade_wow_3d', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_nba_hangtime_2v2', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_moba',
   'arcade_dust2', 'arcade_zerg_2v2', 'arcade_mario_maker', 'arcade_tetris', 'arcade_tennis',
   'arcade_jewels', 'arcade_wordle', 'arcade_magic_2v2', 'arcade_hearthstone_2v2',
-  'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_paperio',
+  'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_pacman_256', 'arcade_paperio',
   'fetzer_kart', 'fetzer_skate', 'fetzer_hangtime', 'fetzer_vampire', 'fetzer_ambush', 'fetzer_memes',
   'arcade_brick_breaker', 'arcade_element_td', 'arcade_legion_td', 'arcade_clash_royale',
   'arcade_chess_2v2', 'arcade_sudoku_2v2', 'arcade_boggle_2v2', 'arcade_chore_2v2', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush'

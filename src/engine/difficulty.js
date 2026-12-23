@@ -258,6 +258,7 @@ export const TASK_MMR_CATALOG = {
   arcade_f1_3d: { id: 'arcade_f1_3d', icon: '🏁', label: 'Formula 1 3D (3-Race F1 GP)', short: 'F1 3D' },
   arcade_rocket_league_3d: { id: 'arcade_rocket_league_3d', icon: '🚗⚽🚀', label: 'Velvet Rocket League 3D', short: 'Rocket 3D' },
   arcade_nba_hangtime_2v2: { id: 'arcade_nba_hangtime_2v2', icon: '🏀🔥', label: 'NBA Hangtime 3D Legends (2v2)', short: 'Hangtime3D' },
+  arcade_pacman_256: { id: 'arcade_pacman_256', icon: '🟡👻', label: 'PAC-MAN 256 (2P Co-Op Glitch Maze)', short: 'PacMan256' },
   arcade_trackmania_3d: { id: 'arcade_trackmania_3d', icon: '🏁⚡', label: 'Velvet Trackmania 3D', short: 'Trackmania' },
   arcade_dust2: { id: 'arcade_dust2', icon: '🔫', label: 'CS 1.6 de_dust2 2v2 3D', short: 'Dust2' },
   arcade_zerg_2v2: { id: 'arcade_zerg_2v2', icon: '🪳', label: 'SwarmCraft 2 · ZvZ 2v2 RTS', short: 'SC2 ZvZ' },

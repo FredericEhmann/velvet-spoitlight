@@ -404,6 +404,104 @@ export function drawCuteDefender(ctx, p, x, y, animT, { alpha = 1, preview = fal
     ctx.fill();
 
     drawCuteFace(ctx, 1, -7, { blink, mood: 'happy', eyeSpread: 5.5, scale: 0.92 });
+  } else if (p.type === 'threepeater') {
+    // 🌿🌿🌿 THREEPEATER — 3 adorable bouncing emerald pea heads shooting 3 lanes at once!
+    ctx.fillStyle = '#16a34a';
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.8;
+    [-1, 1].forEach((dir) => {
+      ctx.beginPath();
+      ctx.ellipse(dir * 14, 22, 12, 5.5, dir * 0.25, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    });
+    const heads = [
+      { ox: -11, oy: -20, rot: -0.22 },
+      { ox: 4,   oy: -10, rot: 0 },
+      { ox: -8,  oy: 4,   rot: 0.20 }
+    ];
+    heads.forEach((hd, idx) => {
+      const bob = Math.sin(animT * 5 + idx * 1.8) * 1.8;
+      // Stem
+      ctx.strokeStyle = '#22c55e';
+      ctx.lineWidth = 4.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 20);
+      ctx.quadraticCurveTo(hd.ox * 0.7 - 4, hd.oy + 12, hd.ox, hd.oy + bob);
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(hd.ox, hd.oy + bob);
+      ctx.rotate(hd.rot);
+      const hg = ctx.createRadialGradient(-3, -4, 2, 0, 0, 13);
+      hg.addColorStop(0, '#bbf7d0'); hg.addColorStop(0.55, '#22c55e'); hg.addColorStop(1, '#15803d');
+      ctx.fillStyle = hg;
+      ctx.strokeStyle = '#14532d';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Snout
+      const sn = 1 + bounce * 0.24;
+      ctx.save(); ctx.translate(9, 0); ctx.scale(sn, 1 / Math.sqrt(sn));
+      ctx.fillStyle = hg;
+      ctx.beginPath(); ctx.roundRect(-2, -4.8, 8.5, 9.6, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#052e16';
+      ctx.beginPath(); ctx.ellipse(5.8, 0, 1.9, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      drawCuteFace(ctx, 0.5, 0.5, { blink, mood: 'happy', eyeSpread: 3.6, scale: 0.62 });
+      ctx.restore();
+    });
+  } else if (p.type === 'splitpea') {
+    // 🫛↔️ SPLIT PEA — Backshooting Dual-Headed Plant (1 Pea Forward + 2 Rapid Peas BACKWARD!)
+    ctx.fillStyle = '#16a34a';
+    ctx.strokeStyle = '#14532d';
+    ctx.lineWidth = 1.8;
+    [-1, 1].forEach((dir) => {
+      ctx.beginPath();
+      ctx.ellipse(dir * 14, 21, 12, 5.5, dir * 0.28, 0, Math.PI * 2);
+      ctx.fill(); ctx.stroke();
+    });
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 6.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, 20); ctx.lineTo(0, -4); ctx.stroke();
+
+    const hg = ctx.createRadialGradient(0, -14, 3, 0, -8, 22);
+    hg.addColorStop(0, '#a7f3d0'); hg.addColorStop(0.55, '#10b981'); hg.addColorStop(1, '#047857');
+
+    // LEFT BACKSHOOTING HEAD (Repeater Twin-Shot Facing LEFT!)
+    ctx.save();
+    ctx.translate(-9, -8);
+    ctx.fillStyle = hg; ctx.strokeStyle = '#064e3b'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const snB = 1 + bounce * 0.26;
+    ctx.save(); ctx.translate(-11, 0); ctx.scale(snB, 1 / Math.sqrt(snB));
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.roundRect(-8, -6.2, 11, 12.4, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#022c22';
+    ctx.beginPath(); ctx.ellipse(-6.5, 0, 2.3, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    drawCuteFace(ctx, -1, 0.5, { blink, mood: 'fierce', eyeSpread: 4.2, scale: 0.72 });
+    ctx.restore();
+
+    // RIGHT FORWARD HEAD (Facing RIGHT!)
+    ctx.save();
+    ctx.translate(9, -8);
+    ctx.fillStyle = hg; ctx.strokeStyle = '#064e3b'; ctx.lineWidth = 1.9;
+    ctx.beginPath(); ctx.arc(0, 0, 12.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.translate(11, 0); ctx.scale(snB, 1 / Math.sqrt(snB));
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.roundRect(-3, -6.2, 11, 12.4, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#022c22';
+    ctx.beginPath(); ctx.ellipse(6.5, 0, 2.3, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    drawCuteFace(ctx, 1, 0.5, { blink, mood: 'happy', eyeSpread: 4.2, scale: 0.72 });
+    ctx.restore();
+
+    // Cute double-arrow crown indicator (↔)
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('◀▶', 0, -24);
   } else if (p.type === 'nut') {
     // Super cute chubby Velvet Wall-Nut!
     const hpRatio = (p.hp || 280) / (p.maxHp || 280);
@@ -1078,13 +1176,25 @@ export function drawCuteShambler(ctx, z, x, y, animT) {
     return;
   }
   const isImp = z.type === 'imp';
+  const isJack = z.type === 'jackbox';
   const chilled = z.chillT > 0;
-  const step = Math.sin(z.wobble || animT * (isImp ? 11 : 5));
+  const fuseUrgent = isJack && (z.fuseT ?? 9) <= 1.85;
+  const step = Math.sin(z.wobble || animT * (isImp ? 11 : isJack ? 9 : 5));
   const scale = isImp ? 0.68 : 1.0;
 
   ctx.save();
-  ctx.translate(x, y + (isImp ? 8 : 0) + Math.abs(step) * (isImp ? -5 : -3));
+  const jitterX = fuseUrgent ? Math.sin(animT * 52) * 3.5 : 0;
+  ctx.translate(x + jitterX, y + (isImp ? 8 : 0) + Math.abs(step) * (isImp ? -5 : -3));
   ctx.scale(scale, scale);
+
+  // Pulsing red 3x3 danger halo when Jack-in-the-Box is about to EXPLODE!!
+  if (isJack) {
+    const pulse = fuseUrgent ? 0.35 + Math.abs(Math.sin(animT * 18)) * 0.42 : 0.14;
+    ctx.fillStyle = `rgba(244, 63, 94, ${pulse})`;
+    ctx.beginPath();
+    ctx.arc(0, 4, fuseUrgent ? 34 : 24, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Ground shadow
   ctx.fillStyle = 'rgba(8, 18, 12, 0.45)';
@@ -1092,10 +1202,10 @@ export function drawCuteShambler(ctx, z, x, y, animT) {
   ctx.ellipse(0, 26, 17, 6, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.rotate(step * (isImp ? 0.16 : 0.08));
+  ctx.rotate(step * (isImp ? 0.16 : isJack ? 0.12 : 0.08));
 
-  // Cute velvet coat body
-  ctx.fillStyle = z.hitFlash > 0.2 ? '#ffffff' : chilled ? '#3b82f6' : isImp ? '#ec4899' : '#581c87';
+  // Cute velvet coat body (or Classic White Straitjacket with Buckle Straps for Jack-in-the-Box Zombie!)
+  ctx.fillStyle = z.hitFlash > 0.2 ? '#ffffff' : chilled ? '#3b82f6' : isJack ? (fuseUrgent && Math.floor(animT * 14) % 2 === 0 ? '#fda4af' : '#f1f5f9') : isImp ? '#ec4899' : '#581c87';
   ctx.strokeStyle = '#1e1b4b';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1103,17 +1213,39 @@ export function drawCuteShambler(ctx, z, x, y, animT) {
   ctx.fill();
   ctx.stroke();
 
-  // Crooked crimson bowtie!
-  ctx.fillStyle = '#fb7185';
-  ctx.beginPath();
-  ctx.moveTo(-6, 6);
-  ctx.lineTo(0, 9);
-  ctx.lineTo(6, 6);
-  ctx.lineTo(6, 12);
-  ctx.lineTo(0, 9);
-  ctx.lineTo(-6, 12);
-  ctx.closePath();
-  ctx.fill();
+  if (isJack) {
+    // Straitjacket buckles & wild crimson Jack-in-the-Box crank!
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(-11, 9); ctx.lineTo(11, 9); ctx.moveTo(-11, 16); ctx.lineTo(11, 16); ctx.stroke();
+    // Glowing Jack-in-the-Box held in front!
+    const bx = -19;
+    const by = 4 + Math.sin(animT * 12) * 1.5;
+    ctx.fillStyle = fuseUrgent ? '#ef4444' : '#dc2626';
+    ctx.strokeStyle = '#fef08a';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(bx - 9, by - 9, 18, 18, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.font = '900 11px "Plus Jakarta Sans", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(fuseUrgent ? '💣' : '★', bx, by + 0.5);
+    // Floating eerie music notes ("Pop goes the weasel!")
+    ctx.fillStyle = fuseUrgent ? '#fde047' : '#fda4af';
+    ctx.font = '900 11px sans-serif';
+    ctx.fillText('♪', bx - 10, by - 14 - Math.abs(Math.sin(animT * 7)) * 7);
+    ctx.fillText('♫', bx + 8, by - 17 - Math.abs(Math.cos(animT * 7)) * 7);
+  } else {
+    // Crooked crimson bowtie!
+    ctx.fillStyle = '#fb7185';
+    ctx.beginPath();
+    ctx.moveTo(-6, 6);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(6, 6);
+    ctx.lineTo(6, 12);
+    ctx.lineTo(0, 9);
+    ctx.lineTo(-6, 12);
+    ctx.closePath();
+    ctx.fill();
+  }
 
   // Outstretched goofy shambling arm pointing left!
   ctx.strokeStyle = chilled ? '#93c5fd' : '#a3e635';
