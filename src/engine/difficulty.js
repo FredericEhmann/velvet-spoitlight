@@ -256,6 +256,8 @@ export const TASK_MMR_CATALOG = {
   arcade_wow_dungeon_05: { id: 'arcade_wow_dungeon_05', icon: '🐉', label: 'WoW 3D · Blackwing Lair Dragonspire', short: 'Blackwing' },
   arcade_gt_3d: { id: 'arcade_gt_3d', icon: '🏎️', label: 'Gran Turismo 3D (3-Race GT3 GP)', short: 'GT3 3D' },
   arcade_f1_3d: { id: 'arcade_f1_3d', icon: '🏁', label: 'Formula 1 3D (3-Race F1 GP)', short: 'F1 3D' },
+  arcade_rocket_league_3d: { id: 'arcade_rocket_league_3d', icon: '🚗⚽🚀', label: 'Velvet Rocket League 3D', short: 'Rocket 3D' },
+  arcade_trackmania_3d: { id: 'arcade_trackmania_3d', icon: '🏁⚡', label: 'Velvet Trackmania 3D', short: 'Trackmania' },
   arcade_dust2: { id: 'arcade_dust2', icon: '🔫', label: 'CS 1.6 de_dust2 2v2 3D', short: 'Dust2' },
   arcade_zerg_2v2: { id: 'arcade_zerg_2v2', icon: '🪳', label: 'SwarmCraft 2 · ZvZ 2v2 RTS', short: 'SC2 ZvZ' },
   arcade_rts_mission_01: { id: 'arcade_rts_mission_01', icon: '🌹', label: 'RTS Mission 01 · Velvet Gate Awakening', short: 'Mission 01' },
@@ -956,7 +958,124 @@ export function getDifficultyProfile(
   };
 }
 
-function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, opponentMmr = null) {
+function parseScorePairFromSummary(outcomeSummary = '', succeeded = true) {
+  const txt = String(outcomeSummary || '').trim();
+  if (!txt) return null;
+  // Strip clock timestamps like "in 2:14" or "0:45" so they are never mistaken for scores
+  const cleaned = txt.replace(/\b(?:in|at|time)\s+\d{1,2}:\d{2}\b/gi, ' ').replace(/\b0:\d{2}\b/g, ' ');
+  const parseNum = (s) => Number(String(s || '').replace(/,/g, ''));
+
+  // Pattern 1: "Blue 5 : 1 Orange" / "Our Team 7 – 2 Rivals" / "Blue 4 - 2 Red"
+  const teamDelim = cleaned.match(/\b(?:blue|our\s+team|your\s+team|you|us|team\s*1)\s*(?:team|squad)?\s*[:=]?\s*(\d[\d,]*)\s*(?::|–|—|-|\bto\b|\bvs\.?\b)\s*(?:evil|orange|red|rival(?:s)?|enemy|cpu|ai)?\s*(?:team|squad)?\s*(\d[\d,]*)\b/i);
+  if (teamDelim) {
+    const a = parseNum(teamDelim[1]);
+    const b = parseNum(teamDelim[2]);
+    if (Number.isFinite(a) && Number.isFinite(b)) return { playerScore: a, opponentScore: b };
+  }
+
+  // Pattern 2: "45,200 pts vs Evil 12,400 pts" / "Blue 18,400 pts (12L) vs Evil 9,200 pts"
+  const ptsVs = cleaned.match(/(\d[\d,]*)\s*(?:pts?|points?)\b(?:\s*\([^)]{1,18}\))?[^0-9]{0,20}\b(?:vs\.?|to)\b[^0-9]{1,28}(\d[\d,]*)\s*(?:pts?|points?)?/i);
+  if (ptsVs) {
+    const a = parseNum(ptsVs[1]);
+    const b = parseNum(ptsVs[2]);
+    if (Number.isFinite(a) && Number.isFinite(b)) {
+      return succeeded ? { playerScore: Math.max(a, b), opponentScore: Math.min(a, b) } : { playerScore: Math.min(a, b), opponentScore: Math.max(a, b) };
+    }
+  }
+
+  // Pattern 3: Compact scoreline like "5 : 1", "4-0", "21–12" (rejecting time-like 2-digit second strings > 15 on right with ':')
+  const compact = cleaned.match(/(?:^|[\s(—-])(\d{1,6})\s*([:–—-])\s*(\d{1,6})(?=$|[\s),.!])/);
+  if (compact) {
+    const a = parseNum(compact[1]);
+    const sep = compact[2];
+    const b = parseNum(compact[3]);
+    const looksLikeClock = sep === ':' && compact[3].length === 2 && b >= 15 && a <= 9;
+    if (!looksLikeClock && Number.isFinite(a) && Number.isFinite(b)) {
+      return succeeded ? { playerScore: Math.max(a, b), opponentScore: Math.min(a, b) } : { playerScore: Math.min(a, b), opponentScore: Math.max(a, b) };
+    }
+  }
+  return null;
+}
+
+function computeVictoryMarginScale({
+  succeeded = true,
+  scorePct = null,
+  margin = null,
+  playerScore = null,
+  opponentScore = null,
+  outcomeSummary = ''
+} = {}) {
+  let dominance = null; // 0.0 = razor-close game, 0.5 = standard margin, 1.0 = total blowout!
+
+  if (typeof margin === 'number' && Number.isFinite(margin)) {
+    dominance = Math.max(0, Math.min(1, margin));
+  } else {
+    let pScore = typeof playerScore === 'number' && Number.isFinite(playerScore) ? playerScore : null;
+    let oScore = typeof opponentScore === 'number' && Number.isFinite(opponentScore) ? opponentScore : null;
+    if (pScore === null || oScore === null) {
+      const parsed = parseScorePairFromSummary(outcomeSummary, succeeded);
+      if (parsed) {
+        pScore = parsed.playerScore;
+        oScore = parsed.opponentScore;
+      }
+    }
+    if (pScore !== null && oScore !== null) {
+      const diff = Math.abs(pScore - oScore);
+      const maxScore = Math.max(Math.abs(pScore), Math.abs(oScore), 1);
+      if (diff === 0) {
+        dominance = 0.08;
+      } else if (maxScore <= 15) {
+        // Low-scoring sports / sets / rounds (e.g. Rocket League, FIFA, Tennis, Soul Calibur):
+        // 1-point nail-biter -> ~0.16, 2-point solid -> ~0.42, 3-point strong -> ~0.68, 5+ blowout -> 1.0
+        const absDom = Math.max(0, Math.min(1, (diff - 0.5) / 4.2));
+        const relDom = Math.max(0, Math.min(1, diff / maxScore));
+        dominance = Math.max(0, Math.min(1, absDom * 0.68 + relDom * 0.32));
+      } else {
+        // High-scoring points / HP / territory games (e.g. Tony Hawk, Tetris, Bejeweled, Cards):
+        // Smooth concave curve so winning 45,000 vs 8,000 pays big while 12,400 vs 11,900 is clearly close!
+        const relDom = Math.max(0, Math.min(1, diff / maxScore));
+        dominance = Math.max(0, Math.min(1, Math.pow(relDom, 0.82)));
+      }
+    } else if (typeof scorePct === 'number' && Number.isFinite(scorePct)) {
+      if (succeeded) {
+        dominance = Math.max(0, Math.min(1, (scorePct - 65) / 35));
+      } else {
+        dominance = Math.max(0, Math.min(1, (68 - scorePct) / 46));
+      }
+    }
+  }
+
+  if (dominance === null) {
+    return { marginMult: 1.0, dominance: 0.5, marginLabel: '' };
+  }
+
+  if (succeeded) {
+    // Win multiplier: 0.64x for razor-close win -> 1.00x normal -> up to 1.65x for a huge blowout!
+    const marginMult = Number((0.64 + dominance * 1.01).toFixed(2));
+    let marginLabel = '';
+    if (marginMult >= 1.38) marginLabel = `💥 Blowout Win ×${marginMult.toFixed(2)} MMR`;
+    else if (marginMult >= 1.16) marginLabel = `🔥 Big Margin ×${marginMult.toFixed(2)} MMR`;
+    else if (marginMult <= 0.84) marginLabel = `⚔️ Close Win ×${marginMult.toFixed(2)} MMR`;
+    return { marginMult, dominance, marginLabel };
+  }
+
+  // Loss multiplier: 0.68x cushion for a close loss -> 1.00x normal -> 1.40x for a heavy defeat!
+  const marginMult = Number((0.68 + dominance * 0.72).toFixed(2));
+  let marginLabel = '';
+  if (marginMult <= 0.84) marginLabel = `🛡️ Close Loss ×${marginMult.toFixed(2)} MMR`;
+  else if (marginMult >= 1.24) marginLabel = `📉 Heavy Defeat ×${marginMult.toFixed(2)} MMR`;
+  return { marginMult, dominance, marginLabel };
+}
+
+function applyEloUpdateToEntry(
+  te,
+  succeeded,
+  weight,
+  scorePct,
+  isPractice,
+  opponentMmr = null,
+  { margin = null, playerScore = null, opponentScore = null, outcomeSummary = '' } = {}
+) {
   const prevMmr = te.mmr;
   const prevRank = getDivisionFromMmr(prevMmr);
   const prevMatches = Math.max(0, Number(te.matches || 0));
@@ -981,6 +1100,16 @@ function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, oppo
   let rawDelta = Math.round(kFactor * (actual - expected));
   let wrMult = 1.0;
   let wrBoostLabel = '';
+  const marginInfo = computeVictoryMarginScale({
+    succeeded,
+    scorePct,
+    margin,
+    playerScore,
+    opponentScore,
+    outcomeSummary
+  });
+  const marginMult = isPractice ? 1.0 : marginInfo.marginMult;
+  const marginLabel = isPractice ? '' : marginInfo.marginLabel;
 
   const nextMatches = prevMatches + 1;
   const nextWins = prevWins + (succeeded ? 1 : 0);
@@ -995,6 +1124,15 @@ function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, oppo
   } else {
     if (succeeded && rawDelta < 8) rawDelta = Math.max(8, Math.round(12 * weight));
     if (!succeeded && rawDelta > -8) rawDelta = -Math.max(8, Math.round(12 * weight));
+
+    // MARGIN-OF-VICTORY MMR SCALING:
+    // Winning by a huge point/goal blowout pays significantly more MMR than a razor-close nail-biter
+    // (and a razor-close defeat softens your MMR drop compared to getting blown out)!
+    if (succeeded) {
+      rawDelta = Math.max(6, Math.round(rawDelta * marginMult));
+    } else {
+      rawDelta = Math.min(-6, Math.round(rawDelta * marginMult));
+    }
 
     // WINRATE & HOT-STREAK MMR ACCELERATOR:
     // Extreme winrates (e.g. 10-0 -> winning #11 in a row!) dramatically boost MMR gains so you climb to your true rating fast!
@@ -1013,6 +1151,7 @@ function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, oppo
           wrBoostLabel = `⚡ ${nextStreak}W Streak ×${wrMult.toFixed(2)} MMR`;
         }
       }
+      rawDelta = Math.min(140, rawDelta);
     } else {
       const prevWr = prevMatches > 0 ? prevWins / prevMatches : 0.5;
       if (nextMatches >= 4 && nextWr <= 0.38) {
@@ -1027,6 +1166,7 @@ function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, oppo
         rawDelta = Math.min(-5, Math.round(rawDelta * wrMult));
         wrBoostLabel = `🛡️ High-WR Cushion (${nextWrPct}% WR · ×0.78 loss)`;
       }
+      rawDelta = Math.max(-110, rawDelta);
     }
   }
 
@@ -1052,6 +1192,8 @@ function applyEloUpdateToEntry(te, succeeded, weight, scorePct, isPractice, oppo
     newRank: getDivisionFromMmr(te.mmr),
     wrMult,
     wrBoostLabel,
+    marginMult,
+    marginLabel,
     winRatePct: nextWrPct,
     wins: te.wins || 0,
     matches: te.matches || 0,
@@ -1064,7 +1206,19 @@ export function recordDifficultyOutcome(
   state,
   succeeded,
   weight = 1,
-  { coopTogether = false, taskId = null, scorePct = null, comboKey = null, comboLabel = null, opponentMmr = null, deviceKey = null } = {}
+  {
+    coopTogether = false,
+    taskId = null,
+    scorePct = null,
+    comboKey = null,
+    comboLabel = null,
+    opponentMmr = null,
+    deviceKey = null,
+    margin = null,
+    playerScore = null,
+    opponentScore = null,
+    outcomeSummary = ''
+  } = {}
 ) {
   if (!state.difficulty) state.difficulty = createInitialDifficulty();
   hydrateDifficultyFromMmrLedger(state.difficulty);
@@ -1079,6 +1233,7 @@ export function recordDifficultyOutcome(
   const keysToUpdate = coopTogether && state?.coop?.enabled ? ['p1', 'p2'] : [activeKey];
   const perPlayerMmrResults = {};
   const isPractice = Boolean(getMinigameAssists().practiceMode);
+  const marginOpts = { margin, playerScore, opponentScore, outcomeSummary };
 
   keysToUpdate.forEach((k) => {
     const pd = ensurePlayerDiff(d, k);
@@ -1087,7 +1242,7 @@ export function recordDifficultyOutcome(
     // 1. Update exact Per-Task (and independent Per-Class/Hero/Race Combo!) Elo / MMR Rating!
     if (normTask) {
       const baseEntry = ensureTaskEntry(pd, normTask, effectiveDeviceKey);
-      const baseRes = applyEloUpdateToEntry(baseEntry, succeeded, normCombo ? weight * 0.65 : weight, scorePct, isPractice, opponentMmr);
+      const baseRes = applyEloUpdateToEntry(baseEntry, succeeded, normCombo ? weight * 0.65 : weight, scorePct, isPractice, opponentMmr, marginOpts);
       // Mirror ONLY PC ratings onto legacy pd.tasks so Phone/Tablet/Xbox MMR NEVER cross-contaminates with PC!
       if (effectiveDeviceKey === 'pc') {
         pd.tasks[normTask] = { ...baseEntry };
@@ -1097,7 +1252,7 @@ export function recordDifficultyOutcome(
       let primaryRes = baseRes;
       if (normCombo) {
         primaryEntry = ensureComboTaskEntry(pd, normTask, normCombo, effectiveDeviceKey, prettyComboLabel);
-        primaryRes = applyEloUpdateToEntry(primaryEntry, succeeded, weight, scorePct, isPractice, opponentMmr);
+        primaryRes = applyEloUpdateToEntry(primaryEntry, succeeded, weight, scorePct, isPractice, opponentMmr, marginOpts);
       }
 
       const devMeta = getMmrDeviceMeta(effectiveDeviceKey);
@@ -1129,6 +1284,8 @@ export function recordDifficultyOutcome(
         winStreak: primaryRes.winStreak || 0,
         wrMult: primaryRes.wrMult || 1.0,
         wrBoostLabel: primaryRes.wrBoostLabel || '',
+        marginMult: primaryRes.marginMult || 1.0,
+        marginLabel: primaryRes.marginLabel || '',
         overallTaskPrevMmr: baseRes.prevMmr,
         overallTaskMmr: baseEntry.mmr,
         overallTaskDelta: baseEntry.lastDelta,

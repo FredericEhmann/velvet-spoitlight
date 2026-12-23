@@ -1033,6 +1033,8 @@ export function mountCoopTetrisMinigame(container, opts) {
       streak: blueLines + (won ? 3 : 0),
       coopBonus: true,
       won,
+      playerScore: blueScore,
+      opponentScore: evilScore,
       outcomeSummary,
       practiceMode: getMinigameAssists().practiceMode
     });
@@ -2108,6 +2110,8 @@ export function mountCoopTennisMinigame(container, opts) {
       streak: bestRally,
       coopBonus: coop,
       won,
+      playerScore: myScore,
+      opponentScore: rivalScore,
       outcomeSummary: `Our Team ${myScore} – ${rivalScore} Rivals · Best Rally ${bestRally}`,
       practiceMode: getMinigameAssists().practiceMode
     });
@@ -2773,6 +2777,8 @@ export function mountCoopBejeweledMinigame(container, opts) {
       streak: bestCascade,
       coopBonus: true,
       won,
+      playerScore: blueScore,
+      opponentScore: evilScore,
       outcomeSummary: `Blue Team ${blueScore} pts vs Evil Team ${evilScore} pts · Best Chain ×${bestCascade}`,
       practiceMode: getMinigameAssists().practiceMode
     });

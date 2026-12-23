@@ -1107,7 +1107,11 @@ export function applyMinigameReward(
     comboKey = null,
     comboLabel = null,
     opponentMmr = null,
-    deviceKey = null
+    deviceKey = null,
+    margin = null,
+    playerScore = null,
+    opponentScore = null,
+    outcomeSummary = ''
   }
 ) {
   const safePct = Number.isFinite(Number(pct))
@@ -1455,7 +1459,11 @@ export function applyMinigameReward(
     comboKey,
     comboLabel,
     opponentMmr,
-    deviceKey
+    deviceKey,
+    margin,
+    playerScore,
+    opponentScore,
+    outcomeSummary
   });
   const mmrUpdate = diffRes.mmrUpdate || null;
   saveState(state);

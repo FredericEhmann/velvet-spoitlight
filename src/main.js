@@ -6400,10 +6400,14 @@ document.addEventListener('click', (e) => {
           comboKey: mmrComboKey,
           comboLabel: mmrComboLabel,
           opponentMmr: matchOpponentMmr,
-          deviceKey: lockedMmrDeviceKey
+          deviceKey: lockedMmrDeviceKey,
+          margin: typeof res.margin === 'number' ? res.margin : null,
+          playerScore: typeof res.playerScore === 'number' ? res.playerScore : null,
+          opponentScore: typeof res.opponentScore === 'number' ? res.opponentScore : null,
+          outcomeSummary
         });
         const mmrChip = rewardResult?.mmrUpdate
-          ? `🏅 ${rewardResult.mmrUpdate.deviceIcon || '🖥️'} ${rewardResult.mmrUpdate.deviceLabel || 'PC'} · ${rewardResult.mmrUpdate.taskShort}${rewardResult.mmrUpdate.comboLabel ? ` (${rewardResult.mmrUpdate.comboLabel})` : ''} ${rewardResult.mmrUpdate.delta >= 0 ? '+' : ''}${rewardResult.mmrUpdate.delta} MMR → ${rewardResult.mmrUpdate.newMmr}`
+          ? `🏅 ${rewardResult.mmrUpdate.deviceIcon || '🖥️'} ${rewardResult.mmrUpdate.deviceLabel || 'PC'} · ${rewardResult.mmrUpdate.taskShort}${rewardResult.mmrUpdate.comboLabel ? ` (${rewardResult.mmrUpdate.comboLabel})` : ''} ${rewardResult.mmrUpdate.delta >= 0 ? '+' : ''}${rewardResult.mmrUpdate.delta} MMR → ${rewardResult.mmrUpdate.newMmr}${rewardResult.mmrUpdate.marginLabel ? ` · ${rewardResult.mmrUpdate.marginLabel}` : ''}`
           : null;
         if (didWin) {
           audio.playArcadeFoley('victory_fanfare');

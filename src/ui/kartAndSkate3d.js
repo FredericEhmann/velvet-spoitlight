@@ -4876,6 +4876,8 @@ export function mountFetzerSkatepark(container, opts = {}) {
       pct,
       grade: gradeFromScore(pct),
       won,
+      playerScore: blueScore,
+      opponentScore: redScore,
       outcomeSummary: won
         ? `Blue Team shredded ${blueScore.toLocaleString()} pts vs Evil ${redScore.toLocaleString()} pts!`
         : `Evil Skaters took the Trick Attack ${redScore.toLocaleString()} to ${blueScore.toLocaleString()} — link Reverts + Manuals!`,
@@ -5591,8 +5593,10 @@ export function mountFetzerSkatepark(container, opts = {}) {
         let camLook = 0;
         let wantOllieHold = false;
         if (idx === 0) {
-          steer = Math.abs(pad0.lx) > 0.08 ? pad0.lx : ((keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0));
-          accel = (pad0.ly > 0.35 || keys['s']) ? 0.55 : (pad0.ly < -0.35 || keys['w']) ? 1.24 : 1.0;
+          const pad0Steer = Math.abs(pad0.lx) > 0.08 ? pad0.lx : ((pad0.right ? 1 : 0) - (pad0.left ? 1 : 0));
+          const pad0Vert = Math.abs(pad0.ly) > 0.08 ? pad0.ly : ((pad0.down ? 1 : 0) - (pad0.up ? 1 : 0));
+          steer = Math.abs(pad0Steer) > 0.05 ? pad0Steer : ((keys['d'] ? 1 : 0) - (keys['a'] ? 1 : 0));
+          accel = (pad0Vert > 0.35 || keys['s']) ? 0.55 : (pad0Vert < -0.35 || keys['w']) ? 1.24 : 1.0;
           camLook = Math.abs(pad0.rx) > 0.14 ? pad0.rx : 0;
           wantOllieHold = Boolean(pad0.a || keys['Space'] || ollieBtnHeld);
         } else if (idx === 1 && p2Ctrl.isHuman) {

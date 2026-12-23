@@ -95,7 +95,7 @@ export function resolveGameVoiceDomain(gameId = '') {
 // =========================================================================
 export const GAME_BANNER_STYLES = {
   rocket_league: {
-    killTitle: '💥 SUPERSONIC DEMO!!', killSub: 'Blasted them into sparks at supersonic speed!',
+    killTitle: '💥 SUPERSONIC POWER-SHOT!!', killSub: 'Ripped a rocket cannon straight past their keeper!',
     multiTitle: '🚀 AERIAL BANGER!!', multiSub: 'Flip-reset cannon straight into the upper ninety!',
     bigTitle: '⚽🚀 ROCKET GOAL!!', bigSub: 'Goal explosion shook the entire arena!',
     moveTitle: '🔥 NICE SHOT!!', tone: 'gold'
@@ -344,7 +344,7 @@ const GAME_VOICE_BANK = {
       big: [
         'WHAT A ROCKET BANGER!! Straight into the top corner with a massive goal explosion!!',
         'CALCULATED!! That dodge-flip aerial shot blew their whole defense off the pitch!!',
-        'BOOM! Supersonic demo and an open-net rocket goal — pure Grand Champion energy!!'
+        'BOOM! Supersonic bump play and an open-net rocket goal — pure Grand Champion energy!!'
       ],
       hurt: [
         'Close one — grab back-post boost and tighten our rotation on defense!',
@@ -359,12 +359,12 @@ const GAME_VOICE_BANK = {
         'Close overtime battle — next match our aerials bury them early!'
       ],
       oppStart: [
-        'Hope you know how to fast-aerial — we are demoing you and dunking every kickoff!',
+        'Hope you know how to fast-aerial — we are dunking every kickoff and taking every corner boost!',
         'No boost for you today — our supersonic rotation owns this whole stadium!'
       ],
       oppHit: [
         'WHAT A SAVE?! Wait — how did you flip-cancel that straight into our top shelf?!',
-        'Whoa, stop demoing our keeper and give us a second to grab boost!!'
+        'Whoa, stop bumping our keeper and give us a second to grab boost!!'
       ],
       oppHurtPlayer: [
         'WHAT A SAVE! WHAT A SAVE! Straight into your net — watch that goal explosion!!',
@@ -384,7 +384,7 @@ const GAME_VOICE_BANK = {
       ],
       big: [
         'WAS FÜR EIN RAKETEN-TOR!! Direkt mit Dodge-Flip in den Winkel gezimmert!!',
-        'TRAUMTOR UND TOR-EXPLOSION!! Überschall-Demo und eiskalt versenkt!!'
+        'TRAUMTOR UND TOR-EXPLOSION!! Überschall-Pass und eiskalt versenkt!!'
       ],
       hurt: [
         'Schnell zurück ins Tor und Boost tanken — wir drehen das sofort!',
@@ -399,7 +399,7 @@ const GAME_VOICE_BANK = {
         'Stark gekämpft — im nächsten Match holen wir uns den Pokal!'
       ],
       oppStart: ['Hoffentlich könnt ihr fliegen — wir schnappen euch jeden Boost weg!'],
-      oppHit: ['WIE BITTE GING DER REIN?! Hört auf unseren Torwart zu sprengen!!'],
+      oppHit: ['WIE BITTE GING DER REIN?! Lasst unserem Torwart doch mal kurz Luft!!'],
       oppHurtPlayer: ['TOR!! Eiskalt versenkt — genießt die Explosion!'],
       oppLose: ['GG — das nächste Match holen wir uns zurück!'],
       oppWin: ['Abpfiff — die Arena gehört heute komplett uns!']

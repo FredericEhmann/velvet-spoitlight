@@ -613,7 +613,7 @@ export const DEVICE_GAME_CATALOG = [
     icon: '🚗⚽🚀',
     category: 'arena2v2',
     modeTag: '3D WebGL Soccar · Aerial Boost · Dodge Flips · Ball Cam · MMR',
-    desc: 'Authentic 3D Rocket League car soccer with real controls! Drive, powerslide-drift, rocket-boost on ground AND fly through the sky for aerial goals, execute 360° directional dodge flips, grab 100-Boost corner canisters, trigger supersonic demolitions, toggle Ball Cam, and score 3D Goal Explosions in 2v2, 3v3 & 1v1!',
+    desc: 'Authentic 3D Rocket League car soccer with real controls! Drive, powerslide-drift, rocket-boost on ground AND fly through the sky for aerial goals, execute 360° directional dodge flips, grab 100-Boost corner canisters, pull off high-speed bump plays, toggle Ball Cam, and score 3D Goal Explosions in a huge stadium across 2v2, 3v3 & 1v1!',
     devices: { xbox: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
     controlHint: {
       xbox: 'L-Stick Steer/Pitch · [RT/LT] Gas/Rev · [B/RB] Rocket Boost · [A] Jump & Dodge Flip · [X/LB] Drift/Air-Roll · [Y] Ball Cam',

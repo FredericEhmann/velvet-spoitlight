@@ -23,3 +23,10 @@ portrait_wn_is.jpg
 portrait_mv_doom_f.jpg
 amina.jpg
 portrait_wn_is.jpg
+nb_creature_01.jpg
+nb_creature_02.jpg
+nb_creature_03.jpg
+nb_creature_04.jpg
+nb_creature_05.jpg
+nb_creature_06.jpg
+nb_creature_07.jpg

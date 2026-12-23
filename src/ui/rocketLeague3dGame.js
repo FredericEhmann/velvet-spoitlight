@@ -29,12 +29,12 @@ import { createAllyHypeSession, renderAiFlirtBannerCardHtml } from '../engine/al
 import { getActiveAiCompanion, getActivePartyContext, isRandomAiAllyMode, rollRandomAiAllyForGame } from '../engine/partyManager.js';
 import { renderAiCompanionInlinePillHtml } from './aiCompanionPicker.js';
 import { renderTopComboMmrSidebarHtml } from './topComboMmrPanel.js';
-import { burstGoldConfetti, screenAuraFlash, screenPunch } from './juice.js';
+import { burstGoldConfetti, screenAuraFlash } from './juice.js';
 import { gradeFromScore } from './minigames.js';
 import {
   VelvetWebGL3D,
   createFifaPitchCanvasTexture,
-  createSoccerBallCanvasTexture,
+  createRocketBallCanvasTexture,
   hexToRgb,
   mat4
 } from '../engine/velvetWebGl3d.js';
@@ -95,7 +95,7 @@ const BATTLE_CARS = [
     boostAccel: 43,
     turnRate: 2.75,
     flipPower: 19.0,
-    desc: 'Long flat muscle chassis built for booming flicks, redirects & supersonic demos.'
+    desc: 'Long flat muscle chassis built for booming flicks, redirects & supersonic power-shots.'
   },
   {
     id: 'fennec',
@@ -140,21 +140,34 @@ const MATCH_FORMATS = [
   { id: '1v1', label: '1v1 Duel', perTeam: 1, duration: 150 }
 ];
 
-// Arena geometry constants (meters)
-const ARENA_HW = 46;        // X in [-46, +46]
-const ARENA_HL = 64;        // Z in [-64, +64]; Blue defends -Z, Orange defends +Z
-const ARENA_CEIL = 26;      // Ceiling height
-const CORNER_CUT = 11.5;    // 45-degree corner bevel cut
-const GOAL_HW = 11.4;       // Goal mouth X in [-11.4, +11.4]
-const GOAL_H = 7.9;         // Crossbar height
-const GOAL_DEPTH = 9.5;     // Net depth behind goal line
-const BALL_R = 2.65;
+// Arena geometry constants (meters) — spacious pro stadium + generous goals!
+const ARENA_HW = 64;        // X in [-64, +64] (128m wide!)
+const ARENA_HL = 88;        // Z in [-88, +88] (176m long; Blue defends -Z, Orange defends +Z)
+const ARENA_CEIL = 34;      // High 34m aerial ceiling
+const CORNER_CUT = 16.0;    // Wide 45-degree corner bevel cut
+const GOAL_HW = 17.5;       // Big 35m wide goal mouth (X in [-17.5, +17.5])
+const GOAL_H = 12.0;        // Tall 12m crossbar for epic aerial & flick goals!
+const GOAL_DEPTH = 13.5;    // Deep 3D net pocket behind goal line
+const BALL_R = 3.05;
 const GRAVITY = 28.5;
+
+function safeRoundRect(ctx, x, y, w, h, r) {
+  if (typeof ctx.roundRect === 'function') {
+    ctx.roundRect(x, y, w, h, r);
+    return;
+  }
+  const rr = Math.min(r, w * 0.5, h * 0.5);
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
 
 const _rlCarMat = mat4.create();
 
 function drawRocketBattleCar3D(engine, car, boostFx) {
-  if (car.demoTimer > 0) return;
 
   // Ground shadow projected directly down onto turf!
   const shadowScale = clamp(1.0 - car.y * 0.032, 0.35, 1.0);
@@ -769,18 +782,29 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     }
     syncCanvasSizes();
 
+    let glContextLost = false;
+    const onContextLost = (e) => {
+      try { e.preventDefault(); } catch {}
+      glContextLost = true;
+    };
+    const onContextRestored = () => {
+      glContextLost = false;
+    };
+    glCanvas.addEventListener('webglcontextlost', onContextLost, false);
+    glCanvas.addEventListener('webglcontextrestored', onContextRestored, false);
+
     try {
       glEngine = new VelvetWebGL3D(glCanvas);
       glEngine.uploadCanvasTexture('rl_pitch', createFifaPitchCanvasTexture(), { repeat: false });
-      glEngine.uploadCanvasTexture('rl_ball', createSoccerBallCanvasTexture(), { repeat: false });
+      glEngine.uploadCanvasTexture('rl_ball', createRocketBallCanvasTexture(), { repeat: true });
       glEngine.setEnvironment({
         sunDir: [0.32, 0.90, 0.28],
         sunColor: [1.14, 1.08, 1.02],
         skyColor: [0.16, 0.26, 0.52],
         groundColor: [0.08, 0.22, 0.12],
         fogColor: [0.05, 0.08, 0.18],
-        fogStart: 120,
-        fogEnd: 340
+        fogStart: 195,
+        fogEnd: 540
       });
     } catch (err) {
       container.innerHTML = `<div class="modal-card stack"><p>WebGL 3D unavailable: ${esc(err?.message || err)}</p><button class="btn btn-primary" id="rl-err-close">Back</button></div>`;
@@ -790,33 +814,40 @@ export function mountRocketLeague3dGame(container, opts = {}) {
 
     rlSynth = createRocketAudioSynth();
 
-    // Boost Pads: 6 Big (100 boost, 10s respawn) + 12 Small (12 boost, 4s respawn)
+    // Boost Pads: 6 Big (100 boost, 10s respawn) + 12 Small (12 boost, 4s respawn) scaled to the grand stadium!
     const boostPads = [
       // 4 Corners + 2 Midfield Sidelines (Full 100 Boost Canisters!)
-      { x: -ARENA_HW + 7, z: -ARENA_HL + 9, big: true, cd: 0 },
-      { x: ARENA_HW - 7, z: -ARENA_HL + 9, big: true, cd: 0 },
-      { x: -ARENA_HW + 7, z: ARENA_HL - 9, big: true, cd: 0 },
-      { x: ARENA_HW - 7, z: ARENA_HL - 9, big: true, cd: 0 },
-      { x: -ARENA_HW + 4.5, z: 0, big: true, cd: 0 },
-      { x: ARENA_HW - 4.5, z: 0, big: true, cd: 0 },
+      { x: -ARENA_HW + 8.5, z: -ARENA_HL + 11, big: true, cd: 0 },
+      { x: ARENA_HW - 8.5, z: -ARENA_HL + 11, big: true, cd: 0 },
+      { x: -ARENA_HW + 8.5, z: ARENA_HL - 11, big: true, cd: 0 },
+      { x: ARENA_HW - 8.5, z: ARENA_HL - 11, big: true, cd: 0 },
+      { x: -ARENA_HW + 5.5, z: 0, big: true, cd: 0 },
+      { x: ARENA_HW - 5.5, z: 0, big: true, cd: 0 },
       // 12 Small Midfield / Goal-Box Pads (12 Boost each!)
-      { x: 0, z: -42, big: false, cd: 0 },
-      { x: -16, z: -36, big: false, cd: 0 },
-      { x: 16, z: -36, big: false, cd: 0 },
-      { x: 0, z: -20, big: false, cd: 0 },
-      { x: -20, z: -14, big: false, cd: 0 },
-      { x: 20, z: -14, big: false, cd: 0 },
-      { x: -20, z: 14, big: false, cd: 0 },
-      { x: 20, z: 14, big: false, cd: 0 },
-      { x: 0, z: 20, big: false, cd: 0 },
-      { x: -16, z: 36, big: false, cd: 0 },
-      { x: 16, z: 36, big: false, cd: 0 },
-      { x: 0, z: 42, big: false, cd: 0 }
+      { x: 0, z: -58, big: false, cd: 0 },
+      { x: -24, z: -48, big: false, cd: 0 },
+      { x: 24, z: -48, big: false, cd: 0 },
+      { x: 0, z: -28, big: false, cd: 0 },
+      { x: -28, z: -18, big: false, cd: 0 },
+      { x: 28, z: -18, big: false, cd: 0 },
+      { x: -28, z: 18, big: false, cd: 0 },
+      { x: 28, z: 18, big: false, cd: 0 },
+      { x: 0, z: 28, big: false, cd: 0 },
+      { x: -24, z: 48, big: false, cd: 0 },
+      { x: 24, z: 48, big: false, cd: 0 },
+      { x: 0, z: 58, big: false, cd: 0 }
     ];
 
+    const MAX_RL_PARTICLES = 72;
     const particles = [];
     function spawnBurst(x, y, z, count, colRgb, speed = 18, life = 0.75, size = 0.55) {
-      for (let i = 0; i < count; i++) {
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+      const room = Math.max(0, MAX_RL_PARTICLES - particles.length);
+      const n = Math.min(count, Math.max(4, room));
+      if (particles.length + n > MAX_RL_PARTICLES) {
+        particles.splice(0, particles.length + n - MAX_RL_PARTICLES);
+      }
+      for (let i = 0; i < n; i++) {
         const th = Math.random() * Math.PI * 2;
         const ph = (Math.random() - 0.25) * Math.PI;
         const spd = speed * (0.4 + Math.random() * 0.9);
@@ -925,24 +956,26 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       paused: false,
       goalBanner: null,
       quickChat: null,
-      goalWave: null
+      goalWave: null,
+      camShake: 0
     };
 
     function placeKickoffPositions() {
       ball.x = 0; ball.y = BALL_R + 0.1; ball.z = 0;
       ball.vx = 0; ball.vy = 0; ball.vz = 0;
+      ball.rx = 0; ball.rz = 0;
       ball.lastTouchCar = null;
       ball.lastTouchTeam = null;
 
       const blueSpawns = [
-        { x: -12, z: -30, yaw: 0.36 },
-        { x: 12, z: -38, yaw: -0.26 },
-        { x: 0, z: -48, yaw: 0 }
+        { x: -16, z: -40, yaw: 0.36 },
+        { x: 16, z: -52, yaw: -0.26 },
+        { x: 0, z: -66, yaw: 0 }
       ];
       const orangeSpawns = [
-        { x: 12, z: 30, yaw: Math.PI + 0.36 },
-        { x: -12, z: 38, yaw: Math.PI - 0.26 },
-        { x: 0, z: 48, yaw: Math.PI }
+        { x: 16, z: 40, yaw: Math.PI + 0.36 },
+        { x: -16, z: 52, yaw: Math.PI - 0.26 },
+        { x: 0, z: 66, yaw: Math.PI }
       ];
       let bi = 0, oi = 0;
       cars.forEach((c) => {
@@ -1116,6 +1149,8 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       window.removeEventListener('mousedown', onMouseDown);
       window.removeEventListener('mouseup', onMouseUp);
       glCanvas.removeEventListener('contextmenu', onCtxMenu);
+      glCanvas.removeEventListener('webglcontextlost', onContextLost, false);
+      glCanvas.removeEventListener('webglcontextrestored', onContextRestored, false);
       window.removeEventListener('resize', onResize);
     };
 
@@ -1184,10 +1219,10 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       let tz = predBz - attackDir * 3.8; // Approach slightly behind ball to shoot toward enemy goal!
 
       // Role rotation: defender stays goal-side unless ball is close or in our half!
-      if (car.role === 'defender' && predBz * attackDir > 12) {
-        tx = clamp(predBx * 0.48, -18, 18);
-        tz = ownGoalZ + attackDir * 20;
-      } else if (car.boost < 22 && Math.hypot(car.x - predBx, car.z - predBz) > 26) {
+      if (car.role === 'defender' && predBz * attackDir > 16) {
+        tx = clamp(predBx * 0.48, -24, 24);
+        tz = ownGoalZ + attackDir * 26;
+      } else if (car.boost < 22 && Math.hypot(car.x - predBx, car.z - predBz) > 32) {
         // Grab nearest available full boost canister!
         let bestPad = null;
         let bestD = 999;
@@ -1237,21 +1272,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     }
 
     function updateCar(car, inp, dt) {
-      if (car.demoTimer > 0) {
-        car.demoTimer -= dt;
-        if (car.demoTimer <= 0) {
-          const ownZ = car.team === 'blue' ? -ARENA_HL + 10 : ARENA_HL - 10;
-          car.x = (Math.random() < 0.5 ? -1 : 1) * (ARENA_HW - 11);
-          car.y = 0;
-          car.z = ownZ;
-          car.vx = 0; car.vy = 0; car.vz = 0;
-          car.yaw = car.team === 'blue' ? 0 : Math.PI;
-          car.pitch = 0; car.roll = 0;
-          car.boost = 33;
-          car.onGround = true;
-        }
-        return;
-      }
+      car.demoTimer = 0;
 
       const fwdX = Math.sin(car.yaw) * Math.cos(car.pitch);
       const fwdY = -Math.sin(car.pitch);
@@ -1557,87 +1578,78 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         }
       }
 
-      // Car vs Ball Collisions
-      for (let i = 0; i < cars.length; i++) {
-        const c = cars[i];
-        if (c.demoTimer > 0) continue;
-        const dx = ball.x - c.x;
-        const dy = ball.y - (c.y + 0.9);
-        const dz = ball.z - c.z;
-        const dist = Math.hypot(dx, dy, dz);
-        const hitR = BALL_R + c.spec.wid * 0.72;
-        if (dist < hitR && dist > 0.001) {
-          const nx = dx / dist;
-          const ny = dy / dist;
-          const nz = dz / dist;
-          ball.x = c.x + nx * (hitR + 0.08);
-          ball.y = Math.max(BALL_R, c.y + 0.9 + ny * (hitR + 0.08));
-          ball.z = c.z + nz * (hitR + 0.08);
+      // Car vs Ball Collisions (only during active play so hidden post-goal ball is never struck!)
+      if (match.phase === 'play') {
+        for (let i = 0; i < cars.length; i++) {
+          const c = cars[i];
+          const dx = ball.x - c.x;
+          const dy = ball.y - (c.y + 0.9);
+          const dz = ball.z - c.z;
+          const dist = Math.hypot(dx, dy, dz);
+          const hitR = BALL_R + c.spec.wid * 0.72;
+          if (dist < hitR && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            const nz = dz / dist;
+            ball.x = c.x + nx * (hitR + 0.08);
+            ball.y = Math.max(BALL_R, c.y + 0.9 + ny * (hitR + 0.08));
+            ball.z = c.z + nz * (hitR + 0.08);
 
-          const carSpd = Math.hypot(c.vx, c.vy, c.vz);
-          const flipBonus = c.flipTimer > 0 ? 15.5 : 0;
-          const hitPower = clamp(carSpd * 1.18 + 10.5 + flipBonus, 12, 68);
+            const carSpd = Math.hypot(c.vx, c.vy, c.vz);
+            const flipBonus = c.flipTimer > 0 ? 15.5 : 0;
+            const hitPower = clamp(carSpd * 1.18 + 10.5 + flipBonus, 12, 68);
 
-          // Check epic Save detection!
-          const ownGoalZ = c.team === 'blue' ? -ARENA_HL : ARENA_HL;
-          const headingToOwnGoal = (c.team === 'blue' && ball.vz < -10 && ball.z < -36) || (c.team === 'orange' && ball.vz > 10 && ball.z > 36);
-          if (headingToOwnGoal && Math.abs(ball.x) < GOAL_HW + 4) {
-            c.saves += 1;
-            if (c.team === 'blue') {
-              showQuickChat(c.name, '🧤 WHAT A SAVE!!', '#38bdf8');
-              hype?.onGoodMove({ kind: 'block', bannerTitle: '🧤 EPIC SAVE!!', bannerSub: `${c.name} denied the goal!`, bannerTone: 'emerald', forceFlirt: true });
+            // Check epic Save detection!
+            const saveZoneZ = ARENA_HL - 34;
+            const headingToOwnGoal = (c.team === 'blue' && ball.vz < -10 && ball.z < -saveZoneZ) || (c.team === 'orange' && ball.vz > 10 && ball.z > saveZoneZ);
+            if (headingToOwnGoal && Math.abs(ball.x) < GOAL_HW + 5) {
+              c.saves += 1;
+              if (c.team === 'blue') {
+                showQuickChat(c.name, '🧤 WHAT A SAVE!!', '#38bdf8');
+                try {
+                  hype?.onGoodMove({ kind: 'block', bannerTitle: '🧤 EPIC SAVE!!', bannerSub: `${c.name} denied the goal!`, bannerTone: 'emerald', forceFlirt: true });
+                } catch {}
+              }
             }
+
+            ball.vx = c.vx * 0.72 + nx * hitPower;
+            ball.vz = c.vz * 0.72 + nz * hitPower;
+            ball.vy = clamp(c.vy * 0.6 + Math.max(0.22, ny + 0.28) * hitPower * 0.56, 3.5, 32);
+
+            ball.lastTouchCar = c;
+            ball.lastTouchTeam = c.team;
+            c.touches += 1;
+
+            rlSynth?.playBallBoom(clamp(hitPower / 52, 0.25, 1.0));
+            spawnBurst(ball.x - nx * BALL_R, ball.y - ny * BALL_R, ball.z - nz * BALL_R, 10, c.team === 'blue' ? [0.25, 0.75, 1.0, 0.95] : [1.0, 0.55, 0.12, 0.95], 16, 0.42, 0.4);
+            if (c.isHuman && hitPower > 38) match.camShake = Math.max(match.camShake, 0.28);
           }
-
-          ball.vx = c.vx * 0.72 + nx * hitPower;
-          ball.vz = c.vz * 0.72 + nz * hitPower;
-          ball.vy = clamp(c.vy * 0.6 + Math.max(0.22, ny + 0.28) * hitPower * 0.56, 3.5, 32);
-
-          ball.lastTouchCar = c;
-          ball.lastTouchTeam = c.team;
-          c.touches += 1;
-
-          rlSynth?.playBallBoom(clamp(hitPower / 52, 0.25, 1.0));
-          spawnBurst(ball.x - nx * BALL_R, ball.y - ny * BALL_R, ball.z - nz * BALL_R, 10, c.team === 'blue' ? [0.25, 0.75, 1.0, 0.95] : [1.0, 0.55, 0.12, 0.95], 16, 0.42, 0.4);
-          if (c.isHuman && hitPower > 38) screenPunch(stageWrap, 5);
         }
       }
 
-      // Car vs Car Collisions + SUPERSONIC DEMOLITIONS (`💥 DEMO!`)
+      // Car vs Car Collisions — Pure Physical Bumps Only (Impossible to kill or demolish any car!)
       for (let i = 0; i < cars.length; i++) {
         for (let j = i + 1; j < cars.length; j++) {
           const a = cars[i], b = cars[j];
-          if (a.demoTimer > 0 || b.demoTimer > 0) continue;
           const dx = b.x - a.x;
           const dy = b.y - a.y;
           const dz = b.z - a.z;
           const d = Math.hypot(dx, dy, dz);
           if (d < 3.05 && d > 0.001) {
             const nx = dx / d, nz = dz / d;
-            if (a.team !== b.team && a.supersonic && !b.supersonic) {
-              b.demoTimer = 3.0;
-              a.demos += 1;
-              spawnBurst(b.x, b.y + 1.2, b.z, 26, [1.0, 0.45, 0.08, 0.96], 28, 0.85, 0.75);
-              rlSynth?.playGoalExplosion();
-              showQuickChat(a.name, `💥 BOOM! Demolished ${b.name}!`, '#f97316');
-              if (a.team === 'blue') hype?.onKill({ count: 1, victimName: b.name, killerName: a.name });
-            } else if (a.team !== b.team && b.supersonic && !a.supersonic) {
-              a.demoTimer = 3.0;
-              b.demos += 1;
-              spawnBurst(a.x, a.y + 1.2, a.z, 26, [1.0, 0.45, 0.08, 0.96], 28, 0.85, 0.75);
-              rlSynth?.playGoalExplosion();
-              showQuickChat(b.name, `💥 BOOM! Demolished ${a.name}!`, '#fb7185');
-            } else {
-              const push = (3.05 - d) * 0.55;
-              a.x -= nx * push; a.z -= nz * push;
-              b.x += nx * push; b.z += nz * push;
-              const tmpVx = a.vx; const tmpVz = a.vz;
-              a.vx = a.vx * 0.4 + b.vx * 0.6 - nx * 6;
-              a.vz = a.vz * 0.4 + b.vz * 0.6 - nz * 6;
-              b.vx = b.vx * 0.4 + tmpVx * 0.6 + nx * 6;
-              b.vz = b.vz * 0.4 + tmpVz * 0.6 + nz * 6;
-              audio.playHit();
-            }
+            const push = (3.05 - d) * 0.55;
+            a.x -= nx * push; a.z -= nz * push;
+            b.x += nx * push; b.z += nz * push;
+            const tmpVx = a.vx; const tmpVz = a.vz;
+            const bumpForce = (a.supersonic || b.supersonic) ? 10.5 : 6.0;
+            a.vx = a.vx * 0.4 + b.vx * 0.6 - nx * bumpForce;
+            a.vz = a.vz * 0.4 + b.vz * 0.6 - nz * bumpForce;
+            b.vx = b.vx * 0.4 + tmpVx * 0.6 + nx * bumpForce;
+            b.vz = b.vz * 0.4 + tmpVz * 0.6 + nz * bumpForce;
+            if (a.supersonic && !b.supersonic && b.onGround) { b.vy = Math.max(b.vy, 5.5); b.onGround = false; }
+            if (b.supersonic && !a.supersonic && a.onGround) { a.vy = Math.max(a.vy, 5.5); a.onGround = false; }
+            spawnBurst((a.x + b.x) * 0.5, Math.max(a.y, b.y) + 0.9, (a.z + b.z) * 0.5, 6, [1.0, 0.85, 0.35, 0.92], 12, 0.28, 0.32);
+            try { audio.playHit(); } catch {}
           }
         }
       }
@@ -1647,7 +1659,14 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       if (match.phase !== 'play') return;
       match.phase = 'goal';
       match.phaseTimer = 2.75;
-      const kmh = Math.round(Math.hypot(ball.vx, ball.vy, ball.vz) * 2.45);
+      match.camShake = 0.62;
+      const gx = Number.isFinite(ball.x) ? ball.x : 0;
+      const gy = Number.isFinite(ball.y) ? ball.y : BALL_R;
+      const gz = Number.isFinite(ball.z) ? ball.z : (scoringTeam === 'blue' ? ARENA_HL : -ARENA_HL);
+      const rawSpd = Math.hypot(ball.vx || 0, ball.vy || 0, ball.vz || 0);
+      const kmh = Number.isFinite(rawSpd) ? Math.max(12, Math.round(rawSpd * 2.45)) : 64;
+      ball.vx = 0; ball.vy = 0; ball.vz = 0;
+
       const scorer = ball.lastTouchCar && ball.lastTouchCar.team === scoringTeam
         ? ball.lastTouchCar
         : cars.find((c) => c.team === scoringTeam);
@@ -1657,27 +1676,28 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       else match.orangeScore += 1;
 
       const col = scoringTeam === 'blue' ? [0.22, 0.72, 1.0, 0.96] : [1.0, 0.46, 0.12, 0.96];
-      spawnBurst(ball.x, ball.y, ball.z, 46, col, 38, 1.35, 0.85);
-      spawnBurst(ball.x, ball.y, ball.z, 24, [1.0, 0.92, 0.35, 0.96], 24, 1.1, 0.65);
-      match.goalWave = { x: ball.x, y: ball.y, z: ball.z, r: 2.0, col, t: 1.1 };
+      spawnBurst(gx, gy, gz, 26, col, 34, 1.2, 0.8);
+      spawnBurst(gx, gy, gz, 14, [1.0, 0.92, 0.35, 0.96], 22, 0.95, 0.62);
+      match.goalWave = { x: gx, y: gy, z: gz, r: 2.0, col, t: 0.95 };
 
       // Blast all cars away from goal explosion just like real Rocket League!
       cars.forEach((c) => {
-        const dx = c.x - ball.x;
-        const dy = c.y + 1.5 - ball.y;
-        const dz = c.z - ball.z;
-        const d = Math.max(4, Math.hypot(dx, dy, dz));
-        const blast = clamp(520 / d, 14, 48);
+        const dx = c.x - gx;
+        const dy = c.y + 1.5 - gy;
+        const dz = c.z - gz;
+        const d = Math.max(5, Math.hypot(dx, dy, dz));
+        const blast = clamp(520 / d, 14, 44);
         c.onGround = false;
         c.vx += (dx / d) * blast;
-        c.vy += Math.max(10, (dy / d) * blast + 12);
+        c.vy += Math.max(10, (dy / d) * blast + 11);
         c.vz += (dz / d) * blast;
       });
 
-      rlSynth?.playGoalExplosion();
-      screenPunch(stageWrap, 10);
-      screenAuraFlash(scoringTeam === 'blue' ? 'emerald' : 'romance');
-      if (scoringTeam === 'blue') burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 28);
+      try { rlSynth?.playGoalExplosion(); } catch {}
+      try { screenAuraFlash(scoringTeam === 'blue' ? 'emerald' : 'romance'); } catch {}
+      if (scoringTeam === 'blue') {
+        try { burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 20); } catch {}
+      }
 
       match.goalBanner = {
         title: scoringTeam === 'blue' ? '🚀 BLUE SQUAD GOAL!!' : '🔥 ORANGE RIVAL GOAL!',
@@ -1685,11 +1705,15 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         color: scoringTeam === 'blue' ? '#38bdf8' : '#fb923c',
         t: 2.7
       };
-      hype?.setMatchState({ myHp: match.blueScore + 1, myMaxHp: 6, enemyHp: match.orangeScore + 1, enemyMaxHp: 6 });
-      if (scoringTeam === 'blue') {
-        hype?.onGoodMove({ kind: 'big_play', bannerTitle: `🚀 GOAL! ${kmh} KM/H!`, bannerSub: `${scorer?.name || p1Name} buried it!`, bannerTone: 'gold', forceFlirt: true });
-      } else {
-        hype?.onPlayerHurt({ amount: 12, myHp: 20, myMaxHp: 40, sourceName: scorer?.name || 'Rival' });
+      try {
+        hype?.setMatchState({ myScore: match.blueScore, enemyScore: match.orangeScore });
+        if (scoringTeam === 'blue') {
+          hype?.onGoodMove({ kind: 'big_play', bannerTitle: `🚀 GOAL! ${kmh} KM/H!`, bannerSub: `${scorer?.name || p1Name} buried it!`, bannerTone: 'gold', forceFlirt: true });
+        } else {
+          hype?.onPlayerHurt({ amount: 12, myHp: 20, myMaxHp: 40, sourceName: scorer?.name || 'Rival' });
+        }
+      } catch (err) {
+        console.warn('[RocketLeague3D] goal hype announcement skipped:', err);
       }
     }
 
@@ -1697,27 +1721,31 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       if (match.phase === 'finished') return;
       match.phase = 'finished';
       gamepad.setMinigameHandler(null);
-      rlSynth?.stop();
+      try { rlSynth?.stop(); } catch {}
       const won = match.blueScore > match.orangeScore;
-      recordMatchStreakOutcome('arcade_rocket_league_3d', won);
-      if (won) {
-        audio.playFanfare();
-        burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 36);
-        hype?.onVictory();
-      } else {
-        audio.playWarning();
-        hype?.onDefeat();
-      }
+      try { recordMatchStreakOutcome('arcade_rocket_league_3d', won); } catch {}
+      try {
+        if (won) {
+          audio.playFanfare();
+          burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 32);
+          hype?.onVictory();
+        } else {
+          audio.playWarning();
+          hype?.onDefeat();
+        }
+      } catch {}
       const p1 = cars[0];
       const pct = won
-        ? clamp(76 + (match.blueScore - match.orangeScore) * 7 + (p1?.goals || 0) * 3, 75, 100)
+        ? clamp(74 + (match.blueScore - match.orangeScore) * 7 + (p1?.goals || 0) * 3, 74, 100)
         : clamp(32 + match.blueScore * 9 + (p1?.saves || 0) * 5, 24, 68);
-      const summary = `${won ? '🏆 VICTORY' : '💔 DEFEAT'} — Blue ${match.blueScore} : ${match.orangeScore} Orange${match.overtime ? ' (OT)' : ''} · ${p1?.goals || 0}G ${p1?.saves || 0}S ${p1?.demos || 0} Demos`;
+      const summary = `${won ? '🏆 VICTORY' : '💔 DEFEAT'} — Blue ${match.blueScore} : ${match.orangeScore} Orange${match.overtime ? ' (OT)' : ''} · ${p1?.goals || 0}G ${p1?.saves || 0}S ${p1?.touches || 0} Touches`;
 
       const payload = {
         won,
         pct,
         score: pct,
+        playerScore: match.blueScore,
+        opponentScore: match.orangeScore,
         grade: gradeFromScore(pct),
         coopBonus: splitActive,
         mmrComboKey: combo.key,
@@ -1734,7 +1762,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         <div class="modal-card stack" style="max-width:520px;gap:10px;text-align:center;border-color:${won ? '#4ade80' : '#fb7185'};">
           <h2 style="margin:0;color:${won ? '#86efac' : '#fda4af'};">${won ? '🏆 ROCKET LEAGUE VICTORY!!' : '💔 FULL TIME DEFEAT'}</h2>
           <div style="font-size:1.8rem;font-weight:900;color:#fef08a;">💙 ${match.blueScore}  —  ${match.orangeScore} 🧡 ${match.overtime ? '<span class="tag tag-gold">OT</span>' : ''}</div>
-          <div class="dim" style="font-size:0.8rem;">${esc(carSpec.icon)} ${esc(carSpec.name)} · Goals: <strong>${p1?.goals || 0}</strong> · Saves: <strong>${p1?.saves || 0}</strong> · Demos: <strong>${p1?.demos || 0}</strong></div>
+          <div class="dim" style="font-size:0.8rem;">${esc(carSpec.icon)} ${esc(carSpec.name)} · Goals: <strong>${p1?.goals || 0}</strong> · Saves: <strong>${p1?.saves || 0}</strong> · Ball Touches: <strong>${p1?.touches || 0}</strong></div>
           ${renderAiFlirtBannerCardHtml({ mode: won ? 'victory' : 'defeat', compact: true })}
           <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-gold btn-sm" id="rl-requeue-btn">🔁 Requeue Match</button>
@@ -1764,9 +1792,12 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         pt.vy -= 14 * dt;
         pt.x += pt.vx * dt; pt.y = Math.max(0.1, pt.y + pt.vy * dt); pt.z += pt.vz * dt;
       }
+      if (match.camShake > 0) {
+        match.camShake = Math.max(0, match.camShake - dt * 1.9);
+      }
       if (match.goalWave) {
         match.goalWave.t -= dt;
-        match.goalWave.r += dt * 44;
+        match.goalWave.r = Math.min(24, match.goalWave.r + dt * 24);
         if (match.goalWave.t <= 0) match.goalWave = null;
       }
       if (match.goalBanner) {
@@ -1900,24 +1931,24 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         glEngine.drawPart('box', 0, 0.06, zMid, 0, 0, 0, GOAL_HW * 2, 0.10, GOAL_DEPTH, { color: [0.10, 0.14, 0.24, 1], roughness: 0.7 });
       });
 
-      // Stadium Floodlight Towers & Overhead Arches
-      for (let z = -48; z <= 48; z += 32) {
-        glEngine.drawPart('box', -ARENA_HW - 3.5, 16, z, 0, 0, 0, 2.2, 32, 2.2, { color: [0.14, 0.18, 0.28, 1], metalness: 0.6 });
-        glEngine.drawPart('box', ARENA_HW + 3.5, 16, z, 0, 0, 0, 2.2, 32, 2.2, { color: [0.14, 0.18, 0.28, 1], metalness: 0.6 });
-        glEngine.drawPart('box', -ARENA_HW - 2.2, 28, z, 0, 0, 0, 2.8, 1.5, 5.2, { color: [0.95, 0.98, 1.0, 1], emissive: 1.9 });
-        glEngine.drawPart('box', ARENA_HW + 2.2, 28, z, 0, 0, 0, 2.8, 1.5, 5.2, { color: [0.95, 0.98, 1.0, 1], emissive: 1.9 });
+      // Stadium Floodlight Towers & Overhead Arches (scaled to grand 176m arena)
+      for (let z = -68; z <= 68; z += 34) {
+        glEngine.drawPart('box', -ARENA_HW - 4.0, 20, z, 0, 0, 0, 2.4, 40, 2.4, { color: [0.14, 0.18, 0.28, 1], metalness: 0.6 });
+        glEngine.drawPart('box', ARENA_HW + 4.0, 20, z, 0, 0, 0, 2.4, 40, 2.4, { color: [0.14, 0.18, 0.28, 1], metalness: 0.6 });
+        glEngine.drawPart('box', -ARENA_HW - 2.6, 36, z, 0, 0, 0, 3.2, 1.8, 6.2, { color: [0.95, 0.98, 1.0, 1], emissive: 1.9 });
+        glEngine.drawPart('box', ARENA_HW + 2.6, 36, z, 0, 0, 0, 3.2, 1.8, 6.2, { color: [0.95, 0.98, 1.0, 1], emissive: 1.9 });
       }
 
       // Boost Pads & Spinning 100-Boost Canister Orbs!
       boostPads.forEach((pad) => {
-        const baseR = pad.big ? 2.4 : 1.55;
+        const baseR = pad.big ? 2.6 : 1.7;
         glEngine.drawPart('cyl', pad.x, 0.08, pad.z, 0, 0, 0, baseR, 0.12, baseR, {
           color: pad.cd > 0 ? [0.18, 0.20, 0.28, 1] : [0.95, 0.68, 0.12, 1],
           emissive: pad.cd > 0 ? 0.05 : 0.75
         });
         if (pad.cd <= 0) {
-          const bob = pad.big ? 1.55 + Math.sin(tSec * 4.2 + pad.x) * 0.28 : 0.52;
-          const orbS = pad.big ? 1.55 : 0.72;
+          const bob = pad.big ? 1.65 + Math.sin(tSec * 4.2 + pad.x) * 0.28 : 0.56;
+          const orbS = pad.big ? 1.65 : 0.78;
           glEngine.drawPart('sphere', pad.x, bob, pad.z, 0, tSec * 2.4, 0, orbS, orbS, orbS, {
             color: [1.0, 0.84, 0.16, 0.96],
             emissive: 1.75,
@@ -1927,19 +1958,20 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       });
 
       // Ball Ground Projection Target Ring (essential for reading aerial height!)
-      const dropRingR = clamp(BALL_R * 1.15 - ball.y * 0.04, 1.1, BALL_R * 1.3);
-      glEngine.drawPart('cyl', ball.x, 0.07, ball.z, 0, 0, 0, dropRingR * 2, 0.04, dropRingR * 2, {
-        color: ball.lastTouchTeam === 'blue' ? [0.22, 0.74, 1.0, 0.65] : ball.lastTouchTeam === 'orange' ? [1.0, 0.52, 0.12, 0.65] : [1.0, 1.0, 1.0, 0.58],
-        emissive: 1.15
-      });
-
-      // Giant 3D Metallic Rocket League Soccer Ball!
       if (match.phase !== 'goal') {
-        glEngine.drawPart('sphere', ball.x, ball.y, ball.z, ball.rx, 0, ball.rz, BALL_R * 2, BALL_R * 2, BALL_R * 2, {
+        const dropRingR = clamp(BALL_R * 1.15 - ball.y * 0.04, 1.2, BALL_R * 1.3);
+        glEngine.drawPart('cyl', ball.x, 0.07, ball.z, 0, 0, 0, dropRingR * 2, 0.04, dropRingR * 2, {
+          color: ball.lastTouchTeam === 'blue' ? [0.22, 0.74, 1.0, 0.65] : ball.lastTouchTeam === 'orange' ? [1.0, 0.52, 0.12, 0.65] : [1.0, 1.0, 1.0, 0.58],
+          emissive: 1.15
+        });
+
+        // Smooth High-Poly 3D Metallic Armored Rocket League Soccar Ball!
+        glEngine.drawPart('sphereHi', ball.x, ball.y, ball.z, ball.rx, 0, ball.rz, BALL_R * 2, BALL_R * 2, BALL_R * 2, {
           color: [1, 1, 1, 1],
           texKey: 'rl_ball',
-          roughness: 0.24,
-          metalness: 0.55
+          roughness: 0.26,
+          metalness: 0.48,
+          emissive: 0.08
         });
       }
 
@@ -1968,22 +2000,37 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     }
 
     function renderFrame(tMs) {
+      if (!glEngine || glContextLost || glEngine.gl?.isContextLost?.()) return;
       const tSec = tMs * 0.001;
       const W = hudCanvas.width;
       const H = hudCanvas.height;
       const splitNow = isXboxSplitscreenActive({ coopHint: coop }) && cars.length >= 2 && cars[1].isHuman;
 
+      const shakeAmt = match.camShake > 0.01 ? match.camShake * 0.9 : 0;
+      const sx = shakeAmt ? Math.sin(tSec * 58) * shakeAmt : 0;
+      const sy = shakeAmt ? Math.cos(tSec * 71) * shakeAmt * 0.65 : 0;
+      const safeEye = (c) => [
+        (Number.isFinite(c.camEye[0]) ? c.camEye[0] : 0) + sx,
+        Math.max(1.5, (Number.isFinite(c.camEye[1]) ? c.camEye[1] : 7) + sy),
+        Number.isFinite(c.camEye[2]) ? c.camEye[2] : -50
+      ];
+      const safeTgt = (c) => [
+        Number.isFinite(c.camTgt[0]) ? c.camTgt[0] : 0,
+        Number.isFinite(c.camTgt[1]) ? c.camTgt[1] : 3,
+        Number.isFinite(c.camTgt[2]) ? c.camTgt[2] : 0
+      ];
+
       if (splitNow) {
         [0, 1].forEach((pIdx) => {
           const vp = applyWebGlSplitViewport(glEngine.gl, glCanvas, pIdx, 'side');
           const c = cars[pIdx];
-          glEngine.beginFrame(c.camEye, c.camTgt, { fovDeg: c.supersonic ? 68 : 60, splitViewport: vp });
+          glEngine.beginFrame(safeEye(c), safeTgt(c), { fovDeg: c.supersonic ? 68 : 60, far: 860, splitViewport: vp });
           drawStadium3D(tSec);
         });
         resetWebGlFullViewport(glEngine.gl, glCanvas);
       } else {
         const c = cars[0];
-        glEngine.beginFrame(c.camEye, c.camTgt, { fovDeg: c.supersonic ? 66 : 58 });
+        glEngine.beginFrame(safeEye(c), safeTgt(c), { fovDeg: c.supersonic ? 66 : 58, far: 860 });
         drawStadium3D(tSec);
       }
 
@@ -1998,7 +2045,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       const sbX = (W - sbW) * 0.5, sbY = 10;
       hudCtx.fillStyle = 'rgba(8, 12, 28, 0.86)';
       hudCtx.beginPath();
-      hudCtx.roundRect(sbX, sbY, sbW, sbH, 10);
+      safeRoundRect(hudCtx, sbX, sbY, sbW, sbH, 10);
       hudCtx.fill();
       hudCtx.strokeStyle = match.overtime ? '#facc15' : 'rgba(148,163,184,0.45)';
       hudCtx.lineWidth = 2;
@@ -2007,12 +2054,12 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       // Blue score box
       hudCtx.fillStyle = '#2563eb';
       hudCtx.beginPath();
-      hudCtx.roundRect(sbX + 4, sbY + 4, 84, sbH - 8, 7);
+      safeRoundRect(hudCtx, sbX + 4, sbY + 4, 84, sbH - 8, 7);
       hudCtx.fill();
       // Orange score box
       hudCtx.fillStyle = '#ea580c';
       hudCtx.beginPath();
-      hudCtx.roundRect(sbX + sbW - 88, sbY + 4, 84, sbH - 8, 7);
+      safeRoundRect(hudCtx, sbX + sbW - 88, sbY + 4, 84, sbH - 8, 7);
       hudCtx.fill();
 
       hudCtx.textAlign = 'center';
@@ -2076,7 +2123,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         hudCtx.textAlign = 'left';
         hudCtx.fillStyle = 'rgba(8,12,26,0.78)';
         hudCtx.beginPath();
-        hudCtx.roundRect(14, H - 46, 168, 32, 8);
+        safeRoundRect(hudCtx, 14, H - 46, 168, 32, 8);
         hudCtx.fill();
         hudCtx.fillStyle = p1.ballCam ? '#38bdf8' : '#fde047';
         hudCtx.font = '900 12px "Plus Jakarta Sans", sans-serif';
@@ -2097,7 +2144,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         hudCtx.textAlign = 'center';
         hudCtx.fillStyle = 'rgba(8,12,28,0.88)';
         hudCtx.beginPath();
-        hudCtx.roundRect(W * 0.5 - 220, H * 0.22, 440, 74, 14);
+        safeRoundRect(hudCtx, W * 0.5 - 220, H * 0.22, 440, 74, 14);
         hudCtx.fill();
         hudCtx.strokeStyle = match.goalBanner.color;
         hudCtx.lineWidth = 2.5;
@@ -2115,7 +2162,7 @@ export function mountRocketLeague3dGame(container, opts = {}) {
         hudCtx.textAlign = 'left';
         hudCtx.fillStyle = 'rgba(8,12,28,0.86)';
         hudCtx.beginPath();
-        hudCtx.roundRect(14, 14, 270, 34, 8);
+        safeRoundRect(hudCtx, 14, 14, 270, 34, 8);
         hudCtx.fill();
         hudCtx.fillStyle = match.quickChat.color;
         hudCtx.font = '900 12px "Plus Jakarta Sans", sans-serif';
@@ -2127,11 +2174,16 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     let lastTs = performance.now();
     const tick = (now) => {
       if (destroyed) return;
-      const dt = safeFrameDt ? safeFrameDt(now - lastTs) : Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
-      lastTs = now;
-      updateMatch(dt);
-      renderFrame(now);
-      rafId = requestAnimationFrame(tick);
+      try {
+        const dt = safeFrameDt ? safeFrameDt(now, lastTs) : Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+        lastTs = now;
+        updateMatch(dt);
+        renderFrame(now);
+      } catch (err) {
+        console.warn('[RocketLeague3D] frame recovered safely:', err);
+      } finally {
+        if (!destroyed) rafId = requestAnimationFrame(tick);
+      }
     };
     rafId = requestAnimationFrame(tick);
   }

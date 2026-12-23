@@ -452,6 +452,122 @@ export function createTrackAsphaltCanvasTexture({ kerbA = '#dc2626', kerbB = '#f
   return c;
 }
 
+export function createRocketBallCanvasTexture() {
+  const W = 1024;
+  const H = 512;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+
+  // Brushed metallic titanium-silver chassis gradient (zero harsh polka dots!)
+  const baseGrad = g.createLinearGradient(0, 0, 0, H);
+  baseGrad.addColorStop(0.0, '#334155');
+  baseGrad.addColorStop(0.16, '#cbd5e1');
+  baseGrad.addColorStop(0.35, '#f1f5f9');
+  baseGrad.addColorStop(0.50, '#ffffff');
+  baseGrad.addColorStop(0.65, '#f1f5f9');
+  baseGrad.addColorStop(0.84, '#cbd5e1');
+  baseGrad.addColorStop(1.0, '#334155');
+  g.fillStyle = baseGrad;
+  g.fillRect(0, 0, W, H);
+
+  // Mid-sphere armored geometric tech panels (3 clean latitude bands x 8 seamlessly tiling columns)
+  const bands = [
+    { y0: 84, y1: 198, cols: 8, offset: 0, accent: '#38bdf8' },
+    { y0: 198, y1: 314, cols: 8, offset: 0.5, accent: '#facc15' },
+    { y0: 314, y1: 428, cols: 8, offset: 0, accent: '#38bdf8' }
+  ];
+  bands.forEach((b) => {
+    const colW = W / b.cols;
+    const bh = b.y1 - b.y0;
+    for (let col = -1; col <= b.cols; col++) {
+      const px = (col + b.offset) * colW;
+      // Subtle alternating metallic plate shading
+      g.fillStyle = col % 2 === 0 ? 'rgba(226, 232, 240, 0.55)' : 'rgba(248, 250, 252, 0.72)';
+      g.fillRect(px + 5, b.y0 + 5, colW - 10, bh - 10);
+
+      // Chamfered inner carbon-titanium octagon/hex armor medallion
+      const cx = px + colW * 0.5;
+      const cy = b.y0 + bh * 0.5;
+      const rx = colW * 0.30;
+      const ry = bh * 0.31;
+      g.fillStyle = '#1e293b';
+      g.strokeStyle = '#64748b';
+      g.lineWidth = 3;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 3) * k;
+        const vx = cx + Math.cos(ang) * rx;
+        const vy = cy + Math.sin(ang) * ry;
+        if (k === 0) g.moveTo(vx, vy);
+        else g.lineTo(vx, vy);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      // Inner brushed metallic hex inlay
+      g.fillStyle = '#334155';
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 3) * k;
+        const vx = cx + Math.cos(ang) * (rx * 0.66);
+        const vy = cy + Math.sin(ang) * (ry * 0.66);
+        if (k === 0) g.moveTo(vx, vy);
+        else g.lineTo(vx, vy);
+      }
+      g.closePath();
+      g.fill();
+
+      // Glowing Rocket League LED core node inside each armor panel!
+      g.fillStyle = b.accent;
+      g.beginPath();
+      g.arc(cx, cy, 7.5, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath();
+      g.arc(cx, cy, 3.2, 0, Math.PI * 2);
+      g.fill();
+
+      // Dark recessed vertical seam lines between armor plates
+      g.strokeStyle = '#0f172a';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(px, b.y0);
+      g.lineTo(px, b.y1);
+      g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,0.65)';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.moveTo(px + 4, b.y0 + 3);
+      g.lineTo(px + 4, b.y1 - 3);
+      g.stroke();
+    }
+  });
+
+  // Crisp latitude seam channels & glowing cyan equatorial speed belt
+  [84, 198, 314, 428].forEach((y, idx) => {
+    g.fillStyle = '#0f172a';
+    g.fillRect(0, y - 4, W, 8);
+    g.fillStyle = idx === 1 || idx === 2 ? '#38bdf8' : '#94a3b8';
+    g.fillRect(0, y - 1.5, W, 3);
+  });
+
+  // Solid armored carbon-steel polar hub caps (eliminates ALL equirectangular pole pinching!)
+  g.fillStyle = '#1e293b';
+  g.fillRect(0, 0, W, 80);
+  g.fillRect(0, H - 80, W, 80);
+  g.fillStyle = '#0f172a';
+  g.fillRect(0, 0, W, 42);
+  g.fillRect(0, H - 42, W, 42);
+  g.fillStyle = '#38bdf8';
+  g.fillRect(0, 42, W, 5);
+  g.fillRect(0, H - 47, W, 5);
+
+  return c;
+}
+
 export function createSoccerBallCanvasTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -525,6 +641,7 @@ export class VelvetWebGL3D {
       box: this.uploadMesh(buildBoxGeom()),
       plane: this.uploadMesh(buildPlaneGeom()),
       sphere: this.uploadMesh(buildSphereGeom(10, 14)),
+      sphereHi: this.uploadMesh(buildSphereGeom(24, 36)),
       cyl: this.uploadMesh(buildCylinderGeom(14, 0.5, 0.5)),
       cone: this.uploadMesh(buildCylinderGeom(12, 0.04, 0.5)),
       wheel: this.uploadMesh(buildCylinderGeom(16, 0.5, 0.5))

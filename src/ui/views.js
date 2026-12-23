@@ -2436,6 +2436,7 @@ export function renderMinigameResultModal({
                     ${m.comboLabel && Number.isFinite(Number(m.overallTaskMmr)) ? `<span class="tag tag-emerald" style="font-size:0.66rem;" title="Your overall ${esc(m.taskShort)} MMR across all combos">Overall ${esc(m.taskShort)}: <strong>${m.overallTaskMmr}</strong></span>` : ''}
                     ${m.opponentMmr ? `<span class="tag tag-crimson" style="font-size:0.66rem;">😈 vs ${m.opponentMmr} Opp MMR (${m.opponentMmr - m.prevMmr >= 0 ? '+' : ''}${m.opponentMmr - m.prevMmr})</span>` : ''}
                     ${m.wrBoostLabel ? `<span class="tag tag-gold" style="font-size:0.66rem;background:linear-gradient(90deg,rgba(245,158,11,0.3),rgba(236,72,153,0.3));">${esc(m.wrBoostLabel)}</span>` : ''}
+                    ${m.marginLabel ? `<span class="tag tag-violet" style="font-size:0.66rem;">${esc(m.marginLabel)}</span>` : ''}
                     ${m.rankChanged && m.delta > 0 ? `<span class="tag tag-emerald" style="font-size:0.66rem;">🎉 RANK UP!</span>` : ''}
                   </div>
                   <div class="row" style="gap:6px;flex-wrap:wrap;">
