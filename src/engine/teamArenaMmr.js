@@ -736,6 +736,20 @@ export const DEVICE_GAME_CATALOG = [
     }
   },
   {
+    id: 'arcade_boggle_2v2',
+    name: '2v2 Velvet Boggle Blitz (Shared-Board Word Hunt!)',
+    icon: '🔤🎲',
+    category: 'party',
+    modeTag: '2v2 Shared Dice Board · 4×4 & 5×5 · EN & DE · Team Sync!',
+    desc: 'Race 2v2 on a shared 4×4 or 5×5 letter dice board! Trace adjacent words together simultaneously with dual cursors, trigger Team Sync +1 combos, switch English or Deutsch dictionaries, and outscore the Evil Rival duo before the 2:00 clock runs out!',
+    devices: { xbox: 'ideal', xbox2: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
+    controlHint: {
+      xbox: '8-Way Stick/D-Pad Move · Hold/Tap [A/X] Chain · Release [A] or [RT/RB] Submit · [B] Undo · [Y] Clear',
+      kbMouse: 'Click-Drag across adjacent dice OR type any word directly on keyboard + [Enter]!',
+      touch: 'Swipe smoothly across adjacent dice (including diagonals!) and release to score!'
+    }
+  },
+  {
     id: 'arcade_wordle',
     name: '2v2 Velvet Wordle Rush (Find All 4 Words!)',
     icon: '🔤💖',
@@ -1565,7 +1579,7 @@ const TWO_PAD_IDEAL_GAMES = new Set([
   'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_paperio',
   'fetzer_kart', 'fetzer_skate', 'fetzer_hangtime', 'fetzer_vampire', 'fetzer_ambush', 'fetzer_memes',
   'arcade_brick_breaker', 'arcade_element_td', 'arcade_legion_td', 'arcade_clash_royale',
-  'arcade_chess_2v2', 'arcade_sudoku_2v2', 'arcade_chore_2v2', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush'
+  'arcade_chess_2v2', 'arcade_sudoku_2v2', 'arcade_boggle_2v2', 'arcade_chore_2v2', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush'
 ]);
 
 export function getSuitabilityBadge(gameDef, deviceKey) {

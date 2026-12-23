@@ -1002,7 +1002,9 @@ export function mountVaseSmasherGame(container, opts = {}) {
       <div class="mini-card between" style="margin-top:8px;gap:10px;border-color:rgba(240,184,91,0.45);padding:8px 12px;">
         <img src="${esc(charDef?.portrait || 'assets/images/elena.jpg')}" alt="${esc(first)}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:top;border:2px solid var(--gold);" />
         <div id="vase-banter" style="flex:1;font-size:0.82rem;color:#ecfff4;">
-          🏺 Tip: Smash glowing <strong>💚 Green Vases</strong> first for cute Defenders &amp; 😠 Angry Squashes — the <strong>👹 Gargantuar Boss</strong> hides inside a normal mystery <strong>? Brown Vase</strong> (use 🏮 Lantern to peek)!
+          ${twoPadsConnected()
+            ? '🏺 <strong>2P Co-Op Vasebreaker</strong> — Freder Seric &amp; GraxDRE defending the lawn together!'
+            : '🏺 Tip: Smash glowing <strong>💚 Green Vases</strong> first for cute Defenders &amp; 😠 Angry Squashes — the <strong>👹 Gargantuar Boss</strong> hides inside a normal mystery <strong>? Brown Vase</strong> (use 🏮 Lantern to peek)!'}
         </div>
         <div class="dim" style="font-size:0.71rem;text-align:right;line-height:1.4;">
           <strong>🎮 Xbox Vasebreaker Controls:</strong> Stick/D-Pad Move · <strong>[A]</strong> Smash/Plant · <strong>[B]</strong> Cancel/Dig Up · <strong>[LB/RB]</strong> Prev/Next Plant · <strong>[LT/RT]</strong> Collect All Sun · <strong>[Start]</strong> Pause

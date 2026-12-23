@@ -934,7 +934,7 @@ export function mountWordle2v2Game(container, opts = {}) {
       pressKeyChar('↵', partnerLabel);
     } else if (btn === 'Y') {
       triggerTeamHint();
-    } else if (btn === 'LB' && smartSuggestions.length) {
+    } else if (btn === 'LB' && smartSuggestions.length && (gamepad.getCount ? gamepad.getCount() : 0) < 2) {
       applySmartWordChip(smartSuggestions[suggestIdx % smartSuggestions.length]);
       suggestIdx += 1;
     }
@@ -1219,32 +1219,41 @@ export function mountWordle2v2Game(container, opts = {}) {
       }
     }
 
-    // 3 Clickable / [LB]-selectable Smart Deduction Word Pills!
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('✨ SMART [LB]:', 258, stripY + 17);
+    // 3 Clickable / [LB]-selectable Smart Deduction Word Pills (hidden on 2 controllers so no suggestions are given!)
+    const suppressWordSuggestions = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+    if (suppressWordSuggestions) {
+      ctx.fillStyle = '#bae6fd';
+      ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('🎮🎮 2P Team Wordle — Freder Seric & GraxDRE!', 262, stripY + 17);
+    } else {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('✨ SMART [LB]:', 258, stripY + 17);
 
-    smartSuggestions.forEach((w, idx) => {
-      const cx = 342 + idx * 140;
-      const cw = 130;
-      const ch = 30;
-      const cy = stripY + 2;
-      const active = currentInput === w;
-      ctx.fillStyle = active ? 'rgba(56, 211, 153, 0.34)' : 'rgba(255, 255, 255, 0.09)';
-      ctx.strokeStyle = active ? '#34d399' : 'rgba(254, 240, 138, 0.45)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.roundRect(cx, cy, cw, ch, 15);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(`✨ ${w}`, cx + cw / 2, cy + ch / 2 + 0.5);
-      chipHitboxes.push({ kind: 'word', word: w, x: cx, y: cy, w: cw, h: ch });
-    });
+      smartSuggestions.forEach((w, idx) => {
+        const cx = 342 + idx * 140;
+        const cw = 130;
+        const ch = 30;
+        const cy = stripY + 2;
+        const active = currentInput === w;
+        ctx.fillStyle = active ? 'rgba(56, 211, 153, 0.34)' : 'rgba(255, 255, 255, 0.09)';
+        ctx.strokeStyle = active ? '#34d399' : 'rgba(254, 240, 138, 0.45)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx, cy, cw, ch, 15);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 12px "Plus Jakarta Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`✨ ${w}`, cx + cw / 2, cy + ch / 2 + 0.5);
+        chipHitboxes.push({ kind: 'word', word: w, x: cx, y: cy, w: cw, h: ch });
+      });
+    }
 
     // Sleek 4-Quadrant Kawaii QWERTY Keyboard (y = 368..496)
     const kbTop = 368;

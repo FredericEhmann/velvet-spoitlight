@@ -918,8 +918,28 @@ class UniversalGamepadEngine {
             }
           }
 
-          // LB / RB -> Page through Games inside the Arcade Hub, OR switch main Studio tabs outside modals!
+          // X / Square (button 2) -> Favorite focused Arcade game!
+          // Y / Triangle (button 3) -> Dislike focused Arcade game!
           const arcadeOpen = modalOpen && Boolean(this._modalRoot.querySelector('.arcade-games-grid'));
+          if (arcadeOpen) {
+            const pressedX = this.wasJustPressed(pad, 2);
+            const pressedY = this.wasJustPressed(pad, 3);
+            if (pressedX || pressedY) {
+              const focusCard =
+                (this.focusedEl?.isConnected && this.focusedEl.closest('.arcade-game-card')) ||
+                document.activeElement?.closest?.('.arcade-game-card') ||
+                null;
+              if (focusCard) {
+                const prefBtn = focusCard.querySelector(pressedX ? '[data-arcade-fav-game]' : '[data-arcade-dislike-game]');
+                if (prefBtn) {
+                  this.rumble('tap');
+                  prefBtn.click();
+                }
+              }
+            }
+          }
+
+          // LB / RB -> Page through Games inside the Arcade Hub, OR switch main Studio tabs outside modals!
           if (this.wasJustPressed(pad, 4)) {
             if (arcadeOpen) this.moveFocus(0, -1);
             else if (this.uiCallbacks.onTabStep) this.uiCallbacks.onTabStep(-1);

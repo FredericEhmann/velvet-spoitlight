@@ -59,6 +59,7 @@ export function resolveGameVoiceDomain(gameId = '') {
   if (/tetris/.test(raw)) return 'tetris';
   if (/jewel|bejeweled|baby_puzzle/.test(raw)) return 'match3_puzzle';
   if (/wordle/.test(raw)) return 'wordle';
+  if (/boggle/.test(raw)) return 'boggle_2v2';
   if (/tictac/.test(raw)) return 'tictacno';
 
   // Co-Op Lifestyle, Chores, Cooking & Real-World Tasks
@@ -196,6 +197,12 @@ export const GAME_BANNER_STYLES = {
     bigTitle: '🟩 GREEN LETTER LOCK!!', bigSub: 'Nailed the exact letter positions!',
     moveTitle: '🔤 SHARP GUESS!!', tone: 'emerald'
   },
+  boggle_2v2: {
+    killTitle: '🔤🎲 MONSTER WORD!!', killSub: 'Massive high-letter Boggle gem straight off the dice!',
+    multiTitle: '🤝 TEAM WORD SYNC!!', multiSub: 'Back-to-back team word discovery burning up the board!',
+    bigTitle: '💎 LONG WORD GEM!!', bigSub: 'Spotted a sneaky diagonal chain the rivals missed!',
+    moveTitle: '🔤 NICE FIND!!', tone: 'gold'
+  },
   chore_rush: {
     killTitle: '🧹 ZONE SPARKLING!!', killSub: 'Cleaned and tidied faster than the rival team!',
     multiTitle: '✨ SPOTLESS STREAK!!', multiSub: 'Room is gleaming from corner to corner!',
@@ -238,6 +245,42 @@ export const GAME_BANNER_STYLES = {
     bigTitle: '💥 LASER PADDLE BLAST!!', bigSub: 'Power-up chain shredding tough blocks!',
     moveTitle: '🧱 CLEAN BOUNCE!!', tone: 'gold'
   },
+  boggle_2v2: {
+    badge: '🔤🎲 BOGGLE 2v2',
+    en: {
+      start: [
+        'Fresh Boggle dice tray! Scan the diagonals, chain long words together, and outscore the rivals!',
+        '2v2 Boggle Blitz is live! Spot every hidden word on the board and chain Team Sync bonuses!'
+      ],
+      good: ['Sharp word find! Our team score is climbing fast!', 'Clean chain across the dice — keep those words flowing!'],
+      big: ['HUGE BOGGLE GEM!! What an insane long word straight off the tray!!'],
+      hurt: ['Ooh, rivals just snagged a nice word — fire back with a five-letter chain!'],
+      victory: ['BOGGLE CHAMPIONS!! Our team spotted way more words and owned the entire board!!'],
+      defeat: ['Close word race — shake a fresh tray and let’s crush them next round!'],
+      oppStart: ['Our eyes scan every diagonal in seconds — good luck keeping up on this board!'],
+      oppHit: ['WHERE DID YOU EVEN SEE THAT WORD?! Stop stealing all the big gems!!'],
+      oppHurtPlayer: ['Points piling up on our side — tick-tock on the Boggle timer!'],
+      oppLose: ['Outscored on the exact same dice?! Fine, shake the tray again!!'],
+      oppWin: ['Board mastered!! Pure Boggle vocabulary domination!']
+    },
+    de: {
+      start: [
+        'Frisches Boggle-Brett! Sucht alle Diagonalen ab, kettet lange Wörter und schlagt die Gegner!',
+        '2v2 Boggle Blitz startet! Findet gemeinsam möglichst viele Wörter auf dem Brett!'
+      ],
+      good: ['Starkes Wort gefunden! Unsere Punkte schießen hoch!', 'Saubere Buchstabenkette — weiter so!'],
+      big: ['WAS FÜR EIN LANGES WORT!! Absoluter Boggle-Volltreffer!!'],
+      hurt: ['Die Gegner punkten — kontert sofort mit einem langen Wort!'],
+      victory: ['BOGGLE-SIEG!! Gemeinsam das komplette Würfelbrett abgeräumt!!'],
+      defeat: ['Knappes Wortrennen — einmal neu schütteln und Revanche holen!'],
+      oppStart: ['Wir sehen jedes lange Wort in Sekunden — viel Glück beim Mithalten!'],
+      oppHit: ['WO HABT IHR DIESES WORT GESEHEN?! Hört auf die ganzen Punkte abzuräumen!!'],
+      oppHurtPlayer: ['Unser Punktestand zieht davon — die Uhr läuft!'],
+      oppLose: ['Auf genau demselben Brett geschlagen?! Noch eine Runde!!'],
+      oppWin: ['Wortmeister-Sieg auf dem Boggle-Brett!!']
+    }
+  },
+
   tennis: {
     killTitle: '🎾 UNRETURNABLE ACE!!', killSub: 'Blistered straight down the line!',
     multiTitle: '🏆 BREAK POINT WON!!', multiSub: 'Back-to-back cross-court smashes!',
@@ -1923,6 +1966,42 @@ const GAME_VOICE_BANK = {
     }
   },
 
+  boggle_2v2: {
+    badge: '🔤🎲 BOGGLE 2v2',
+    en: {
+      start: [
+        'Fresh Boggle dice tray! Scan the diagonals, chain long words together, and outscore the rivals!',
+        '2v2 Boggle Blitz is live! Spot every hidden word on the board and chain Team Sync bonuses!'
+      ],
+      good: ['Sharp word find! Our team score is climbing fast!', 'Clean chain across the dice — keep those words flowing!'],
+      big: ['HUGE BOGGLE GEM!! What an insane long word straight off the tray!!'],
+      hurt: ['Ooh, rivals just snagged a nice word — fire back with a five-letter chain!'],
+      victory: ['BOGGLE CHAMPIONS!! Our team spotted way more words and owned the entire board!!'],
+      defeat: ['Close word race — shake a fresh tray and let’s crush them next round!'],
+      oppStart: ['Our eyes scan every diagonal in seconds — good luck keeping up on this board!'],
+      oppHit: ['WHERE DID YOU EVEN SEE THAT WORD?! Stop stealing all the big gems!!'],
+      oppHurtPlayer: ['Points piling up on our side — tick-tock on the Boggle timer!'],
+      oppLose: ['Outscored on the exact same dice?! Fine, shake the tray again!!'],
+      oppWin: ['Board mastered!! Pure Boggle vocabulary domination!']
+    },
+    de: {
+      start: [
+        'Frisches Boggle-Brett! Sucht alle Diagonalen ab, kettet lange Wörter und schlagt die Gegner!',
+        '2v2 Boggle Blitz startet! Findet gemeinsam möglichst viele Wörter auf dem Brett!'
+      ],
+      good: ['Starkes Wort gefunden! Unsere Punkte schießen hoch!', 'Saubere Buchstabenkette — weiter so!'],
+      big: ['WAS FÜR EIN LANGES WORT!! Absoluter Boggle-Volltreffer!!'],
+      hurt: ['Die Gegner punkten — kontert sofort mit einem langen Wort!'],
+      victory: ['BOGGLE-SIEG!! Gemeinsam das komplette Würfelbrett abgeräumt!!'],
+      defeat: ['Knappes Wortrennen — einmal neu schütteln und Revanche holen!'],
+      oppStart: ['Wir sehen jedes lange Wort in Sekunden — viel Glück beim Mithalten!'],
+      oppHit: ['WO HABT IHR DIESES WORT GESEHEN?! Hört auf die ganzen Punkte abzuräumen!!'],
+      oppHurtPlayer: ['Unser Punktestand zieht davon — die Uhr läuft!'],
+      oppLose: ['Auf genau demselben Brett geschlagen?! Noch eine Runde!!'],
+      oppWin: ['Wortmeister-Sieg auf dem Boggle-Brett!!']
+    }
+  },
+
   tennis: {
     badge: '🎾 COURT 2v2',
     en: {
@@ -2725,6 +2804,10 @@ export const EXTRA_GAME_COACH_TIPS = {
   arcade_sudoku_2v2: {
     en: ['scan rows and 3×3 boxes that already have six or more digits to lock fast naked singles!', 'double-check the column and box intersection so every placement stays zero-error!'],
     de: ['such zuerst Zeilen und 3×3-Blöcke mit vielen vorgegebenen Zahlen für sichere Treffer!']
+  },
+  arcade_boggle_2v2: {
+    en: ['look for common suffixes like S, ED, ING, and ER around your best words to double your score!', 'trace diagonal paths from the center four dice where almost every letter connects!'],
+    de: ['häng Endungen wie E, EN oder ER an deine Wörter dran für extra Boggle-Punkte!']
   },
   arcade_chore_2v2: {
     en: ['grab golden high-value messes first and split the room so neither of us overlaps!', 'clear overflowing clutter zones early before dust bunnies spread!'],

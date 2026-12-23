@@ -33,6 +33,7 @@ export const GAME_ORIENTATION_MAP = {
   arcade_merienda_kitchen: 'landscape',
   arcade_heartbeat_harmony: 'landscape',
   arcade_wordle: 'landscape',
+  arcade_boggle_2v2: 'landscape',
   arcade_magic_2v2: 'landscape',
   arcade_hearthstone_2v2: 'landscape',
   arcade_fifa_3d: 'landscape',
@@ -117,7 +118,7 @@ export function getOptimalOrientationForGame(gameId = '', container = null) {
     return GAME_ORIENTATION_MAP[key];
   }
   // Fuzzy match for themed/story minigames
-  if (/moba|kart|skate|contra|bomber|mvc|fighter|paper|tetris|jewel|bejeweled|vase|tennis|jump|kitchen|wordle|dust2|mario|maker|vampire|ambush|hangtime|speedball|memes|karaoke|rhythm|racer|spire|magic|hearthstone|fifa|gt_3d|f1_3d|zerg|rts/.test(key)) {
+  if (/moba|kart|skate|contra|bomber|mvc|fighter|paper|tetris|jewel|bejeweled|vase|tennis|jump|kitchen|wordle|boggle|dust2|mario|maker|vampire|ambush|hangtime|speedball|memes|karaoke|rhythm|racer|spire|magic|hearthstone|fifa|gt_3d|f1_3d|zerg|rts/.test(key)) {
     return 'landscape';
   }
   if (/quiz|trivia|ilonggo|lingo|date|romance|bdsm|kink|journal|chat|story|casting_q/.test(key)) {

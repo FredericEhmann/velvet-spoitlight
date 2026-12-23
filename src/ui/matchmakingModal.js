@@ -309,6 +309,9 @@ export function open2v2MatchmakingLobby(
     const allyMmrSub = `${rolledAlly ? '🎲 Random Ally' : '🤖 AI Ally'} (${activeAllyComp?.origin || 'Global'}) · ${mu.allyMmr} MMR (${mu.allyMmrDelta >= 0 ? '+' : ''}${mu.allyMmrDelta}) · ${mu.allyWrLabel || `${mu.allyWinRate || 50}% WR`}`;
     const o1 = mu.opp1 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
     const o2 = mu.opp2 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
+    const isTwoPad = mode === 'xbox_2pad' || padCount >= 2;
+    const seat1Name = isTwoPad ? 'Freder Seric' : p1Name;
+    const seat2Name = isTwoPad ? 'GraxDRE' : p2Name;
     return {
       matchId: `local_${Date.now()}`,
       gameId,
@@ -325,10 +328,10 @@ export function open2v2MatchmakingLobby(
       rivals: [evil1, evil2],
       remainingSec: 0,
       seats: {
-        blue1: { type: 'human_local', name: p1Name, portrait: p1Name === 'Freder Seric' ? 'assets/images/freder.jpg' : '', personaId: 'freder', source: `👑 Local P1 · ${curMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
+        blue1: { type: 'human_local', name: seat1Name, portrait: seat1Name === 'Freder Seric' ? 'assets/images/freder.jpg' : '', personaId: 'freder', source: `👑 Local P1 · ${curMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
         blue2:
-          mode === 'xbox_2pad' || (mode !== 'solo_ai' && padCount >= 2)
-            ? { type: 'human_local', name: p2Name, portrait: p2Name === 'GraxDRE' ? 'assets/images/graxdre.jpg' : '', personaId: 'graxdre', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
+          isTwoPad
+            ? { type: 'human_local', name: seat2Name, portrait: seat2Name === 'GraxDRE' ? 'assets/images/graxdre.jpg' : '', personaId: 'graxdre', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
             : { type: 'ai', name: `${activeAllyComp?.flag || '💋'} ${effectiveP2Name}`, portrait: activeAllyComp?.portrait || '', personaId: effectiveAllyId, source: `${allyMmrSub} · ${previewMatchup.blueSeatTags[1] || ''}` },
         red1: { type: 'ai', name: `${evil1.flag || '⚔️'} ${evil1.name}`, portrait: evil1.portrait || '', personaId: evil1.id, source: `🎙️ ${evil1.origin || 'Rival'} · ${o1.mmr} MMR · ${o1.wrLabel} · ${previewMatchup.redSeatTags[0] || 'Voiced Rival'}` },
         red2: { type: 'ai', name: `${evil2.flag || '⚔️'} ${evil2.name}`, portrait: evil2.portrait || '', personaId: evil2.id, source: `🎙️ ${evil2.origin || 'Rival'} · ${o2.mmr} MMR · ${o2.wrLabel} · ${previewMatchup.redSeatTags[1] || 'Voiced Rival'}` }
@@ -341,6 +344,19 @@ export function open2v2MatchmakingLobby(
     launched = true;
     cleanupMatchmakingModal();
     const resolved = finalMatch || match || buildLocalFallbackMatch();
+    if (mode === 'xbox_2pad' || padCount >= 2) {
+      resolved.mode = 'xbox_2pad';
+      if (resolved.seats?.blue1) {
+        resolved.seats.blue1.name = 'Freder Seric';
+        resolved.seats.blue1.portrait = 'assets/images/freder.jpg';
+        resolved.seats.blue1.type = 'human_local';
+      }
+      if (resolved.seats?.blue2) {
+        resolved.seats.blue2.name = 'GraxDRE';
+        resolved.seats.blue2.portrait = 'assets/images/graxdre.jpg';
+        resolved.seats.blue2.type = 'human_local';
+      }
+    }
     const mu = ensureMatchupForMmr(Number(resolved.mmr || mmrCtx.liveMmr || 1000));
     resolved.teamMmr = mu.teamMmr;
     resolved.enemyMmr = mu.enemyMmr;
@@ -386,15 +402,21 @@ export function open2v2MatchmakingLobby(
     const allyMmrSub = `${rolledAlly ? '🎲 Random Ally' : '🤖 AI Ally'} (${activeAllyComp?.origin || 'Global'}) · ${mu.allyMmr} MMR (${mu.allyMmrDelta >= 0 ? '+' : ''}${mu.allyMmrDelta}) · ${mu.allyWrLabel || `${mu.allyWinRate || 50}% WR`}`;
     const o1 = mu.opp1 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
     const o2 = mu.opp2 || { mmr: mu.enemyMmr, wrLabel: mu.enemyWrLabel };
-    return match?.seats || {
+    const isTwoPad = mode === 'xbox_2pad' || padCount >= 2;
+    const baseSeats = match?.seats ? { ...match.seats } : {
       blue1: { type: 'human_local', name: p1Name, portrait: p1Name === 'Freder Seric' ? 'assets/images/freder.jpg' : '', source: `${padCount >= 1 ? '🎮 Controller 1' : '👑 Local Host'} · ${mmrCtx.liveMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` },
       blue2:
-        mode === 'xbox_2pad' || (mode !== 'solo_ai' && padCount >= 2)
-          ? { type: 'human_local', name: p2Name, portrait: p2Name === 'GraxDRE' ? 'assets/images/graxdre.jpg' : '', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
+        isTwoPad
+          ? { type: 'human_local', name: 'GraxDRE', portrait: 'assets/images/graxdre.jpg', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` }
           : { type: 'ai', name: `${activeAllyComp?.flag || '💋'} ${effectiveP2Name}`, portrait: activeAllyComp?.portrait || '', source: `${allyMmrSub} · ${previewMatchup.blueSeatTags[1] || ''}` },
       red1: { type: 'ai', name: `${evil1.flag || '⚔️'} ${evil1.name}`, portrait: evil1.portrait || '', source: `🎙️ ${evil1.origin || 'Rival'} · ${o1.mmr} MMR · ${o1.wrLabel} · ${previewMatchup.redSeatTags[0] || 'Voiced Rival'}` },
       red2: { type: 'ai', name: `${evil2.flag || '⚔️'} ${evil2.name}`, portrait: evil2.portrait || '', source: `🎙️ ${evil2.origin || 'Rival'} · ${o2.mmr} MMR · ${o2.wrLabel} · ${previewMatchup.redSeatTags[1] || 'Voiced Rival'}` }
     };
+    if (isTwoPad) {
+      baseSeats.blue1 = { ...(baseSeats.blue1 || {}), type: 'human_local', name: 'Freder Seric', portrait: 'assets/images/freder.jpg', source: `🎮 Controller 1 · ${mmrCtx.liveMmr} MMR (${mu.teamWrLabel}) · ${previewMatchup.blueSeatTags[0] || ''}` };
+      baseSeats.blue2 = { ...(baseSeats.blue2 || {}), type: 'human_local', name: 'GraxDRE', portrait: 'assets/images/graxdre.jpg', source: `🎮 Controller 2 · ${previewMatchup.blueSeatTags[1] || ''}` };
+    }
+    return baseSeats;
   }
 
   // Zero-flicker live updater: updates ONLY changed countdown/progress/seat elements without rebuilding DOM!

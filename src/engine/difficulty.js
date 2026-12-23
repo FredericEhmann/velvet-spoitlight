@@ -293,6 +293,7 @@ export const TASK_MMR_CATALOG = {
   arcade_clash_royale: { id: 'arcade_clash_royale', icon: '👑', label: '2v2 Clash Royale', short: 'Clash2v2' },
   arcade_chess_2v2: { id: 'arcade_chess_2v2', icon: '♟️', label: '2v2 Bughouse Chess', short: 'Chess2v2' },
   arcade_sudoku_2v2: { id: 'arcade_sudoku_2v2', icon: '🔢', label: '2v2 Speed Sudoku', short: 'Sudoku2v2' },
+  arcade_boggle_2v2: { id: 'arcade_boggle_2v2', icon: '🔤🎲', label: '2v2 Velvet Boggle Blitz', short: 'Boggle2v2' },
   arcade_chore_2v2: { id: 'arcade_chore_2v2', icon: '🧹', label: '2v2 Chore Rush Co-Op', short: 'Chore2v2' },
   arcade_soulcalibur_3d: { id: 'arcade_soulcalibur_3d', icon: '⚔️', label: 'Velvet Calibur 3D (1v1 & 2v2)', short: 'Calibur3D' },
   arcade_petty_ungodliness: { id: 'arcade_petty_ungodliness', icon: '🏛️', label: 'Petty Ungodliness (1v1 & 2v2)', short: 'Ungodly' },

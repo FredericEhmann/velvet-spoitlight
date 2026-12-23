@@ -137,6 +137,7 @@ import {
 import { cleanupMotorsport3d, mountFormula13dGame, mountGranTurismo3dGame } from './ui/motorsport3dGame.js';
 import { cleanupRocketLeague3d, mountRocketLeague3dGame } from './ui/rocketLeague3dGame.js';
 import { cleanupTrackmania3d, mountTrackmania3dGame } from './ui/trackmania3dGame.js';
+import { cleanupBoggle2v2, mountBoggle2v2Game } from './ui/boggle2v2Game.js';
 import { cleanupMagic2v2, mountMagic2v2Game } from './ui/magic2v2Game.js';
 import { cleanupVelvetDreamChat, mountVelvetDreamChat } from './ui/velvetDreamChat.js';
 import { cleanupVelvetStudioSuite, mountVelvetStudioSuite } from './ui/velvetStudioSuite.js';
@@ -1540,6 +1541,7 @@ function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false }
   cleanupMotorsport3d();
   cleanupRocketLeague3d();
   cleanupTrackmania3d();
+  cleanupBoggle2v2();
   cleanupMagic2v2();
   cleanupVelvetDreamChat();
   cleanupVelvetStudioSuite();
@@ -6060,6 +6062,11 @@ document.addEventListener('click', (e) => {
     const modalRoot = document.getElementById('modal-root');
     const prevScroll = modalRoot?.scrollTop || 0;
     const prevCardScroll = modalRoot?.querySelector('.arcade-hub-modal')?.scrollTop || 0;
+    const prevGridScroll = modalRoot?.querySelector('.arcade-games-grid')?.scrollTop || 0;
+    const wasGpFocused = Boolean(gamepad.focusedEl && modalRoot?.contains(gamepad.focusedEl));
+    const wasKeyCardFocused = Boolean(document.activeElement && modalRoot?.contains(document.activeElement) && document.activeElement.closest('.arcade-game-card'));
+    const oldCards = modalRoot ? [...modalRoot.querySelectorAll('.arcade-games-grid .arcade-game-card')] : [];
+    const oldIdx = oldCards.findIndex((c) => c.getAttribute('data-arcade-card-id') === arcadeFavGame);
     const res = toggleArcadeGameFavoriteForInput(arcadeFavGame, inputCat);
     if (res === 'favorite') {
       audio.playSpark();
@@ -6073,6 +6080,23 @@ document.addEventListener('click', (e) => {
       modalRoot.scrollTop = prevScroll;
       const newCard = modalRoot.querySelector('.arcade-hub-modal');
       if (newCard) newCard.scrollTop = prevCardScroll;
+      const newGrid = modalRoot.querySelector('.arcade-games-grid');
+      if (newGrid) newGrid.scrollTop = prevGridScroll;
+      if (wasGpFocused || wasKeyCardFocused || (gamepad.getCount ? gamepad.getCount() : 0) > 0) {
+        const newCards = [...modalRoot.querySelectorAll('.arcade-games-grid .arcade-game-card')];
+        if (newCards.length) {
+          const sameIdx = newCards.findIndex((c) => c.getAttribute('data-arcade-card-id') === arcadeFavGame);
+          const pickCard =
+            sameIdx >= 0 && (oldIdx < 0 || Math.abs(sameIdx - oldIdx) <= 2)
+              ? newCards[sameIdx]
+              : newCards[Math.min(Math.max(0, oldIdx), newCards.length - 1)];
+          const focusBtn = pickCard?.querySelector('.arcade-launch-btn, [data-play-arcade]');
+          if (focusBtn) {
+            if (wasGpFocused || (gamepad.getCount ? gamepad.getCount() : 0) > 0) gamepad.focusElement(focusBtn);
+            else focusBtn.focus({ preventScroll: true });
+          }
+        }
+      }
     }
     return;
   }
@@ -6085,6 +6109,11 @@ document.addEventListener('click', (e) => {
     const modalRoot = document.getElementById('modal-root');
     const prevScroll = modalRoot?.scrollTop || 0;
     const prevCardScroll = modalRoot?.querySelector('.arcade-hub-modal')?.scrollTop || 0;
+    const prevGridScroll = modalRoot?.querySelector('.arcade-games-grid')?.scrollTop || 0;
+    const wasGpFocused = Boolean(gamepad.focusedEl && modalRoot?.contains(gamepad.focusedEl));
+    const wasKeyCardFocused = Boolean(document.activeElement && modalRoot?.contains(document.activeElement) && document.activeElement.closest('.arcade-game-card'));
+    const oldCards = modalRoot ? [...modalRoot.querySelectorAll('.arcade-games-grid .arcade-game-card')] : [];
+    const oldIdx = oldCards.findIndex((c) => c.getAttribute('data-arcade-card-id') === arcadeDislikeGame);
     const res = toggleArcadeGameDislikeForInput(arcadeDislikeGame, inputCat);
     audio.playClick();
     if (res === 'dislike') {
@@ -6097,6 +6126,23 @@ document.addEventListener('click', (e) => {
       modalRoot.scrollTop = prevScroll;
       const newCard = modalRoot.querySelector('.arcade-hub-modal');
       if (newCard) newCard.scrollTop = prevCardScroll;
+      const newGrid = modalRoot.querySelector('.arcade-games-grid');
+      if (newGrid) newGrid.scrollTop = prevGridScroll;
+      if (wasGpFocused || wasKeyCardFocused || (gamepad.getCount ? gamepad.getCount() : 0) > 0) {
+        const newCards = [...modalRoot.querySelectorAll('.arcade-games-grid .arcade-game-card')];
+        if (newCards.length) {
+          const sameIdx = newCards.findIndex((c) => c.getAttribute('data-arcade-card-id') === arcadeDislikeGame);
+          const pickCard =
+            sameIdx >= 0 && (oldIdx < 0 || Math.abs(sameIdx - oldIdx) <= 2)
+              ? newCards[sameIdx]
+              : newCards[Math.min(Math.max(0, oldIdx), newCards.length - 1)];
+          const focusBtn = pickCard?.querySelector('.arcade-launch-btn, [data-play-arcade]');
+          if (focusBtn) {
+            if (wasGpFocused || (gamepad.getCount ? gamepad.getCount() : 0) > 0) gamepad.focusElement(focusBtn);
+            else focusBtn.focus({ preventScroll: true });
+          }
+        }
+      }
     }
     return;
   }
@@ -6538,8 +6584,8 @@ document.addEventListener('click', (e) => {
         opts.arenaMatch.matchup = activeMatchup;
       }
       setActiveMatchMmrBanner(activeMatchup);
-      // With 2 Controllers connected, ALWAYS show Freder Seric playing with GraxDRE!
-      const twoPadsLive = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+      // With 2 Controllers connected (or 2 Xbox Pads mode selected), ALWAYS show Freder Seric playing with GraxDRE!
+      const twoPadsLive = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2 || resolvedMatch?.mode === 'xbox_2pad';
       if (twoPadsLive) {
         opts.coop = true;
         opts.p1Name = 'Freder Seric';
@@ -6556,6 +6602,7 @@ document.addEventListener('click', (e) => {
       try {
         if (arcKind === 'arcade_tetris') mountCoopTetrisMinigame(root, opts);
         else if (arcKind === 'arcade_wordle') mountWordle2v2Game(root, opts);
+        else if (arcKind === 'arcade_boggle_2v2') mountBoggle2v2Game(root, opts);
         else if (arcKind === 'arcade_dust2') mountDust2Arena3d(root, opts);
         else if (arcKind === 'arcade_zerg_2v2') mountZergSwarmRts(root, opts);
         else if (arcKind === 'arcade_mario_maker') mountMarioMakerCoop(root, opts);
@@ -6652,6 +6699,7 @@ document.addEventListener('click', (e) => {
       'arcade_dust2',
       'arcade_zerg_2v2',
       'arcade_wordle',
+      'arcade_boggle_2v2',
       'arcade_hearthstone_2v2',
       'arcade_magic_2v2',
       'arcade_fifa_3d',
@@ -10212,13 +10260,35 @@ function startAutoTimeTicker() {
   }, 1000);
 }
 
-// Press Enter inside Player-to-Player DM Chat to send immediately!
+// Press Enter inside Player-to-Player DM Chat to send immediately, and X/Y in Arcade Hub to Favorite/Dislike focused or hovered game!
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target?.id === 'player-dm-input') {
     const peerId = e.target.getAttribute('data-dm-enter-target');
     if (peerId) {
       e.preventDefault();
       document.querySelector(`[data-send-player-dm="${peerId}"]`)?.click();
+    }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = String(e.target?.tagName || '').toUpperCase();
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+  const k = String(e.key || '').toLowerCase();
+  if ((k === 'x' || k === 'y') && !isLiveMinigameActive()) {
+    const modalRoot = document.getElementById('modal-root');
+    if (modalRoot && !modalRoot.classList.contains('hidden') && modalRoot.querySelector('.arcade-games-grid')) {
+      const card =
+        (gamepad.focusedEl?.isConnected && gamepad.focusedEl.closest('.arcade-game-card')) ||
+        document.activeElement?.closest?.('.arcade-game-card') ||
+        modalRoot.querySelector('.arcade-game-card:hover') ||
+        null;
+      if (card) {
+        const prefBtn = card.querySelector(k === 'x' ? '[data-arcade-fav-game]' : '[data-arcade-dislike-game]');
+        if (prefBtn) {
+          e.preventDefault();
+          prefBtn.click();
+        }
+      }
     }
   }
 });

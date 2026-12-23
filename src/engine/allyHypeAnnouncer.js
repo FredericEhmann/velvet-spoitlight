@@ -5,6 +5,8 @@
 // - Strictly pointer-events: none so fast gameplay is NEVER blocked on PC, Phone, or Xbox!
 
 import { audio } from './audio.js';
+import { gamepad } from './gamepad.js';
+import { getActiveArenaMatch } from './arenaSeatInput.js';
 import { VOICE_PAN, VOICE_PAN_RANGE, VOICE_PRIORITY, voice } from './voice.js';
 import {
   getActiveAiCompanion,
@@ -851,11 +853,39 @@ const coachCooldownByKey = new Map();
  * Real-time AI Ally Coaching — points out actual gameplay mistakes across EVERY game
  * in your active AI Ally's own consistent character voice & personality, with smart cooldowns!
  */
+const SUGGESTIVE_TACTICAL_CALLOUTS = new Set([
+  'sc2_supply_blocked',
+  'sc2_need_minerals',
+  'sc2_need_gas',
+  'sc2_need_creep',
+  'sc2_inject_ready',
+  'fps_low_ammo',
+  'bomber_energy_high',
+  'mvc_hyper_ready',
+  'moba_ult_ready',
+  'spire_need_block',
+  'card_lethal',
+  'wordle_low_tries'
+]);
+
+/**
+ * Suppresses unsolicited coaching tips and "what to do better" gameplay suggestions
+ * whenever playing local 2-controller co-op (Freder Seric & GraxDRE).
+ */
+export function isTwoControllerCoachingSuppressed() {
+  try {
+    if ((gamepad?.getCount ? gamepad.getCount() : 0) >= 2) return true;
+    return getActiveArenaMatch?.()?.mode === 'xbox_2pad';
+  } catch {
+    return false;
+  }
+}
+
 export function announceCoachTip(
   mistake = 'generic',
   { detail = '', cooldownMs = 15000, force = false, charId = null } = {}
 ) {
-  if (!mistake) return null;
+  if (!mistake || isTwoControllerCoachingSuppressed()) return null;
   const now = Date.now();
   const prevTs = coachCooldownByKey.get(mistake) || 0;
   if (!force && now - prevTs < cooldownMs) return null;
@@ -890,6 +920,7 @@ export function announceTacticalCallout(
   { detail = '', cooldownMs = 9500, force = false, charId = null } = {}
 ) {
   if (!callout) return null;
+  if (isTwoControllerCoachingSuppressed() && SUGGESTIVE_TACTICAL_CALLOUTS.has(callout)) return null;
   const now = Date.now();
   const prevTs = tacticalCooldownByKey.get(callout) || 0;
   if (!force && now - prevTs < cooldownMs) return null;
@@ -1670,10 +1701,11 @@ export function startUniversalGameHypeSession({
         lastTriggerTs = now;
         successStreak = 0;
         mistakeStreak += 1;
-        if (mistakeStreak >= 2) {
+        if (mistakeStreak >= 2 && !isTwoControllerCoachingSuppressed()) {
           mistakeStreak = 0;
           session.coach('coach_universal_mistake', { detail: gameId, cooldownMs: 18000 });
         } else {
+          if (mistakeStreak >= 2) mistakeStreak = 0;
           session.onPlayerHurt({ amount: 6 });
         }
         return;
@@ -1711,10 +1743,11 @@ export function startUniversalGameHypeSession({
       lastTriggerTs = now;
       successStreak = 0;
       mistakeStreak += 1;
-      if (mistakeStreak >= 2) {
+      if (mistakeStreak >= 2 && !isTwoControllerCoachingSuppressed()) {
         mistakeStreak = 0;
         session.coach('coach_universal_mistake', { detail: gameId, cooldownMs: 18000 });
       } else {
+        if (mistakeStreak >= 2) mistakeStreak = 0;
         session.onPlayerHurt({ amount: 6 });
       }
       return;

@@ -56,6 +56,7 @@ import { cleanupChessSudokuChoreGames } from './chessSudokuChoreGames.js';
 import { cleanupSoulCalibur3d } from './soulCalibur3dGame.js';
 import { cleanupPettyUngodliness } from './pettyUngodlinessGame.js';
 import { cleanupCreatureCrushDcg } from './creatureCrushDcgGame.js';
+import { cleanupBoggle2v2 } from './boggle2v2Game.js';
 import {
   clearActiveArenaMatch,
   getActiveP2SeatBadge,
@@ -113,6 +114,7 @@ export function cleanupArcadeMinigame({ preserveMatch = false } = {}) {
   cleanupSoulCalibur3d();
   cleanupPettyUngodliness();
   cleanupCreatureCrushDcg();
+  cleanupBoggle2v2();
   if (!preserveMatch) clearActiveArenaMatch();
   if (typeof activeArcadeCleanup === 'function') {
     try { activeArcadeCleanup(); } catch {}
@@ -271,10 +273,15 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
       </div>
 
       <!-- Instant Category Filter Strip -->
-      <div class="row arcade-cat-strip" style="gap:5px;flex-wrap:wrap;margin-bottom:8px;">
-        ${catTabs.map((ct) => `
-          <button type="button" class="btn ${activeCat === ct.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-arcade-category="${ct.id}" style="padding:4px 9px;font-size:0.71rem;">${ct.label}</button>
-        `).join('')}
+      <div class="between arcade-cat-strip" style="gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center;">
+        <div class="row" style="gap:5px;flex-wrap:wrap;">
+          ${catTabs.map((ct) => `
+            <button type="button" class="btn ${activeCat === ct.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-arcade-category="${ct.id}" style="padding:4px 9px;font-size:0.71rem;">${ct.label}</button>
+          `).join('')}
+        </div>
+        <span class="dim" style="font-size:0.68rem;font-weight:800;color:#fde68a;white-space:nowrap;">
+          [${esc((gamepad?.getButtonGlyphs ? gamepad.getButtonGlyphs(0).x : 'X') || 'X')}] ⭐ Favorite · [${esc((gamepad?.getButtonGlyphs ? gamepad.getButtonGlyphs(0).y : 'Y') || 'Y')}] 👎 Dislike
+        </span>
       </div>
 
       <!-- 🚀 BIG FULL-HEIGHT CONSOLE GAME GRID (fills the entire screen cleanly!) -->
@@ -314,8 +321,10 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
               : isDisliked
               ? 'opacity:0.62;'
               : '';
+            const favGlyph = (gamepad?.getButtonGlyphs ? gamepad.getButtonGlyphs(0).x : 'X') || 'X';
+            const disGlyph = (gamepad?.getButtonGlyphs ? gamepad.getButtonGlyphs(0).y : 'Y') || 'Y';
             return `
-              <div class="mini-card stack arcade-game-card ${isFav ? 'is-input-fav' : ''} ${isDisliked ? 'is-input-disliked' : ''}" style="gap:6px;padding:11px 12px;border-color:${borderCol};background:${cardBg};${extraStyle}">
+              <div class="mini-card stack arcade-game-card ${isFav ? 'is-input-fav' : ''} ${isDisliked ? 'is-input-disliked' : ''}" data-arcade-card-id="${esc(g.id)}" style="gap:6px;padding:11px 12px;border-color:${borderCol};background:${cardBg};${extraStyle}">
                 <div class="between" style="gap:4px;flex-wrap:wrap;align-items:center;">
                   <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
                     ${isFav ? `<span class="tag tag-gold" style="font-size:0.61rem;font-weight:900;">⭐ Fav (${esc(shortDevLabel)})</span>` : ''}
@@ -333,9 +342,9 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
                       data-arcade-pref-label="${esc(devLabel)}"
                       data-arcade-game-name="${esc(cardName)}"
                       aria-pressed="${isFav ? 'true' : 'false'}"
-                      title="${isFav ? `Unfavorite for ${esc(devLabel)}` : `Favorite for ${esc(devLabel)} (pins to top for this input!)`}"
+                      title="${isFav ? `Unfavorite for ${esc(devLabel)} [Press ${esc(favGlyph)}]` : `Favorite for ${esc(devLabel)} (pins to top for this input!) [Press ${esc(favGlyph)}]`}"
                       style="padding:2px 7px;font-size:0.74rem;min-width:0;line-height:1.15;"
-                    >${isFav ? '⭐' : '☆'}</button>
+                    >${isFav ? '⭐' : '☆'} <span style="font-size:0.58rem;opacity:0.78;font-weight:900;">${esc(favGlyph)}</span></button>
                     <button
                       type="button"
                       class="btn btn-xs ${isDisliked ? 'btn-primary' : 'btn-ghost'}"
@@ -344,9 +353,9 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
                       data-arcade-pref-label="${esc(devLabel)}"
                       data-arcade-game-name="${esc(cardName)}"
                       aria-pressed="${isDisliked ? 'true' : 'false'}"
-                      title="${isDisliked ? `Remove Dislike for ${esc(devLabel)}` : `Dislike for ${esc(devLabel)} (moves to bottom for this input!)`}"
+                      title="${isDisliked ? `Remove Dislike for ${esc(devLabel)} [Press ${esc(disGlyph)}]` : `Dislike for ${esc(devLabel)} (moves to bottom for this input!) [Press ${esc(disGlyph)}]`}"
                       style="padding:2px 7px;font-size:0.72rem;min-width:0;line-height:1.15;${isDisliked ? 'background:rgba(225,29,72,0.78);border-color:#fb7185;' : 'opacity:0.84;'}"
-                    >👎</button>
+                    >👎 <span style="font-size:0.58rem;opacity:0.78;font-weight:900;">${esc(disGlyph)}</span></button>
                   </div>
                 </div>
                 <strong style="font-size:0.95rem;color:#fff7fb;line-height:1.25;">${cardIcon} ${esc(cardName)}</strong>
@@ -3496,7 +3505,8 @@ export function mountCoopBejeweledMinigame(container, opts) {
     if (jewBeams.length > 32) jewBeams.splice(0, jewBeams.length - 32);
     if (jewCallouts.length > 16) jewCallouts.splice(0, jewCallouts.length - 16);
     const assists = getMinigameAssists();
-    if (assists.visualGuides && !hintPair && ts - lastActionAt > 4200) {
+    const twoPadsNow = (gamepad?.getCount ? gamepad.getCount() : 0) >= 2;
+    if (!twoPadsNow && assists.visualGuides && !hintPair && ts - lastActionAt > 4200) {
       hintPair = findBestMoveOn(blueGrid, 0.9);
       if (hintPair && ts - lastActionAt > 6200) {
         jewHype.coach('coach_jewels_idle_hint', { cooldownMs: 22000 });

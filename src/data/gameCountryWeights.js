@@ -237,7 +237,7 @@ export function getRegionalProfileForGame(gameId = '') {
   if (/magic|mtg/.test(g)) return GAME_REGIONAL_PROFILES.magic;
   if (/spire/.test(g)) return GAME_REGIONAL_PROFILES.spire;
   if (/vase|pvz|zombie/.test(g)) return GAME_REGIONAL_PROFILES.pvz;
-  if (/wordle|rhyme|hashtag/.test(g)) return GAME_REGIONAL_PROFILES.wordle;
+  if (/wordle|boggle|rhyme|hashtag/.test(g)) return GAME_REGIONAL_PROFILES.wordle;
   if (/fifa|soccer|football/.test(g)) return GAME_REGIONAL_PROFILES.fifa_football;
   if (/arcade_gt_3d|gran_turismo/.test(g)) return GAME_REGIONAL_PROFILES.gran_turismo;
   if (/arcade_f1_3d|formula/.test(g)) return GAME_REGIONAL_PROFILES.formula_one;
