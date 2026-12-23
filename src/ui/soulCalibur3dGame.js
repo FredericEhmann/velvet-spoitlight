@@ -1076,7 +1076,8 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
     const hypeSession = createAllyHypeSession({
       gameId: 'arcade_soulcalibur_3d',
       gameTitle: is2v2 ? 'Velvet Calibur 2v2' : 'Velvet Calibur 1v1',
-      charDef: opts.charDef,
+      allyName,
+      allyCharId: opts.charDef?.id || null,
       isAiAlly: is2v2 && (gamepad.getCount ? gamepad.getCount() < 2 : true)
     });
 
@@ -1279,12 +1280,15 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
     }
 
     function addCallout(worldX, worldY, worldZ, text, color = '#fde047', size = 20) {
+      if (callouts.length >= 28) callouts.shift();
       callouts.push({ x: worldX, y: worldY, z: worldZ, text, color, size, life: 1.05, maxLife: 1.05 });
     }
 
     function spawnSparks(x, y, z, colorHex, count = 14, spd = 6.5) {
       const rgb = hexToRgb(colorHex);
-      for (let i = 0; i < count; i++) {
+      const room = Math.max(0, 160 - particles.length);
+      const n = Math.min(count, room);
+      for (let i = 0; i < n; i++) {
         const a = Math.random() * Math.PI * 2;
         const up = 1.5 + Math.random() * spd * 0.7;
         const r = 1.2 + Math.random() * spd;
@@ -1412,8 +1416,19 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
       btn.addEventListener('pointercancel', rel);
     });
 
-    // Suppress default menu navigation while inside SoulCalibur match!
-    gamepad.setMinigameHandler(() => {}, { consumeRb: true, suppressRightStickScroll: true });
+    // Suppress default menu navigation while inside SoulCalibur match & lock focus!
+    let matchPaused = false;
+    gamepad.clearFocus?.();
+    try { document.activeElement?.blur?.(); } catch {}
+    gamepad.setMinigameHandler(
+      (slot, btn) => {
+        if (btn === 'PAUSE') {
+          matchPaused = !matchPaused;
+          audio.playClick();
+        }
+      },
+      { consumeRb: true, suppressRightStickScroll: true }
+    );
 
     function readFighterInput(f) {
       if (f.control === 'ai') return null;
@@ -1543,7 +1558,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
     }
 
     function resolveHit(atk, defF, move, isProjectile = false) {
-      if (defF.ko || defF.ringOut) return;
+      if (!atk || !defF || !move || defF.ko || defF.ringOut) return;
 
       // 1. CHECK GUARD IMPACT (Dreamcast →+G Parry!)
       if (!move.beatsGuard && defF.giWindow > 0) {
@@ -1650,7 +1665,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
 
       if (isCrossSlash) {
         addCallout(defF.x, 2.65, defF.z, `⚡ CROSS-SLASH -${dmg}!`, '#fde047', 22);
-        if (atk.team === 'blue') hypeSession?.onBigPlay?.('Team Cross-Slash combo!');
+        if (atk.team === 'blue') hypeSession?.onGoodMove?.({ kind: 'big_play', bannerTitle: '⚡ TEAM CROSS-SLASH!', bannerSub: `${dmg} damage combo!`, bannerTone: 'gold' });
       } else if (isCounter) {
         addCallout(defF.x, 2.45, defF.z, `🔥 COUNTER -${dmg}!`, '#fb7185', 20);
       } else if (move.cat === 'TH') {
@@ -1744,12 +1759,15 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
     // ---------------------------------------------------------------------
     let lastTs = performance.now();
     let rafId = 0;
+    let finishTid = null;
+    let cleanedUp = false;
     let finished = false;
     let camYaw = 0;
     let camPos = [0, 5.2, 12.5];
     let camLook = [0, 1.2, 0];
 
     function updateSim(rawDt) {
+      if (matchPaused) return;
       const timeScale = slowMoTimer > 0 ? 0.28 : 1.0;
       if (slowMoTimer > 0) slowMoTimer = Math.max(0, slowMoTimer - rawDt);
       if (camShake > 0) camShake = Math.max(0, camShake - rawDt * 1.8);
@@ -1956,16 +1974,18 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
 
         // Step Active Attack Hitbox Frame Window
         if (f.attack) {
-          const m = f.attack.move;
-          f.attack.elapsed += dt;
+          const atkState = f.attack;
+          const m = atkState.move;
+          atkState.elapsed += dt;
           f.vx *= Math.pow(0.04, dt);
           f.vz *= Math.pow(0.04, dt);
 
           // Spawn Special Projectiles (Cervantes Geo Da Ray Pistol Shot / Nightmare Crimson Soul Wave!)
-          if (f.attack.key === 'SPECIAL' && !f.attack.spawnedProj && f.attack.elapsed >= m.startup * 0.85) {
-            f.attack.spawnedProj = true;
+          if (atkState.key === 'SPECIAL' && !atkState.spawnedProj && atkState.elapsed >= m.startup * 0.85) {
+            atkState.spawnedProj = true;
             if (f.def.specialKind === 'pistol_charge' || f.def.specialKind === 'soul_wave' || f.def.specialKind === 'wave_cleave') {
               const spd = f.def.specialKind === 'pistol_charge' ? 18.5 : 13.0;
+              if (projectiles.length >= 16) projectiles.shift();
               projectiles.push({
                 owner: f,
                 team: f.team,
@@ -1985,11 +2005,14 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
           }
 
           // Active strike hit-detection (Respects 8-Way Run Sidestepping on Verticals!)
-          if (f.attack.elapsed >= m.startup && f.attack.elapsed <= m.startup + m.active) {
+          if (f.attack === atkState && atkState.elapsed >= m.startup && atkState.elapsed <= m.startup + m.active) {
             const effRange = m.range * f.def.reachMult;
             const halfArcRad = ((m.arcDeg * Math.PI) / 180) * 0.5;
-            fighters.forEach((other) => {
-              if (other.team === f.team || other.ko || f.attack.hitIds.has(other.idx)) return;
+            for (let oi = 0; oi < fighters.length; oi++) {
+              // Guard Impact inside resolveHit() clears f.attack to null — exit hit loop immediately!
+              if (f.attack !== atkState) break;
+              const other = fighters[oi];
+              if (!other || other.team === f.team || other.ko || atkState.hitIds.has(other.idx)) continue;
               const dx = other.x - f.x;
               const dz = other.z - f.z;
               const d = Math.hypot(dx, dz);
@@ -1997,25 +2020,27 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
                 const angToOther = Math.atan2(dx, dz);
                 const diff = Math.abs(normAngle(angToOther - f.yaw));
                 if (diff <= halfArcRad) {
-                  f.attack.hitIds.add(other.idx);
+                  atkState.hitIds.add(other.idx);
                   resolveHit(f, other, m, false);
-                } else if (!m.tracking && diff < 1.05 && other.moveSpeedMag > 2.2 && !f.attack.hitIds.has(-other.idx - 10)) {
+                } else if (!m.tracking && diff < 1.05 && other.moveSpeedMag > 2.2 && !atkState.hitIds.has(-other.idx - 10)) {
                   // Clear Dreamcast feedback when 8-Way Run cleanly dodges a Vertical slash!
-                  f.attack.hitIds.add(-other.idx - 10);
+                  atkState.hitIds.add(-other.idx - 10);
                   addCallout(other.x, 2.3, other.z, '💨 8-WAY SIDESTEP!', '#38bdf8', 15);
                 }
               }
-            });
+            }
           }
 
-          // Combo chain cancel or attack finish
-          if (f.bufferBtn && f.bufferTimer > 0 && f.attack.elapsed >= m.startup + m.active * 0.7) {
-            const nxt = f.bufferBtn;
-            f.bufferBtn = null;
-            f.bufferTimer = 0;
-            startMove(f, nxt);
-          } else if (f.attack.elapsed >= m.startup + m.active + m.recovery) {
-            f.attack = null;
+          // Combo chain cancel or attack finish (ONLY if attack wasn't Guard-Impacted / interrupted!)
+          if (f.attack === atkState) {
+            if (f.bufferBtn && f.bufferTimer > 0 && atkState.elapsed >= m.startup + m.active * 0.7) {
+              const nxt = f.bufferBtn;
+              f.bufferBtn = null;
+              f.bufferTimer = 0;
+              startMove(f, nxt);
+            } else if (atkState.elapsed >= m.startup + m.active + m.recovery) {
+              f.attack = null;
+            }
           }
         }
 
@@ -2026,6 +2051,9 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
         }
         f.x += f.vx * dt;
         f.z += f.vz * dt;
+        if (!Number.isFinite(f.x) || !Number.isFinite(f.z) || !Number.isFinite(f.yaw)) {
+          f.x = 0; f.y = 0; f.z = 0; f.vx = 0; f.vy = 0; f.vz = 0; f.yaw = 0;
+        }
         if (f.y > 0 || f.vy > 0) {
           f.vy -= 18 * dt;
           f.y = Math.max(0, f.y + f.vy * dt);
@@ -2068,7 +2096,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
             gamepad.rumble('trophy');
             spawnSparks(f.x, 0.5, f.z, stageDef.ringOutKind === 'ocean' ? '#38bdf8' : '#facc15', 34, 11);
             addCallout(f.x, 2.5, f.z, '🌊 RING OUT!!', '#facc15', 30);
-            if (f.team === 'red') hypeSession?.onBigPlay?.('RING OUT! Unbelievable edge launch!');
+            if (f.team === 'red') hypeSession?.onGoodMove?.({ kind: 'big_play', bannerTitle: '🌊 RING OUT!!', bannerSub: 'Launched straight off the stage!', bannerTone: 'gold', forceFlirt: true });
           } else {
             // Subtle ledge toe-catch while walking neutrally unless knocked
             const backYaw = Math.atan2(-f.x, -f.z);
@@ -2124,7 +2152,11 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
       const summary = `${won ? '⚔️ SOUL VICTORY!' : '💔 DEFEATED'} (${blueRounds}-${redRounds} Rounds · ${totalRingOuts} Ring-Outs · ${totalGuardImpacts} Guard Impacts · Max ${maxCombo}-Hit Combo!)`;
 
       screenAuraFlash(won ? 'gold' : 'crimson');
-      setTimeout(() => {
+      if (won) hypeSession?.onVictory?.();
+      else hypeSession?.onDefeat?.();
+      finishTid = setTimeout(() => {
+        finishTid = null;
+        if (cleanedUp) return;
         teardownAll();
         onFinish({
           won,
@@ -2133,6 +2165,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
           streak: maxCombo,
           mmrComboKey: comboKey,
           mmrComboLabel: comboLabel,
+          alreadyVoicedOutcome: true,
           outcomeSummary: summary
         });
       }, 950);
@@ -2161,11 +2194,11 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
       } else {
         const r = stageDef.radius;
         // Octagonal Stone/Shrine/Marble Platform (Cylinder with wide flat top!)
-        engine.drawPart('cyl', 0, -0.55, 0, 0, Math.PI * 0.125, 0, r * 2.08, 1.1, r * 2.08, {
+        engine.drawPart('cyl', 0, -0.55, 0, 0, Math.PI * 0.125, 0, r * 2.06, 1.1, r * 2.06, {
           color: [1, 1, 1, 1], texKey: 'floor', uvScale: [2.5, 2.5], roughness: 0.58
         });
-        // Glowing Golden Ring-Out Rim Ring
-        engine.drawPart('cyl', 0, -0.02, 0, 0, 0, 0, r * 2.04, 0.08, r * 2.04, {
+        // Glowing Golden Ring-Out Rim Ring (sits slightly below floor top & wider so stone tiles show cleanly!)
+        engine.drawPart('cyl', 0, -0.07, 0, 0, Math.PI * 0.125, 0, r * 2.15, 0.08, r * 2.15, {
           color: hexToRgb(stageDef.trimHex), metalness: 0.78, roughness: 0.28, emissive: 0.22
         });
         // Deep Abyss / Storm Clouds / Mist Floor Far Below
@@ -2385,8 +2418,10 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
         hudCtx.restore();
       }
 
-      // Giant Dreamcast Announcer Banner (BATTLE 1 / FIGHT!! / K.O.!! / RING OUT!!)
-      if (bannerText) {
+      // Giant Dreamcast Announcer Banner (PAUSED / BATTLE 1 / FIGHT!! / K.O.!! / RING OUT!!)
+      const showBanner = matchPaused ? '⏸ PAUSED' : bannerText;
+      const showSub = matchPaused ? 'Press [Start] to Resume · Click Roster or Exit above' : bannerSub;
+      if (showBanner) {
         hudCtx.save();
         hudCtx.fillStyle = 'rgba(6,4,16,0.56)';
         hudCtx.fillRect(0, H * 0.40, W, H * 0.21);
@@ -2394,82 +2429,95 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
         hudCtx.font = `900 ${Math.max(28, Math.round(W * 0.048))}px "Playfair Display", serif`;
         hudCtx.lineWidth = 7;
         hudCtx.strokeStyle = 'rgba(0,0,0,0.92)';
-        hudCtx.strokeText(bannerText, W * 0.5, H * 0.50);
-        hudCtx.fillStyle = bannerColor;
-        hudCtx.fillText(bannerText, W * 0.5, H * 0.50);
-        if (bannerSub) {
+        hudCtx.strokeText(showBanner, W * 0.5, H * 0.50);
+        hudCtx.fillStyle = matchPaused ? '#fef08a' : bannerColor;
+        hudCtx.fillText(showBanner, W * 0.5, H * 0.50);
+        if (showSub) {
           hudCtx.font = `700 ${Math.max(13, Math.round(W * 0.014))}px "Plus Jakarta Sans", sans-serif`;
           hudCtx.fillStyle = '#e2e8f0';
-          hudCtx.fillText(bannerSub, W * 0.5, H * 0.565);
+          hudCtx.fillText(showSub, W * 0.5, H * 0.565);
         }
         hudCtx.restore();
       }
     }
 
+    const onContextLost = (e) => { e.preventDefault(); };
+    glCanvas.addEventListener('webglcontextlost', onContextLost);
+
     function frame(ts) {
-      const rawDt = clamp((ts - lastTs) / 1000, 0.001, 0.05);
-      lastTs = ts;
-      const nowSec = ts / 1000;
-      syncSizes();
-      updateSim(rawDt);
+      if (cleanedUp) return;
+      try {
+        const rawDt = clamp((ts - lastTs) / 1000, 0.001, 0.05);
+        lastTs = ts;
+        const nowSec = ts / 1000;
+        syncSizes();
+        updateSim(rawDt);
 
-      const splitActive = is2v2 && isXboxSplitscreenActive({ coopHint: true });
-      const shakeX = camShake > 0 ? (Math.random() - 0.5) * camShake * 0.7 : 0;
-      const shakeY = camShake > 0 ? (Math.random() - 0.5) * camShake * 0.5 : 0;
+        const splitActive = is2v2 && isXboxSplitscreenActive({ coopHint: true });
+        const shakeX = camShake > 0 ? (Math.random() - 0.5) * camShake * 0.7 : 0;
+        const shakeY = camShake > 0 ? (Math.random() - 0.5) * camShake * 0.5 : 0;
 
-      if (splitActive && fighters.length >= 2) {
-        // TRUE HARDWARE WEBGL 3D SIDE-BY-SIDE SPLITSCREEN FOR 2 CONTROLLERS IN 2v2!!
-        [0, 1].forEach((pIdx) => {
-          const vp = applyWebGlSplitViewport(engine.gl, glCanvas, pIdx, 'side');
-          const me = fighters[pIdx];
-          const tgt = getTargetFighter(me);
-          const mx = (me.x + tgt.x) * 0.5;
-          const mz = (me.z + tgt.z) * 0.5;
-          const sep = Math.max(4.5, Math.hypot(tgt.x - me.x, tgt.z - me.z));
-          const lineYaw = Math.atan2(tgt.x - me.x, tgt.z - me.z);
-          const sideYaw = lineYaw + Math.PI * 0.5;
-          const dist = clamp(sep * 1.15 + 3.2, 7.2, 14.5);
-          const eye = [mx + Math.sin(sideYaw) * dist + shakeX, 3.6 + dist * 0.16 + shakeY, mz + Math.cos(sideYaw) * dist];
-          engine.beginFrame(eye, [mx, 1.15, mz], { fovDeg: 52, clearRgb: stageDef.skyRgb, splitViewport: vp });
-          drawStageEnvironment(nowSec);
-        });
-        resetWebGlFullViewport(engine.gl, glCanvas);
-      } else {
-        // Classic Smooth SoulCalibur 1 Dynamic Orbital 3D Duel Camera!
-        const active = fighters.filter((f) => !f.ringOut);
-        const list = active.length ? active : fighters;
-        let avgX = 0; let avgZ = 0;
-        list.forEach((f) => { avgX += f.x; avgZ += f.z; });
-        avgX /= list.length;
-        avgZ /= list.length;
-        let maxSpread = 3.5;
-        list.forEach((f) => { maxSpread = Math.max(maxSpread, Math.hypot(f.x - avgX, f.z - avgZ) * 2); });
+        if (!engine.gl.isContextLost?.()) {
+          if (splitActive && fighters.length >= 2) {
+            // TRUE HARDWARE WEBGL 3D SIDE-BY-SIDE SPLITSCREEN FOR 2 CONTROLLERS IN 2v2!!
+            [0, 1].forEach((pIdx) => {
+              const me = fighters[pIdx];
+              const tgt = me ? getTargetFighter(me) : null;
+              if (!me || !tgt) return;
+              const vp = applyWebGlSplitViewport(engine.gl, glCanvas, pIdx, 'side');
+              const mx = (me.x + tgt.x) * 0.5;
+              const mz = (me.z + tgt.z) * 0.5;
+              const sep = Math.max(4.5, Math.hypot(tgt.x - me.x, tgt.z - me.z));
+              const lineYaw = Math.atan2(tgt.x - me.x, tgt.z - me.z);
+              const sideYaw = lineYaw + Math.PI * 0.5;
+              const dist = clamp(sep * 1.15 + 3.2, 7.2, 14.5);
+              const eye = [mx + Math.sin(sideYaw) * dist + shakeX, 3.6 + dist * 0.16 + shakeY, mz + Math.cos(sideYaw) * dist];
+              engine.beginFrame(eye, [mx, 1.15, mz], { fovDeg: 52, clearRgb: stageDef.skyRgb, splitViewport: vp });
+              drawStageEnvironment(nowSec);
+            });
+            resetWebGlFullViewport(engine.gl, glCanvas);
+          } else if (fighters.length > 0) {
+            // Classic Smooth SoulCalibur 1 Dynamic Orbital 3D Duel Camera!
+            const active = fighters.filter((f) => !f.ringOut);
+            const list = active.length ? active : fighters;
+            let avgX = 0; let avgZ = 0;
+            list.forEach((f) => { avgX += f.x; avgZ += f.z; });
+            avgX /= list.length;
+            avgZ /= list.length;
+            let maxSpread = 3.5;
+            list.forEach((f) => { maxSpread = Math.max(maxSpread, Math.hypot(f.x - avgX, f.z - avgZ) * 2); });
 
-        // Compute ideal camera angle perpendicular to P1 <-> Target line!
-        const p1 = fighters[0];
-        const t1 = getTargetFighter(p1);
-        const desiredCamYaw = t1 ? Math.atan2(t1.x - p1.x, t1.z - p1.z) + Math.PI * 0.5 : 0;
-        camYaw = lerpAngle(camYaw, desiredCamYaw, clamp(rawDt * 2.6, 0, 1));
+            // Compute ideal camera angle perpendicular to P1 <-> Target line!
+            const p1 = fighters[0];
+            const t1 = getTargetFighter(p1);
+            const desiredCamYaw = t1 ? Math.atan2(t1.x - p1.x, t1.z - p1.z) + Math.PI * 0.5 : 0;
+            camYaw = lerpAngle(camYaw, desiredCamYaw, clamp(rawDt * 2.6, 0, 1));
 
-        const camDist = clamp(maxSpread * 1.05 + 4.4, 8.2, 16.5);
-        const idealEye = [
-          avgX + Math.sin(camYaw) * camDist + shakeX,
-          3.5 + camDist * 0.19 + shakeY,
-          avgZ + Math.cos(camYaw) * camDist
-        ];
-        camPos[0] += (idealEye[0] - camPos[0]) * clamp(rawDt * 6, 0, 1);
-        camPos[1] += (idealEye[1] - camPos[1]) * clamp(rawDt * 6, 0, 1);
-        camPos[2] += (idealEye[2] - camPos[2]) * clamp(rawDt * 6, 0, 1);
-        camLook[0] += (avgX - camLook[0]) * clamp(rawDt * 7, 0, 1);
-        camLook[1] += (1.18 - camLook[1]) * clamp(rawDt * 7, 0, 1);
-        camLook[2] += (avgZ - camLook[2]) * clamp(rawDt * 7, 0, 1);
+            const camDist = clamp(maxSpread * 1.05 + 4.4, 8.2, 16.5);
+            const idealEye = [
+              avgX + Math.sin(camYaw) * camDist + shakeX,
+              3.5 + camDist * 0.19 + shakeY,
+              avgZ + Math.cos(camYaw) * camDist
+            ];
+            camPos[0] += (idealEye[0] - camPos[0]) * clamp(rawDt * 6, 0, 1);
+            camPos[1] += (idealEye[1] - camPos[1]) * clamp(rawDt * 6, 0, 1);
+            camPos[2] += (idealEye[2] - camPos[2]) * clamp(rawDt * 6, 0, 1);
+            camLook[0] += (avgX - camLook[0]) * clamp(rawDt * 7, 0, 1);
+            camLook[1] += (1.18 - camLook[1]) * clamp(rawDt * 7, 0, 1);
+            camLook[2] += (avgZ - camLook[2]) * clamp(rawDt * 7, 0, 1);
 
-        engine.beginFrame(camPos, camLook, { fovDeg: 50, clearRgb: stageDef.skyRgb });
-        drawStageEnvironment(nowSec);
+            engine.beginFrame(camPos, camLook, { fovDeg: 50, clearRgb: stageDef.skyRgb });
+            drawStageEnvironment(nowSec);
+          }
+        }
+
+        render2dOverlay(nowSec, splitActive);
+      } catch (err) {
+        console.warn('[SoulCalibur3D] Frame error recovered:', err);
       }
-
-      render2dOverlay(nowSec, splitActive);
-      rafId = requestAnimationFrame(frame);
+      if (!cleanedUp) {
+        rafId = requestAnimationFrame(frame);
+      }
     }
 
     const onBtnClick = (e) => {
@@ -2493,11 +2541,14 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
     rafId = requestAnimationFrame(frame);
 
     matchCleanup = () => {
+      cleanedUp = true;
+      if (finishTid) { clearTimeout(finishTid); finishTid = null; }
       cancelAnimationFrame(rafId);
+      glCanvas.removeEventListener('webglcontextlost', onContextLost);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       root.removeEventListener('click', onBtnClick);
-      hypeSession?.stop?.();
+      hypeSession?.destroy?.();
       gamepad.setMinigameHandler(null);
       try { engine?.dispose?.(); } catch {}
     };
