@@ -1132,13 +1132,18 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       let drift = false;
       let toggleCam = false;
 
+      const padSteer = Math.abs(pad.lx) > 0.02 ? pad.lx : ((pad.dpadRight ? 1 : 0) - (pad.dpadLeft ? 1 : 0));
+      const padPitch = Math.abs(pad.ly) > 0.02 ? -pad.ly : ((pad.dpadUp ? 1 : 0) - (pad.dpadDown ? 1 : 0));
+      const padGas = pad.rtVal > 0.05 ? pad.rtVal : (pad.rt ? 1 : 0);
+      const padRev = pad.ltVal > 0.05 ? pad.ltVal : (pad.lt ? 1 : 0);
+
       if (car.slotIdx === 0) {
         const kbFwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
         const kbSteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
         const touchGas = Math.abs(touchState.ly) > 0.12 ? -touchState.ly : (Math.abs(touchState.lx) > 0.12 ? 0.85 : 0);
-        throttle = clamp(kbFwd + (pad.rt ? 1 : 0) - (pad.lt ? 1 : 0) + (Math.abs(touchGas) > 0.05 ? touchGas : 0), -1, 1);
-        steer = clamp(kbSteer + pad.lx + touchState.lx, -1, 1);
-        pitchIn = clamp(kbFwd - pad.ly - touchState.ly, -1, 1);
+        throttle = clamp(kbFwd + padGas - padRev + (Math.abs(touchGas) > 0.05 ? touchGas : 0), -1, 1);
+        steer = clamp(kbSteer + padSteer + touchState.lx, -1, 1);
+        pitchIn = clamp(kbFwd + padPitch - touchState.ly, -1, 1);
         boost = Boolean(keys.KeyJ || keys.ShiftRight || mouseBtn.left || pad.b || pad.rb || touchState.boost);
         jump = Boolean(keys.Space || keys.KeyK || mouseBtn.right || pad.a || touchState.jump);
         drift = Boolean(keys.ShiftLeft || keys.KeyE || pad.x || pad.lb || touchState.drift);
@@ -1146,9 +1151,9 @@ export function mountRocketLeague3dGame(container, opts = {}) {
       } else {
         const kbFwd2 = (keys.KeyI ? 1 : 0) - (keys.KeyK ? 1 : 0);
         const kbSteer2 = (keys.KeyL ? 1 : 0) - (keys.KeyJ ? 1 : 0);
-        throttle = clamp(kbFwd2 + (pad.rt ? 1 : 0) - (pad.lt ? 1 : 0), -1, 1);
-        steer = clamp(kbSteer2 + pad.lx, -1, 1);
-        pitchIn = clamp(kbFwd2 - pad.ly, -1, 1);
+        throttle = clamp(kbFwd2 + padGas - padRev, -1, 1);
+        steer = clamp(kbSteer2 + padSteer, -1, 1);
+        pitchIn = clamp(kbFwd2 + padPitch, -1, 1);
         boost = Boolean(keys.KeyO || pad.b || pad.rb);
         jump = Boolean(keys.KeyU || keys.Enter || pad.a);
         drift = Boolean(pad.x || pad.lb);

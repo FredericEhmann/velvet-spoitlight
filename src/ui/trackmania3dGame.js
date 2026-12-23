@@ -1001,20 +1001,23 @@ export function mountTrackmania3dGame(container, opts = {}) {
       let cpBtn = false;
       let rstBtn = false;
 
+      const padSteer = Math.abs(pad.lx) > 0.02 ? pad.lx : ((pad.dpadRight ? 1 : 0) - (pad.dpadLeft ? 1 : 0));
+      const padGas = pad.rtVal > 0.05 ? pad.rtVal : (pad.rt || pad.a ? 1 : 0);
+
       if (r.slotIdx === 0) {
         const kbGas = keys.KeyW || keys.ArrowUp ? 1 : 0;
         const kbBrake = Boolean(keys.KeyS || keys.ArrowDown || keys.Space);
         const kbSteer = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
         const tSteer = (touchIn.right ? 1 : 0) - (touchIn.left ? 1 : 0);
-        gas = isTouchDev && !touchIn.brake ? 1 : clamp(kbGas + (pad.rt || pad.a ? 1 : 0), 0, 1);
-        brake = kbBrake || Boolean(pad.lt || pad.x) || touchIn.brake;
-        steer = clamp(kbSteer + pad.lx + tSteer, -1, 1);
+        gas = isTouchDev && !touchIn.brake ? 1 : clamp(kbGas + padGas, 0, 1);
+        brake = kbBrake || Boolean(pad.lt || pad.ltVal > 0.15 || pad.x) || touchIn.brake;
+        steer = clamp(kbSteer + padSteer + tSteer, -1, 1);
         cpBtn = Boolean(pad.b || pad.y);
         rstBtn = Boolean(pad.lb);
       } else {
-        gas = clamp((keys.KeyI ? 1 : 0) + (pad.rt || pad.a ? 1 : 0), 0, 1);
-        brake = Boolean(keys.KeyK || pad.lt || pad.x);
-        steer = clamp(((keys.KeyL ? 1 : 0) - (keys.KeyJ ? 1 : 0)) + pad.lx, -1, 1);
+        gas = clamp((keys.KeyI ? 1 : 0) + padGas, 0, 1);
+        brake = Boolean(keys.KeyK || pad.lt || pad.ltVal > 0.15 || pad.x);
+        steer = clamp(((keys.KeyL ? 1 : 0) - (keys.KeyJ ? 1 : 0)) + padSteer, -1, 1);
         cpBtn = Boolean(pad.b || pad.y);
       }
 

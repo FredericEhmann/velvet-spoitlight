@@ -73,10 +73,15 @@ export function readXboxSplitPad(slotIdx = 0) {
       lx: 0, ly: 0, rx: 0, ry: 0,
       a: false, b: false, x: false, y: false,
       lb: false, rb: false, lt: false, rt: false,
+      ltVal: 0, rtVal: 0,
       dpadUp: false, dpadDown: false, dpadLeft: false, dpadRight: false
     };
   }
-  const dz = (v) => (Math.abs(v || 0) < 0.14 ? 0 : v);
+  // gamepad.getLivePad() already applies a 0.16 analog deadzone with smooth cubic-linear ramp;
+  // keep only a tiny 0.02 noise floor here so precision micro-steering stays buttery smooth!
+  const dz = (v) => (Math.abs(v || 0) < 0.02 ? 0 : v);
+  const ltVal = Math.max(0, Math.min(1, Number(raw.ltVal ?? (raw.lt ? 1 : 0)) || 0));
+  const rtVal = Math.max(0, Math.min(1, Number(raw.rtVal ?? (raw.rt ? 1 : 0)) || 0));
   return {
     connected: true,
     lx: dz(raw.lx),
@@ -89,8 +94,10 @@ export function readXboxSplitPad(slotIdx = 0) {
     y: Boolean(raw.y),
     lb: Boolean(raw.lb),
     rb: Boolean(raw.rb),
-    lt: Boolean(raw.lt),
-    rt: Boolean(raw.rt),
+    lt: Boolean(raw.lt || ltVal > 0.12),
+    rt: Boolean(raw.rt || rtVal > 0.12),
+    ltVal,
+    rtVal,
     dpadUp: Boolean(raw.up),
     dpadDown: Boolean(raw.down),
     dpadLeft: Boolean(raw.left),
