@@ -718,9 +718,9 @@ export function spawnMtgCreature(game, teamId, ownerSeatId, spec) {
     desc: spec.desc || ''
   };
   if (spec.powEqLands) {
-    const landStat = Math.max(cr.basePow || 7, team.lands.length);
-    cr.basePow = landStat;
-    cr.baseTgh = landStat;
+    const landStat = Math.max(cr.pow || 7, team.lands.length);
+    cr.pow = landStat;
+    cr.tgh = landStat;
   }
   team.creatures.push(cr);
   emit(game, { kind: 'summon', team: teamId, creatureUid: cr.uid, icon: cr.icon, name: cr.name });
@@ -791,6 +791,7 @@ export function playMtgCardFromHand(game, seatId, cardUid, target = null) {
     addLandToBattlefield(game, seatId, card, { tapped: false, freeRamp: false });
     pushLog(game, `${card.icon} ${seat.name} played ${card.name} (${seat.lands.length} lands).`);
     sortMtgSeatHand(game, seatId);
+    getTeamSeatIds(seat.team, game).forEach((sid) => { if (sid !== seatId) sortMtgSeatHand(game, sid); });
     return true;
   }
 
@@ -989,6 +990,7 @@ export function playMtgCardFromHand(game, seatId, cardUid, target = null) {
       cleanupDeadCreatures(game);
     }
     sortMtgSeatHand(game, seatId);
+    getTeamSeatIds(seat.team, game).forEach((sid) => { if (sid !== seatId) sortMtgSeatHand(game, sid); });
     return true;
   }
 
@@ -1083,7 +1085,7 @@ export function playMtgCardFromHand(game, seatId, cardUid, target = null) {
     pushLog(game, `🌪️ ${card.name} bounces ALL ${bounced.length} enemy creatures back to hand!`);
   }
   if (fx.untapAllAllies) {
-    myTeam.creatures.forEach((m) => { m.tapped = false; m.summoningSick = false; });
+    myTeam.creatures.forEach((m) => { m.tapped = false; m.sick = false; });
     pushLog(game, `⏳ ${card.name} untaps ALL friendly creatures for another assault!`);
   }
   if (fx.faceDmg) {
@@ -1171,6 +1173,7 @@ export function playMtgCardFromHand(game, seatId, cardUid, target = null) {
 
   cleanupDeadCreatures(game);
   sortMtgSeatHand(game, seatId);
+  getTeamSeatIds(seat.team, game).forEach((sid) => { if (sid !== seatId) sortMtgSeatHand(game, sid); });
   return true;
 }
 

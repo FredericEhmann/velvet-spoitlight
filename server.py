@@ -210,12 +210,19 @@ class NeuralTTSEngine:
         )
 
         # Server-side Language-Match Safety Guard:
-        # Never let a monolingual German voice read English, or a monolingual non-German voice read German!
+        # Never let ANY monolingual non-English voice (ja-JP-NanamiNeural, ko-KR, zh-CN, ru-RU, de-DE, fr-FR, es-MX, etc.)
+        # read English text, and never let a monolingual non-German voice read German text!
         det_lang = self._detect_text_lang(text)
-        is_multi = str(neural_voice or "").endswith("MultilingualNeural")
-        is_de_voice = str(neural_voice or "").startswith(("de-DE-", "de-AT-", "de-CH-"))
-        if det_lang == "en" and is_de_voice and not is_multi:
-            neural_voice = "en-US-AndrewMultilingualNeural" if is_male else "en-US-AvaMultilingualNeural"
+        nv_str = str(neural_voice or "")
+        is_multi = nv_str.endswith("MultilingualNeural")
+        is_en_voice = nv_str.startswith("en-")
+        is_de_voice = nv_str.startswith(("de-DE-", "de-AT-", "de-CH-"))
+        is_fil_voice = nv_str.startswith("fil-PH-")
+        if det_lang == "en" and not is_en_voice and not is_multi:
+            if is_fil_voice:
+                neural_voice = "en-PH-JamesNeural" if is_male else "en-PH-RosaNeural"
+            else:
+                neural_voice = "en-US-AndrewMultilingualNeural" if is_male else "en-US-AvaMultilingualNeural"
         elif det_lang == "de" and not is_de_voice and not is_multi:
             neural_voice = "en-US-AndrewMultilingualNeural" if is_male else "en-US-AvaMultilingualNeural"
 

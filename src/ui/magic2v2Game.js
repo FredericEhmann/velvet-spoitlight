@@ -228,14 +228,18 @@ export function mountMagic2v2Game(container, opts = {}) {
   let redActionsThisTurn = 0;
   let pointerDownInStage = false;
   let pointerDownAt = 0;
+  let clickGraceUntil = 0;
   const isPointerHeld = () => {
-    if (!pointerDownInStage) return false;
-    if (Date.now() - pointerDownAt > 650) {
-      pointerDownInStage = false;
-      pointerDownAt = 0;
-      return false;
+    const now = Date.now();
+    if (pointerDownInStage) {
+      if (now - pointerDownAt > 650) {
+        pointerDownInStage = false;
+        pointerDownAt = 0;
+      } else {
+        return true;
+      }
     }
-    return true;
+    return now < clickGraceUntil;
   };
   let pendingAutoLandSig = '';
   let autoCombatEnabled = true;
@@ -635,9 +639,9 @@ export function mountMagic2v2Game(container, opts = {}) {
       // Let AI Partner spend any leftover Shared Team Mana cleanly before advancing phase!
       if (!p2HumanMode) {
         letAiPartnerSpendSharedMana();
-        if (game.status !== 'playing') { render(); return; }
+        if (game.status !== 'playing') { render({ background: true }); return; }
         // If partner cast unlocked a human card (e.g. draw / ritual / ramp), stay in Main phase!
-        if (hasAnyHumanPlayableCard()) { render(); return; }
+        if (hasAnyHumanPlayableCard()) { render({ background: true }); return; }
       }
 
       if (game.phase === 'main1') {
@@ -656,7 +660,7 @@ export function mountMagic2v2Game(container, opts = {}) {
               ? `🔥 AUTO-COMBAT LETHAL ALPHA STRIKE (${smart.attackerUids.length})!!`
               : `⚔️ Auto-Combat Smart Attack (${smart.attackerUids.length}) — Evil Squad blocking…`;
             audio.playSpark();
-            render();
+            render({ background: true });
             scheduleAiIfNeeded();
             return;
           }
@@ -668,7 +672,7 @@ export function mountMagic2v2Game(container, opts = {}) {
           manualBackToMain1Turn = -1;
           processEvents();
           bannerText = '👹 Evil Squad Turn…';
-          render();
+          render({ background: true });
           scheduleAiIfNeeded();
           return;
         }
@@ -679,7 +683,7 @@ export function mountMagic2v2Game(container, opts = {}) {
             ? `🔥 LETHAL ALPHA STRIKE READY (${smart.attackerUids.length})! Click ⚔️ Launch Attack!`
             : `⚔️ No cards left — Smart Attack ready (${smart.attackerUids.length})! Toggle attackers or click ⚔️ Launch Attack!`;
           audio.playSpark();
-          render();
+          render({ background: true });
           return;
         }
         if (hasRealNonDork) {
@@ -687,7 +691,7 @@ export function mountMagic2v2Game(container, opts = {}) {
           game.combat.attackers = [];
           bannerText = '🛡️ No cards left — Smart Attack holds blockers! Click creatures to force-attack or hit ⏭️ Skip Combat.';
           audio.playClick();
-          render();
+          render({ background: true });
           return;
         }
         // No attackers (or only a blocked 1/1 mana dork) -> auto-end turn cleanly!
@@ -698,7 +702,7 @@ export function mountMagic2v2Game(container, opts = {}) {
         manualBackToMain1Turn = -1;
         processEvents();
         bannerText = '👹 Evil Squad Turn…';
-        render();
+        render({ background: true });
         scheduleAiIfNeeded();
         return;
       }
@@ -711,7 +715,7 @@ export function mountMagic2v2Game(container, opts = {}) {
         manualBackToMain1Turn = -1;
         processEvents();
         bannerText = '👹 Evil Squad Turn…';
-        render();
+        render({ background: true });
         scheduleAiIfNeeded();
       }
     }, delayMs);
@@ -748,129 +752,137 @@ export function mountMagic2v2Game(container, opts = {}) {
   function processEvents() {
     if (!game) return;
     const evs = drainMtgEvents(game);
-    const stageEl = container.querySelector('.mtg2-arena') || container;
-    const rect = stageEl?.getBoundingClientRect ? stageEl.getBoundingClientRect() : null;
-    const fxX = (ratio) => (rect && rect.width > 0 ? rect.left + rect.width * ratio : window.innerWidth * ratio);
-    const fxY = (ratio) => (rect && rect.height > 0 ? rect.top + rect.height * ratio : window.innerHeight * ratio);
+    try {
+      const stageEl = container.querySelector('.mtg2-arena') || container;
+      const rect = stageEl?.getBoundingClientRect ? stageEl.getBoundingClientRect() : null;
+      const fxX = (ratio) => (rect && rect.width > 0 ? rect.left + rect.width * ratio : window.innerWidth * ratio);
+      const fxY = (ratio) => (rect && rect.height > 0 ? rect.top + rect.height * ratio : window.innerHeight * ratio);
 
-    const redDeaths = [];
-    let blueFaceDmgTaken = 0;
-    let redFaceDmgDealt = 0;
-    let redCreatureDmgDealt = 0;
-    let blueBigSummon = false;
-    let blueRamp = false;
-    let blueHumanCast = false;
+      const redDeaths = [];
+      let blueFaceDmgTaken = 0;
+      let redFaceDmgDealt = 0;
+      let redCreatureDmgDealt = 0;
+      let blueBigSummon = false;
+      let blueRamp = false;
+      let blueHumanCast = false;
 
-    evs.forEach((ev) => {
-      if (ev.kind === 'auto_ritual') {
-        audio.playSpark();
-        spawnFloater(`${ev.icon || '🕯️'} AUTO ${ev.cardName}!`, { x: fxX(0.5), y: fxY(0.68), color: '#c084fc' });
-      } else if (ev.kind === 'play_land' || ev.kind === 'ramp_land' || ev.kind === 'dork_mana') {
-        audio.playSpark();
-        if (ev.kind === 'ramp_land') {
-          spawnFloater(`${ev.icon || '🌲'} RAMP!`, { x: fxX(0.5), y: fxY(0.62), color: '#4ade80' });
-          if (ev.team === 'blue') blueRamp = true;
-        } else if (ev.kind === 'dork_mana') {
-          const ico = MTG_COLORS[ev.color]?.icon || '🌲';
-          spawnFloater(`+1 ${ico} MANA!`, { x: fxX(0.5), y: fxY(0.62), color: '#fde047' });
+      evs.forEach((ev) => {
+        if (ev.kind === 'auto_ritual') {
+          audio.playSpark();
+          spawnFloater(`${ev.icon || '🕯️'} AUTO ${ev.cardName}!`, { x: fxX(0.5), y: fxY(0.68), color: '#c084fc' });
+        } else if (ev.kind === 'play_land' || ev.kind === 'ramp_land' || ev.kind === 'dork_mana') {
+          audio.playSpark();
+          if (ev.kind === 'ramp_land') {
+            spawnFloater(`${ev.icon || '🌲'} RAMP!`, { x: fxX(0.5), y: fxY(0.62), color: '#4ade80' });
+            if (ev.team === 'blue') blueRamp = true;
+          } else if (ev.kind === 'dork_mana') {
+            const ico = MTG_COLORS[ev.color]?.icon || '🌲';
+            spawnFloater(`+1 ${ico} MANA!`, { x: fxX(0.5), y: fxY(0.62), color: '#fde047' });
+          }
+        } else if (ev.kind === 'summon' || ev.kind === 'cast_spell') {
+          audio.playClick();
+          if (ev.kind === 'summon' && ev.team === 'blue') {
+            const cr = game.teams.blue.creatures.find((c) => c.uid === ev.creatureUid);
+            if (cr && effPow(cr) >= 6) blueBigSummon = true;
+          } else if (ev.kind === 'cast_spell' && ev.seatId === 'p1') {
+            blueHumanCast = true;
+          }
+        } else if (ev.kind === 'creature_die') {
+          if (ev.team === 'red') redDeaths.push(ev);
+        } else if (ev.kind === 'team_dmg') {
+          audio.playHit();
+          if (ev.team === 'red') redFaceDmgDealt += Number(ev.amount) || 0;
+          else if (ev.team === 'blue') blueFaceDmgTaken += Number(ev.amount) || 0;
+          spawnFloater(`-${ev.amount} ❤️`, {
+            x: fxX(0.5),
+            y: fxY(ev.team === 'red' ? 0.16 : 0.76),
+            color: '#fb7185'
+          });
+        } else if (ev.kind === 'team_heal') {
+          audio.playSpark();
+          spawnFloater(`+${ev.amount} 💚`, {
+            x: fxX(0.58),
+            y: fxY(ev.team === 'red' ? 0.16 : 0.76),
+            color: '#4ade80'
+          });
+        } else if (ev.kind === 'creature_dmg') {
+          audio.playHit();
+          if (ev.team === 'red') redCreatureDmgDealt += Math.min(20, Number(ev.amount) || 0);
+        } else if (ev.kind === 'game_over') {
+          finishMatch(ev.winner === 'blue');
         }
-      } else if (ev.kind === 'summon' || ev.kind === 'cast_spell') {
-        audio.playClick();
-        if (ev.kind === 'summon' && ev.team === 'blue') {
-          const cr = game.teams.blue.creatures.find((c) => c.uid === ev.creatureUid);
-          if (cr && effPow(cr) >= 6) blueBigSummon = true;
-        } else if (ev.kind === 'cast_spell' && ev.seatId === 'p1') {
-          blueHumanCast = true;
-        }
-      } else if (ev.kind === 'creature_die') {
-        if (ev.team === 'red') redDeaths.push(ev);
-      } else if (ev.kind === 'team_dmg') {
-        audio.playHit();
-        if (ev.team === 'red') redFaceDmgDealt += Number(ev.amount) || 0;
-        else if (ev.team === 'blue') blueFaceDmgTaken += Number(ev.amount) || 0;
-        spawnFloater(`-${ev.amount} ❤️`, {
-          x: fxX(0.5),
-          y: fxY(ev.team === 'red' ? 0.16 : 0.76),
-          color: '#fb7185'
-        });
-      } else if (ev.kind === 'team_heal') {
-        audio.playSpark();
-        spawnFloater(`+${ev.amount} 💚`, {
-          x: fxX(0.58),
-          y: fxY(ev.team === 'red' ? 0.16 : 0.76),
-          color: '#4ade80'
-        });
-      } else if (ev.kind === 'creature_dmg') {
-        audio.playHit();
-        if (ev.team === 'red') redCreatureDmgDealt += Math.min(20, Number(ev.amount) || 0);
-      } else if (ev.kind === 'game_over') {
-        finishMatch(ev.winner === 'blue');
-      }
-    });
-
-    // AAA Multi-Kill Announcements + Live Match Mood + Personality AI Ally + Opponent Reactions!
-    if (hype && game.status === 'playing') {
-      hype.setMatchState({
-        myHp: game.teams.blue.hp,
-        myMaxHp: game.teams.blue.maxHp,
-        enemyHp: game.teams.red.hp,
-        enemyMaxHp: game.teams.red.maxHp
       });
-      if (blueFaceDmgTaken >= 4) {
-        hype.onPlayerHurt({
-          amount: blueFaceDmgTaken,
+
+      // AAA Multi-Kill Announcements + Live Match Mood + Personality AI Ally + Opponent Reactions!
+      if (hype && game.status === 'playing') {
+        hype.setMatchState({
           myHp: game.teams.blue.hp,
           myMaxHp: game.teams.blue.maxHp,
-          sourceName: game.seats.e1?.archTitle || 'Rival'
+          enemyHp: game.teams.red.hp,
+          enemyMaxHp: game.teams.red.maxHp
         });
-        if (game.teams.blue.hp > 0 && game.teams.blue.hp <= 12) {
-          hype.tactical('card_low_hp', { cooldownMs: 18000 });
+        if (blueFaceDmgTaken >= 4) {
+          hype.onPlayerHurt({
+            amount: blueFaceDmgTaken,
+            myHp: game.teams.blue.hp,
+            myMaxHp: game.teams.blue.maxHp,
+            sourceName: game.seats.e1?.archTitle || 'Rival'
+          });
+          if (game.teams.blue.hp > 0 && game.teams.blue.hp <= 12) {
+            hype.tactical('card_low_hp', { cooldownMs: 18000 });
+          }
+        }
+        // Helpful Magic Lethal Detector!
+        if (game.turnTeam === 'blue' && (game.phase === 'main1' || game.phase === 'declare_attackers')) {
+          const readyPower = game.teams.blue.creatures
+            .filter((cr) => canCreatureAttack(game, cr))
+            .reduce((s, cr) => s + effPow(cr), 0);
+          const enemyBlockers = game.teams.red.creatures.filter((cr) => !cr.tapped).length;
+          if (readyPower >= game.teams.red.hp && (enemyBlockers === 0 || readyPower >= game.teams.red.hp + enemyBlockers * 4)) {
+            hype.tactical('card_lethal', { cooldownMs: 16000 });
+          }
+        }
+        if (game.turnTeam === 'red' && game.phase === 'declare_blockers' && game.combat.attackers.length > 0) {
+          const incPow = game.combat.attackers
+            .map((uid) => game.teams.red.creatures.find((c) => c.uid === uid))
+            .filter(Boolean)
+            .reduce((s, c) => s + effPow(c), 0);
+          if (incPow >= 7) {
+            hype.tactical('mtg_big_attack', { cooldownMs: 14000 });
+          }
+        }
+        if (redDeaths.length > 0) {
+          const wipe = game.teams.red.creatures.length === 0 && redDeaths.length >= 2;
+          hype.onKill({
+            count: redDeaths.length,
+            wipe,
+            victimName: redDeaths[0]?.name || 'Enemy Creature',
+            killerName: p1Name
+          });
+          if (game.turnTeam === 'red' && blueFaceDmgTaken === 0 && redDeaths.length === 1) {
+            hype.onGoodMove({ kind: 'block', bannerTitle: '🛡️ PERFECT BLOCK!!', bannerSub: `${redDeaths[0].name} crushed on defense!`, bannerTone: 'emerald', forceFlirt: true });
+          }
+        }
+        if (redFaceDmgDealt > 0) {
+          hype.onDamage({ amount: redFaceDmgDealt, isFace: true, sourceName: game.seats.p1.archTitle, singleThreshold: 5, burstThreshold: 8, massiveThreshold: 11 });
+        } else if (redCreatureDmgDealt >= 6 && redDeaths.length === 0) {
+          hype.onDamage({ amount: redCreatureDmgDealt, isFace: false, singleThreshold: 6, burstThreshold: 9, massiveThreshold: 14 });
+        }
+        if (redDeaths.length === 0 && redFaceDmgDealt < 5) {
+          if (blueBigSummon) {
+            hype.onGoodMove({ kind: 'big_play', forceFlirt: true });
+          } else if (blueRamp) {
+            hype.onGoodMove({ kind: 'ramp' });
+          } else if (blueHumanCast) {
+            hype.onGoodMove({ kind: 'good_move' });
+          }
         }
       }
-      // Helpful Magic Lethal Detector!
-      if (game.turnTeam === 'blue' && (game.phase === 'main1' || game.phase === 'declare_attackers')) {
-        const readyPower = game.teams.blue.creatures
-          .filter((cr) => canCreatureAttack(game, cr))
-          .reduce((s, cr) => s + effPow(cr), 0);
-        const enemyBlockers = game.teams.red.creatures.filter((cr) => !cr.tapped).length;
-        if (readyPower >= game.teams.red.hp && (enemyBlockers === 0 || readyPower >= game.teams.red.hp + enemyBlockers * 4)) {
-          hype.tactical('card_lethal', { cooldownMs: 16000 });
-        }
-      }
-      if (game.turnTeam === 'red' && game.phase === 'declare_blockers' && game.combat.attackers.length > 0) {
-        const incPow = game.combat.attackers
-          .map((uid) => game.teams.red.creatures.find((c) => c.uid === uid))
-          .filter(Boolean)
-          .reduce((s, c) => s + effPow(c), 0);
-        if (incPow >= 7) {
-          hype.tactical('mtg_big_attack', { cooldownMs: 14000 });
-        }
-      }
-      if (redDeaths.length > 0) {
-        const wipe = game.teams.red.creatures.length === 0 && redDeaths.length >= 2;
-        hype.onKill({
-          count: redDeaths.length,
-          wipe,
-          victimName: redDeaths[0]?.name || 'Enemy Creature',
-          killerName: p1Name
-        });
-        if (game.turnTeam === 'red' && blueFaceDmgTaken === 0 && redDeaths.length === 1) {
-          hype.onGoodMove({ kind: 'block', bannerTitle: '🛡️ PERFECT BLOCK!!', bannerSub: `${redDeaths[0].name} crushed on defense!`, bannerTone: 'emerald', forceFlirt: true });
-        }
-      }
-      if (redFaceDmgDealt > 0) {
-        hype.onDamage({ amount: redFaceDmgDealt, isFace: true, sourceName: game.seats.p1.archTitle, singleThreshold: 5, burstThreshold: 8, massiveThreshold: 11 });
-      } else if (redCreatureDmgDealt >= 6 && redDeaths.length === 0) {
-        hype.onDamage({ amount: redCreatureDmgDealt, isFace: false, singleThreshold: 6, burstThreshold: 9, massiveThreshold: 14 });
-      }
-      if (redDeaths.length === 0 && redFaceDmgDealt < 5) {
-        if (blueBigSummon) {
-          hype.onGoodMove({ kind: 'big_play', forceFlirt: true });
-        } else if (blueRamp) {
-          hype.onGoodMove({ kind: 'ramp' });
-        } else if (blueHumanCast) {
-          hype.onGoodMove({ kind: 'good_move' });
-        }
+    } catch (err) {
+      console.warn('[MTG2v2] processEvents error:', err);
+      if (evs.some((ev) => ev?.kind === 'game_over') && !finished) {
+        const goEv = evs.find((ev) => ev?.kind === 'game_over');
+        finishMatch(goEv?.winner === 'blue');
       }
     }
   }
@@ -1426,10 +1438,15 @@ export function mountMagic2v2Game(container, opts = {}) {
 
   function handleCardClick(seatId, cardUid) {
     if (!game || game.status !== 'playing' || paused) return;
+    clearAutoEndTimer();
+    clearAutoLandTimer();
     const seat = game.seats[seatId];
     if (!seat || !seat.isHuman) return;
     const card = seat.hand.find((c) => c.uid === cardUid);
-    if (!card) return;
+    if (!card) {
+      render();
+      return;
+    }
     if (!canPlayMtgCard(game, seatId, card)) {
       audio.playWarning();
       bannerText = card.type === 'land'
@@ -1451,6 +1468,7 @@ export function mountMagic2v2Game(container, opts = {}) {
         if (smartTgt && playMtgCardFromHand(game, seatId, cardUid, smartTgt)) {
           pendingSpell = null;
           manualBackToMain1Turn = -1;
+          lastPhaseChangedAt = Date.now();
           bannerText = `✨ Cast ${card.icon} ${card.name}!`;
           processEvents();
           render();
@@ -1473,6 +1491,7 @@ export function mountMagic2v2Game(container, opts = {}) {
         if (playMtgCardFromHand(game, seatId, cardUid, onlyTarget)) {
           pendingSpell = null;
           manualBackToMain1Turn = -1;
+          lastPhaseChangedAt = Date.now();
           bannerText = `✨ Cast ${card.icon} ${card.name}!`;
           processEvents();
           render();
@@ -1485,10 +1504,10 @@ export function mountMagic2v2Game(container, opts = {}) {
       selectedBlockerUid = null;
       bannerText =
         needTgt === 'ally_creature'
-          ? `🎯 Choose a FRIENDLY creature for ${card.name} (or click ${card.name} again for Smart Target)!`
+          ? `🎯 Choose a FRIENDLY creature for ${card.name} (or tap ⚡ Smart Target / click card again)!`
           : needTgt === 'enemy_creature'
-          ? `🎯 Choose an ENEMY creature for ${card.name} (or click ${card.name} again for Smart Target)!`
-          : `🎯 Choose an ENEMY creature OR Enemy Face for ${card.name} (or click ${card.name} again for Smart Target)!`;
+          ? `🎯 Choose an ENEMY creature for ${card.name} (or tap ⚡ Smart Target / click card again)!`
+          : `🎯 Choose an ENEMY creature OR Enemy Face for ${card.name} (or tap ⚡ Smart Target / click card again)!`;
       audio.playClick();
       render();
       return;
@@ -1503,6 +1522,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     }
     pendingSpell = null;
     manualBackToMain1Turn = -1;
+    lastPhaseChangedAt = Date.now();
     bannerText = `${card.icon} Played ${card.name}!`;
     processEvents();
     render();
@@ -2170,6 +2190,17 @@ export function mountMagic2v2Game(container, opts = {}) {
 
         <!-- BOTTOM SHARED 30 HP + SHARED TEAM MANA & BOTH PLAYERS' HANDS VISIBLE SIMULTANEOUSLY -->
         <div class="mtg-hand-dock">
+          ${
+            pendingSpell
+              ? `<div class="between" style="gap:8px;flex-wrap:wrap;padding:6px 10px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(250,204,21,0.85);background:linear-gradient(90deg, rgba(113,63,18,0.85), rgba(88,28,135,0.85));">
+                  <strong style="font-size:0.78rem;color:#fef08a;">🎯 Targeting ${esc(pendingSpell.cardName)} — tap a highlighted ${pendingSpell.targetMode === 'ally_creature' ? 'FRIENDLY creature' : pendingSpell.targetMode === 'enemy_creature' ? 'ENEMY creature' : 'ENEMY creature or Face'}!</strong>
+                  <div class="row" style="gap:6px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-gold btn-xs" data-mtg-auto-target>⚡ Smart Target</button>
+                    <button type="button" class="btn btn-ghost btn-xs" data-mtg-cancel>✕ Cancel</button>
+                  </div>
+                </div>`
+              : ''
+          }
           <div class="mtg-seat-strip">
             <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap;">
               <div class="mtg-face-btn is-blue">
@@ -2269,14 +2300,18 @@ export function mountMagic2v2Game(container, opts = {}) {
 
   function render({ background = false } = {}) {
     if (destroyed) return;
-    // Never destroy a card/creature button underneath the player's finger/mouse between pointerdown and click!
+    // Never destroy a card/creature button underneath the player's finger/mouse between pointerdown, pointerup, and click!
     if (background && isPointerHeld()) {
       if (deferredRenderTimer) clearTimeout(deferredRenderTimer);
       deferredRenderTimer = setTimeout(() => {
         deferredRenderTimer = null;
-        if (!destroyed) render({ background: false });
-      }, 150);
+        if (!destroyed) render({ background: true });
+      }, 180);
       return;
+    }
+    if (!background && deferredRenderTimer) {
+      clearTimeout(deferredRenderTimer);
+      deferredRenderTimer = null;
     }
     let mount = container.querySelector('#mtg-stage-mount');
     if (!mount) {
@@ -2285,7 +2320,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     }
     if (!mount) return;
     if (game) {
-      const sig = `${game.turnNum}:${game.turnTeam}:${game.phase}:${game.teams?.red?.creatures?.length || 0}:${game.teams?.blue?.creatures?.length || 0}`;
+      const sig = `${game.turnNum}:${game.turnTeam}:${game.phase}:${game.teams?.red?.creatures?.length || 0}:${game.teams?.blue?.creatures?.length || 0}:${game.seats?.p1?.hand?.length || 0}:${game.seats?.p2?.hand?.length || 0}`;
       if (sig !== lastPhaseSig) {
         lastPhaseSig = sig;
         lastPhaseChangedAt = Date.now();
@@ -2293,12 +2328,18 @@ export function mountMagic2v2Game(container, opts = {}) {
     }
     const prevEnemyScroll = mount.querySelector('.mtg-zone.is-enemy-zone')?.scrollLeft || 0;
     const prevBlueScroll = mount.querySelector('.mtg-zone.is-blue-zone')?.scrollLeft || 0;
+    const prevP1HandScroll = mount.querySelector('.mtg-hand-pane.is-p1-pane .mtg-hand-row')?.scrollLeft || 0;
+    const prevP2HandScroll = mount.querySelector('.mtg-hand-pane.is-p2-pane .mtg-hand-row')?.scrollLeft || 0;
     mount.innerHTML = screenMode === 'select' ? renderSelectHtml() : renderBattleHtml();
     if (screenMode === 'battle') {
       const ez = mount.querySelector('.mtg-zone.is-enemy-zone');
       const bz = mount.querySelector('.mtg-zone.is-blue-zone');
+      const h1 = mount.querySelector('.mtg-hand-pane.is-p1-pane .mtg-hand-row');
+      const h2 = mount.querySelector('.mtg-hand-pane.is-p2-pane .mtg-hand-row');
       if (ez && prevEnemyScroll > 0) ez.scrollLeft = prevEnemyScroll;
       if (bz && prevBlueScroll > 0) bz.scrollLeft = prevBlueScroll;
+      if (h1 && prevP1HandScroll > 0) h1.scrollLeft = prevP1HandScroll;
+      if (h2 && prevP2HandScroll > 0) h2.scrollLeft = prevP2HandScroll;
       scheduleAutoLandIfSingleChoice();
       scheduleAutoAdvanceIfIdle();
     } else {
@@ -2338,8 +2379,11 @@ export function mountMagic2v2Game(container, opts = {}) {
   }
 
   const onClick = (e) => {
+    pointerDownInStage = false;
+    pointerDownAt = 0;
+    clickGraceUntil = 0;
     const btn = e.target.closest(
-      '[data-mtg-exit], [data-mtg-slot], [data-mtg-filter], [data-mtg-pick-hero], [data-mtg-top-combo], [data-mtg-ally-random], [data-mtg-toggle-p2], [data-mtg-reroll-foes], [data-mtg-start], [data-mtg-pause], [data-mtg-resume], [data-mtg-reselect], [data-mtg-view-seat], [data-mtg-card], [data-mtg-creature], [data-mtg-enemy-face], [data-mtg-next-phase], [data-mtg-back-main1], [data-mtg-attack-all], [data-mtg-auto-block], [data-mtg-clear-blocks], [data-mtg-unassign-blk], [data-mtg-assign-lane], [data-mtg-partner-cast], [data-mtg-cancel]'
+      '[data-mtg-exit], [data-mtg-slot], [data-mtg-filter], [data-mtg-pick-hero], [data-mtg-top-combo], [data-mtg-ally-random], [data-mtg-toggle-p2], [data-mtg-reroll-foes], [data-mtg-start], [data-mtg-pause], [data-mtg-resume], [data-mtg-reselect], [data-mtg-view-seat], [data-mtg-card], [data-mtg-creature], [data-mtg-enemy-face], [data-mtg-next-phase], [data-mtg-back-main1], [data-mtg-attack-all], [data-mtg-auto-block], [data-mtg-clear-blocks], [data-mtg-unassign-blk], [data-mtg-assign-lane], [data-mtg-partner-cast], [data-mtg-auto-target], [data-mtg-cancel]'
     );
     if (!btn) return;
 
@@ -2472,7 +2516,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     }
     if (btn.hasAttribute('data-mtg-ally-random')) {
       selectedP2HeroId = 'random';
-      setSavedP2HeroId('random');
+      saveMtgHero(P2_MTG_HERO_KEY, 'random');
       audio.playSpark();
       render();
       return;
@@ -2492,6 +2536,29 @@ export function mountMagic2v2Game(container, opts = {}) {
       pendingSpell = null;
       audio.playClick();
       render();
+      return;
+    }
+
+    if (btn.hasAttribute('data-mtg-auto-target')) {
+      if (pendingSpell) {
+        const seat = game.seats[pendingSpell.seatId];
+        const card = seat?.hand?.find((c) => c.uid === pendingSpell.cardUid);
+        const smartTgt = card ? chooseSmartTargetForMtgCard(game, pendingSpell.seatId, card) : null;
+        if (card && smartTgt && playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, smartTgt)) {
+          pendingSpell = null;
+          manualBackToMain1Turn = -1;
+          lastPhaseChangedAt = Date.now();
+          bannerText = `✨ Cast ${card.icon} ${card.name}!`;
+          processEvents();
+          render();
+          scheduleAiIfNeeded();
+        } else {
+          pendingSpell = null;
+          audio.playWarning();
+          bannerText = '⚠️ No valid target or mana for that spell right now.';
+          render();
+        }
+      }
       return;
     }
 
@@ -2596,12 +2663,21 @@ export function mountMagic2v2Game(container, opts = {}) {
 
     if (btn.hasAttribute('data-mtg-enemy-face')) {
       if (pendingSpell && pendingSpell.targetMode === 'enemy_any') {
-        playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, { kind: 'face', team: 'red' });
+        const spellName = pendingSpell.cardName || 'Spell';
+        const ok = playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, { kind: 'face', team: 'red' });
         pendingSpell = null;
-        manualBackToMain1Turn = -1;
-        processEvents();
-        render();
-        scheduleAiIfNeeded();
+        if (ok) {
+          manualBackToMain1Turn = -1;
+          lastPhaseChangedAt = Date.now();
+          bannerText = `✨ Cast ${spellName} at Enemy Face!`;
+          processEvents();
+          render();
+          scheduleAiIfNeeded();
+        } else {
+          audio.playWarning();
+          bannerText = `⚠️ Could not cast ${spellName} — check Shared Team Mana!`;
+          render();
+        }
       }
       return;
     }
@@ -2613,19 +2689,31 @@ export function mountMagic2v2Game(container, opts = {}) {
       // 1. Resolving a Targeted Spell (Giant Growth, Lightning Bolt, Doom Blade, Putrefy, Unsummon, etc.)!
       if (pendingSpell) {
         if (pendingSpell.targetMode === 'ally_creature' && crTeam === 'blue') {
-          playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, { kind: 'ally_creature', uid: crUid });
+          const spellName = pendingSpell.cardName || 'Spell';
+          const ok = playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, { kind: 'ally_creature', uid: crUid });
           pendingSpell = null;
-          manualBackToMain1Turn = -1;
-          processEvents();
-          render();
-          scheduleAiIfNeeded();
+          if (ok) {
+            manualBackToMain1Turn = -1;
+            lastPhaseChangedAt = Date.now();
+            bannerText = `✨ Cast ${spellName}!`;
+            processEvents();
+            render();
+            scheduleAiIfNeeded();
+          } else {
+            audio.playWarning();
+            bannerText = `⚠️ Could not cast ${spellName} — check Shared Team Mana!`;
+            render();
+          }
           return;
         }
         if ((pendingSpell.targetMode === 'enemy_creature' || pendingSpell.targetMode === 'enemy_any') && crTeam === 'red') {
+          const spellName = pendingSpell.cardName || 'Spell';
           const ok = playMtgCardFromHand(game, pendingSpell.seatId, pendingSpell.cardUid, { kind: 'enemy_creature', uid: crUid });
           if (ok) {
             pendingSpell = null;
             manualBackToMain1Turn = -1;
+            lastPhaseChangedAt = Date.now();
+            bannerText = `✨ Cast ${spellName}!`;
             processEvents();
             render();
             scheduleAiIfNeeded();
@@ -3012,7 +3100,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     if (destroyed || p2HumanMode || !picked) return;
     partnerLabel = picked.name;
     if (game?.seats?.p2) game.seats.p2.name = picked.name;
-    render();
+    render({ background: true });
   });
 
   const onZoneWheel = (e) => {
@@ -3028,6 +3116,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     if (e.target?.closest?.('[data-mtg-card], [data-mtg-creature], [data-mtg-enemy-face], [data-mtg-next-phase]')) {
       pointerDownInStage = true;
       pointerDownAt = Date.now();
+      clickGraceUntil = pointerDownAt + 650;
       // Pause auto-end briefly while player is actively pressing a card so AI partner never snatches mana mid-click!
       if (e.target.closest('[data-mtg-card]')) clearAutoEndTimer();
     }
@@ -3036,13 +3125,16 @@ export function mountMagic2v2Game(container, opts = {}) {
     const wasDown = pointerDownInStage;
     pointerDownInStage = false;
     pointerDownAt = 0;
+    // Keep a short 360ms grace window between pointerup and click (critical on mobile touch browsers!)
+    // so background timers never wipe the <button data-mtg-card> DOM before click fires!
+    if (wasDown) clickGraceUntil = Date.now() + 360;
     if (wasDown && !destroyed && !paused && !finished && screenMode === 'battle' && game && game.status === 'playing') {
-      // Re-arm auto-land & auto-advance if pointerdown paused them (e.g. phone touch scroll across hand)!
+      // Re-arm auto-land & auto-advance after the click grace window if no click happened (e.g. phone touch scroll across hand)!
       setTimeout(() => {
         if (destroyed || paused || finished || screenMode !== 'battle' || !game || game.status !== 'playing') return;
         if (!autoLandTimer) scheduleAutoLandIfSingleChoice();
         if (!autoEndTimer) scheduleAutoAdvanceIfIdle();
-      }, 220);
+      }, 390);
     }
   };
 

@@ -148,20 +148,33 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
       ? (actualDevId === 'tablet' && deviceFilter !== 'touch' ? '📲 Tablet' : '📱 Phone')
       : '🖱️ PC (KB+Mouse)';
   const allSortedGames = getGamesSortedForDevice(deviceFilter, state);
+  const favCountOnInput = allSortedGames.filter((g) => g.prefOnInput === 'favorite').length;
+  const dislikeCountOnInput = allSortedGames.filter((g) => g.prefOnInput === 'dislike').length;
+  const shortDevLabel = devLabel.replace(/^[^\s]+\s*/, '');
   const activeCat = categoryFilter || 'all';
   const sortedGames = activeCat === 'all'
     ? allSortedGames
-    : activeCat === 'couple'
+    : activeCat === 'favorites'
+      ? allSortedGames.filter((g) => g.prefOnInput === 'favorite')
+      : activeCat === 'disliked'
+      ? allSortedGames.filter((g) => g.prefOnInput === 'dislike')
+      : activeCat === 'couple'
       ? allSortedGames.filter((g) => g.category === 'couple' || g.category === 'family')
       : allSortedGames.filter((g) => g.category === activeCat);
   const catTabs = [
     { id: 'all', label: `🌐 All (${allSortedGames.length})` },
+    ...(favCountOnInput > 0 || activeCat === 'favorites'
+      ? [{ id: 'favorites', label: `⭐ Favorites (${favCountOnInput})` }]
+      : []),
     { id: 'arena2v2', label: `⚔️ ${partyCtx.formatLabel} Ranked (${allSortedGames.filter((g) => g.category === 'arena2v2').length})` },
     { id: 'fetzer', label: `🏎️ Action & Retro (${allSortedGames.filter((g) => g.category === 'fetzer').length})` },
     { id: 'party', label: `🃏 Cards & Party (${allSortedGames.filter((g) => g.category === 'party').length})` },
     { id: 'studio', label: `🎙️ Music, Video & Learn (${allSortedGames.filter((g) => g.category === 'studio').length})` },
     { id: 'couple', label: `💖 Romance, Chat & Family (${allSortedGames.filter((g) => g.category === 'couple' || g.category === 'family').length})` },
-    { id: 'empire', label: `🏆 Empire, GM & Career (${allSortedGames.filter((g) => g.category === 'empire').length})` }
+    { id: 'empire', label: `🏆 Empire, GM & Career (${allSortedGames.filter((g) => g.category === 'empire').length})` },
+    ...(dislikeCountOnInput > 0 || activeCat === 'disliked'
+      ? [{ id: 'disliked', label: `👎 Disliked (${dislikeCountOnInput})` }]
+      : [])
   ];
   const em = ensureEvilMirrorState(state);
   const devMmrEntry = getTaskMmrEntry(state, 'arcade_tetris', 'p1');
@@ -276,20 +289,63 @@ export function renderStoryArcadeHubModal(state, charDef, stakesMode = 'romance'
               ? g.phoneModeTag
               : g.modeTag;
             const cardDesc = isPhoneView && g.phoneDesc ? g.phoneDesc : g.desc;
-            const borderCol =
-              g.category === 'arena2v2'
-                ? 'rgba(244,63,94,0.68)'
-                : g.category === 'family'
-                ? 'rgba(255,148,200,0.78)'
-                : g.category === 'fetzer'
-                ? 'rgba(192,132,252,0.68)'
-                : 'rgba(240,184,91,0.65)';
+            const isFav = g.prefOnInput === 'favorite';
+            const isDisliked = g.prefOnInput === 'dislike';
+            const borderCol = isFav
+              ? 'rgba(250,204,21,0.92)'
+              : isDisliked
+              ? 'rgba(148,163,184,0.34)'
+              : g.category === 'arena2v2'
+              ? 'rgba(244,63,94,0.68)'
+              : g.category === 'family'
+              ? 'rgba(255,148,200,0.78)'
+              : g.category === 'fetzer'
+              ? 'rgba(192,132,252,0.68)'
+              : 'rgba(240,184,91,0.65)';
+            const cardBg = isFav
+              ? 'linear-gradient(148deg, rgba(64,40,18,0.96), rgba(20,10,32,0.98))'
+              : isDisliked
+              ? 'linear-gradient(148deg, rgba(24,14,32,0.88), rgba(10,7,18,0.94))'
+              : 'linear-gradient(148deg, rgba(38,14,54,0.96), rgba(14,8,28,0.98))';
+            const extraStyle = isFav
+              ? 'box-shadow:0 0 18px rgba(250,204,21,0.22);'
+              : isDisliked
+              ? 'opacity:0.62;'
+              : '';
             return `
-              <div class="mini-card stack arcade-game-card" style="gap:6px;padding:11px 12px;border-color:${borderCol};background:linear-gradient(148deg, rgba(38,14,54,0.96), rgba(14,8,28,0.98));">
-                <div class="between" style="gap:4px;flex-wrap:wrap;">
-                  <span class="tag ${g.suitability.cls}" style="font-size:0.62rem;">${esc(g.suitability.text)}</span>
-                  ${g.playsOnInput > 0 ? `<span class="tag tag-emerald" style="font-size:0.61rem;font-weight:900;">🔥 ${g.playsOnInput}× on ${esc(devLabel.replace(/^[^\s]+\s*/, ''))}</span>` : ''}
-                  <span class="tag tag-gold" style="font-size:0.61rem;">${esc(cardTag)}</span>
+              <div class="mini-card stack arcade-game-card ${isFav ? 'is-input-fav' : ''} ${isDisliked ? 'is-input-disliked' : ''}" style="gap:6px;padding:11px 12px;border-color:${borderCol};background:${cardBg};${extraStyle}">
+                <div class="between" style="gap:4px;flex-wrap:wrap;align-items:center;">
+                  <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+                    ${isFav ? `<span class="tag tag-gold" style="font-size:0.61rem;font-weight:900;">⭐ Fav (${esc(shortDevLabel)})</span>` : ''}
+                    ${isDisliked ? `<span class="tag tag-crimson" style="font-size:0.61rem;font-weight:800;">👎 Disliked (${esc(shortDevLabel)})</span>` : ''}
+                    <span class="tag ${g.suitability.cls}" style="font-size:0.62rem;">${esc(g.suitability.text)}</span>
+                    ${g.playsOnInput > 0 ? `<span class="tag tag-emerald" style="font-size:0.61rem;font-weight:900;">🔥 ${g.playsOnInput}× on ${esc(shortDevLabel)}</span>` : ''}
+                    <span class="tag tag-gold" style="font-size:0.61rem;">${esc(cardTag)}</span>
+                  </div>
+                  <div class="row" style="gap:4px;flex-shrink:0;align-items:center;">
+                    <button
+                      type="button"
+                      class="btn btn-xs ${isFav ? 'btn-gold' : 'btn-ghost'}"
+                      data-arcade-fav-game="${esc(g.id)}"
+                      data-arcade-pref-input="${esc(activeDev)}"
+                      data-arcade-pref-label="${esc(devLabel)}"
+                      data-arcade-game-name="${esc(cardName)}"
+                      aria-pressed="${isFav ? 'true' : 'false'}"
+                      title="${isFav ? `Unfavorite for ${esc(devLabel)}` : `Favorite for ${esc(devLabel)} (pins to top for this input!)`}"
+                      style="padding:2px 7px;font-size:0.74rem;min-width:0;line-height:1.15;"
+                    >${isFav ? '⭐' : '☆'}</button>
+                    <button
+                      type="button"
+                      class="btn btn-xs ${isDisliked ? 'btn-primary' : 'btn-ghost'}"
+                      data-arcade-dislike-game="${esc(g.id)}"
+                      data-arcade-pref-input="${esc(activeDev)}"
+                      data-arcade-pref-label="${esc(devLabel)}"
+                      data-arcade-game-name="${esc(cardName)}"
+                      aria-pressed="${isDisliked ? 'true' : 'false'}"
+                      title="${isDisliked ? `Remove Dislike for ${esc(devLabel)}` : `Dislike for ${esc(devLabel)} (moves to bottom for this input!)`}"
+                      style="padding:2px 7px;font-size:0.72rem;min-width:0;line-height:1.15;${isDisliked ? 'background:rgba(225,29,72,0.78);border-color:#fb7185;' : 'opacity:0.84;'}"
+                    >👎</button>
+                  </div>
                 </div>
                 <strong style="font-size:0.95rem;color:#fff7fb;line-height:1.25;">${cardIcon} ${esc(cardName)}</strong>
                 <div class="dim" style="font-size:0.74rem;line-height:1.35;">${esc(cardDesc)}</div>

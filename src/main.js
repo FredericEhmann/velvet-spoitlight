@@ -42,7 +42,9 @@ import {
   recordArcadePlayForInput,
   recordMatchStreakOutcome,
   rollDynamicOpponentMmr,
-  setActiveMatchMmrBanner
+  setActiveMatchMmrBanner,
+  toggleArcadeGameDislikeForInput,
+  toggleArcadeGameFavoriteForInput
 } from './engine/teamArenaMmr.js';
 import {
   announceAiDefeatReaction,
@@ -6041,6 +6043,55 @@ document.addEventListener('click', (e) => {
     audio.playClick();
     ui.arcadeDeviceFilter = arcadeDevPick;
     openModal(renderStoryArcadeHubModal(state, getCharDef(ui.arcadePartnerId || 'elena'), ui.arcadeStakes || 'romance', ui.arcadeDeviceFilter, ui.arcadeCategory || 'all'));
+    return;
+  }
+
+  const arcadeFavGame = target.getAttribute('data-arcade-fav-game');
+  if (arcadeFavGame) {
+    const inputCat = target.getAttribute('data-arcade-pref-input') || null;
+    const inputLabel = target.getAttribute('data-arcade-pref-label') || 'this input';
+    const gameLabel = target.getAttribute('data-arcade-game-name') || arcadeFavGame;
+    const modalRoot = document.getElementById('modal-root');
+    const prevScroll = modalRoot?.scrollTop || 0;
+    const prevCardScroll = modalRoot?.querySelector('.arcade-hub-modal')?.scrollTop || 0;
+    const res = toggleArcadeGameFavoriteForInput(arcadeFavGame, inputCat);
+    if (res === 'favorite') {
+      audio.playSpark();
+      toast(`⭐ Favorited "${gameLabel}" for ${inputLabel}!`);
+    } else {
+      audio.playClick();
+      toast(`☆ Removed Favorite for "${gameLabel}" on ${inputLabel}.`);
+    }
+    openModal(renderStoryArcadeHubModal(state, getCharDef(ui.arcadePartnerId || 'elena'), ui.arcadeStakes || 'romance', ui.arcadeDeviceFilter || 'auto', ui.arcadeCategory || 'all'));
+    if (modalRoot) {
+      modalRoot.scrollTop = prevScroll;
+      const newCard = modalRoot.querySelector('.arcade-hub-modal');
+      if (newCard) newCard.scrollTop = prevCardScroll;
+    }
+    return;
+  }
+
+  const arcadeDislikeGame = target.getAttribute('data-arcade-dislike-game');
+  if (arcadeDislikeGame) {
+    const inputCat = target.getAttribute('data-arcade-pref-input') || null;
+    const inputLabel = target.getAttribute('data-arcade-pref-label') || 'this input';
+    const gameLabel = target.getAttribute('data-arcade-game-name') || arcadeDislikeGame;
+    const modalRoot = document.getElementById('modal-root');
+    const prevScroll = modalRoot?.scrollTop || 0;
+    const prevCardScroll = modalRoot?.querySelector('.arcade-hub-modal')?.scrollTop || 0;
+    const res = toggleArcadeGameDislikeForInput(arcadeDislikeGame, inputCat);
+    audio.playClick();
+    if (res === 'dislike') {
+      toast(`👎 Disliked "${gameLabel}" for ${inputLabel} (moved to bottom).`);
+    } else {
+      toast(`✓ Removed Dislike for "${gameLabel}" on ${inputLabel}.`);
+    }
+    openModal(renderStoryArcadeHubModal(state, getCharDef(ui.arcadePartnerId || 'elena'), ui.arcadeStakes || 'romance', ui.arcadeDeviceFilter || 'auto', ui.arcadeCategory || 'all'));
+    if (modalRoot) {
+      modalRoot.scrollTop = prevScroll;
+      const newCard = modalRoot.querySelector('.arcade-hub-modal');
+      if (newCard) newCard.scrollTop = prevCardScroll;
+    }
     return;
   }
 

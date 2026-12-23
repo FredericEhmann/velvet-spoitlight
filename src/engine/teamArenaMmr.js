@@ -1562,6 +1562,13 @@ export function getSuitabilityBadge(gameDef, deviceKey) {
 }
 
 const PLAYS_BY_INPUT_KEY = 'velvet_arcade_plays_by_input_v1';
+const PREFS_BY_INPUT_KEY = 'velvet_arcade_prefs_by_input_v1';
+
+function normalizeArcadeInputCat(inputCategory = null) {
+  return ['xbox', 'xbox2', 'touch', 'kbMouse'].includes(inputCategory)
+    ? inputCategory
+    : getActiveInputCategory();
+}
 
 function loadPlaysByInputStore() {
   try {
@@ -1572,12 +1579,61 @@ function loadPlaysByInputStore() {
   }
 }
 
+function loadPrefsByInputStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PREFS_BY_INPUT_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function savePrefsByInputStore(store) {
+  try {
+    localStorage.setItem(PREFS_BY_INPUT_KEY, JSON.stringify(store));
+  } catch {}
+}
+
+export function getArcadeGamePrefForInput(gameId, inputCategory = null) {
+  const gid = String(gameId || '').trim();
+  if (!gid) return null;
+  const cat = normalizeArcadeInputCat(inputCategory);
+  const store = loadPrefsByInputStore();
+  const val = store?.[cat]?.[gid];
+  return val === 'favorite' || val === 'dislike' ? val : null;
+}
+
+export function setArcadeGamePrefForInput(gameId, pref = null, inputCategory = null) {
+  const gid = String(gameId || '').trim();
+  if (!gid) return null;
+  const cat = normalizeArcadeInputCat(inputCategory);
+  const store = loadPrefsByInputStore();
+  if (!store[cat] || typeof store[cat] !== 'object') store[cat] = {};
+  if (pref === 'favorite' || pref === 'dislike') {
+    store[cat][gid] = pref;
+  } else {
+    delete store[cat][gid];
+  }
+  savePrefsByInputStore(store);
+  return store[cat][gid] || null;
+}
+
+export function toggleArcadeGameFavoriteForInput(gameId, inputCategory = null) {
+  const cur = getArcadeGamePrefForInput(gameId, inputCategory);
+  const next = cur === 'favorite' ? null : 'favorite';
+  return setArcadeGamePrefForInput(gameId, next, inputCategory);
+}
+
+export function toggleArcadeGameDislikeForInput(gameId, inputCategory = null) {
+  const cur = getArcadeGamePrefForInput(gameId, inputCategory);
+  const next = cur === 'dislike' ? null : 'dislike';
+  return setArcadeGamePrefForInput(gameId, next, inputCategory);
+}
+
 export function recordArcadePlayForInput(gameId, inputCategory = null) {
   const gid = String(gameId || '').trim();
   if (!gid) return 0;
-  const cat = ['xbox', 'xbox2', 'touch', 'kbMouse'].includes(inputCategory)
-    ? inputCategory
-    : getActiveInputCategory();
+  const cat = normalizeArcadeInputCat(inputCategory);
   const store = loadPlaysByInputStore();
   if (!store[cat] || typeof store[cat] !== 'object') store[cat] = {};
   store[cat][gid] = (Number(store[cat][gid]) || 0) + 1;
@@ -1590,9 +1646,7 @@ export function recordArcadePlayForInput(gameId, inputCategory = null) {
 export function getArcadePlayCountForInput(gameId, inputCategory, state = null) {
   const gid = String(gameId || '').trim();
   if (!gid) return 0;
-  const cat = ['xbox', 'xbox2', 'touch', 'kbMouse'].includes(inputCategory)
-    ? inputCategory
-    : getActiveInputCategory();
+  const cat = normalizeArcadeInputCat(inputCategory);
   const store = loadPlaysByInputStore();
   const localCount = Number(store?.[cat]?.[gid] || 0);
 
@@ -1617,18 +1671,31 @@ export function getArcadePlayCountForInput(gameId, inputCategory, state = null) 
 }
 
 // Per-Input-Combination Sorting (1 Controller, 2 Controllers, Phone, or Keyboard & Mouse):
-// Orders games by how often they were played ON THIS EXACT INPUT TYPE (ignoring play counts from other input types!),
-// then breaks ties by suitability for this input type and catalog order.
+// Strictly isolated per exact input bucket:
+//   1) Favorited games pinned to top, Disliked games pushed to bottom
+//   2) Play count on THIS exact input type (ignoring play counts from other input types!)
+//   3) Suitability score for this input type
+//   4) Catalog order
 export function getGamesSortedForDevice(deviceFilter = 'auto', state = null) {
   const activeDev = deviceFilter === 'auto' ? getActiveInputCategory() : deviceFilter;
+  const prefBucket = activeDev === 'all' ? getActiveInputCategory() : activeDev;
   const list = DEVICE_GAME_CATALOG.map((g, catalogIdx) => ({
     ...g,
     _catalogIdx: catalogIdx,
+    prefOnInput: getArcadeGamePrefForInput(g.id, prefBucket),
     playsOnInput: deviceFilter === 'all' ? 0 : getArcadePlayCountForInput(g.id, activeDev, state),
-    suitability: getSuitabilityBadge(g, activeDev === 'all' ? getActiveInputCategory() : activeDev)
+    suitability: getSuitabilityBadge(g, prefBucket)
   }));
-  if (deviceFilter === 'all') return list;
+  const prefRank = (p) => (p === 'favorite' ? 2 : p === 'dislike' ? 0 : 1);
+  if (deviceFilter === 'all') {
+    return list.sort((a, b) => {
+      const prefDiff = prefRank(b.prefOnInput) - prefRank(a.prefOnInput);
+      return prefDiff !== 0 ? prefDiff : a._catalogIdx - b._catalogIdx;
+    });
+  }
   return list.sort((a, b) => {
+    const prefDiff = prefRank(b.prefOnInput) - prefRank(a.prefOnInput);
+    if (prefDiff !== 0) return prefDiff;
     const playDiff = (b.playsOnInput || 0) - (a.playsOnInput || 0);
     if (playDiff !== 0) return playDiff;
     const suitDiff = b.suitability.score - a.suitability.score;

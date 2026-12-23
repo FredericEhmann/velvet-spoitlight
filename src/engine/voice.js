@@ -6,6 +6,7 @@ import { audio } from './audio.js';
 import { offlineSync } from './offlineSync.js';
 import { freshenOverplayedSpeech } from './dynamicVoiceGenerator.js';
 import { isFlirtAllowedForCharacter } from './partyManager.js';
+import { getSpokenLanguagePrefs } from './languagePreferences.js';
 
 // =========================================================================
 // 🎭 12-EMOTION BILINGUAL PROSODY, LANGUAGE-MATCHED VOICE GUARD & EXPRESSIVE ENGINE
@@ -56,25 +57,46 @@ export function detectSpokenTextLanguage(text = '', hintLang = '') {
   return String(hintLang || '').toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
-// Verify that the chosen neuralVoice will sound authentic for the ACTUAL spoken text language!
-// - NEVER sends English text to a monolingual German voice (de-DE-TanjaNeural / de-AT-IngridNeural / de-CH-LeniNeural / etc.)!
-// - NEVER sends German text to a monolingual English/non-German voice (en-US-JennyNeural / fil-PH-BlessicaNeural / etc.)!
-function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj = null, hintLang = '') {
+function extractNeuralVoiceLangCode(nv = '') {
+  const pref = String(nv || '').split('-')[0].toLowerCase();
+  if (pref === 'fil') return 'tl';
+  if (pref === 'ms') return 'id';
+  return pref || 'en';
+}
+
+// Verify that the chosen neuralVoice will sound authentic for the ACTUAL spoken text language
+// AND strictly respects the user's selected Spoken Languages!
+// - NEVER sends English text to ANY monolingual non-English voice (ja-JP-NanamiNeural, ko-KR, zh-CN, ru-RU, de-DE, fr-FR, es-MX, etc.)!
+// - NEVER uses a voice from an unselected language (e.g. Japanese when only English, German & Tagalog are selected)!
+// - NEVER sends German text to a monolingual English/non-German voice!
+export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj = null, hintLang = '') {
   if (!profile || !profile.neuralVoice) return profile;
   const textLang = detectSpokenTextLanguage(text, hintLang);
   const nv = String(profile.neuralVoice || '');
   const isMultilingual = /MultilingualNeural$/i.test(nv);
+  const isEnglishVoice = /^en-/i.test(nv);
   const isGermanVoice = /^de-(DE|AT|CH)-/i.test(nv);
+  const voiceLang = extractNeuralVoiceLangCode(nv);
   const isMale = profile.gender === 'male';
+  const isHarley = Boolean(profile.isHarley);
+  let selectedLangs = ['en'];
+  try {
+    const prefs = getSpokenLanguagePrefs();
+    if (Array.isArray(prefs?.selected) && prefs.selected.length > 0) {
+      selectedLangs = prefs.selected;
+    }
+  } catch {}
   const rawId = String(
     (typeof charIdOrObj === 'object' && charIdOrObj ? charIdOrObj.voiceCharId || charIdOrObj.baseId || charIdOrObj.id : charIdOrObj) || 'elena'
   ).replace(/^evil_/, '').toLowerCase();
   let h = 0;
   for (let i = 0; i < rawId.length; i++) h = (h * 31 + rawId.charCodeAt(i)) >>> 0;
 
-  // CASE 1: Text is GERMAN -> MUST use a German (de-DE / de-AT / de-CH) or Multilingual voice!
+  // CASE 1: Text is GERMAN -> MUST use a German (de-DE / de-AT / de-CH) or English/German Multilingual voice!
   if (textLang === 'de') {
-    if (isGermanVoice || isMultilingual) return profile;
+    if (isGermanVoice || (isMultilingual && (isEnglishVoice || isGermanVoice))) {
+      return { ...profile, _detectedLang: 'de' };
+    }
     const cc = String(typeof charIdOrObj === 'object' && charIdOrObj ? charIdOrObj.countryCode || '' : '').toUpperCase();
     const orig = String(typeof charIdOrObj === 'object' && charIdOrObj ? `${charIdOrObj.city || ''} ${charIdOrObj.origin || ''}` : '').toLowerCase();
     let chosen;
@@ -98,14 +120,49 @@ function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj = null, 
     };
   }
 
-  // CASE 2: Text is ENGLISH -> NEVER use a monolingual German voice (de-DE / de-AT / de-CH)!
-  if (textLang === 'en' && isGermanVoice && !isMultilingual) {
-    const enPool = isMale
-      ? ['en-US-AndrewMultilingualNeural', 'en-US-BrianMultilingualNeural', 'en-AU-WilliamMultilingualNeural']
-      : ['en-US-AvaMultilingualNeural', 'en-US-EmmaMultilingualNeural'];
+  // CASE 2: Text is ENGLISH -> MUST use a real English (en-*) neural voice!
+  // Never send English text to ja-JP-NanamiNeural, ko-KR-*, zh-*, ru-RU-*, de-*, fr-*, es-*, fil-PH-*, etc.!
+  const nonEnVoiceBlocked = !isEnglishVoice && (!isMultilingual || !selectedLangs.includes(voiceLang));
+  if (textLang === 'en' && nonEnVoiceBlocked) {
+    let chosen;
+    if (voiceLang === 'tl') {
+      // Authentic Filipino English instead of monolingual Tagalog TTS when reading English!
+      chosen = isMale ? 'en-PH-JamesNeural' : 'en-PH-RosaNeural';
+    } else if (isHarley && !isMale) {
+      // Manic Harley / Yandere chaos queens (e.g. Kira "Giggles" Kurokawa) stay high-energy & bright in pure English!
+      const harleyEnPool = ['en-US-JennyNeural', 'en-US-EmmaMultilingualNeural', 'en-US-MichelleNeural', 'en-GB-HollieNeural'];
+      chosen = harleyEnPool[h % harleyEnPool.length];
+    } else if (isMale) {
+      const maleEnPool = [
+        'en-US-AndrewMultilingualNeural',
+        'en-US-BrianMultilingualNeural',
+        'en-US-GuyNeural',
+        'en-GB-OliverNeural',
+        'en-GB-RyanNeural',
+        'en-AU-WilliamMultilingualNeural',
+        'en-IE-ConnorNeural',
+        'en-CA-LiamNeural'
+      ];
+      chosen = maleEnPool[h % maleEnPool.length];
+    } else {
+      const femaleEnPool = [
+        'en-US-AvaMultilingualNeural',
+        'en-US-EmmaMultilingualNeural',
+        'en-US-JennyNeural',
+        'en-US-AriaNeural',
+        'en-US-MichelleNeural',
+        'en-GB-SoniaNeural',
+        'en-GB-HollieNeural',
+        'en-AU-NatashaNeural',
+        'en-IE-EmilyNeural',
+        'en-CA-ClaraNeural',
+        'en-SG-LunaNeural'
+      ];
+      chosen = femaleEnPool[h % femaleEnPool.length];
+    }
     return {
       ...profile,
-      neuralVoice: enPool[h % enPool.length],
+      neuralVoice: chosen,
       sapiVoice: isMale ? 'David' : 'Zira',
       _detectedLang: 'en'
     };
@@ -443,7 +500,7 @@ const VOICE_PROFILES = {
   mtg_gruul_f: { dialectLabel: 'MTG Gruul Stompy', neuralVoice: 'en-NZ-MollyNeural', neuralRate: '+3%', neuralPitch: '+2Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },
   mtg_simic_f: { dialectLabel: 'MTG Simic Growth', neuralVoice: 'en-US-EmmaMultilingualNeural', neuralRate: '+1%', neuralPitch: '+2Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   mtg_white_f: { dialectLabel: 'MTG Mono-White Angels', neuralVoice: 'en-GB-HollieNeural', neuralRate: '-3%', neuralPitch: '+2Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
-  mtg_blue_f: { dialectLabel: 'MTG Mono-Blue Control', neuralVoice: 'ja-JP-NanamiNeural', neuralRate: '-3%', neuralPitch: '+2Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
+  mtg_blue_f: { dialectLabel: 'MTG Mono-Blue Control', neuralVoice: 'en-US-AriaNeural', neuralRate: '-3%', neuralPitch: '+2Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   mtg_black_f: { dialectLabel: 'MTG Mono-Black Dread', neuralVoice: 'fr-FR-YvetteNeural', neuralRate: '-6%', neuralPitch: '-5Hz', sapiVoice: 'Zira', sapiRate: -2, gender: 'female' },
   mtg_red_f: { dialectLabel: 'MTG Mono-Red Burn', neuralVoice: 'en-US-JennyNeural', neuralRate: '+5%', neuralPitch: '+4Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },
   mtg_izzet_f: { dialectLabel: 'MTG Izzet Spellslinger', neuralVoice: 'en-IN-NeerjaExpressiveNeural', neuralRate: '+2%', neuralPitch: '+3Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },
