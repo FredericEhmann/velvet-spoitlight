@@ -644,9 +644,21 @@ export function open2v2MatchmakingLobby(
     }
   };
   window.addEventListener('keydown', onMmKey);
-  gamepad.setMinigameHandler((_, btn) => {
-    if (btn === 'A' || btn === 'START') document.getElementById('mm-start-now-btn')?.click();
-  });
+  gamepad.setMinigameHandler(
+    (_, btn) => {
+      if (btn === 'A' || btn === 'START') document.getElementById('mm-start-now-btn')?.click();
+      else if (btn === 'B') document.getElementById('mm-close-btn')?.click();
+      else if (btn === 'LEFT' || btn === 'RIGHT') {
+        const modeBtns = [...container.querySelectorAll('[data-mm-mode]')];
+        if (modeBtns.length) {
+          const curIdx = Math.max(0, modeBtns.findIndex((b) => b.classList.contains('btn-gold')));
+          const next = btn === 'RIGHT' ? (curIdx + 1) % modeBtns.length : (curIdx - 1 + modeBtns.length) % modeBtns.length;
+          modeBtns[next]?.click();
+        }
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
 
   // Smooth 100ms local countdown + 550ms server poll -> ZERO DOM flicker!
   tickTimer = setInterval(() => {

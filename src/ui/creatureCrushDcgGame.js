@@ -300,6 +300,8 @@ export function mountCreatureCrushDcg(root, opts = {}) {
         won,
         pct,
         score: pct,
+        playerScore: match.enemy.hell.length,
+        opponentScore: match.player.hell.length,
         streak: storyRun ? storyRun.actIdx + (won ? 1 : 0) : (won ? 1 : 0),
         mmrComboKey: comboKey,
         mmrComboLabel: comboLabel,
@@ -390,7 +392,7 @@ export function mountCreatureCrushDcg(root, opts = {}) {
 
     return `
       <div ${attrs} style="position:relative;width:${w};min-width:${w};border-radius:10px;overflow:hidden;cursor:pointer;transition:transform 0.12s;background:${isCrush ? '#141418' : cardDef.set === 'neubabylon' ? '#131d33' : '#2c0b10'};${selStyle}${dimStyle}" title="${esc(cardDef.name)} — ${esc(cardDef.text)}">
-        <div style="position:relative;width:100%;aspect-ratio:${isBase ? '2/2.85' : '4/3.6'};overflow:hidden;background:#090910;">
+        <div style="position:relative;width:100%;aspect-ratio:${isBase ? '2/2.85' : '423/692'};overflow:hidden;background:#090910;">
           <img src="${esc(cardDef.image)}" alt="${esc(cardDef.name)}" style="width:100%;height:100%;object-fit:cover;display:block;" loading="lazy" />
           <!-- Crisp Top-Left Cost / Dice Badge -->
           <span style="position:absolute;top:4px;left:4px;padding:1px 6px;border-radius:6px;background:${isCrush ? 'rgba(15,23,42,0.92)' : '#eab308'};color:${isCrush ? '#fde047' : '#0b0718'};font-weight:900;font-size:0.74rem;box-shadow:0 2px 6px rgba(0,0,0,0.7);">
@@ -908,9 +910,10 @@ export function mountCreatureCrushDcg(root, opts = {}) {
           </div>
         </div>
 
-        <!-- Live Combat Log Strip -->
-        <div style="font-size:0.72rem;color:#fde68a;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,0.45);">
-          📜 ${esc(m.log[0] || '')} ${m.log[1] ? `<span class="dim"> · ${esc(m.log[1])}</span>` : ''}
+        <!-- Live Combat Log Strip + Controller Hints -->
+        <div class="between" style="gap:8px;flex-wrap:wrap;font-size:0.72rem;color:#fde68a;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,0.45);">
+          <span>📜 ${esc(m.log[0] || '')} ${m.log[1] ? `<span class="dim"> · ${esc(m.log[1])}</span>` : ''}</span>
+          <span class="dim" style="font-size:0.65rem;">🎮 Stick/D-Pad: Wählen · [A] Spielen/Angreifen · [X] Karte zoomen · [B] Abbrechen · [RB] Taktik · [Y] Zug beenden · Regel: A-Reihe → nur B-Reihe / Direkt!</span>
         </div>
 
         <!-- PLAYER HAND (+ PARTNER HAND SIDE-BY-SIDE IN 2v2!) -->
@@ -994,12 +997,142 @@ export function mountCreatureCrushDcg(root, opts = {}) {
       </div>`;
   }
 
+  let gpFocusEl = null;
+
+  function getCcInteractiveEls() {
+    if (inspectCardId) {
+      return [...root.querySelectorAll('[data-cc-close-inspect]')];
+    }
+    const sel =
+      screen === 'battle'
+        ? '[data-cc-attack-direct], [data-cc-attack-foe], [data-cc-summon-slot], [data-cc-set-c], [data-cc-move-to], [data-cc-field-own], [data-cc-flip-c], [data-cc-hand-card], [data-cc-die]:not([disabled]), [data-cc-relic-six], [data-cc-to-taktik], [data-cc-end-turn], [data-cc-show-hell], [data-cc-inspect], [data-cc-back-lobby]'
+        : 'button:not([disabled]), [data-cc-ed-toggle], [data-cc-draft-pick], [data-cc-rw-add], [data-cc-inspect], [data-cc-top-combo], [data-cc-pick-deck]';
+    return [...root.querySelectorAll(sel)].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 4 && r.height > 4;
+    });
+  }
+
+  function applyCcGpFocus(el, { scroll = true } = {}) {
+    if (gpFocusEl && gpFocusEl !== el) {
+      gpFocusEl.style.outline = '';
+      gpFocusEl.style.outlineOffset = '';
+      gpFocusEl.removeAttribute('data-cc-gp-focus');
+    }
+    gpFocusEl = el || null;
+    if (gpFocusEl) {
+      gpFocusEl.setAttribute('data-cc-gp-focus', '1');
+      gpFocusEl.style.outline = '3px solid #38bdf8';
+      gpFocusEl.style.outlineOffset = '2px';
+      if (scroll) {
+        try { gpFocusEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch {}
+      }
+    }
+  }
+
+  function pickDefaultCcFocus() {
+    if (inspectCardId) return root.querySelector('[data-cc-close-inspect]');
+    if (screen === 'battle') {
+      if (selAttacker) {
+        return root.querySelector('[data-cc-attack-direct]') || root.querySelector('[data-cc-attack-foe]') || root.querySelector('[data-cc-field-own]');
+      }
+      if (selHand) {
+        return root.querySelector('[data-cc-summon-slot]') || root.querySelector('[data-cc-set-c]') || root.querySelector('[data-cc-hand-card]');
+      }
+      if (selMover) {
+        return root.querySelector('[data-cc-move-to]') || root.querySelector('[data-cc-field-own]');
+      }
+      return (
+        root.querySelector('[data-cc-hand-card]') ||
+        root.querySelector('[data-cc-field-own]') ||
+        root.querySelector('[data-cc-end-turn]')
+      );
+    }
+    if (screen === 'lobby') return root.querySelector('[data-cc-launch]') || getCcInteractiveEls()[0] || null;
+    if (screen === 'draft') return root.querySelector('[data-cc-draft-pick]') || root.querySelector('[data-cc-draft-confirm]') || null;
+    if (screen === 'story_reward') return root.querySelector('[data-cc-rw-relic]:not([disabled])') || root.querySelector('[data-cc-rw-add]') || root.querySelector('[data-cc-story-next]') || null;
+    return getCcInteractiveEls()[0] || null;
+  }
+
+  function moveCcGpFocus(dir) {
+    const els = getCcInteractiveEls();
+    if (!els.length) return;
+    if (!gpFocusEl || !root.contains(gpFocusEl)) {
+      applyCcGpFocus(pickDefaultCcFocus() || els[0]);
+      audio.playClick();
+      return;
+    }
+    const curRect = gpFocusEl.getBoundingClientRect();
+    const cx = curRect.left + curRect.width * 0.5;
+    const cy = curRect.top + curRect.height * 0.5;
+    let best = null;
+    let bestScore = Infinity;
+
+    for (const el of els) {
+      if (el === gpFocusEl) continue;
+      const r = el.getBoundingClientRect();
+      const ex = r.left + r.width * 0.5;
+      const ey = r.top + r.height * 0.5;
+      const dx = ex - cx;
+      const dy = ey - cy;
+      if (dir === 'RIGHT' && dx <= 8) continue;
+      if (dir === 'LEFT' && dx >= -8) continue;
+      if (dir === 'DOWN' && dy <= 8) continue;
+      if (dir === 'UP' && dy >= -8) continue;
+      const primary = dir === 'LEFT' || dir === 'RIGHT' ? Math.abs(dx) : Math.abs(dy);
+      const cross = dir === 'LEFT' || dir === 'RIGHT' ? Math.abs(dy) : Math.abs(dx);
+      const score = primary + cross * 2.4;
+      if (score < bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    }
+    if (!best) {
+      const idx = els.indexOf(gpFocusEl);
+      if (dir === 'RIGHT' || dir === 'DOWN') best = els[(idx + 1) % els.length];
+      else best = els[(idx - 1 + els.length) % els.length];
+    }
+    applyCcGpFocus(best);
+    audio.playClick();
+  }
+
+  function resolveCardIdFromEl(el) {
+    if (!el) return null;
+    const directId = el.getAttribute('data-cc-inspect') || el.getAttribute('data-cc-ed-toggle') || el.getAttribute('data-cc-draft-pick') || el.getAttribute('data-cc-rw-add');
+    if (directId) return directId;
+    const hc = el.getAttribute('data-cc-hand-card');
+    if (hc && match) {
+      const [uid, owner] = hc.split(':');
+      const arr = owner === 'p2' ? match.player.hand2 : match.player.hand;
+      return arr.find((c) => c.uid === uid)?.def?.id || null;
+    }
+    const ownF = el.getAttribute('data-cc-field-own');
+    if (ownF && match) {
+      const [z, idxS] = ownF.split(':');
+      return match.player[z]?.[Number(idxS)]?.def?.id || null;
+    }
+    const foeF = el.getAttribute('data-cc-attack-foe');
+    if (foeF && match) {
+      const [z, idxS] = foeF.split(':');
+      return match.enemy[z]?.[Number(idxS)]?.def?.id || null;
+    }
+    const flipC = el.getAttribute('data-cc-flip-c');
+    if (flipC !== null && match) {
+      return match.player.cZone[Number(flipC)]?.def?.id || null;
+    }
+    return null;
+  }
+
   function render() {
     if (screen === 'lobby') renderLobby();
     else if (screen === 'editor') renderDeckEditor();
     else if (screen === 'draft') renderArenaDraft();
     else if (screen === 'story_reward') renderStoryReward();
     else renderBattle();
+    gpFocusEl = null;
+    if (gamepad.getCount && gamepad.getCount() > 0) {
+      applyCcGpFocus(pickDefaultCcFocus(), { scroll: false });
+    }
   }
 
   // =========================================================================
@@ -1436,29 +1569,129 @@ export function mountCreatureCrushDcg(root, opts = {}) {
   root.addEventListener('input', onInput);
   window.addEventListener('keydown', onKeyDown);
 
-  gamepad.setMinigameHandler((slot, btn) => {
-    if (slot !== 0) return;
-    if (screen === 'lobby') {
-      if (btn === 'A' || btn === 'START') launchCurrentMode();
-      else if (btn === 'X') openDeckEditor();
-      else if (btn === 'LB' || btn === 'RB') {
-        const fmts = ['story', 'arena', 'liga', 'geplaenkel'];
-        format = fmts[(fmts.indexOf(format) + 1) % fmts.length];
-        audio.playClick();
-        render();
-      } else if (btn === 'B') { teardown(); onFinish({ cancelled: true }); }
-    } else if (screen === 'battle' && match && !match.winner) {
-      if (btn === 'Y') {
-        if (match.is2v2) runAllyCoopAssist(match);
-        endCurrentTurn(match);
-        if (!checkMatchFinished()) render();
-      } else if (btn === 'RB' && match.phase === 'kampf') {
-        enterTaktikPhase(match);
-        audio.playClick();
-        render();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (slot !== 0) return;
+
+      // Close full-screen card zoom with B / X / A!
+      if (inspectCardId) {
+        if (btn === 'B' || btn === 'X' || btn === 'A') {
+          inspectCardId = null;
+          audio.playClick();
+          render();
+        }
+        return;
       }
-    }
-  });
+
+      if (btn === 'UP' || btn === 'DOWN' || btn === 'LEFT' || btn === 'RIGHT') {
+        moveCcGpFocus(btn);
+        return;
+      }
+
+      if (btn === 'A') {
+        const target = gpFocusEl && root.contains(gpFocusEl) ? gpFocusEl : pickDefaultCcFocus();
+        if (target) {
+          target.click();
+        } else if (screen === 'lobby') {
+          launchCurrentMode();
+        }
+        return;
+      }
+
+      if (btn === 'X') {
+        const cid = resolveCardIdFromEl(gpFocusEl);
+        if (cid) {
+          inspectCardId = cid;
+          audio.playClick();
+          render();
+          return;
+        }
+        if (screen === 'lobby') {
+          openDeckEditor();
+          return;
+        }
+        if (screen === 'battle' && match && hasRelic(match, 'loaded_six') && !match.relicUsedThisTurn) {
+          root.querySelector('[data-cc-relic-six]')?.click();
+          return;
+        }
+      }
+
+      if (btn === 'B') {
+        if (showHellSide) { showHellSide = null; audio.playClick(); render(); return; }
+        if (selHand || selAttacker || selMover) {
+          selHand = null; selAttacker = null; selMover = null;
+          audio.playClick();
+          render();
+          return;
+        }
+        if (screen === 'editor' || screen === 'draft' || screen === 'story_reward') {
+          screen = 'lobby';
+          audio.playClick();
+          render();
+          return;
+        }
+        if (screen === 'lobby') { teardown(); onFinish({ cancelled: true }); return; }
+      }
+
+      if (btn === 'START' || btn === 'PAUSE') {
+        if (screen === 'lobby') { launchCurrentMode(); return; }
+        if (screen === 'draft') { root.querySelector('[data-cc-draft-confirm]:not([disabled])')?.click(); return; }
+        if (screen === 'editor') { root.querySelector('[data-cc-ed-play]:not([disabled])')?.click(); return; }
+        if (screen === 'story_reward') { root.querySelector('[data-cc-story-next]')?.click(); return; }
+        if (screen === 'battle') { root.querySelector('[data-cc-back-lobby]')?.click(); return; }
+      }
+
+      if (screen === 'lobby') {
+        if (btn === 'LB' || btn === 'RB') {
+          const fmts = ['story', 'arena', 'liga', 'geplaenkel'];
+          const dir = btn === 'RB' ? 1 : -1;
+          format = fmts[(fmts.indexOf(format) + dir + fmts.length) % fmts.length];
+          audio.playClick();
+          render();
+        } else if (btn === 'Y') {
+          teamMode = teamMode === '1v1' ? '2v2' : '1v1';
+          audio.playClick();
+          render();
+        }
+      } else if (screen === 'editor' && editorState) {
+        if (btn === 'LB' || btn === 'RB') {
+          const sets = ['all', 'base', 'neubabylon'];
+          const dir = btn === 'RB' ? 1 : -1;
+          editorState.filterSet = sets[(sets.indexOf(editorState.filterSet) + dir + sets.length) % sets.length];
+          audio.playClick();
+          render();
+        } else if (btn === 'Y') {
+          root.querySelector('[data-cc-ed-autofill]')?.click();
+        }
+      } else if (screen === 'draft') {
+        if (btn === 'Y' || btn === 'RB') {
+          root.querySelector('[data-cc-draft-confirm]:not([disabled])')?.click();
+        }
+      } else if (screen === 'battle' && match && !match.winner) {
+        if (btn === 'Y') {
+          selHand = null; selAttacker = null; selMover = null;
+          if (match.is2v2) runAllyCoopAssist(match);
+          endCurrentTurn(match);
+          audio.playClick();
+          if (!checkMatchFinished()) render();
+        } else if (btn === 'RB' && match.phase === 'kampf') {
+          selHand = null; selAttacker = null;
+          enterTaktikPhase(match);
+          audio.playClick();
+          render();
+        } else if (btn === 'LB') {
+          // Cycle quickly to next playable hand card or ready attacker!
+          const quick = [...root.querySelectorAll('[data-cc-attack-direct], [data-cc-hand-card], [data-cc-field-own]')];
+          if (quick.length) {
+            const ci = quick.indexOf(gpFocusEl);
+            applyCcGpFocus(quick[(ci + 1) % quick.length]);
+            audio.playClick();
+          }
+        }
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
 
   if (opts.requeue || opts.skipLobby) launchCurrentMode();
   else render();

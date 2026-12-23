@@ -176,6 +176,7 @@ import {
   mountTicTacNoGame
 } from './ui/fetzerPartyAndFamily.js';
 import {
+  cleanupMatchmakingModal,
   fetchOpen2v2Matches,
   mountRemotePhoneP2Pad,
   open2v2MatchmakingLobby
@@ -1522,6 +1523,7 @@ function renderView(animate = false) {
 function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false } = {}) {
   if (!preserveQuiz) cleanupQuizSession();
   cleanupCoopSceneSession();
+  cleanupMatchmakingModal();
   cleanupActiveMinigame();
   cleanupBdsmMinigame();
   cleanupEverydayMinigame();

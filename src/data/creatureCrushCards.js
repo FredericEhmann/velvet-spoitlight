@@ -1418,7 +1418,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Deine oberste Lagekarte liegt offen. Behandle sie wie eine Handkarte.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_01.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_01.png"
   },
   {
     "id": "cc_nb_c02",
@@ -1432,7 +1432,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Du kannst 2 Verbündeten jeweils 1 Schaden hinzufügen: Nehme eine zufällige C-Karte aus deiner Hölle auf deine Hand.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_02.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_02.png"
   },
   {
     "id": "cc_nb_c03",
@@ -1446,7 +1446,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Beschwöre eine Creature aus deinem Lager mit einer Angriffsstärke von 1.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_03.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_03.png"
   },
   {
     "id": "cc_nb_c04",
@@ -1458,7 +1458,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Hand: Ich muss in die B-Zone beschworen werden.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_04.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_04.png"
   },
   {
     "id": "cc_nb_c05",
@@ -1472,7 +1472,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Hölle: 1 Schaden auf alle Creatures.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_05.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_05.png"
   },
   {
     "id": "cc_nb_c06",
@@ -1487,7 +1487,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Falle+ Hölle: Du kannst eine C-Karte auf deinem Feld zerstören: Startwürfel +1.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_06.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_06.png"
   },
   {
     "id": "cc_nb_c07",
@@ -1501,7 +1501,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Erkunde deine obersten 3 Lagerkarten: Nehme eine davon auf die Hand, lege eine auf dein Lager und eine darunter.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_07.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_07.png"
   },
   {
     "id": "cc_nb_c08",
@@ -1515,7 +1515,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Du kannst eine eigene Handkarte zerstören, um eine Creature mit den höchsten Kosten aus deiner Hölle auf deine Hand zu nehmen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_08.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_08.png"
   },
   {
     "id": "cc_nb_c09",
@@ -1530,7 +1530,7 @@ export const CC_CARDS = [
       "munter"
     ],
     "text": "Munter. Aktion: Du kontrollierst eine C-Karte: Füge einem gegenüberliegendem Feind 1 Schaden hinzu.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_09.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_09.png"
   },
   {
     "id": "cc_nb_c10",
@@ -1542,7 +1542,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Hand: Du hast 3 Creatures in einer Zone: Ich kann kostenlos beschworen werden.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_10.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_10.png"
   },
   {
     "id": "cc_nb_c11",
@@ -1556,7 +1556,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Du kannst eine eigene Handkarten gegen die oberste Lagerkarte deines Gegners tauschen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_11.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_11.png"
   },
   {
     "id": "cc_nb_c12",
@@ -1570,7 +1570,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Träge. Erhöhe die Angriffskosten von Feinden um 2.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_12.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_12.png"
   },
   {
     "id": "cc_nb_c13",
@@ -1584,7 +1584,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Lege bis zu 2 Karten aus der gegnerischen Hölle in deine eigene.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_13.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_13.png"
   },
   {
     "id": "cc_nb_c14",
@@ -1598,7 +1598,7 @@ export const CC_CARDS = [
       "nachtragend"
     ],
     "text": "Nachtragend",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_14.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_14.png"
   },
   {
     "id": "cc_nb_c15",
@@ -1613,7 +1613,7 @@ export const CC_CARDS = [
       "munter"
     ],
     "text": "Munter, Falle: 2 Schaden auf einen verletzten Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_15.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_15.png"
   },
   {
     "id": "cc_nb_c16",
@@ -1627,7 +1627,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Hölle: Zerstöre einen Feind über Kosten 6 mit 2 Würfeln.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_16.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_16.png"
   },
   {
     "id": "cc_nb_c17",
@@ -1641,7 +1641,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Träge. Verbündete mit Kosten unter 7 haben +2 Angriff.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_17.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_17.png"
   },
   {
     "id": "cc_nb_c18",
@@ -1656,7 +1656,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Falle + Hölle: Ich wurde durch einen Angriff zerstört: Füge dem Angreifer 1 Schaden hinzu.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_18.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_18.png"
   },
   {
     "id": "cc_nb_c19",
@@ -1668,7 +1668,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Andere Creatures haben + 1 Angriff für jede C-Karte, die du kontrollierst.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_19.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_19.png"
   },
   {
     "id": "cc_nb_c20",
@@ -1682,7 +1682,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Ein benachbarter Verbündeter mit Kosten über 9 kann diese Runde kostenlos angreifen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_20.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_20.png"
   },
   {
     "id": "cc_nb_c21",
@@ -1696,7 +1696,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Zerstöre einen verletzten gegenüberliegenden Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_21.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_21.png"
   },
   {
     "id": "cc_nb_c22",
@@ -1710,7 +1710,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Tausche mich mit einem zufälligen Feind aus.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_22.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_22.png"
   },
   {
     "id": "cc_nb_c23",
@@ -1724,7 +1724,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Ich erleide zu Beginn deiner Startphase 1 Schaden. Hölle: Ziehe eine Karte.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_23.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_23.png"
   },
   {
     "id": "cc_nb_c24",
@@ -1736,7 +1736,7 @@ export const CC_CARDS = [
     "hp": 1,
     "keywords": [],
     "text": "Ich greife einen Feind über Kosten 7 an: Ich erhalte +2 Angriff.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_24.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_24.png"
   },
   {
     "id": "cc_nb_c25",
@@ -1750,7 +1750,7 @@ export const CC_CARDS = [
       "munter"
     ],
     "text": "Ein benachbarter Verbündeter betritt das Feld: Verleihe ihm Munter.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_25.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_25.png"
   },
   {
     "id": "cc_nb_c26",
@@ -1764,7 +1764,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Ich gelange in die A-Zone: Zerstöre mich. Hölle: 1 Schaden auf einen Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_26.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_26.png"
   },
   {
     "id": "cc_nb_c27",
@@ -1778,7 +1778,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Verschiebe bis zu 2 Feinde unter Kosten 7.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_27.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_27.png"
   },
   {
     "id": "cc_nb_c28",
@@ -1790,7 +1790,7 @@ export const CC_CARDS = [
     "hp": 1,
     "keywords": [],
     "text": "Hand: Es gibt 4 oder mehr Feinde: Ich kann kostenlos beschworen werden.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_28.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_28.png"
   },
   {
     "id": "cc_nb_c29",
@@ -1804,7 +1804,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Zerstöre eine C-Karte auf deinem Feld: Zerstöre einen zufälligen Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_29.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_29.png"
   },
   {
     "id": "cc_nb_c30",
@@ -1816,7 +1816,7 @@ export const CC_CARDS = [
     "hp": 1,
     "keywords": [],
     "text": "Benachbarte Verbündete über Kosten 9 können mit meinen Kosten angreifen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_30.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_30.png"
   },
   {
     "id": "cc_nb_c31",
@@ -1828,7 +1828,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Drilling: Nehme eine zufällige C-Karte aus deiner Hölle auf deine Hand.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_31.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_31.png"
   },
   {
     "id": "cc_nb_c32",
@@ -1842,7 +1842,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Hölle: Durchsuche dein Lager nach einer C-Karte und nehme sie auf die Hand.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_32.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_32.png"
   },
   {
     "id": "cc_nb_c33",
@@ -1854,7 +1854,7 @@ export const CC_CARDS = [
     "hp": 3,
     "keywords": [],
     "text": "Verbündete können Feinde, die mir gegenüberliegen, als Angriffsziel bestimmen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_33.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_33.png"
   },
   {
     "id": "cc_nb_c34",
@@ -1868,7 +1868,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Ein benachbarter Verbündeter kann diese Runde kostenlos angreifen und zerstört sich danach selbst",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_34.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_34.png"
   },
   {
     "id": "cc_nb_c35",
@@ -1880,7 +1880,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Ich habe +1/1 für jeden unverletzten Verbündeten.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_35.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_35.png"
   },
   {
     "id": "cc_nb_c36",
@@ -1892,7 +1892,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "Hand: Du kannst einen Verbündeten zerstören, um mich kostenlos zu beschwören.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_36.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_36.png"
   },
   {
     "id": "cc_nb_c37",
@@ -1906,7 +1906,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Träge. Verbündete unter Kosten 7 haben + 0/2.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_37.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_37.png"
   },
   {
     "id": "cc_nb_c38",
@@ -1918,7 +1918,7 @@ export const CC_CARDS = [
     "hp": 2,
     "keywords": [],
     "text": "C-Karten kosten für deinen Gegner 1 mehr.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_38.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_38.png"
   },
   {
     "id": "cc_nb_c39",
@@ -1933,7 +1933,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Aktion: Verbrenne einen Würfel: Hölle: Startwürfel +1.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_39.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_39.png"
   },
   {
     "id": "cc_nb_c40",
@@ -1945,7 +1945,7 @@ export const CC_CARDS = [
     "hp": 4,
     "keywords": [],
     "text": "Ich kann nur angreifen, solange du mindestens 3 Verbündete kontrollierst.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_40.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_40.png"
   },
   {
     "id": "cc_nb_c41",
@@ -1959,7 +1959,7 @@ export const CC_CARDS = [
       "nachtragend"
     ],
     "text": "Nachtragend. Ich habe +1 Leben für jede C-Karten, die du kontrollierst.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_41.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_41.png"
   },
   {
     "id": "cc_nb_c42",
@@ -1971,7 +1971,7 @@ export const CC_CARDS = [
     "hp": 3,
     "keywords": [],
     "text": "",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_42.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_42.png"
   },
   {
     "id": "cc_nb_c43",
@@ -1986,7 +1986,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Falle + Hölle: Decke deine oberste Lagerkarte auf: Ist es eine Creature unter Kosten 9, beschwöre sie kostenlos.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_43.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_43.png"
   },
   {
     "id": "cc_nb_c44",
@@ -1998,7 +1998,7 @@ export const CC_CARDS = [
     "hp": 4,
     "keywords": [],
     "text": "Ich kann jeden beliebigen Feind als Angriffsziel wählen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_44.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_44.png"
   },
   {
     "id": "cc_nb_c45",
@@ -2013,7 +2013,7 @@ export const CC_CARDS = [
       "hoelle"
     ],
     "text": "Aktion + Hölle: Lege eine zufällige Handkarte deines Gegners unter sein Lager.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_45.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_45.png"
   },
   {
     "id": "cc_nb_c46",
@@ -2027,7 +2027,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Du hast mehr Verbündete in deiner Hölle als dein Gegner: Verteile 2 Schaden.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_46.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_46.png"
   },
   {
     "id": "cc_nb_c47",
@@ -2042,7 +2042,7 @@ export const CC_CARDS = [
       "falle"
     ],
     "text": "Aktion: Füge allen Creatures Schaden hinzu, bis sie nur noch 1 Leben haben. Falle: Füge einem zufälligen Feind Schaden hinzu, bis er 1 Leben hat.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_47.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_47.png"
   },
   {
     "id": "cc_nb_c48",
@@ -2056,7 +2056,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Träge. Du legst eine C-Karte: 1 Schaden auf einen zufälligen Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_48.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_48.png"
   },
   {
     "id": "cc_nb_c49",
@@ -2070,7 +2070,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Creatures mit Kosten unter 7 können im nächsten Zug weder angreifen, noch beschworen werden.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_49.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_49.png"
   },
   {
     "id": "cc_nb_c50",
@@ -2085,7 +2085,7 @@ export const CC_CARDS = [
       "falle"
     ],
     "text": "Aktion + Falle: Heile einen verletzten Feind vollständig: Lege eine zufällige Karte aus der Hölle deines Gegners unter dein Lager.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_50.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_50.png"
   },
   {
     "id": "cc_nb_c51",
@@ -2099,7 +2099,7 @@ export const CC_CARDS = [
       "nachtragend"
     ],
     "text": "Es gibt mindestens 5 andere Creatures: Ich habe Nachtragend.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_51.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_51.png"
   },
   {
     "id": "cc_nb_c52",
@@ -2114,7 +2114,7 @@ export const CC_CARDS = [
       "falle"
     ],
     "text": "Aktion: Lege bis zu 3 Creatures aus der gegnerischen Hölle in deine: Heile alle Verbündeten für jede ausgewählte Creature um 1. Falle: 1 Schaden auf einen verletzten Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_52.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_52.png"
   },
   {
     "id": "cc_nb_c53",
@@ -2128,7 +2128,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Übernehme eine zufällige C-Karte deines Gegners.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_53.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_53.png"
   },
   {
     "id": "cc_nb_c54",
@@ -2143,7 +2143,7 @@ export const CC_CARDS = [
       "falle"
     ],
     "text": "Aktion: Dein Gegner zerstört eine zufällige C-Karte auf seiner Hand. Falle: Die nächste C-Karte kostet im nächsten Zug 1 weniger.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_54.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_54.png"
   },
   {
     "id": "cc_nb_c55",
@@ -2158,7 +2158,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Träge. Nachtragend. Ich kann nicht direkt angreifen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_55.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_55.png"
   },
   {
     "id": "cc_nb_c56",
@@ -2173,7 +2173,7 @@ export const CC_CARDS = [
       "falle"
     ],
     "text": "Aktion: Zerstöre alle anderen Creatures über Kosten 6 oder schicke alle unter Kosten 7 auf die Hände. Falle: Schicke eine verletzte Creature auf die Hand.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_56.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_56.png"
   },
   {
     "id": "cc_nb_c57",
@@ -2187,7 +2187,7 @@ export const CC_CARDS = [
       "aktion"
     ],
     "text": "Aktion: Füge bis zu 3 Feinden jeweils 3 Schaden hinzu.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_57.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_57.png"
   },
   {
     "id": "cc_nb_c58",
@@ -2201,7 +2201,7 @@ export const CC_CARDS = [
       "nachtragend"
     ],
     "text": "Nachtragend. Du kontrollierst 3 benachbarte Creatures: Ich kann kostenlos angreifen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_58.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_58.png"
   },
   {
     "id": "cc_nb_c59",
@@ -2217,7 +2217,7 @@ export const CC_CARDS = [
       "nachtragend"
     ],
     "text": "Nachtragend. Hand: Senke meine Kosten für jede feindliche Feldkarte um 1. Aktion: Zerstöre einen Feind: Zerstöre eine feindliche C-Karte. Falle: Ziehe 2 Karten.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_59.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_59.png"
   },
   {
     "id": "cc_nb_c60",
@@ -2229,7 +2229,7 @@ export const CC_CARDS = [
     "hp": 5,
     "keywords": [],
     "text": "Feinde können nicht direkt angreifen.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_60.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_60.png"
   },
   {
     "id": "cc_nb_c61",
@@ -2244,7 +2244,7 @@ export const CC_CARDS = [
       "traege"
     ],
     "text": "Nachtragend. Träge.",
-    "image": "assets/images/creature_crush/neubabylon/nb_creature_61.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_creature_61.png"
   },
   {
     "id": "cc_nb_k01",
@@ -2258,7 +2258,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Eine feindliche C-Karte wird gesetzt oder geflippt: Flipp: Verteile X Schaden auf beliebige Feind.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_01.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_01.png"
   },
   {
     "id": "cc_nb_k02",
@@ -2274,7 +2274,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Verleihe allen Verbündeten bis zum Ende der nächsten Runde Nachtragend + Munter: Ich wurde zum ersten Mal aktiviert: Lege mich unter dein Lager.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_02.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_02.png"
   },
   {
     "id": "cc_nb_k03",
@@ -2289,7 +2289,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Lege mit 3 Würfeln bis zu 3 Creatures aus der gegnerischen Hölle in deine Hölle: Ein Feind erhält 1 Schaden für jede ausgewählte Creature.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_03.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_03.png"
   },
   {
     "id": "cc_nb_k04",
@@ -2303,7 +2303,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Ein Feind betritt das Feld: Flipp: Beschwöre eine Creature aus deiner Hand mit weniger Kosten.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_04.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_04.png"
   },
   {
     "id": "cc_nb_k05",
@@ -2317,7 +2317,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Dein Gegner verliert im nächsten Zug einen Startwürfel und darf weder Karten ziehen noch verschieben.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_05.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_05.png"
   },
   {
     "id": "cc_nb_k06",
@@ -2331,7 +2331,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Ein Feind mit Kosten unter 7 betritt das Feld: Flipp: Füge ihm 1 Schaden hinzu: Die aktuelle Runde endet sofort, falls das Ziel überlebt.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_06.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_06.png"
   },
   {
     "id": "cc_nb_k07",
@@ -2345,7 +2345,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Belebe eine zufällige Creature aus deiner Hölle mit Kosten unter 7.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_07.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_07.png"
   },
   {
     "id": "cc_nb_k08",
@@ -2359,7 +2359,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Dein Gegner entscheidet: 1 Schaden auf alle Creatures oder schicke alle Feldkarten auf die Hände.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_08.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_08.png"
   },
   {
     "id": "cc_nb_k09",
@@ -2373,7 +2373,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Feinde, die sich jetzt auf dem Feld befinden, können im nächsten Zug nicht angreifen. Heile einen Verbündeten vollständig oder ziehe eine Karte.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_09.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_09.png"
   },
   {
     "id": "cc_nb_k10",
@@ -2387,7 +2387,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Dein Gegner beschwört seine zweite Creature in diesem Zug: Flipp: Zerstöre Beide.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_10.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_10.png"
   },
   {
     "id": "cc_nb_k11",
@@ -2401,7 +2401,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Beschwöre bis zu 3 Creatures mit Kosten 1-6 aus deiner Hand oder füge einem Feind 1 Schaden hinzu.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_11.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_11.png"
   },
   {
     "id": "cc_nb_k12",
@@ -2415,7 +2415,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Wähle aus: Beide Spieler zerstören 2 zufällige ihrer Handkarten oder 2 zufällige Creatures auf ihrem Feld.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_12.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_12.png"
   },
   {
     "id": "cc_nb_k13",
@@ -2429,7 +2429,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Zerstöre einen zufälligen Verbündeten mit Kosten unter 7: Übernehme einen zufälligen Feind mit Kosten über 6.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_13.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_13.png"
   },
   {
     "id": "cc_nb_k14",
@@ -2444,7 +2444,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Zerstöre eine zufällige Handkarte, einen zufälligen Feind und die oberste Lagerkarte deines Gegners. Falle: Schicke eine zufällige feindliche C-Karte auf die Hand.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_14.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_14.png"
   },
   {
     "id": "cc_nb_k15",
@@ -2459,13 +2459,13 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Ein Feind betritt das Feld: Flipp: Zerstöre ihn und füge allen anderen Feinden 1 Schaden hinzu: Die aktuelle Runde endet sofort. Falle: Heile alle Verbündeten um 1.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_15.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_15.png"
   },
   {
     "id": "cc_nb_k16",
     "set": "neubabylon",
     "type": "crush",
-    "name": "Versklavung",
+    "name": "Ausbeutung",
     "cost": 4,
     "atk": 0,
     "hp": 0,
@@ -2474,7 +2474,7 @@ export const CC_CARDS = [
       "flipp"
     ],
     "text": "Flipp: Übernehme mit 4 Würfeln bis zu 4 Feinde. Falle: Übernehme einen Feind mit 1 Würfel.",
-    "image": "assets/images/creature_crush/neubabylon/nb_crush_16.jpg"
+    "image": "assets/images/creature_crush/neubabylon/nb_crush_16.png"
   }
 ];
 

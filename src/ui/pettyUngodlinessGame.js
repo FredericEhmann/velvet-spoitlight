@@ -1517,54 +1517,58 @@ export function mountPettyUngodlinessGame(root, opts = {}) {
   window.addEventListener('keydown', onKeyDown);
 
   // Full Controller Navigation (Xbox / PS5 / Switch)
-  gamepad.setMinigameHandler((slot, btn) => {
-    if (slot !== 0) return;
-    if (screen === 'lobby') {
-      if (btn === 'A' || btn === 'START') startNewRun();
-      else if (btn === 'LB' || btn === 'RB') {
-        const modes = ['1v1_run', '2v2_run', '1v1_snap', '2v2_snap'];
-        mode = modes[(modes.indexOf(mode) + 1) % modes.length];
-        audio.playClick();
-        render();
-      } else if (btn === 'B') { teardown(); onFinish({ cancelled: true }); }
-    } else if (screen === 'battle' && battle) {
-      if (battle.pendingRuneDraft) {
-        if (btn === 'A') {
-          const ch = battle.pendingRuneDraft.choices[0];
-          if (ch) battle.p1Hand.push(ch);
-          battle.pendingRuneDraft = null;
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (slot !== 0) return;
+      if (screen === 'lobby') {
+        if (btn === 'A' || btn === 'START') startNewRun();
+        else if (btn === 'LB' || btn === 'RB' || btn === 'LEFT' || btn === 'RIGHT') {
+          const modes = ['1v1_run', '2v2_run', '1v1_snap', '2v2_snap'];
+          const step = btn === 'LB' || btn === 'LEFT' ? -1 : 1;
+          mode = modes[(modes.indexOf(mode) + step + modes.length) % modes.length];
+          audio.playClick();
+          render();
+        } else if (btn === 'B') { teardown(); onFinish({ cancelled: true }); }
+      } else if (screen === 'battle' && battle) {
+        if (battle.pendingRuneDraft) {
+          if (btn === 'A') {
+            const ch = battle.pendingRuneDraft.choices[0];
+            if (ch) battle.p1Hand.push(ch);
+            battle.pendingRuneDraft = null;
+            audio.playSuccess();
+            render();
+          }
+          return;
+        }
+        const playable = sortHandForDisplay(battle.p1Hand).filter((c) => c.cost <= battle.energy);
+        if (btn === 'LB' || btn === 'UP') { selectedLaneIdx = (selectedLaneIdx + 2) % 3; audio.playClick(); render(); }
+        else if (btn === 'RB' || btn === 'DOWN') { selectedLaneIdx = (selectedLaneIdx + 1) % 3; audio.playClick(); render(); }
+        else if (btn === 'RIGHT' || btn === 'LEFT') {
+          if (playable.length) {
+            const ci = playable.findIndex((c) => c.uid === selectedHandUid);
+            const next = btn === 'RIGHT' ? (ci + 1) % playable.length : (ci - 1 + playable.length) % playable.length;
+            selectedHandUid = playable[next].uid;
+            audio.playClick();
+            render();
+          }
+        } else if (btn === 'A') {
+          const uid = selectedHandUid || playable[0]?.uid;
+          if (uid) playCardToPlace(uid, selectedLaneIdx);
+        } else if (btn === 'Y') {
+          resolveEndOfTurn();
+        } else if (btn === 'X' && !battle.playerSnapped) {
+          battle.playerSnapped = true;
+          battle.snapLevel *= 2;
           audio.playSuccess();
           render();
         }
-        return;
+      } else if (screen === 'reward' && (btn === 'A' || btn === 'START')) {
+        runState.encounterIdx += 1;
+        startEncounter(runState.encounterIdx);
       }
-      const playable = sortHandForDisplay(battle.p1Hand).filter((c) => c.cost <= battle.energy);
-      if (btn === 'LB') { selectedLaneIdx = (selectedLaneIdx + 2) % 3; audio.playClick(); render(); }
-      else if (btn === 'RB') { selectedLaneIdx = (selectedLaneIdx + 1) % 3; audio.playClick(); render(); }
-      else if (btn === 'RIGHT' || btn === 'LEFT') {
-        if (playable.length) {
-          const ci = playable.findIndex((c) => c.uid === selectedHandUid);
-          const next = btn === 'RIGHT' ? (ci + 1) % playable.length : (ci - 1 + playable.length) % playable.length;
-          selectedHandUid = playable[next].uid;
-          audio.playClick();
-          render();
-        }
-      } else if (btn === 'A') {
-        const uid = selectedHandUid || playable[0]?.uid;
-        if (uid) playCardToPlace(uid, selectedLaneIdx);
-      } else if (btn === 'Y') {
-        resolveEndOfTurn();
-      } else if (btn === 'X' && !battle.playerSnapped) {
-        battle.playerSnapped = true;
-        battle.snapLevel *= 2;
-        audio.playSuccess();
-        render();
-      }
-    } else if (screen === 'reward' && btn === 'A') {
-      runState.encounterIdx += 1;
-      startEncounter(runState.encounterIdx);
-    }
-  });
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
 
   if (opts.requeue || opts.skipLobby) startNewRun();
   else render();

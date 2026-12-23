@@ -714,6 +714,14 @@ export function mountChoreRush2v2(container, opts = {}) {
     }
   });
 
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
+
   const unbindQol = bindMgQolToolbar(container, {
     gameId: 'arcade_chore_2v2',
     gameTitle: '2v2 Chore Rush Co-Op',
@@ -722,6 +730,7 @@ export function mountChoreRush2v2(container, opts = {}) {
   });
   activeCleanup = () => {
     finished = true;
+    gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
@@ -778,13 +787,14 @@ export function mountChoreRush2v2(container, opts = {}) {
   function endChore(won) {
     if (finished) return;
     finished = true;
+    gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_chore_2v2', won);
     if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); choreHype.onVictory(); }
     else { choreHype.onDefeat(); }
     const pct = clamp(won ? Math.round(78 + (clockLeft / 75) * 22) : Math.round(teamSparkle * 0.62), 20, 100);
     setTimeout(() => {
       finishCb({
-        won, score: pct, pct, grade: gradeFromScore(pct), streakRecorded: true,
+        won, score: pct, pct, playerScore: Math.round(teamSparkle), opponentScore: Math.round(enemySparkle), grade: gradeFromScore(pct), streakRecorded: true,
         mmrTaskId: 'arcade_chore_2v2',
         outcomeSummary: won
           ? `🧹✨ 100% SPARKLE CLEAN! Your team tidied the whole room with ${Math.ceil(clockLeft)}s left!`
@@ -797,38 +807,44 @@ export function mountChoreRush2v2(container, opts = {}) {
   function tick(now) {
     if (finished) return;
     rafId = requestAnimationFrame(tick);
-    const dt = safeFrameDt((now - lastTs) / 1000);
+    const dt = safeFrameDt(now, lastTs);
     lastTs = now;
 
     if (!paused) {
       clockLeft = Math.max(0, clockLeft - dt);
       enemySparkle = Math.min(100, enemySparkle + (1.25 + diff.enemySpeedMult * 0.55) * dt);
 
-      // P1 Move (WASD + Pad 0 + Touch/Click Goal)
+      // P1 Move (WASD + Pad 0 Stick & D-Pad + Dash [B/Shift] + Touch/Click Goal)
       const pad0 = readXboxSplitPad(0);
       let vx1 = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
       let vy1 = (keys['KeyS'] ? 1 : 0) - (keys['KeyW'] ? 1 : 0);
-      if (pad0.connected && Math.hypot(pad0.lx, pad0.ly) > 0.14) { vx1 = pad0.lx; vy1 = pad0.ly; pointerGoal = null; }
+      const p0x = pad0.connected ? (Math.abs(pad0.lx) > 0.14 ? pad0.lx : ((pad0.dpadRight ? 1 : 0) - (pad0.dpadLeft ? 1 : 0))) : 0;
+      const p0y = pad0.connected ? (Math.abs(pad0.ly) > 0.14 ? pad0.ly : ((pad0.dpadDown ? 1 : 0) - (pad0.dpadUp ? 1 : 0))) : 0;
+      if (Math.hypot(p0x, p0y) > 0.1) { vx1 = p0x; vy1 = p0y; pointerGoal = null; }
       else if (Math.hypot(vx1, vy1) > 0.1) pointerGoal = null;
       else if (pointerGoal) {
         const dx = pointerGoal.x - p1.x; const dy = pointerGoal.y - p1.y; const d = Math.hypot(dx, dy);
         if (d > 10) { vx1 = dx / d; vy1 = dy / d; } else pointerGoal = null;
       }
+      const spd1 = (pad0.b || keys['ShiftLeft'] || keys['ShiftRight']) ? 380 : 285;
       const m1 = Math.hypot(vx1, vy1) || 1;
       if (Math.hypot(vx1, vy1) > 0.05) {
-        p1.x = clamp(p1.x + (vx1 / Math.max(1, m1)) * 285 * dt, 36, W - 36);
-        p1.y = clamp(p1.y + (vy1 / Math.max(1, m1)) * 285 * dt, 36, H - 36);
+        p1.x = clamp(p1.x + (vx1 / Math.max(1, m1)) * spd1 * dt, 36, W - 36);
+        p1.y = clamp(p1.y + (vy1 / Math.max(1, m1)) * spd1 * dt, 36, H - 36);
       }
 
-      // P2 Move (Pad 1 + Arrows/IJKL + Smart Tidy AI Ally!)
+      // P2 Move (Pad 1 Stick & D-Pad + Arrows/IJKL + Smart Tidy AI Ally!)
       const pad1 = readXboxSplitPad(1);
       let vx2 = (keys['ArrowRight'] || keys['KeyL'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyJ'] ? 1 : 0);
       let vy2 = (keys['ArrowDown'] || keys['KeyK'] ? 1 : 0) - (keys['ArrowUp'] || keys['KeyI'] ? 1 : 0);
-      if (pad1.connected && Math.hypot(pad1.lx, pad1.ly) > 0.14) { vx2 = pad1.lx; vy2 = pad1.ly; }
+      const p1x = pad1.connected ? (Math.abs(pad1.lx) > 0.14 ? pad1.lx : ((pad1.dpadRight ? 1 : 0) - (pad1.dpadLeft ? 1 : 0))) : 0;
+      const p1y = pad1.connected ? (Math.abs(pad1.ly) > 0.14 ? pad1.ly : ((pad1.dpadDown ? 1 : 0) - (pad1.dpadUp ? 1 : 0))) : 0;
+      if (Math.hypot(p1x, p1y) > 0.1) { vx2 = p1x; vy2 = p1y; }
+      const spd2 = pad1.b ? 380 : 285;
       if (Math.hypot(vx2, vy2) > 0.08 || pad1.connected) {
         const m2 = Math.hypot(vx2, vy2) || 1;
-        p2.x = clamp(p2.x + (vx2 / Math.max(1, m2)) * 285 * dt, 36, W - 36);
-        p2.y = clamp(p2.y + (vy2 / Math.max(1, m2)) * 285 * dt, 36, H - 36);
+        p2.x = clamp(p2.x + (vx2 / Math.max(1, m2)) * spd2 * dt, 36, W - 36);
+        p2.y = clamp(p2.y + (vy2 / Math.max(1, m2)) * spd2 * dt, 36, H - 36);
       } else {
         // Smart AI Ally tidies up right beside you!
         let goal = null;

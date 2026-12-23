@@ -161,8 +161,17 @@ export function mountBrickBreaker2p(container, opts = {}) {
     onRestart: () => { stageNum = 1; lives = 5; score = 0; combo = 0; buildStage(1); }
   });
 
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (btn === 'PAUSE') container.querySelector('[data-xbox-menu-open], [data-mg-qol-pause]')?.click();
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
+
   const stop = () => {
     finished = true;
+    gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
@@ -233,7 +242,7 @@ export function mountBrickBreaker2p(container, opts = {}) {
   function tick(now) {
     if (finished) return;
     rafId = requestAnimationFrame(tick);
-    const dt = safeFrameDt((now - lastTs) / 1000);
+    const dt = safeFrameDt(now, lastTs);
     lastTs = now;
 
     if (!paused) {
@@ -252,10 +261,13 @@ export function mountBrickBreaker2p(container, opts = {}) {
       p1.w += (targetW - p1.w) * Math.min(1, dt * 8);
       p2.w += (targetW - p2.w) * Math.min(1, dt * 8);
 
-      // P1 Controls (Pad 0 + A/D + Mouse/Touch)
+      // P1 Controls (Pad 0 Stick + D-Pad + A/D + Mouse/Touch)
       const pad0 = readXboxSplitPad(0);
       let mv1 = (keys['KeyD'] ? 1 : 0) - (keys['KeyA'] ? 1 : 0);
-      if (pad0.connected && Math.abs(pad0.lx) > 0.12) mv1 = pad0.lx;
+      if (pad0.connected) {
+        const p0x = Math.abs(pad0.lx) > 0.12 ? pad0.lx : ((pad0.dpadRight ? 1 : 0) - (pad0.dpadLeft ? 1 : 0));
+        if (Math.abs(p0x) > 0.05) mv1 = p0x;
+      }
       if (Math.abs(mv1) > 0.05) {
         mouseX = null;
         p1.x += mv1 * 560 * dt;
@@ -264,10 +276,13 @@ export function mountBrickBreaker2p(container, opts = {}) {
       }
       p1.x = clamp(p1.x, p1.w * 0.5 + 8, W - p1.w * 0.5 - 8);
 
-      // P2 Controls (Pad 1 + Arrow/IJKL + Smart AI Partner!)
+      // P2 Controls (Pad 1 Stick + D-Pad + Arrow/IJKL + Smart AI Partner!)
       const pad1 = readXboxSplitPad(1);
       let mv2 = (keys['ArrowRight'] || keys['KeyL'] ? 1 : 0) - (keys['ArrowLeft'] || keys['KeyJ'] ? 1 : 0);
-      if (pad1.connected && Math.abs(pad1.lx) > 0.12) mv2 = pad1.lx;
+      if (pad1.connected) {
+        const p1x = Math.abs(pad1.lx) > 0.12 ? pad1.lx : ((pad1.dpadRight ? 1 : 0) - (pad1.dpadLeft ? 1 : 0));
+        if (Math.abs(p1x) > 0.05) mv2 = p1x;
+      }
       if (Math.abs(mv2) > 0.05 || pad1.connected) {
         p2.x += mv2 * 560 * dt;
       } else {
@@ -684,8 +699,67 @@ export function mountElementTd2v2(container, opts = {}) {
     onRestart: () => mountElementTd2v2(container, opts)
   });
 
+  function moveElementPadCursor(dir) {
+    const cur = PADS[cursorIdx];
+    if (!cur) return;
+    let bestIdx = -1;
+    let bestScore = Infinity;
+    for (let i = 0; i < PADS.length; i++) {
+      if (i === cursorIdx) continue;
+      const dx = PADS[i].x - cur.x;
+      const dy = PADS[i].y - cur.y;
+      if (dir === 'RIGHT' && dx <= 10) continue;
+      if (dir === 'LEFT' && dx >= -10) continue;
+      if (dir === 'DOWN' && dy <= 10) continue;
+      if (dir === 'UP' && dy >= -10) continue;
+      const prim = dir === 'LEFT' || dir === 'RIGHT' ? Math.abs(dx) : Math.abs(dy);
+      const cross = dir === 'LEFT' || dir === 'RIGHT' ? Math.abs(dy) : Math.abs(dx);
+      const sc = prim + cross * 2.2;
+      if (sc < bestScore) { bestScore = sc; bestIdx = i; }
+    }
+    if (bestIdx >= 0) cursorIdx = bestIdx;
+    else if (dir === 'RIGHT' || dir === 'DOWN') cursorIdx = (cursorIdx + 1) % PADS.length;
+    else cursorIdx = (cursorIdx - 1 + PADS.length) % PADS.length;
+    audio.playClick();
+  }
+
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (finished) return;
+      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (paused) return;
+      if (btn === 'UP' || btn === 'DOWN' || btn === 'LEFT' || btn === 'RIGHT') {
+        moveElementPadCursor(btn);
+      } else if (btn === 'A') {
+        buildOrUpgradePad(PADS[cursorIdx]);
+      } else if (btn === 'X' || btn === 'RB' || btn === 'LB') {
+        const cat = getBuildCatalog();
+        const ci = cat.findIndex((c) => c.id === selectedBuildId);
+        if (cat.length) {
+          const step = btn === 'LB' ? -1 : 1;
+          selectedBuildId = cat[(ci + step + cat.length) % cat.length].id;
+          renderToolbars();
+          audio.playClick();
+        }
+      } else if (btn === 'Y' && essence > 0) {
+        const locked = ELEMENTS.find((el) => !unlockedEls.has(el.id));
+        if (locked) { essence -= 1; unlockedEls.add(locked.id); renderToolbars(); audio.playSuccess(); }
+      } else if (btn === 'RT') {
+        if (wave < MAX_WAVES) { waveTimer = 0.05; gold += 20; audio.playSpark(); }
+      } else if (btn === 'LT' && gold >= 90) {
+        gold -= 90;
+        enemyLives = Math.max(0, enemyLives - 4);
+        audio.playSpark();
+        if (enemyLives <= 0) finishElementTd(true);
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
+
   const stop = () => {
     finished = true;
+    gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     try { unbindQol(); } catch {}
     releaseGameOrientation();
@@ -695,12 +769,13 @@ export function mountElementTd2v2(container, opts = {}) {
   function finishElementTd(won) {
     if (finished) return;
     finished = true;
+    gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_element_td', won);
     if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
     const pct = clamp(won ? 76 + Math.round(teamLives * 0.8) : 25 + wave * 5, 22, 100);
     setTimeout(() => {
       finishCb({
-        won, score: pct, pct, grade: gradeFromScore(pct), streakRecorded: true,
+        won, score: pct, pct, playerScore: teamLives, opponentScore: enemyLives, grade: gradeFromScore(pct), streakRecorded: true,
         mmrTaskId: 'arcade_element_td',
         outcomeSummary: won
           ? `🔥💧🌿 Won 2v2 Element TD (${unlockedEls.size} Elements · ${teamLives} ❤️ left vs Rival ${enemyLives} ❤️)!`
@@ -716,28 +791,10 @@ export function mountElementTd2v2(container, opts = {}) {
   function tick(now) {
     if (finished) return;
     rafId = requestAnimationFrame(tick);
-    const dt = safeFrameDt((now - lastTs) / 1000);
+    const dt = safeFrameDt(now, lastTs);
     lastTs = now;
 
     if (!paused) {
-      // Controller cursor navigation (PS5/Xbox/Switch)
-      const p0 = readXboxSplitPad(0);
-      if (p0.connected) {
-        if ((p0.dpadRight || p0.lx > 0.55) && !padPrev.r) cursorIdx = (cursorIdx + 1) % PADS.length;
-        if ((p0.dpadLeft || p0.lx < -0.55) && !padPrev.l) cursorIdx = (cursorIdx - 1 + PADS.length) % PADS.length;
-        if (p0.a && !padPrev.a) buildOrUpgradePad(PADS[cursorIdx]);
-        if (p0.x && !padPrev.x) {
-          const cat = getBuildCatalog();
-          const ci = cat.findIndex((c) => c.id === selectedBuildId);
-          if (cat.length) { selectedBuildId = cat[(ci + 1) % cat.length].id; renderToolbars(); }
-        }
-        if (p0.y && !padPrev.y && essence > 0) {
-          const locked = ELEMENTS.find((el) => !unlockedEls.has(el.id));
-          if (locked) { essence -= 1; unlockedEls.add(locked.id); renderToolbars(); audio.playSuccess(); }
-        }
-        padPrev = { r: p0.dpadRight || p0.lx > 0.55, l: p0.dpadLeft || p0.lx < -0.55, a: p0.a, x: p0.x, y: p0.y };
-      }
-
       if (wave < MAX_WAVES) {
         waveTimer -= dt;
         if (waveTimer <= 0) {
@@ -923,12 +980,54 @@ export function mountLegionTd2v2(container, opts = {}) {
   let phase = 'build'; // 'build' | 'battle'
   let phaseTimer = 11;
   let selFighterId = 'paladin';
+  let cursorRow = 0;
+  let cursorCol = 2;
   let liveFighters = [];
   let liveCreeps = [];
   let fxLines = [];
   let paused = false;
   let finished = false;
   let rafId = 0;
+  const p1Slots = SLOTS.filter((s) => s.lane === 'p1');
+
+  function getSelectedSlot() {
+    return p1Slots[cursorRow * 5 + cursorCol] || p1Slots[0];
+  }
+
+  function deployOrUpgradeSlot(slot) {
+    if (!slot || paused || finished || phase !== 'build') return false;
+    if (slot.unit) {
+      const upgCost = Math.round(slot.unit.cost * 0.9);
+      if (gold >= upgCost && slot.unit.lvl < 3) {
+        gold -= upgCost;
+        slot.unit.lvl += 1;
+        audio.playSuccess();
+        return true;
+      }
+      audio.playWarning();
+      return false;
+    }
+    const spec = FIGHTERS.find((f) => f.id === selFighterId);
+    if (spec && gold >= spec.cost) {
+      gold -= spec.cost;
+      slot.unit = { ...spec, lvl: 1 };
+      audio.playSpark();
+      return true;
+    }
+    audio.playWarning();
+    return false;
+  }
+
+  function sendBestAffordableMerc() {
+    const affordable = [...MERCS].reverse().find((m) => mythium >= m.myth);
+    if (!affordable) { audio.playWarning(); return false; }
+    mythium -= affordable.myth;
+    income += affordable.inc;
+    enemyKingHp = Math.max(0, enemyKingHp - affordable.dmgKing);
+    audio.playSuccess();
+    if (enemyKingHp <= 0) finishLegion(true);
+    return true;
+  }
 
   // Give Ally a starter squad on right lane!
   SLOTS.filter((s) => s.lane === 'ally')[1].unit = { ...FIGHTERS[0], lvl: 1 };
@@ -992,6 +1091,9 @@ export function mountLegionTd2v2(container, opts = {}) {
       <div style="position:relative;width:100%;aspect-ratio:960/540;max-height:56vh;border-radius:12px;overflow:hidden;border:1.5px solid rgba(250,204,21,0.45);background:#0c0a1c;">
         <canvas id="ltd-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;height:100%;display:block;touch-action:none;"></canvas>
       </div>
+      <div class="dim" style="font-size:0.68rem;text-align:center;">
+        🎮 <strong>Xbox/PS5 Controls:</strong> D-Pad/Stick Move Grid · <strong>[A]</strong> Deploy/Upgrade Fighter · <strong>[LB/RB]</strong> Switch Fighter · <strong>[X]</strong> +Worker (50g) · <strong>[Y]</strong> Send Merc · <strong>[LT]</strong> Upgrade King · <strong>[RT]</strong> Start Wave!
+      </div>
     </div>
   `;
   applyGameOrientation('landscape', 'arcade_legion_td');
@@ -1035,18 +1137,45 @@ export function mountLegionTd2v2(container, opts = {}) {
     const r = canvas.getBoundingClientRect();
     const mx = ((e.clientX - r.left) / Math.max(1, r.width)) * W;
     const my = ((e.clientY - r.top) / Math.max(1, r.height)) * H;
-    const p1Slots = SLOTS.filter((s) => s.lane === 'p1');
     const near = p1Slots.reduce((b, s) => (Math.hypot(s.x - mx, s.y - my) < Math.hypot(b.x - mx, b.y - my) ? s : b), p1Slots[0]);
     if (near && Math.hypot(near.x - mx, near.y - my) < 34) {
-      if (near.unit) {
-        const upgCost = Math.round(near.unit.cost * 0.9);
-        if (gold >= upgCost && near.unit.lvl < 3) { gold -= upgCost; near.unit.lvl += 1; audio.playSuccess(); }
-      } else {
-        const spec = FIGHTERS.find((f) => f.id === selFighterId);
-        if (spec && gold >= spec.cost) { gold -= spec.cost; near.unit = { ...spec, lvl: 1 }; audio.playSpark(); }
-      }
+      const si = p1Slots.indexOf(near);
+      if (si >= 0) { cursorRow = Math.floor(si / 5); cursorCol = si % 5; }
+      deployOrUpgradeSlot(near);
     }
   });
+
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (finished) return;
+      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (paused) return;
+      if (btn === 'LEFT') { cursorCol = (cursorCol + 4) % 5; audio.playClick(); }
+      else if (btn === 'RIGHT') { cursorCol = (cursorCol + 1) % 5; audio.playClick(); }
+      else if (btn === 'UP') { cursorRow = (cursorRow + 2) % 3; audio.playClick(); }
+      else if (btn === 'DOWN') { cursorRow = (cursorRow + 1) % 3; audio.playClick(); }
+      else if (btn === 'A') { deployOrUpgradeSlot(getSelectedSlot()); }
+      else if (btn === 'LB' || btn === 'RB') {
+        const fi = FIGHTERS.findIndex((f) => f.id === selFighterId);
+        const step = btn === 'LB' ? -1 : 1;
+        selFighterId = FIGHTERS[(fi + step + FIGHTERS.length) % FIGHTERS.length].id;
+        renderFighterBar();
+        audio.playClick();
+      } else if (btn === 'X') {
+        if (gold >= 50) { gold -= 50; workers += 1; audio.playSpark(); }
+        else audio.playWarning();
+      } else if (btn === 'Y') {
+        sendBestAffordableMerc();
+      } else if (btn === 'LT') {
+        if (mythium >= 60) { mythium -= 60; teamKingMax += 240; teamKingHp = Math.min(teamKingMax, teamKingHp + 240); audio.playSuccess(); }
+        else audio.playWarning();
+      } else if (btn === 'RT') {
+        if (phase === 'build') { phaseTimer = 0.05; audio.playSpark(); }
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
 
   const unbindQol = bindMgQolToolbar(container, {
     gameId: 'arcade_legion_td',
@@ -1057,6 +1186,7 @@ export function mountLegionTd2v2(container, opts = {}) {
 
   const stop = () => {
     finished = true;
+    gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     try { unbindQol(); } catch {}
     releaseGameOrientation();
@@ -1066,12 +1196,13 @@ export function mountLegionTd2v2(container, opts = {}) {
   function finishLegion(won) {
     if (finished) return;
     finished = true;
+    gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_legion_td', won);
     if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
     const pct = clamp(won ? 78 + Math.round((teamKingHp / teamKingMax) * 20) : 26 + wave * 6, 22, 100);
     setTimeout(() => {
       finishCb({
-        won, score: pct, pct, grade: gradeFromScore(pct), streakRecorded: true,
+        won, score: pct, pct, playerScore: Math.ceil(teamKingHp), opponentScore: Math.ceil(enemyKingHp), grade: gradeFromScore(pct), streakRecorded: true,
         mmrTaskId: 'arcade_legion_td',
         outcomeSummary: won
           ? `🛡️👑 Smashed the Enemy King in 2v2 Legion TD on Wave ${wave} (${workers} Workers · +${income}g/w)!`
@@ -1086,7 +1217,7 @@ export function mountLegionTd2v2(container, opts = {}) {
   function tick(now) {
     if (finished) return;
     rafId = requestAnimationFrame(tick);
-    const dt = safeFrameDt((now - lastTs) / 1000);
+    const dt = safeFrameDt(now, lastTs);
     lastTs = now;
 
     if (!paused) {
@@ -1169,17 +1300,27 @@ export function mountLegionTd2v2(container, opts = {}) {
     ctx.fillStyle = '#fef08a'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(`👑 TEAM KING (${Math.ceil(teamKingHp)})`, W * 0.5, H - 30);
 
-    // Draw Build Grid Slots
+    // Draw Build Grid Slots (with glowing Xbox/PS5 Controller Cursor on selected P1 cell!)
+    const selSlot = getSelectedSlot();
     SLOTS.forEach((s) => {
-      ctx.fillStyle = s.lane === 'p1' ? 'rgba(56,189,248,0.10)' : 'rgba(244,114,182,0.08)';
-      ctx.strokeStyle = s.lane === 'p1' ? 'rgba(56,189,248,0.35)' : 'rgba(244,114,182,0.28)';
-      ctx.lineWidth = 1.2;
+      const isCur = s === selSlot;
+      ctx.fillStyle = isCur ? 'rgba(250,204,21,0.22)' : s.lane === 'p1' ? 'rgba(56,189,248,0.10)' : 'rgba(244,114,182,0.08)';
+      ctx.strokeStyle = isCur ? '#fde047' : s.lane === 'p1' ? 'rgba(56,189,248,0.35)' : 'rgba(244,114,182,0.28)';
+      ctx.lineWidth = isCur ? 3 : 1.2;
       ctx.beginPath(); ctx.roundRect(s.x - 24, s.y - 22, 48, 44, 7); ctx.fill(); ctx.stroke();
       if (phase === 'build' && s.unit) {
         ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(s.unit.icon, s.x, s.y - 3);
         ctx.font = '900 9px sans-serif'; ctx.fillStyle = '#fde047';
         ctx.fillText(`T${s.unit.lvl}`, s.x, s.y + 14);
+      } else if (isCur && phase === 'build' && !s.unit) {
+        const spec = FIGHTERS.find((f) => f.id === selFighterId);
+        ctx.globalAlpha = 0.55;
+        ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(spec?.icon || '➕', s.x, s.y - 2);
+        ctx.globalAlpha = 1;
+        ctx.font = '800 8.5px sans-serif'; ctx.fillStyle = '#fef08a';
+        ctx.fillText('[A] BUILD', s.x, s.y + 15);
       }
     });
 
@@ -1260,12 +1401,13 @@ export function mountClashRoyale2v2(container, opts = {}) {
   let hand = deck.slice(0, 4);
   let queue = deck.slice(4);
   let selectedSlot = 0;
+  let aimX = W * 0.36;
+  let aimY = 148;
   let units = [];
   let blasts = [];
   let paused = false;
   let finished = false;
   let rafId = 0;
-  let padPrev = {};
 
   function deployCard(card, team, x, y) {
     if (card.spell) {
@@ -1361,6 +1503,25 @@ export function mountClashRoyale2v2(container, opts = {}) {
   };
   window.addEventListener('keydown', onKeyDown);
 
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (finished) return;
+      if (btn === 'PAUSE') { paused = !paused; audio.playClick(); return; }
+      if (paused) return;
+      if (btn === 'RB') { selectedSlot = (selectedSlot + 1) % 4; renderHandBar(); audio.playClick(); }
+      else if (btn === 'LB') { selectedSlot = (selectedSlot + 3) % 4; renderHandBar(); audio.playClick(); }
+      else if (btn === 'A') { playHandSlot(selectedSlot, aimX, aimY); }
+      else if (btn === 'X') { playHandSlot(selectedSlot, hand[selectedSlot]?.spell ? W * 0.72 : W * 0.40, 138); }
+      else if (btn === 'B') { playHandSlot(selectedSlot, hand[selectedSlot]?.spell ? W * 0.72 : W * 0.40, H - 138); }
+      else if (btn === 'Y') {
+        const foe = units.find((u) => u.team === 'red' && u.hp > 0);
+        playHandSlot(selectedSlot, foe ? foe.x : W * 0.42, foe ? foe.y : H * 0.5);
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
+
   const unbindQol = bindMgQolToolbar(container, {
     gameId: 'arcade_clash_royale',
     gameTitle: '2v2 Clash Royale',
@@ -1369,6 +1530,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
   });
   const stop = () => {
     finished = true;
+    gamepad.setMinigameHandler(null);
     if (rafId) cancelAnimationFrame(rafId);
     window.removeEventListener('keydown', onKeyDown);
     try { unbindQol(); } catch {}
@@ -1386,13 +1548,14 @@ export function mountClashRoyale2v2(container, opts = {}) {
   function finishRoyale(won) {
     if (finished) return;
     finished = true;
+    gamepad.setMinigameHandler(null);
     recordMatchStreakOutcome('arcade_clash_royale', won);
     if (won) { burstGoldConfetti(container); screenAuraFlash(container, 'gold'); }
     const bc = countCrowns('blue'); const rc = countCrowns('red');
     const pct = clamp(won ? 76 + bc * 8 : 30 + bc * 12, 24, 100);
     setTimeout(() => {
       finishCb({
-        won, score: pct, pct, grade: gradeFromScore(pct), streakRecorded: true,
+        won, score: pct, pct, playerScore: bc, opponentScore: rc, grade: gradeFromScore(pct), streakRecorded: true,
         mmrTaskId: 'arcade_clash_royale',
         outcomeSummary: won
           ? `👑⚡ 2v2 Clash Royale VICTORY! ${bc}–${rc} Crowns!`
@@ -1407,7 +1570,7 @@ export function mountClashRoyale2v2(container, opts = {}) {
   function tick(now) {
     if (finished) return;
     rafId = requestAnimationFrame(tick);
-    const dt = safeFrameDt((now - lastTs) / 1000);
+    const dt = safeFrameDt(now, lastTs);
     lastTs = now;
 
     if (!paused) {
@@ -1418,16 +1581,14 @@ export function mountClashRoyale2v2(container, opts = {}) {
       allyElixir = Math.min(10, allyElixir + elixRate * 0.92);
       enemyElixir = Math.min(10, enemyElixir + elixRate * (1.28 + diff.enemySpeedMult * 0.25));
 
-      // Controller quick-deploy (Pad 0 & Pad 1!)
+      // Controller smooth deploy reticle movement (Stick + D-Pad!)
       const p0 = readXboxSplitPad(0);
       if (p0.connected) {
-        if (p0.rb && !padPrev.rb) { selectedSlot = (selectedSlot + 1) % 4; renderHandBar(); }
-        if (p0.lb && !padPrev.lb) { selectedSlot = (selectedSlot + 3) % 4; renderHandBar(); }
-        if ((p0.a || p0.x) && !(padPrev.a || padPrev.x)) {
-          const laneY = p0.ly < -0.2 ? 138 : p0.ly > 0.2 ? H - 138 : (Math.random() < 0.5 ? 138 : H - 138);
-          playHandSlot(selectedSlot, W * 0.40, laneY);
-        }
-        padPrev = { rb: p0.rb, lb: p0.lb, a: p0.a, x: p0.x };
+        const ax = Math.abs(p0.lx) > 0.14 ? p0.lx : ((p0.dpadRight ? 1 : 0) - (p0.dpadLeft ? 1 : 0));
+        const ay = Math.abs(p0.ly) > 0.14 ? p0.ly : ((p0.dpadDown ? 1 : 0) - (p0.dpadUp ? 1 : 0));
+        const maxX = hand[selectedSlot]?.spell ? W - 60 : W * 0.48;
+        aimX = clamp(aimX + ax * 420 * dt, 70, maxX);
+        aimY = clamp(aimY + ay * 420 * dt, 50, H - 50);
       }
 
       // Smart AI Ally plays troops from its own 2v2 Elixir bar!
@@ -1546,6 +1707,17 @@ export function mountClashRoyale2v2(container, opts = {}) {
       ctx.beginPath(); ctx.arc(bl.x, bl.y, bl.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1;
+
+    // Controller Deploy Aim Reticle (shown whenever a gamepad is connected!)
+    if (gamepad.getCount && gamepad.getCount() > 0) {
+      const selCard = hand[selectedSlot];
+      const canPay = selCard && elixir >= selCard.cost;
+      ctx.strokeStyle = canPay ? '#fde047' : 'rgba(248,250,252,0.55)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(aimX, aimY, selCard?.spell ? 34 : 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(selCard?.icon || '🎯', aimX, aimY);
+    }
 
     const cb = container.querySelector('#cr-crowns-b');
     const cr = container.querySelector('#cr-crowns-r');

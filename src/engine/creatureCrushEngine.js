@@ -876,6 +876,8 @@ export function canCreatureAttack(match, side, inst) {
   if (inst.actedThisTurn && !hasKeyword(inst, 'munter')) return false;
   if (inst.summonedThisTurn && !hasKeyword(inst, 'munter')) return false;
   if (getEffectiveAtk(match, side, inst) <= 0) return false;
+  const pos = findCreaturePos(match[side], inst.uid);
+  if (pos && getLegalAttackTargets(match, side, pos.zone, pos.idx).length === 0) return false;
   const cost = getEffectiveAttackCost(match, side, inst);
   if (cost === 0) return true;
   return Boolean(findBestDiceIndicesForCost(match.dice, cost, match.selectedDice));
@@ -886,14 +888,24 @@ export function getLegalAttackTargets(match, side, zone, slotIdx) {
   const oppObj = match[oppSide];
   const targets = [];
 
-  // Creatures in A-Zone OR B-Zone can attack opposing enemies!
-  // Official rule: opposing enemy in same column first, or any enemy if column is open!
-  oppObj.aZone.forEach((e, i) => { if (e) targets.push({ kind: 'creature', zone: 'aZone', idx: i, inst: e }); });
-  oppObj.bZone.forEach((e, i) => { if (e) targets.push({ kind: 'creature', zone: 'bZone', idx: i, inst: e }); });
-
-  // Official Direct Attack Rule: ONLY A-Zone creatures can Direct Attack, AND ONLY if no enemy sits in opposing B-Zone slot!
-  if (zone === 'aZone' && !oppObj.bZone[slotIdx]) {
-    targets.unshift({ kind: 'direct', label: '🔥 DIREKTER ANGRIFF (Zerstört Lager/Hand!)' });
+  if (zone === 'aZone') {
+    // Official Creature Crush Rule:
+    // Creatures in A-Zone CANNOT attack enemy creatures in A-Zone!
+    // They can ONLY attack opposing enemies in B-Zone, OR attack the opponent directly if no enemy sits opposite in B-Zone.
+    oppObj.bZone.forEach((e, i) => {
+      if (e) targets.push({ kind: 'creature', zone: 'bZone', idx: i, inst: e });
+    });
+    if (!oppObj.bZone[slotIdx]) {
+      targets.unshift({ kind: 'direct', label: '🔥 DIREKTER ANGRIFF (Zerstört Lager/Hand!)' });
+    }
+  } else {
+    // Creatures in B-Zone can attack enemy creatures in EITHER A-Zone or B-Zone, but CANNOT Direct Attack!
+    oppObj.aZone.forEach((e, i) => {
+      if (e) targets.push({ kind: 'creature', zone: 'aZone', idx: i, inst: e });
+    });
+    oppObj.bZone.forEach((e, i) => {
+      if (e) targets.push({ kind: 'creature', zone: 'bZone', idx: i, inst: e });
+    });
   }
   return targets;
 }
@@ -963,6 +975,9 @@ export function executeCreatureAttack(match, side, zone, slotIdx, targetSpec) {
   }
 
   // Creature vs Creature Combat!
+  if (zone === 'aZone' && targetSpec.zone === 'aZone') {
+    return { error: 'A-Reihe kann keine gegnerische A-Reihe angreifen (nur B-Reihe oder Direkter Angriff)!' };
+  }
   const defInst = oppObj[targetSpec.zone]?.[targetSpec.idx];
   if (!defInst) return { error: 'Ziel-Feind nicht mehr vorhanden!' };
   // Optimistischer Kleinheld (+2 ATK vs Cost > 7)

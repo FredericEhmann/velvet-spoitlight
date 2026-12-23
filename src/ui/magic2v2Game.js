@@ -3263,6 +3263,15 @@ export function mountMagic2v2Game(container, opts = {}) {
   container.addEventListener('wheel', onZoneWheel, { passive: false });
   window.addEventListener('keydown', onKeyDown);
   unbindKey = () => window.removeEventListener('keydown', onKeyDown);
+  gamepad.clearFocus?.();
+  gamepad.setMinigameHandler(
+    (slot, btn) => {
+      if (btn === 'PAUSE') {
+        container.querySelector('[data-xbox-menu-open]')?.click();
+      }
+    },
+    { consumeRb: true, suppressRightStickScroll: true }
+  );
   rafPad = requestAnimationFrame(pollPad);
 
   if (opts.requeue) {
@@ -3298,6 +3307,7 @@ export function mountMagic2v2Game(container, opts = {}) {
     container.removeEventListener('wheel', onZoneWheel);
     if (unbindKey) { try { unbindKey(); } catch {} }
     if (unbindToolbar) { try { unbindToolbar(); } catch {} }
+    gamepad.setMinigameHandler(null);
     releaseGameOrientation();
   };
 }

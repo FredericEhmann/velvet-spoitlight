@@ -216,6 +216,10 @@ class UniversalGamepadEngine {
   }
 
   // Real 60fps continuous analog stick + held button reader for buttery-smooth console & phone touch physics!
+  poll(slotIdx = 0) {
+    return this.getLivePad(slotIdx);
+  }
+
   getLivePad(slotIdx = 0) {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
     const pad = pads[slotIdx];

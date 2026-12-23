@@ -1232,7 +1232,15 @@ export function mountWowDungeons3d(container, opts = {}) {
     const onKeyUp = (e) => { keys[e.code] = false; };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    gamepad.clearFocus?.();
+    gamepad.setMinigameHandler(
+      (slot, btn) => {
+        if (btn === 'PAUSE') container.querySelector('[data-xbox-menu-open], [data-mg-qol-pause]')?.click();
+      },
+      { consumeRb: true, suppressRightStickScroll: true }
+    );
     keyCleanup = () => {
+      gamepad.setMinigameHandler(null);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
