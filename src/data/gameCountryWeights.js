@@ -211,6 +211,16 @@ const GAME_REGIONAL_PROFILES = {
     label: '🇬🇧🇩🇪🇫🇷🇪🇸🇯🇵🇧🇷 Formula 1 World GP Pool',
     weights: { GB: 22, DE: 18, FR: 14, ES: 12, JP: 10, BR: 9, MX: 7, NZ: 4, _WILD: 4 }
   },
+  // Rocket League: France, USA, UK, Germany, Brazil, Saudi/MENA, Spain, Japan!
+  rocket_league: {
+    label: '🇫🇷🇺🇸🇬🇧🇩🇪🇧🇷🇸🇦 Rocket League RLCS Global Pool',
+    weights: { FR: 22, US: 20, GB: 14, DE: 12, BR: 10, SA: 8, ES: 6, JP: 4, _WILD: 4 }
+  },
+  // Trackmania: France (Nadeo home!), Germany, UK, Sweden, Poland, Netherlands, USA!
+  trackmania: {
+    label: '🇫🇷🇩🇪🇬🇧🇸🇪🇵🇱🇳🇱 Trackmania Nations Cup Pool',
+    weights: { FR: 28, DE: 22, GB: 12, SE: 10, PL: 9, NL: 8, US: 7, _WILD: 4 }
+  },
   // Global Music / Stage / Default balanced worldwide mix
   global_stage: {
     label: '🌍 Global Velvet All-Stars Pool',
@@ -231,6 +241,8 @@ export function getRegionalProfileForGame(gameId = '') {
   if (/fifa|soccer|football/.test(g)) return GAME_REGIONAL_PROFILES.fifa_football;
   if (/arcade_gt_3d|gran_turismo/.test(g)) return GAME_REGIONAL_PROFILES.gran_turismo;
   if (/arcade_f1_3d|formula/.test(g)) return GAME_REGIONAL_PROFILES.formula_one;
+  if (/rocket_league|rocketleague/.test(g)) return GAME_REGIONAL_PROFILES.rocket_league;
+  if (/trackmania/.test(g)) return GAME_REGIONAL_PROFILES.trackmania;
   if (/ilonggo|merienda/.test(g)) return GAME_REGIONAL_PROFILES.filipino;
   if (/bomber|mario|kart|skate|mvc2|contra|tetris|puzzle|tennis|paperio|vampire|hangtime|jewel|jumprun/.test(g)) {
     return GAME_REGIONAL_PROFILES.arcade_jp_west;

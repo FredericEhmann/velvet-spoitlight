@@ -607,6 +607,34 @@ export const DEVICE_GAME_CATALOG = [
       touch: 'Auto-Gas Landscape F1 — Steer + Tap ERS/DRS & Express Box Pit!'
     }
   },
+  {
+    id: 'arcade_rocket_league_3d',
+    name: 'Velvet Rocket League 3D · Aerial Boost Soccar Arena',
+    icon: '🚗⚽🚀',
+    category: 'arena2v2',
+    modeTag: '3D WebGL Soccar · Aerial Boost · Dodge Flips · Ball Cam · MMR',
+    desc: 'Authentic 3D Rocket League car soccer with real controls! Drive, powerslide-drift, rocket-boost on ground AND fly through the sky for aerial goals, execute 360° directional dodge flips, grab 100-Boost corner canisters, trigger supersonic demolitions, toggle Ball Cam, and score 3D Goal Explosions in 2v2, 3v3 & 1v1!',
+    devices: { xbox: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
+    controlHint: {
+      xbox: 'L-Stick Steer/Pitch · [RT/LT] Gas/Rev · [B/RB] Rocket Boost · [A] Jump & Dodge Flip · [X/LB] Drift/Air-Roll · [Y] Ball Cam',
+      kbMouse: 'W/S Gas/Pitch · A/D Steer · [J/LMB/R-Shift] Rocket Boost · [Space/RMB] Jump & Flip · [Shift] Drift · [Tab/C] Ball Cam',
+      touch: 'Landscape Virtual Stick + Big BOOST, JUMP/FLIP, DRIFT & BALL CAM Touch Buttons!'
+    }
+  },
+  {
+    id: 'arcade_trackmania_3d',
+    name: 'Velvet Trackmania 3D · Stunt Time-Attack & Team Cup',
+    icon: '🏁⚡🚀',
+    category: 'arena2v2',
+    modeTag: '3D WebGL Stunt Racing · Turbos · Mega-Ramps · Ghosts & Medals · MMR',
+    desc: 'High-speed 3D Trackmania stunt racing! Carve Neo-Drift hairpins, blast across Yellow Turbo Pads & Cyan Reactor Rings, launch off 3D Mega-Ramps with mid-air brake control, race live 3D Personal Best & Gold Ghosts, hit instant Checkpoint Respawn [Backspace] or 0.00s Restart [R], and chase Author Trackmaster Medals across 4 courses!',
+    devices: { xbox: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
+    controlHint: {
+      xbox: 'L-Stick Steer · [RT/A] Gas · [LT/X] Drift & Air-Brake · [B/Y] Instant CP Respawn · [LB] Instant 0.00s Restart',
+      kbMouse: 'W/↑ Gas · A/D Steer · [S/Space] Neo-Drift & Air-Brake · [Backspace] CP Respawn · [R] Instant Restart · [C] Cam',
+      touch: 'Auto-Gas Landscape Stunt Racing — Left/Right Steer + Drift/Air-Brake + Instant CP & 0.0s Restart!'
+    }
+  },
   // === FLAGSHIP 2v2 XBOX & MULTIPLAYER MMR ARENAS ===
   {
     id: 'arcade_magic_2v2',
@@ -1531,7 +1559,7 @@ export function getActiveInputCategory() {
 }
 
 const TWO_PAD_IDEAL_GAMES = new Set([
-  'arcade_wow_3d', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_moba',
+  'arcade_wow_3d', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_moba',
   'arcade_dust2', 'arcade_zerg_2v2', 'arcade_mario_maker', 'arcade_tetris', 'arcade_tennis',
   'arcade_jewels', 'arcade_wordle', 'arcade_magic_2v2', 'arcade_hearthstone_2v2',
   'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_paperio',

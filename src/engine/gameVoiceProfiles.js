@@ -13,6 +13,8 @@ export function resolveGameVoiceDomain(gameId = '') {
   if (/dust2|^cs_|arcade_cs|counter/.test(raw)) return 'cs_dust2';
 
   // 3D Sports, Racing & Combat
+  if (/rocket_league|rocketleague/.test(raw)) return 'rocket_league';
+  if (/trackmania/.test(raw)) return 'trackmania';
   if (/fifa|soccer|football/.test(raw)) return 'fifa_3d';
   if (/f1|formula/.test(raw)) return 'f1_3d';
   if (/gt_3d|gran_turismo|turismo/.test(raw)) return 'gt_3d';
@@ -92,6 +94,18 @@ export function resolveGameVoiceDomain(gameId = '') {
 // GAME-SPECIFIC BANNERS (replaces generic "DOUBLE KILL" / "HP" in non-combat games!)
 // =========================================================================
 export const GAME_BANNER_STYLES = {
+  rocket_league: {
+    killTitle: '💥 SUPERSONIC DEMO!!', killSub: 'Blasted them into sparks at supersonic speed!',
+    multiTitle: '🚀 AERIAL BANGER!!', multiSub: 'Flip-reset cannon straight into the upper ninety!',
+    bigTitle: '⚽🚀 ROCKET GOAL!!', bigSub: 'Goal explosion shook the entire arena!',
+    moveTitle: '🔥 NICE SHOT!!', tone: 'gold'
+  },
+  trackmania: {
+    killTitle: '⚡ TURBO RECORD!!', killSub: 'Blazing fullspeed split — flying ahead of the ghost!',
+    multiTitle: '💚 AUTHOR PACE!!', multiSub: 'Clean Neo-Drift and mega-ramp landing!',
+    bigTitle: '🛫 HUGE AIRTIME!!', bigSub: 'Reactor boost nailed the skyway gap!',
+    moveTitle: '🏁 PURPLE SPLIT!!', tone: 'emerald'
+  },
   fifa_3d: {
     killTitle: '⚽ GOOOAL!!', killSub: 'Clinical finish straight into the top corner!',
     multiTitle: '⚽🔥 BRACE — UNSTOPPABLE!!', multiSub: 'Back-to-back goals tearing their defense apart!',
@@ -314,6 +328,160 @@ export function getGameBannerStyle(gameId = '') {
 // Every single one of the 35 game domains speaks its OWN authentic lingo!
 // =========================================================================
 const GAME_VOICE_BANK = {
+  rocket_league: {
+    badge: '🚀 ROCKET COMMS',
+    en: {
+      start: [
+        'Three, two, one, kickoff! Grab the corner hundred-boost and rotate fast!',
+        'Ball cam locked, thrusters hot — I will center it off the corner for your aerial shot!',
+        'Boost canisters glowing! Let us dominate kickoff and score a supersonic banger!'
+      ],
+      good: [
+        'Clean power-clear off the wall! Grab mid-boost and follow up!',
+        'Nice touch! Rotating behind you so you can stay aggressive on the ball!',
+        'What a save right off the goal line! Counter-attack wide open now!'
+      ],
+      big: [
+        'WHAT A ROCKET BANGER!! Straight into the top corner with a massive goal explosion!!',
+        'CALCULATED!! That dodge-flip aerial shot blew their whole defense off the pitch!!',
+        'BOOM! Supersonic demo and an open-net rocket goal — pure Grand Champion energy!!'
+      ],
+      hurt: [
+        'Close one — grab back-post boost and tighten our rotation on defense!',
+        'Shake off that kickoff goal! Reset fast and boom the next ball straight downfield!'
+      ],
+      victory: [
+        'GG WELL PLAYED!! Every aerial, save, and supersonic goal was pure championship Rocket League!',
+        'ARENA CHAMPIONS!! The crowd is roaring and our boost trails lit up the whole stadium!'
+      ],
+      defeat: [
+        'Zero-second heartbreak — requeue right now and let us destroy them on kickoff!',
+        'Close overtime battle — next match our aerials bury them early!'
+      ],
+      oppStart: [
+        'Hope you know how to fast-aerial — we are demoing you and dunking every kickoff!',
+        'No boost for you today — our supersonic rotation owns this whole stadium!'
+      ],
+      oppHit: [
+        'WHAT A SAVE?! Wait — how did you flip-cancel that straight into our top shelf?!',
+        'Whoa, stop demoing our keeper and give us a second to grab boost!!'
+      ],
+      oppHurtPlayer: [
+        'WHAT A SAVE! WHAT A SAVE! Straight into your net — watch that goal explosion!!',
+        'Calculated!! Left your boost empty and slammed it top bins!'
+      ],
+      oppLose: ['GG, lucky kickoff pinch! Rematch us right now!'],
+      oppWin: ['Ez clap in the arena! Better hit Free Play before next match!']
+    },
+    de: {
+      start: [
+        'Drei, zwei, eins, Anstoß! Schnapp dir den Hunderter-Boost in der Ecke und Vollgas!',
+        'Ball-Kamera an, Düsen glühen — ich flanke über die Bande für deinen Aerial-Schuss!'
+      ],
+      good: [
+        'Sauberer Befreiungsschlag! Ich rotiere hinter dich — bleib voll drauf!',
+        'Was für eine Parade direkt auf der Linie! Jetzt sofort der Konter!'
+      ],
+      big: [
+        'WAS FÜR EIN RAKETEN-TOR!! Direkt mit Dodge-Flip in den Winkel gezimmert!!',
+        'TRAUMTOR UND TOR-EXPLOSION!! Überschall-Demo und eiskalt versenkt!!'
+      ],
+      hurt: [
+        'Schnell zurück ins Tor und Boost tanken — wir drehen das sofort!',
+        'Kein Stress nach dem Gegentor — beim nächsten Anstoß knallen wir zurück!'
+      ],
+      victory: [
+        'SIEG IN DER ARENA!! Jedes Aerial, jede Parade und jedes Tor war Weltklasse!',
+        'GG! Überschall-Dominanz von Anfang bis Ende — ab in die nächste Runde!'
+      ],
+      defeat: [
+        'Knappe Kiste in der Verlängerung — direkt Revanche und diesmal gewinnen wir!',
+        'Stark gekämpft — im nächsten Match holen wir uns den Pokal!'
+      ],
+      oppStart: ['Hoffentlich könnt ihr fliegen — wir schnappen euch jeden Boost weg!'],
+      oppHit: ['WIE BITTE GING DER REIN?! Hört auf unseren Torwart zu sprengen!!'],
+      oppHurtPlayer: ['TOR!! Eiskalt versenkt — genießt die Explosion!'],
+      oppLose: ['GG — das nächste Match holen wir uns zurück!'],
+      oppWin: ['Abpfiff — die Arena gehört heute komplett uns!']
+    }
+  },
+
+  trackmania: {
+    badge: '🏁 TM SPLIT',
+    en: {
+      start: [
+        'Three, two, one — full throttle! Hit every turbo strip and chase that Author Medal!',
+        'Ghost car loaded on the grid! Nail the Neo-Drifts and keep full speed off the mega-ramps!',
+        'Trackmania stadium lights green — tap brake mid-air to stick flat landings and beat the split!'
+      ],
+      good: [
+        'Blue checkpoint split! You are flying tenths ahead of the ghost car!',
+        'Silky smooth Neo-Drift through that hairpin — zero speed scrubbed!'
+      ],
+      big: [
+        'AUTHOR TRACKMASTER PACE!! Blistering reactor boost and a flawless mega-ramp landing!!',
+        'HUGE NEGATIVE SPLIT!! You just obliterated the ghost across the skyway jump!!'
+      ],
+      hurt: [
+        'Small wall rub — tap checkpoint respawn or instant restart if you want a cleaner Author run!',
+        'Stay tight on the apex after the turbo pad so the wall never clips your exit speed!'
+      ],
+      victory: [
+        'FINISH LINE CROSSED — MEDAL SECURED!! Pure Trackmania fullspeed perfection!!',
+        'NEW PERSONAL BEST AND TEAM CUP VICTORY!! Not a single millisecond wasted on track!!'
+      ],
+      defeat: [
+        'Just tenths off the target time — hit instant restart and smash that ghost car right now!',
+        'Clean lines already — one tighter drift on the final hairpin locks the win!'
+      ],
+      oppStart: [
+        'Try keeping up with our ghost splits — we already have the Author Medal line memorized!',
+        'Let us see if you survive the mega-ramp without tapping checkpoint respawn!'
+      ],
+      oppHit: [
+        'HOW ARE YOU HALF A SECOND AHEAD AT THAT CHECKPOINT?! What was that Neo-Drift?!',
+        'Unreal reactor jump — our ghost car just got left in the dust!!'
+      ],
+      oppHurtPlayer: [
+        'Red split for you! Better hit instant restart and try catching our ghost again!',
+        'Clipped the barrier — our fullspeed run just took the lead!'
+      ],
+      oppLose: ['Insane Author-medal pace! One more run on the next track!'],
+      oppWin: ['Checkered flag! Our combined team time topped the server leaderboard!']
+    },
+    de: {
+      start: [
+        'Drei, zwei, eins — Vollgas! Jeden Turbo-Streifen mitnehmen und ab zur Autoren-Medaille!',
+        'Geist-Auto steht bereit! Saubere Drifts und volle Kanne über die Mega-Rampe!'
+      ],
+      good: [
+        'Blauer Checkpoint-Split! Du liegst voll vor dem Ghost-Auto!',
+        'Butterweicher Drift durch die Kurve — null Speed verloren!'
+      ],
+      big: [
+        'AUTOREN-MEDAILLEN-TEMPO!! Perfekter Reaktor-Sprung und Mega-Landung!!',
+        'WAHNSINNS-SPLIT!! Den Geist einfach komplett stehen gelassen!!'
+      ],
+      hurt: [
+        'Kurz die Bande gestreift — mit Checkpoint-Respawn oder Neustart sofort wieder auf Bestzeit!',
+        'Nach dem Turbo eng am Scheitelpunkt bleiben, dann fliegst du durch!'
+      ],
+      victory: [
+        'IM ZIEL — MEDAILLE UND SIEG!! Absolute Trackmania-Bestzeit!!',
+        'NEUE PERSÖNLICHE BESTZEIT!! Jede Kurve und jeder Sprung hat gesessen!!'
+      ],
+      defeat: [
+        'Nur ein paar Zehntel hinter der Bestzeit — direkt Neustart und den Geist schlagen!',
+        'Starke Linie — ein noch saubererer Drift und der Sieg gehört uns!'
+      ],
+      oppStart: ['Versuch mal an unserem Ghost dranzubleiben — wir fahren Autoren-Tempo!'],
+      oppHit: ['WIE BIST DU SO SCHNELL DURCH DEN CHECKPOINT GEFLOGEN?!'],
+      oppHurtPlayer: ['Roter Split für dich! Unser Ghost zieht vorne weg!'],
+      oppLose: ['Kranke Bestzeit! Auf der nächsten Strecke holen wir dich!'],
+      oppWin: ['Zieleinlauf — unsere Teamzeit dominiert das Leaderboard!']
+    }
+  },
+
   fifa_3d: {
     badge: '⚽ PITCH CALL',
     en: {
@@ -2505,6 +2673,11 @@ export const EXTRA_GAME_TACTICAL_CALLOUTS = {
     en: ['Multiball active, {pet} — keep at least one ball alive and melt the bricks!', '{exc} Power-up dropping, {pet} — catch it with the paddle!'],
     de: ['Multiball aktiv, {who} — mindestens einen Ball im Spiel halten!', '{exc} Power-up fällt runter, {who} — schnell mit dem Paddle fangen!'],
     badge: '🧱 MULTIBALL!', emo: 'joyful_excited'
+  },
+  rocket_overtime: {
+    en: ['Sudden death overtime, {pet} — win this kickoff and bury the golden goal!', '{exc} Zero seconds, {pet} — keep the ball up and slam it top corner!'],
+    de: ['Verlängerung Sudden Death, {who} — Anstoß gewinnen und das Golden Goal knallen!', '{exc} Null Sekunden, {who} — halt den Ball oben und hau ihn rein!'],
+    badge: '⚡ OVERTIME!', emo: 'joyful_excited'
   }
 };
 
@@ -2520,6 +2693,14 @@ export const EXTRA_GAME_COACH_TIPS = {
   arcade_gt_3d: {
     en: ['keep smooth steering inputs through sweeping bends so your tires never scrub speed!', 'brake straight before turning in, then roll smoothly onto throttle past the apex!'],
     de: ['lenke weich durch schnelle Kurven, damit die Reifen keinen Grip verlieren!']
+  },
+  arcade_rocket_league_3d: {
+    en: ['rotate back to corner boost after centering a ball so one of us always guards our net!', 'jump and hold forward plus jump again right before impact for a booming dodge-flip power shot!'],
+    de: ['rotiere nach einer Flanke zum Eck-Boost zurück, damit unser Tor immer abgesichert ist!']
+  },
+  arcade_trackmania_3d: {
+    en: ['tap brake briefly while turning above 180 km/h to trigger a speed-keeping Neo-Drift around hairpins!', 'tap brake in mid-air off mega-ramps to air-brake and stick a flat landing without losing momentum!'],
+    de: ['tippe beim Einlenken über 180 km/h kurz die Bremse an für einen sauberen Drift ohne Tempo-Verlust!']
   },
   arcade_soulcalibur_3d: {
     en: ['sidestep vertical attacks with 8-Way Run and punish their whiff with a launcher!', 'watch your positioning near the edge and tap Guard Impact against predictable swings!'],

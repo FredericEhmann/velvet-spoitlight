@@ -135,6 +135,8 @@ import {
   toggleRealLifeTaskComplete
 } from './ui/realLifeTasksViews.js';
 import { cleanupMotorsport3d, mountFormula13dGame, mountGranTurismo3dGame } from './ui/motorsport3dGame.js';
+import { cleanupRocketLeague3d, mountRocketLeague3dGame } from './ui/rocketLeague3dGame.js';
+import { cleanupTrackmania3d, mountTrackmania3dGame } from './ui/trackmania3dGame.js';
 import { cleanupMagic2v2, mountMagic2v2Game } from './ui/magic2v2Game.js';
 import { cleanupVelvetDreamChat, mountVelvetDreamChat } from './ui/velvetDreamChat.js';
 import { cleanupVelvetStudioSuite, mountVelvetStudioSuite } from './ui/velvetStudioSuite.js';
@@ -1534,6 +1536,8 @@ function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false }
   cleanupBrickAndStrategyGames();
   cleanupChessSudokuChoreGames();
   cleanupMotorsport3d();
+  cleanupRocketLeague3d();
+  cleanupTrackmania3d();
   cleanupMagic2v2();
   cleanupVelvetDreamChat();
   cleanupVelvetStudioSuite();
@@ -6273,7 +6277,7 @@ document.addEventListener('click', (e) => {
     const soloCalPreview = getMinigameCalibrationForPlayer(state, arcKind);
     const willOpenMatchmaker = new Set([
       'arcade_dust2', 'arcade_zerg_2v2', 'arcade_wordle', 'arcade_hearthstone_2v2', 'arcade_magic_2v2',
-      'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d',
+      'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_rocket_league_3d', 'arcade_trackmania_3d',
       'arcade_bug_bomber', 'arcade_mvc2', 'arcade_contra', 'arcade_baby_puzzle', 'arcade_moba',
       'arcade_paperio', 'arcade_tetris', 'arcade_jewels', 'arcade_tennis', 'fetzer_kart',
       'arcade_brick_breaker', 'arcade_element_td', 'arcade_legion_td', 'arcade_clash_royale',
@@ -6532,6 +6536,8 @@ document.addEventListener('click', (e) => {
       else if (arcKind === 'arcade_wow_3d') mountWowDungeons3d(root, { ...opts, state });
       else if (arcKind === 'arcade_gt_3d') mountGranTurismo3dGame(root, opts);
       else if (arcKind === 'arcade_f1_3d') mountFormula13dGame(root, opts);
+      else if (arcKind === 'arcade_rocket_league_3d') mountRocketLeague3dGame(root, opts);
+      else if (arcKind === 'arcade_trackmania_3d') mountTrackmania3dGame(root, opts);
       else if (arcKind === 'arcade_tennis') mountCoopTennisMinigame(root, opts);
       else if (arcKind === 'arcade_vase_smasher') mountVaseSmasherGame(root, opts);
       else if (arcKind === 'arcade_jumprun') mountCoopJumpRunGame(root, opts);
@@ -6573,7 +6579,7 @@ document.addEventListener('click', (e) => {
 
       // Universal Live AI Ally Flirting & Voiced Opponent Reaction Bridge for ALL other games!
       // (Automatically steps aside if the mounted game started its own dedicated createAllyHypeSession!)
-      const LOBBY_SELF_FLIRT_GAMES = new Set(['arcade_magic_2v2', 'arcade_hearthstone_2v2', 'arcade_moba', 'arcade_mvc2', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_wow_3d', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush']);
+      const LOBBY_SELF_FLIRT_GAMES = new Set(['arcade_magic_2v2', 'arcade_hearthstone_2v2', 'arcade_moba', 'arcade_mvc2', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_wow_3d', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush']);
       const COOP_ONLY_NO_OPP_GAMES = new Set([
         'arcade_ilonggo_lingo',
         'arcade_mario_maker',
@@ -6610,6 +6616,8 @@ document.addEventListener('click', (e) => {
       'arcade_fifa_3d',
       'arcade_gt_3d',
       'arcade_f1_3d',
+      'arcade_rocket_league_3d',
+      'arcade_trackmania_3d',
       'arcade_bug_bomber',
       'arcade_mvc2',
       'arcade_contra',

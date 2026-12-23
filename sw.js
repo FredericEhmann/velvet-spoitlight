@@ -2,7 +2,7 @@
 // Caches the entire game shell, ES modules, CSS, and cast portraits/backdrops
 // so players can keep playing completely offline and auto-sync once back on the server network!
 
-const CACHE_NAME = 'velvet-spotlight-offline-v22';
+const CACHE_NAME = 'velvet-spotlight-offline-v23';
 
 const CORE_ASSETS = [
   '/',
@@ -139,6 +139,8 @@ const CORE_ASSETS = [
   '/src/ui/pettyUngodlinessGame.js',
   '/src/ui/creatureCrushDcgGame.js',
   '/src/ui/motorsport3dGame.js',
+  '/src/ui/rocketLeague3dGame.js',
+  '/src/ui/trackmania3dGame.js',
   '/src/ui/magic2v2Game.js',
   '/src/ui/juice.js',
   '/src/ui/kawaiiArcadeArt.js',
