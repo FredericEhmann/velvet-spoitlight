@@ -404,7 +404,7 @@ class UniversalGamepadEngine {
     const startMenu = this.getActiveStartMenu();
     const modal = document.getElementById('modal-root');
     if (!startMenu && modal && !modal.classList.contains('hidden')) {
-      // In the Xbox Arcade Game Hub, land focus IMMEDIATELY on the first game card (not top-right header pills!)
+      // In the Xbox Arcade Game Hub, land focus IMMEDIATELY on the first game card (including Slay the Spire & all launchAttr cards!)
       const firstGameBtn = modal.querySelector('.arcade-games-grid .arcade-game-card .arcade-launch-btn, .arcade-games-grid .arcade-game-card [data-play-arcade]');
       if (firstGameBtn) {
         this.focusElement(firstGameBtn);
@@ -415,6 +415,15 @@ class UniversalGamepadEngine {
       if (firstSpireNode) {
         this.focusElement(firstSpireNode);
         return;
+      }
+    } else if (!startMenu) {
+      const pageFirstGameBtn = document.querySelector('.arcade-games-grid .arcade-game-card .arcade-launch-btn, .arcade-games-grid .arcade-game-card [data-play-arcade]');
+      if (pageFirstGameBtn) {
+        const r = pageFirstGameBtn.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) {
+          this.focusElement(pageFirstGameBtn);
+          return;
+        }
       }
     }
     const items = this.getFocusables();
@@ -478,10 +487,13 @@ class UniversalGamepadEngine {
     }
 
     // 🎮 EXACT 2D GRID NAVIGATION INSIDE THE XBOX ARCADE GAME MENU!
-    // Never jumps accidentally to top-right [✕] or header pills when switching games left/right/down!
+    // Includes EVERY card's launch button (both `.arcade-launch-btn` like Slay the Spire AND `[data-play-arcade]`) so zero games are ever skipped!
     const arcadeGrid = this.focusedEl.closest('.arcade-games-grid');
     if (arcadeGrid) {
-      const gameBtns = [...arcadeGrid.querySelectorAll('.arcade-game-card [data-play-arcade]')].filter((b) => {
+      const seenBtns = new Set();
+      const gameBtns = [...arcadeGrid.querySelectorAll('.arcade-game-card .arcade-launch-btn, .arcade-game-card [data-play-arcade]')].filter((b) => {
+        if (seenBtns.has(b)) return false;
+        seenBtns.add(b);
         const r = b.getBoundingClientRect();
         return r.width > 0 && r.height > 0;
       });
@@ -512,24 +524,24 @@ class UniversalGamepadEngine {
             this.focusElement(gameBtns[idx - cols]);
             return;
           }
-          // Already on Row 1 and pressed UP -> smoothly step up to the Setup / Header bar!
+          // Already on Row 1 and pressed UP -> smoothly step up to the Category Tabs or Setup Header bar!
           const hubModal = arcadeGrid.closest('.arcade-hub-modal');
-          const summary = hubModal?.querySelector('.arcade-hub-setup-drawer > summary');
-          if (summary) {
-            this.focusElement(summary);
+          const upTarget = hubModal?.querySelector('.arcade-cat-strip .btn-gold, .arcade-cat-strip button, .arcade-hub-setup-drawer > summary');
+          if (upTarget) {
+            this.focusElement(upTarget);
             return;
           }
         }
       }
     }
 
-    // Pressing DOWN from the Setup drawer or Arcade Hub header jumps straight onto Game Card #1!
-    if (dy > 0 && this.focusedEl.closest('.arcade-hub-header, .arcade-hub-setup-drawer > summary')) {
+    // Pressing DOWN from the Category strip, Setup drawer, or Arcade Hub header jumps straight onto Game Card #1!
+    if (dy > 0 && this.focusedEl.closest('.arcade-cat-strip, .arcade-hub-header, .arcade-hub-setup-drawer > summary')) {
       const hubModal = this.focusedEl.closest('.arcade-hub-modal');
       const det = hubModal?.querySelector('.arcade-hub-setup-drawer');
-      if (!det?.open || this.focusedEl.closest('.arcade-hub-header')) {
-        if (this.focusedEl.closest('.arcade-hub-setup-drawer > summary') || !det) {
-          const firstGame = hubModal?.querySelector('.arcade-games-grid .arcade-game-card [data-play-arcade]');
+      if (this.focusedEl.closest('.arcade-cat-strip') || !det?.open || this.focusedEl.closest('.arcade-hub-header')) {
+        if (this.focusedEl.closest('.arcade-cat-strip, .arcade-hub-setup-drawer > summary') || !det) {
+          const firstGame = hubModal?.querySelector('.arcade-games-grid .arcade-game-card .arcade-launch-btn, .arcade-games-grid .arcade-game-card [data-play-arcade]');
           if (firstGame) {
             this.focusElement(firstGame);
             return;
@@ -607,6 +619,7 @@ class UniversalGamepadEngine {
       const activeStartMenu = modalOpen ? this._modalRoot.querySelector('.xbox-start-menu-overlay[data-open="1"]') : null;
 
       pads.forEach((pad, slotIdx) => {
+       try {
         const playerSlot = slotIdx === 0 ? 0 : 1; // Controller 1 = P1, Controller 2 = P2
         const norm = normalizeRawPad(pad);
         pad._norm = norm;
@@ -720,7 +733,13 @@ class UniversalGamepadEngine {
           // 1. If a minigame is active, route face buttons AND Left Stick + D-Pad (with per-game remapping + DAS/ARR)!
           const fireMapped = (rawBtn) => {
             const mapped = remapXboxButtonForActiveGame(rawBtn);
-            if (mapped) this.minigameHandler(playerSlot, mapped);
+            if (mapped && typeof this.minigameHandler === 'function') {
+              try {
+                this.minigameHandler(playerSlot, mapped);
+              } catch (err) {
+                console.warn('[Gamepad] minigameHandler error caught safely:', err);
+              }
+            }
           };
           if (this.wasJustPressed(pad, 0)) fireMapped('A');      // Cross / A
           if (this.wasJustPressed(pad, 2)) fireMapped('X');      // Square / X
@@ -923,6 +942,9 @@ class UniversalGamepadEngine {
 
         // Snapshot normalized buttons for next frame edge detection (PS5 DualSense / Switch Pro / Xbox / HID!)
         this.prevButtons.set(pad.index, norm.normBtns.slice());
+       } catch (err) {
+        console.warn('[Gamepad] pad poll recovered safely:', err);
+       }
       });
 
       this.raf = requestAnimationFrame(poll);

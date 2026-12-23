@@ -3146,11 +3146,26 @@ body.velvet-virtual-landscape .xbox-start-menu-card .xbox-menu-chip {
   transform: translateY(-3px) scale(1.04);
 }
 
-.vase-seed-packet.is-selected {
+.vase-seed-packet.is-selected,
+.vase-seed-packet.is-selected-p1 {
   border-color: #fef08a;
   transform: translateY(-4px) scale(1.08);
   box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), 0 6px 14px rgba(0, 0, 0, 0.55);
   background: linear-gradient(165deg, #fffbeb, #fde68a);
+}
+
+.vase-seed-packet.is-selected-p2 {
+  border-color: #ff7eb6;
+  transform: translateY(-4px) scale(1.08);
+  box-shadow: 0 0 18px rgba(255, 126, 182, 0.92), 0 6px 14px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(165deg, #fff1f7, #fbcfe8);
+}
+
+.vase-seed-packet.is-selected-both {
+  border-color: #fde047;
+  transform: translateY(-4px) scale(1.09);
+  box-shadow: -4px 0 16px rgba(250, 204, 21, 0.9), 4px 0 16px rgba(255, 126, 182, 0.92), 0 6px 14px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(135deg, #fef08a 0%, #fff7fb 50%, #fbcfe8 100%);
 }
 
 .vase-seed-art {
@@ -3183,10 +3198,33 @@ body.velvet-virtual-landscape .xbox-start-menu-card .xbox-menu-chip {
   background: #16a34a;
   color: #fff;
   border: 1.5px solid #fef08a;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 900;
   display: grid;
   place-items: center;
+  white-space: nowrap;
+}
+
+.vase-seed-badge.is-p1 {
+  left: 1px;
+  right: auto;
+  top: -7px;
+  padding: 0 4px;
+  font-size: 0.56rem;
+  background: #b45309;
+  color: #fef9c3;
+  border-color: #fef08a;
+}
+
+.vase-seed-badge.is-p2 {
+  right: 1px;
+  left: auto;
+  top: -7px;
+  padding: 0 4px;
+  font-size: 0.56rem;
+  background: #be185d;
+  color: #fdf2f8;
+  border-color: #fbcfe8;
 }
 
 .modal-card.arcade-hub-modal {

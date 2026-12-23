@@ -243,8 +243,25 @@ export function cleanupVaseSmasher() {
 }
 
 export function mountVaseSmasherGame(container, opts = {}) {
-  const { charDef, coop = false, p1Name = 'P1', p2Name = 'P2', skillCalibration = null, onComplete } = opts;
+  const { charDef, coop = false, p1Name: rawP1Prop = 'P1', p2Name: rawP2Prop = 'P2', skillCalibration = null, onComplete } = opts;
   cleanupVaseSmasher();
+
+  // Guarantee distinct P1 vs P2 display names on reticles, tray badges & banners!
+  const rawP1 = String(rawP1Prop || 'Player 1').trim() || 'Player 1';
+  const rawP2 = String(rawP2Prop || 'Partner').trim() || 'Partner';
+  let p1Name = rawP1;
+  let p2Name = rawP2;
+  if (p1Name.toLowerCase() === p2Name.toLowerCase()) {
+    const altCharName = String(charDef?.name || '').trim();
+    if (altCharName && altCharName.toLowerCase() !== p1Name.toLowerCase()) {
+      p2Name = altCharName;
+    } else {
+      p1Name = `${rawP1} (P1)`;
+      p2Name = `${rawP2} (P2)`;
+    }
+  }
+  const p1Short = p1Name.split(/\s+/)[0].slice(0, 8);
+  const p2Short = p2Name.split(/\s+/)[0].slice(0, 8);
 
   const vaseMmr = Math.round(Number(skillCalibration?.mmr || opts?.arenaMatch?.mmr || 1000));
   const vaseMmrDiff = getUniversalMmrDifficulty(vaseMmr);
@@ -287,8 +304,51 @@ export function mountVaseSmasherGame(container, opts = {}) {
   let rings = []; // { x, y, r, maxR, col, width, life }
   let callouts = []; // { text, x, y, col, life, maxLife }
   let seedTray = []; // [{ uid, type }]
-  let selSeedIdx = -1; // -1 = no plant selected (ready to smash or dig up with B!)
+  // Independent per-player selected Seed Packet UIDs (P1 & P2 NEVER interfere with each other's LB/RB/B/Plant selection!)
+  let p1SelUid = null;
+  let p2SelUid = null;
   let nextUid = 1;
+
+  function getPlayerSelUid(slot = 0) {
+    return slot === 1 ? p2SelUid : p1SelUid;
+  }
+  function setPlayerSelUid(slot = 0, uid = null) {
+    if (slot === 1) p2SelUid = uid;
+    else p1SelUid = uid;
+  }
+  function getPlayerSelIdx(slot = 0) {
+    const uid = getPlayerSelUid(slot);
+    if (uid == null) return -1;
+    return seedTray.findIndex((s) => s.uid === uid);
+  }
+  function getPlayerSelSeed(slot = 0) {
+    const idx = getPlayerSelIdx(slot);
+    return idx >= 0 ? seedTray[idx] : null;
+  }
+  function stepPlayerSeed(slot = 0, delta = 1) {
+    if (seedTray.length === 0) return;
+    const curIdx = getPlayerSelIdx(slot);
+    const nextIdx =
+      curIdx < 0
+        ? delta < 0
+          ? seedTray.length - 1
+          : 0
+        : (curIdx + delta + seedTray.length) % seedTray.length;
+    setPlayerSelUid(slot, seedTray[nextIdx]?.uid ?? null);
+    audio.playClick();
+    renderTray();
+  }
+  function consumeSeedAtIndex(idx) {
+    if (idx < 0 || idx >= seedTray.length) return null;
+    const removed = seedTray.splice(idx, 1)[0];
+    if (!removed) return null;
+    // Preserve every player's independent selection by UID!
+    // If a player happened to hold the exact consumed packet, only seamlessly point to another copy of the SAME plant type (or clear to null) — NEVER jump them to a different plant!
+    const sameTypeCopy = seedTray.find((s) => s.type === removed.type) || null;
+    if (p1SelUid === removed.uid) p1SelUid = sameTypeCopy ? sameTypeCopy.uid : null;
+    if (p2SelUid === removed.uid) p2SelUid = sameTypeCopy ? sameTypeCopy.uid : null;
+    return removed;
+  }
   let sunCombo = 0;
   let lastSunCollectAt = 0;
   let lastSplatSfxAt = 0;
@@ -517,21 +577,25 @@ export function mountVaseSmasherGame(container, opts = {}) {
       zombie.speechT = 3.4;
     }
 
-    showOpponentReactionToast({
-      enemyObj: speaker,
-      enemyCharId: speaker.id,
-      enemyName: speaker.name,
-      enemyIcon: speaker.flag,
-      text: line,
-      badge: cfg.badge,
-      emotion: cfg.emotion,
-      speak: true,
-      priority: cfg.priority,
-      sfxCue: cfg.sfxCue,
-      event: event === 'boss_breach' ? 'player_lost' : event === 'boss_defeated' ? 'player_won' : 'took_big_dmg',
-      queueTag: event === 'boss_plant_smash' || event === 'boss_chilled' ? `pvz:${speaker.id}:${event}` : '',
-      durationMs: 4200
-    });
+    try {
+      showOpponentReactionToast({
+        enemyObj: speaker,
+        enemyCharId: speaker.id,
+        enemyName: speaker.name,
+        enemyIcon: speaker.flag,
+        text: line,
+        badge: cfg.badge,
+        emotion: cfg.emotion,
+        speak: true,
+        priority: cfg.priority,
+        sfxCue: cfg.sfxCue,
+        event: event === 'boss_breach' ? 'player_lost' : event === 'boss_defeated' ? 'player_won' : 'took_big_dmg',
+        queueTag: event === 'boss_plant_smash' || event === 'boss_chilled' ? `pvz:${speaker.id}:${event}` : '',
+        durationMs: 4200
+      });
+    } catch (err) {
+      console.warn('[VaseSmasher] boss speech skipped safely:', err);
+    }
   }
 
   // Ambient twinkling twilight garden fireflies!
@@ -685,22 +749,26 @@ export function mountVaseSmasherGame(container, opts = {}) {
       sunBank -= 100;
       const bonusTypes = ['cherry', 'lantern', 'squash', 'snow', 'pea'];
       const bType = bonusTypes[Math.floor(Math.random() * bonusTypes.length)];
-      seedTray.push({ uid: nextUid++, type: bType });
-      selSeedIdx = seedTray.length - 1;
+      const newBonusSeed = { uid: nextUid++, type: bType };
+      seedTray.push(newBonusSeed);
+      // Never overwrite either player's currently selected plant!
+      if (!coop && !isP2HumanActive() && p1SelUid == null) {
+        p1SelUid = newBonusSeed.uid;
+      }
       const d = DEFENDERS[bType];
       addCallout(`☀️ BONUS ${d.icon} ${d.name}!`, W / 2, 70, '#ffd996');
-      banterEl.textContent = `☀️ 100 Sun Bonus! Earned a FREE ${d.icon} ${d.name} in your Seed Tray!`;
+      if (banterEl) banterEl.textContent = `☀️ 100 Sun Bonus! Earned a FREE ${d.icon} ${d.name} in your Seed Tray!`;
       audio.playSuccess();
     }
     updateHud();
   }
 
-  function cancelOrDigUp(r, c, actorName = p1Name) {
+  function cancelOrDigUp(r, c, actorName = p1Name, slot = 0) {
     if (finished || paused) return;
-    if (selSeedIdx >= 0 && seedTray.length > 0) {
-      selSeedIdx = -1;
+    if (getPlayerSelIdx(slot) >= 0 && seedTray.length > 0) {
+      setPlayerSelUid(slot, null);
       audio.playClick();
-      banterEl.textContent = `✕ Plant selection cancelled — press [LB/RB] to pick a seed again, or press [B] on a plant to dig it up!`;
+      if (banterEl) banterEl.textContent = `✕ ${actorName} cancelled plant selection — press [LB/RB] to pick a seed again, or press [B] on a plant to dig it up!`;
       renderTray();
       return;
     }
@@ -712,7 +780,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
       spawnRing(ctr.x, ctr.y, '#fde68a', 52, 3.5);
       audio.playArcadeFoley('plant_dig');
       addCallout(`🪏 Dug Up (+25 ☀️)`, ctr.x, ctr.y - 12, '#fde68a');
-      banterEl.textContent = `🪏 ${actorName} dug up ${DEFENDERS[removed.type]?.name || 'defender'} cleanly (+25 ☀️ refunded)!`;
+      if (banterEl) banterEl.textContent = `🪏 ${actorName} dug up ${DEFENDERS[removed.type]?.name || 'defender'} cleanly (+25 ☀️ refunded)!`;
       if (removed.type === 'lantern') updateRevealFromLanterns();
       addSun(25, ctr.x, ctr.y);
       updateHud();
@@ -726,7 +794,8 @@ export function mountVaseSmasherGame(container, opts = {}) {
     peas = [];
     sunOrbs = [];
     seedTray = [];
-    selSeedIdx = -1;
+    p1SelUid = null;
+    p2SelUid = null;
 
     const baseSpec = buildEndlessVaseWaveSpec(waveNum, ROWS, COLS);
     // Scale PvZ Vasebreakers difficulty smoothly with your live Vase Smasher MMR!
@@ -839,8 +908,9 @@ export function mountVaseSmasherGame(container, opts = {}) {
       seedTray.push({ uid: nextUid++, type: 'lantern' });
     }
     if (spec.isBossMilestone) {
-      seedTray.push({ uid: nextUid++, type: 'squash' });
-      selSeedIdx = 0;
+      const sqSeed = { uid: nextUid++, type: 'squash' };
+      seedTray.push(sqSeed);
+      if (!coop && !isP2HumanActive()) p1SelUid = sqSeed.uid;
     }
     if (pendingBonusSeeds > 0) {
       const bonusTypes = ['cherry', 'squash', 'snow', 'lantern', 'pea'];
@@ -936,6 +1006,8 @@ export function mountVaseSmasherGame(container, opts = {}) {
   function renderTray() {
     if (!trayEl) return;
     if (seedTray.length === 0) {
+      p1SelUid = null;
+      p2SelUid = null;
       trayEl.innerHTML = `
         <div class="row" style="gap:10px;align-items:center;width:100%;">
           <span class="tag tag-emerald" style="font-size:0.68rem;">🌱 SEED PACKETS</span>
@@ -943,17 +1015,28 @@ export function mountVaseSmasherGame(container, opts = {}) {
         </div>`;
       return;
     }
-    if (selSeedIdx >= seedTray.length) selSeedIdx = seedTray.length - 1;
+    const p1Idx = getPlayerSelIdx(0);
+    const p2Idx = getPlayerSelIdx(1);
+    if (p1Idx < 0) p1SelUid = null;
+    if (p2Idx < 0) p2SelUid = null;
+    const showDualBadges = coop || isP2HumanActive() || p2Idx >= 0;
     trayEl.innerHTML = `
       <div class="row" style="gap:7px;align-items:center;flex-wrap:wrap;width:100%;">
-        <span class="tag tag-gold" style="font-size:0.64rem;padding:4px 7px;">◀ LB</span>
+        <span class="tag tag-gold" style="font-size:0.64rem;padding:4px 7px;" title="Each controller cycles its own independent plant with LB / RB!">◀ LB</span>
         ${seedTray
           .map((s, i) => {
             const def = DEFENDERS[s.type] || DEFENDERS.pea;
-            const active = i === selSeedIdx;
+            const isP1 = i === p1Idx;
+            const isP2 = i === p2Idx;
+            const selCls = isP1 && isP2 ? 'is-selected-both' : isP1 ? 'is-selected-p1' : isP2 ? 'is-selected-p2' : '';
+            const badgesHtml = showDualBadges
+              ? `${isP1 ? `<span class="vase-seed-badge is-p1" title="${esc(p1Name)}'s selected plant">👑 ${esc(p1Short)}</span>` : ''}${isP2 ? `<span class="vase-seed-badge is-p2" title="${esc(p2Name)}'s selected plant">💎 ${esc(p2Short)}</span>` : ''}${!isP1 && !isP2 ? `<span class="vase-seed-badge" style="background:#334155;">${i + 1}</span>` : ''}`
+              : isP1
+              ? '<span class="vase-seed-badge is-p1">✓</span>'
+              : `<span class="vase-seed-badge" style="background:#334155;">${i + 1}</span>`;
             return `
-              <button type="button" class="vase-seed-packet ${active ? 'is-selected' : ''}" data-vase-pick-seed="${i}" title="${esc(def.desc)}">
-                ${active ? '<span class="vase-seed-badge">✓</span>' : `<span class="vase-seed-badge" style="background:#334155;">${i + 1}</span>`}
+              <button type="button" class="vase-seed-packet ${selCls}" data-vase-pick-seed="${s.uid}" title="${esc(def.desc)}">
+                ${badgesHtml}
                 <div class="vase-seed-art" style="background:${def.bg};">${renderSeedPacketSvg(s.type)}</div>
                 <span class="vase-seed-name">${esc(def.name)}</span>
                 <span style="font-size:0.56rem;font-weight:800;opacity:0.75;text-transform:uppercase;">${esc(def.role)}</span>
@@ -962,9 +1045,9 @@ export function mountVaseSmasherGame(container, opts = {}) {
           .join('')}
         <span class="tag tag-gold" style="font-size:0.64rem;padding:4px 7px;">RB ▶</span>
         ${
-          selSeedIdx >= 0
+          p1Idx >= 0
             ? `<button type="button" class="btn btn-ghost btn-xs" data-vase-cancel-seed style="margin-left:auto;padding:5px 9px;">✕ Cancel [B]</button>`
-            : `<span class="tag tag-violet" style="margin-left:auto;font-size:0.64rem;">🪏 [B] Dig Up · Hover ☀️ Auto-Collects!</span>`
+            : `<span class="tag tag-violet" style="margin-left:auto;font-size:0.64rem;">🪏 [B] Dig Up · Independent P1/P2 LB/RB!</span>`
         }
       </div>`;
   }
@@ -1036,6 +1119,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
 
   function actOnTile(r, c, actorName = p1Name, actOpts = {}) {
     if (finished || paused || waveTransitionT > 0) return;
+    const actorSlot = actOpts.slot !== undefined ? actOpts.slot : 0;
     const vaseIdx = vases.findIndex((v) => v.r === r && v.c === c);
     if (vaseIdx >= 0) {
       const v = vases.splice(vaseIdx, 1)[0];
@@ -1051,12 +1135,16 @@ export function mountVaseSmasherGame(container, opts = {}) {
       gamepad.rumble(isBossVase ? 'big' : 'tap');
 
       if (v.contentType === 'plant') {
-        seedTray.push({ uid: nextUid++, type: v.contentId });
-        if (!actOpts.preserveSel || selSeedIdx < 0) selSeedIdx = seedTray.length - 1;
-        const d = DEFENDERS[v.contentId];
+        const newSeed = { uid: nextUid++, type: v.contentId };
+        seedTray.push(newSeed);
+        // Only auto-select the newly revealed plant for the player who smashed the vase (NEVER change partner's selection!)
+        if (!actOpts.preserveSel && (actorSlot === 0 || actorSlot === 1)) {
+          setPlayerSelUid(actorSlot, newSeed.uid);
+        }
+        const d = DEFENDERS[v.contentId] || DEFENDERS.pea;
         audio.playArcadeFoley('vase_plant_reveal');
         addCallout(`${d.icon} ${d.name}!`, ctr.x, ctr.y - 10, '#9cf5d2');
-        banterEl.textContent = `🌱 ${actorName} smashed a vase and found ${d.icon} ${d.name}! Move to an open lawn tile & press [A] to plant!`;
+        if (banterEl) banterEl.textContent = `🌱 ${actorName} smashed a vase and found ${d.icon} ${d.name}! Move to an open lawn tile & press [A] to plant!`;
       } else {
         const zt = ZOMBIE_TYPES[v.contentId] || ZOMBIE_TYPES.basic;
         const isBoss = zt.id === 'garg';
@@ -1115,22 +1203,25 @@ export function mountVaseSmasherGame(container, opts = {}) {
       return;
     }
 
-    // Otherwise, plant currently selected defender seed on empty lawn tile!
-    if (seedTray.length === 0 || selSeedIdx < 0 || !seedTray[selSeedIdx]) {
+    // Otherwise, plant THIS player's own selected defender seed on empty lawn tile!
+    const mySeedIdx = actorSlot === 0 || actorSlot === 1 ? getPlayerSelIdx(actorSlot) : -1;
+    if (seedTray.length === 0 || mySeedIdx < 0 || !seedTray[mySeedIdx]) {
       audio.playWarning();
-      banterEl.textContent =
-        seedTray.length > 0
-          ? `🌱 Press [LB / RB] to pick one of your held plants, or move to a vase & press [A] to smash!`
-          : `🏺 No seed packet held — move to a glowing vase and press [A] to smash it!`;
+      if (banterEl) {
+        banterEl.textContent =
+          seedTray.length > 0
+            ? `🌱 ${actorName}: Press [LB / RB] to pick your own plant, or move to a vase & press [A] to smash!`
+            : `🏺 No seed packet held — move to a glowing vase and press [A] to smash it!`;
+      }
       return;
     }
     const existingPlant = plants.find((p) => p.r === r && p.c === c);
-    const picked = seedTray[selSeedIdx];
-    const def = DEFENDERS[picked.type];
+    const picked = seedTray[mySeedIdx];
+    const def = DEFENDERS[picked.type] || DEFENDERS.pea;
 
     // Cherry-Pop can detonate right on any tile!
     if (picked.type === 'cherry') {
-      seedTray.splice(selSeedIdx, 1);
+      consumeSeedAtIndex(mySeedIdx);
       detonateCherry(r, c);
       updateHud();
       return;
@@ -1138,11 +1229,11 @@ export function mountVaseSmasherGame(container, opts = {}) {
 
     if (existingPlant) {
       audio.playWarning();
-      banterEl.textContent = `🌱 That tile already has a defender — pick an open green square!`;
+      if (banterEl) banterEl.textContent = `🌱 That tile already has a defender — pick an open green square!`;
       return;
     }
 
-    seedTray.splice(selSeedIdx, 1);
+    consumeSeedAtIndex(mySeedIdx);
     const ctr = tileCenter(r, c);
     plants.push({
       id: nextUid++,
@@ -1182,12 +1273,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     if (!def) return false;
     if (picked.type !== 'cherry' && plants.some((p) => p.r === r && p.c === c)) return false;
 
-    seedTray.splice(idx, 1);
-    if (selSeedIdx === idx) {
-      selSeedIdx = seedTray.length > 0 ? Math.min(selSeedIdx, seedTray.length - 1) : -1;
-    } else if (selSeedIdx > idx) {
-      selSeedIdx -= 1;
-    }
+    consumeSeedAtIndex(idx);
 
     if (picked.type === 'cherry') {
       detonateCherry(r, c);
@@ -1510,7 +1596,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     if (plan.kind === 'smash') {
       const stillThere = vases.some((v) => v.r === plan.r && v.c === plan.c);
       if (!stillThere) return false;
-      actOnTile(plan.r, plan.c, aiHelperName, { preserveSel: true });
+      actOnTile(plan.r, plan.c, aiHelperName, { preserveSel: true, slot: 'ai' });
       return true;
     }
     return false;
@@ -1594,27 +1680,31 @@ export function mountVaseSmasherGame(container, opts = {}) {
     onRestart: () => mountVaseSmasherGame(container, opts),
     onTeamBoost: (pulse) => {
       if (finished) return;
-      seedTray.push({ uid: nextUid++, type: 'cherry' });
-      selSeedIdx = seedTray.length - 1;
+      const boostSeed = { uid: nextUid++, type: 'cherry' };
+      seedTray.push(boostSeed);
+      if (!coop && !isP2HumanActive() && p1SelUid == null) p1SelUid = boostSeed.uid;
       score += 150;
       addCallout('🍒 CO-OP CHERRY DROP!', W / 2, H * 0.32, '#ffd996');
-      banterEl.textContent = `🤝 ${pulse?.fromName || p2Name} dropped a FREE 🍒 Cherry-Pop Bomb into your Seed Tray (+150 pts)!`;
+      if (banterEl) banterEl.textContent = `🤝 ${pulse?.fromName || p2Name} dropped a FREE 🍒 Cherry-Pop Bomb into your Seed Tray (+150 pts)!`;
       updateHud();
     }
   });
 
   trayEl?.addEventListener('click', (e) => {
     if (e.target.closest('[data-vase-cancel-seed]')) {
-      selSeedIdx = -1;
+      p1SelUid = null;
       audio.playClick();
       renderTray();
       return;
     }
     const b = e.target.closest('[data-vase-pick-seed]');
     if (b) {
-      selSeedIdx = Number(b.getAttribute('data-vase-pick-seed')) || 0;
-      audio.playClick();
-      renderTray();
+      const uid = Number(b.getAttribute('data-vase-pick-seed'));
+      if (seedTray.some((s) => s.uid === uid)) {
+        p1SelUid = uid;
+        audio.playClick();
+        renderTray();
+      }
     }
   });
 
@@ -1680,7 +1770,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
     const r = Math.floor((py - MARGIN_T) / CELL_H);
     if (r >= 0 && r < ROWS && c >= 0 && c < COLS) {
       p1Cur = { r, c };
-      actOnTile(r, c, p1Name);
+      actOnTile(r, c, p1Name, { slot: 0 });
     }
   });
 
@@ -1689,48 +1779,45 @@ export function mountVaseSmasherGame(container, opts = {}) {
     const k = e.key.toLowerCase();
     if (k === 'p') { e.preventDefault(); container.querySelector('[data-mg-qol-pause]')?.click(); return; }
     if (k === 'r') { e.preventDefault(); mountVaseSmasherGame(container, opts); return; }
-    if (k === 'q' && seedTray.length > 0) { selSeedIdx = (selSeedIdx - 1 + seedTray.length) % seedTray.length; renderTray(); return; }
-    if (k === 'e' && seedTray.length > 0) { selSeedIdx = (selSeedIdx + 1) % seedTray.length; renderTray(); return; }
+    if (k === 'q' && seedTray.length > 0) { stepPlayerSeed(0, -1); return; }
+    if (k === 'e' && seedTray.length > 0) { stepPlayerSeed(0, 1); return; }
+    if (coop && e.key === '[' && seedTray.length > 0) { p2HumanTs = performance.now(); stepPlayerSeed(1, -1); return; }
+    if (coop && e.key === ']' && seedTray.length > 0) { p2HumanTs = performance.now(); stepPlayerSeed(1, 1); return; }
     if (k === 'w' || (!coop && e.key === 'ArrowUp')) { e.preventDefault(); p1Cur.r = Math.max(0, p1Cur.r - 1); }
     else if (k === 's' || (!coop && e.key === 'ArrowDown')) { e.preventDefault(); p1Cur.r = Math.min(ROWS - 1, p1Cur.r + 1); }
     else if (k === 'a' || (!coop && e.key === 'ArrowLeft')) { e.preventDefault(); p1Cur.c = Math.max(0, p1Cur.c - 1); }
     else if (k === 'd' || (!coop && e.key === 'ArrowRight')) { e.preventDefault(); p1Cur.c = Math.min(COLS - 1, p1Cur.c + 1); }
-    else if (e.code === 'Space') { e.preventDefault(); actOnTile(p1Cur.r, p1Cur.c, p1Name); }
+    else if (e.code === 'Space') { e.preventDefault(); actOnTile(p1Cur.r, p1Cur.c, p1Name, { slot: 0 }); }
     else if (coop && e.key === 'ArrowUp') { e.preventDefault(); p2HumanTs = performance.now(); p2Cur.r = Math.max(0, p2Cur.r - 1); }
     else if (coop && e.key === 'ArrowDown') { e.preventDefault(); p2HumanTs = performance.now(); p2Cur.r = Math.min(ROWS - 1, p2Cur.r + 1); }
     else if (coop && e.key === 'ArrowLeft') { e.preventDefault(); p2HumanTs = performance.now(); p2Cur.c = Math.max(0, p2Cur.c - 1); }
     else if (coop && e.key === 'ArrowRight') { e.preventDefault(); p2HumanTs = performance.now(); p2Cur.c = Math.min(COLS - 1, p2Cur.c + 1); }
-    else if (coop && e.code === 'Enter') { e.preventDefault(); p2HumanTs = performance.now(); actOnTile(p2Cur.r, p2Cur.c, p2Name); }
+    else if (coop && e.code === 'Enter') { e.preventDefault(); p2HumanTs = performance.now(); actOnTile(p2Cur.r, p2Cur.c, p2Name, { slot: 1 }); }
   };
   window.addEventListener('keydown', onKey);
 
-  // 🎮 EXACT XBOX VASEBREAKER CONTROLS (1P & 2P CO-OP!):
-  // Stick/D-Pad Move · [A] Smash Vase / Place Plant · [B] Cancel Selection / Dig Up Plant
-  // [LB] Previous Plant · [RB] Next Plant · [LT / RT] Collect All Sun on Screen · [Start/Menu] Pause!
+  // 🎮 EXACT XBOX VASEBREAKER CONTROLS (1P & 2P CO-OP — 100% INDEPENDENT P1 & P2 PLANT SELECTION!):
+  // Stick/D-Pad Move · [A] Smash Vase / Place Own Plant · [B] Cancel Own Selection / Dig Up Plant
+  // [LB] Own Previous Plant · [RB] Own Next Plant · [LT / RT] Collect All Sun on Screen · [Start/Menu] Pause!
   gamepad.setMinigameHandler(
     (slot, btn) => {
       if (finished) return;
       const isP2 = slot === 1;
+      const slotNum = isP2 ? 1 : 0;
       if (isP2) p2HumanTs = performance.now();
       const cur = isP2 ? p2Cur : p1Cur;
       const actor = isP2 ? p2Name : p1Name;
-      if (btn === 'PAUSE') { container.querySelector('[data-mg-qol-pause]')?.click(); return; }
+      if (btn === 'PAUSE') { container.querySelector('[data-xbox-menu-open], [data-mg-qol-pause]')?.click(); return; }
       if (paused) return;
       if (btn === 'UP') { cur.r = Math.max(0, cur.r - 1); audio.playArcadeFoley('move'); }
       else if (btn === 'DOWN') { cur.r = Math.min(ROWS - 1, cur.r + 1); audio.playArcadeFoley('move'); }
       else if (btn === 'LEFT') { cur.c = Math.max(0, cur.c - 1); audio.playArcadeFoley('move'); }
       else if (btn === 'RIGHT') { cur.c = Math.min(COLS - 1, cur.c + 1); audio.playArcadeFoley('move'); }
-      else if (btn === 'A') actOnTile(cur.r, cur.c, actor);
-      else if (btn === 'B') cancelOrDigUp(cur.r, cur.c, actor);
-      else if (btn === 'LB' && seedTray.length > 0) {
-        selSeedIdx = selSeedIdx < 0 ? seedTray.length - 1 : (selSeedIdx - 1 + seedTray.length) % seedTray.length;
-        audio.playClick();
-        renderTray();
-      } else if (btn === 'RB' && seedTray.length > 0) {
-        selSeedIdx = selSeedIdx < 0 ? 0 : (selSeedIdx + 1) % seedTray.length;
-        audio.playClick();
-        renderTray();
-      } else if (btn === 'LT' || btn === 'RT') {
+      else if (btn === 'A') actOnTile(cur.r, cur.c, actor, { slot: slotNum });
+      else if (btn === 'B') cancelOrDigUp(cur.r, cur.c, actor, slotNum);
+      else if (btn === 'LB') stepPlayerSeed(slotNum, -1);
+      else if (btn === 'RB') stepPlayerSeed(slotNum, 1);
+      else if (btn === 'LT' || btn === 'RT') {
         collectAllSunOnScreen();
       } else if (btn === 'Y') {
         finish('cashout');
@@ -1739,21 +1826,15 @@ export function mountVaseSmasherGame(container, opts = {}) {
     { dasMs: 145, arrMs: 62, consumeRb: true }
   );
 
-  // Remote Phone 2 immediate human takeover!
+  // Remote Phone 2 immediate human takeover (100% independent P2 plant selection!)
   const unsubRemoteP2 = onRemoteP2Button((btn) => {
     if (finished || paused) return;
     p2HumanTs = performance.now();
-    if (btn === 'A') actOnTile(p2Cur.r, p2Cur.c, p2Name);
-    else if (btn === 'B') cancelOrDigUp(p2Cur.r, p2Cur.c, p2Name);
-    else if (btn === 'LB' && seedTray.length > 0) {
-      selSeedIdx = selSeedIdx < 0 ? seedTray.length - 1 : (selSeedIdx - 1 + seedTray.length) % seedTray.length;
-      audio.playClick();
-      renderTray();
-    } else if (btn === 'RB' && seedTray.length > 0) {
-      selSeedIdx = selSeedIdx < 0 ? 0 : (selSeedIdx + 1) % seedTray.length;
-      audio.playClick();
-      renderTray();
-    } else if (btn === 'LT' || btn === 'RT') {
+    if (btn === 'A') actOnTile(p2Cur.r, p2Cur.c, p2Name, { slot: 1 });
+    else if (btn === 'B') cancelOrDigUp(p2Cur.r, p2Cur.c, p2Name, 1);
+    else if (btn === 'LB') stepPlayerSeed(1, -1);
+    else if (btn === 'RB') stepPlayerSeed(1, 1);
+    else if (btn === 'LT' || btn === 'RT') {
       collectAllSunOnScreen();
     }
   });
@@ -1761,6 +1842,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
   function frame(ts) {
     if (finished) return;
     if (!canvas || !canvas.isConnected) { cleanupVaseSmasher(); return; }
+   try {
     const _raw = (ts - lastTs) / 1000;
     const dt = !Number.isFinite(_raw) || _raw <= 0 || _raw > 0.25 ? 0.016 : Math.min(0.045, _raw);
     lastTs = ts;
@@ -2204,20 +2286,25 @@ export function mountVaseSmasherGame(container, opts = {}) {
     // 1) Draw Lush Hand-Illustrated Twilight Garden Lawn, Porch, Picket Fence & Swaying Daisies!
     drawGardenBackdrop(ctx, W, H, MARGIN_L, MARGIN_T, CELL_W, CELL_H, ROWS, COLS, animT);
 
-    // 2) Live Translucent Ghost-Plant Placement Preview + 3×3 Blast/X-Ray Range Highlight!
+    // 2) Live Translucent Ghost-Plant Placement Preview + 3×3 Blast/X-Ray Range Highlight (100% Independent Per Player!)
     const drawHumanP2 = p2HumanTs > 0 && performance.now() - p2HumanTs < P2_HUMAN_HOLD_MS;
-    const heldSeed = selSeedIdx >= 0 ? seedTray[selSeedIdx] : null;
-    if (heldSeed && !paused) {
-      const previewCursors = (coop || drawHumanP2) && (drawHumanP2 || !allyAiEnabled) ? [p1Cur, p2Cur] : [p1Cur];
-      previewCursors.forEach((cur) => {
+    const p1HeldSeed = getPlayerSelSeed(0);
+    const p2HeldSeed = getPlayerSelSeed(1);
+    if (!paused) {
+      const previewPairs = [{ cur: p1Cur, seed: p1HeldSeed }];
+      if ((coop || drawHumanP2) && (drawHumanP2 || !allyAiEnabled)) {
+        previewPairs.push({ cur: p2Cur, seed: p2HeldSeed });
+      }
+      previewPairs.forEach(({ cur, seed }) => {
+        if (!seed) return;
         const hasVaseHere = vases.some((v) => v.r === cur.r && v.c === cur.c);
         const hasPlantHere = plants.some((p) => p.r === cur.r && p.c === cur.c);
         if (hasVaseHere) return;
-        if (heldSeed.type !== 'cherry' && hasPlantHere) return;
+        if (seed.type !== 'cherry' && hasPlantHere) return;
 
         // Soft 3×3 tactical zone tint for Cherry-Pop or X-Ray Lantern!
-        if (heldSeed.type === 'cherry' || heldSeed.type === 'lantern') {
-          const isCherry = heldSeed.type === 'cherry';
+        if (seed.type === 'cherry' || seed.type === 'lantern') {
+          const isCherry = seed.type === 'cherry';
           ctx.save();
           ctx.fillStyle = isCherry
             ? `rgba(251, 113, 133, ${0.18 + Math.sin(animT * 6) * 0.06})`
@@ -2237,7 +2324,7 @@ export function mountVaseSmasherGame(container, opts = {}) {
         }
 
         const ctr = tileCenter(cur.r, cur.c);
-        drawCuteDefender(ctx, { type: heldSeed.type, hp: 100, maxHp: 100, id: 999 }, ctr.x, ctr.y, animT, {
+        drawCuteDefender(ctx, { type: seed.type, hp: 100, maxHp: 100, id: 999 }, ctr.x, ctr.y, animT, {
           alpha: 0.52 + Math.sin(animT * 5) * 0.08,
           preview: true
         });
@@ -2420,11 +2507,13 @@ export function mountVaseSmasherGame(container, opts = {}) {
       ctx.restore();
     });
 
-    // 9) Animated Pulsing Kawaii L-Bracket Xbox Reticles (P1 Gold + P2 Rose OR Calm Rose-Gold Smart AI Helper!)
+    // 9) Animated Pulsing Kawaii L-Bracket Xbox Reticles (P1 Gold + P2 Rose with distinct names & own held-plant icons!)
     const showAiCursor = allyAiEnabled && !drawHumanP2 && waveTransitionT <= 0;
-    drawCuteReticle(ctx, p1Vis.x, p1Vis.y, CELL_W, CELL_H, '#ffd996', coop || showAiCursor || drawHumanP2 ? p1Name.slice(0, 7) : '', animT);
+    const p1Icon = p1HeldSeed ? ` ${DEFENDERS[p1HeldSeed.type]?.icon || ''}` : '';
+    const p2Icon = p2HeldSeed ? ` ${DEFENDERS[p2HeldSeed.type]?.icon || ''}` : '';
+    drawCuteReticle(ctx, p1Vis.x, p1Vis.y, CELL_W, CELL_H, '#ffd996', coop || showAiCursor || drawHumanP2 ? `${p1Short}${p1Icon}` : p1Icon.trim(), animT);
     if (drawHumanP2 || (coop && !allyAiEnabled)) {
-      drawCuteReticle(ctx, p2Vis.x + 2, p2Vis.y + 2, CELL_W - 4, CELL_H - 4, '#ff7eb6', p2Name.slice(0, 7), animT + 0.8);
+      drawCuteReticle(ctx, p2Vis.x + 2, p2Vis.y + 2, CELL_W - 4, CELL_H - 4, '#ff7eb6', `${p2Short}${p2Icon}`, animT + 0.8);
     } else if (showAiCursor) {
       // Soft dotted rose-gold glide path while smoothly moving toward target
       if (aiPartner.state === 'gliding') {
@@ -2585,8 +2674,10 @@ export function mountVaseSmasherGame(container, opts = {}) {
         accent: '#4ade80'
       });
     }
-
-    raf = requestAnimationFrame(frame);
+   } catch (err) {
+    console.warn('[VaseSmasher] frame recovered safely:', err);
+   }
+    if (!finished) raf = requestAnimationFrame(frame);
   }
 
   generateStreakWave(1);

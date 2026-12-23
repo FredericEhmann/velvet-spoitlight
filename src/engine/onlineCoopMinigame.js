@@ -23,12 +23,30 @@ export function getOnlineCoopContext(state, myNameOverride = '') {
   const isOnlineCoop = pCtx.inOnlineParty;
   const localCoopOn = !isOnlineCoop && pCtx.localPlayers >= 2;
   const coopActive = isOnlineCoop || localCoopOn;
-  const p1Name = myNameOverride || worldPresence.getDisplayName(state?.playerName || 'Player 1');
-  const p2Name = isOnlineCoop
+  const rawP1State = String(state?.coop?.players?.p1?.name || state?.playerName || 'Player 1').trim() || 'Player 1';
+  const rawP2State = String(state?.coop?.players?.p2?.name || 'Player 2').trim() || 'Player 2';
+  // In Local Couch 2P Co-Op (e.g. 2 Xbox/PS5 Controllers), Controller 1 is ALWAYS P1 and Controller 2 is ALWAYS P2!
+  // Never let Controller 2 pressing [A] (or a cached world display name matching P2) overwrite P1 with P2's name!
+  let p1Name = localCoopOn
+    ? rawP1State
+    : (myNameOverride || worldPresence.getDisplayName(rawP1State));
+  let p2Name = isOnlineCoop
     ? (pCtx.otherPartyMembers[0]?.name || 'Party Mate')
     : localCoopOn
-    ? (state?.coop?.players?.p2?.name || 'Player 2')
-    : pCtx.aiCompanion.name;
+    ? rawP2State
+    : (pCtx.aiCompanion?.name || rawP2State);
+  p1Name = String(p1Name || 'Player 1').trim() || 'Player 1';
+  p2Name = String(p2Name || 'Partner').trim() || 'Partner';
+  if (p1Name.toLowerCase() === p2Name.toLowerCase()) {
+    if (rawP1State.toLowerCase() !== p2Name.toLowerCase()) {
+      p1Name = rawP1State;
+    } else if (rawP2State.toLowerCase() !== p1Name.toLowerCase()) {
+      p2Name = rawP2State;
+    } else {
+      p1Name = `${p1Name} (P1)`;
+      p2Name = `${p2Name} (P2)`;
+    }
+  }
   const totalTeamCount = pCtx.humanCount;
   const matchTeamSize = pCtx.teamSize;
   const teamBonusPct = totalTeamCount >= 3 ? 35 : totalTeamCount === 2 ? 25 : 0;

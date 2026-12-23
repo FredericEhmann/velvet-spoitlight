@@ -6538,58 +6538,74 @@ document.addEventListener('click', (e) => {
         opts.arenaMatch.matchup = activeMatchup;
       }
       setActiveMatchMmrBanner(activeMatchup);
-      if (arcKind === 'arcade_tetris') mountCoopTetrisMinigame(root, opts);
-      else if (arcKind === 'arcade_wordle') mountWordle2v2Game(root, opts);
-      else if (arcKind === 'arcade_dust2') mountDust2Arena3d(root, opts);
-      else if (arcKind === 'arcade_zerg_2v2') mountZergSwarmRts(root, opts);
-      else if (arcKind === 'arcade_mario_maker') mountMarioMakerCoop(root, opts);
-      else if (arcKind === 'arcade_ilonggo_lingo') mountIlonggoLingo(root, opts);
-      else if (arcKind === 'arcade_hearthstone_2v2') mountHearthstone2v2Game(root, opts);
-      else if (arcKind === 'arcade_magic_2v2') mountMagic2v2Game(root, opts);
-      else if (arcKind === 'arcade_fifa_3d') mountFifa3dGame(root, opts);
-      else if (arcKind === 'arcade_wow_3d') mountWowDungeons3d(root, { ...opts, state });
-      else if (arcKind === 'arcade_gt_3d') mountGranTurismo3dGame(root, opts);
-      else if (arcKind === 'arcade_f1_3d') mountFormula13dGame(root, opts);
-      else if (arcKind === 'arcade_rocket_league_3d') mountRocketLeague3dGame(root, opts);
-      else if (arcKind === 'arcade_trackmania_3d') mountTrackmania3dGame(root, opts);
-      else if (arcKind === 'arcade_tennis') mountCoopTennisMinigame(root, opts);
-      else if (arcKind === 'arcade_vase_smasher') mountVaseSmasherGame(root, opts);
-      else if (arcKind === 'arcade_jumprun') mountCoopJumpRunGame(root, opts);
-      else if (arcKind === 'arcade_merienda_kitchen') mountMeriendaKitchenGame(root, opts);
-      else if (arcKind === 'arcade_heartbeat_harmony') mountHeartbeatHarmonyGame(root, opts);
-      else if (arcKind === 'arcade_bug_bomber') mountBugBomber2v2(root, opts);
-      else if (arcKind === 'arcade_mvc2') mountMvc2Arena2v2(root, opts);
-      else if (arcKind === 'arcade_contra') mountContra2v2(root, opts);
-      else if (arcKind === 'arcade_baby_puzzle') mountBabyPuzzleFighter2v2(root, opts);
-      else if (arcKind === 'arcade_moba') mountVelvetMoba2v2(root, opts);
-      else if (arcKind === 'arcade_paperio') mountPaperIo2v2(root, opts);
-      else if (arcKind === 'arcade_brick_breaker') mountBrickBreaker2p(root, opts);
-      else if (arcKind === 'arcade_element_td') mountElementTd2v2(root, opts);
-      else if (arcKind === 'arcade_legion_td') mountLegionTd2v2(root, opts);
-      else if (arcKind === 'arcade_clash_royale') mountClashRoyale2v2(root, opts);
-      else if (arcKind === 'arcade_chess_2v2') mountChess2v2(root, opts);
-      else if (arcKind === 'arcade_sudoku_2v2') mountSudoku2v2(root, opts);
-      else if (arcKind === 'arcade_chore_2v2') mountChoreRush2v2(root, opts);
-      else if (arcKind === 'arcade_soulcalibur_3d') mountSoulCalibur3dGame(root, opts);
-      else if (arcKind === 'arcade_petty_ungodliness') mountPettyUngodlinessGame(root, opts);
-      else if (arcKind === 'arcade_creature_crush') mountCreatureCrushDcg(root, opts);
-      else if (arcKind === 'fetzer_kart') mountFetzerKart2v2(root, opts);
-      else if (arcKind === 'fetzer_vampire') mountVampireVelvet2v2(root, opts);
-      else if (arcKind === 'fetzer_ambush') mountInfantryAmbush(root, opts);
-      else if (arcKind === 'fetzer_memes') mountAvoidingMemes(root, opts);
-      else if (arcKind === 'fetzer_hangtime') mountCrazyHangtime2v2(root, opts);
-      else if (arcKind === 'fetzer_skate') mountFetzerSkatepark(root, opts);
-      else if (arcKind === 'fetzer_olymp_cards') mountOlympCardsGame(root, opts);
-      else if (arcKind === 'fetzer_tictacno') mountTicTacNoGame(root, opts);
-      else if (arcKind === 'fetzer_chess_br') mountChessBrGame(root, opts);
-      else if (arcKind === 'fetzer_hashtag') mountHashtagQuizGame(root, opts);
-      else if (arcKind === 'fetzer_rhyme') mountRhymeRoyaleGame(root, opts);
-      else if (arcKind === 'fetzer_story_tts') mountStoryTtsGame(root, opts);
-      else if (arcKind === 'fetzer_journal') mountCoupleJournalGame(root, opts);
-      else if (arcKind === 'fetzer_mixed_dating') mountMixedDatingGame(root, opts);
-      else if (arcKind === 'fetzer_cards_party') mountFetzerPartySuite(root, opts);
-      else if (arcKind === 'fetzer_family_home') mountFamilyHomePhotoSim(root, opts);
-      else mountCoopBejeweledMinigame(root, opts);
+      // Guarantee distinct P1 vs P2 display names across every arcade game (prevents duplicate reticles/banners!)
+      if (opts.p1Name && opts.p2Name && String(opts.p1Name).trim().toLowerCase() === String(opts.p2Name).trim().toLowerCase()) {
+        const sP1 = String(state?.coop?.players?.p1?.name || state?.playerName || '').trim();
+        const sP2 = String(state?.coop?.players?.p2?.name || '').trim();
+        if (sP1 && sP1.toLowerCase() !== String(opts.p2Name).trim().toLowerCase()) opts.p1Name = sP1;
+        else if (sP2 && sP2.toLowerCase() !== String(opts.p1Name).trim().toLowerCase()) opts.p2Name = sP2;
+        else opts.p2Name = `${opts.p2Name} (P2)`;
+      }
+      try {
+        if (arcKind === 'arcade_tetris') mountCoopTetrisMinigame(root, opts);
+        else if (arcKind === 'arcade_wordle') mountWordle2v2Game(root, opts);
+        else if (arcKind === 'arcade_dust2') mountDust2Arena3d(root, opts);
+        else if (arcKind === 'arcade_zerg_2v2') mountZergSwarmRts(root, opts);
+        else if (arcKind === 'arcade_mario_maker') mountMarioMakerCoop(root, opts);
+        else if (arcKind === 'arcade_ilonggo_lingo') mountIlonggoLingo(root, opts);
+        else if (arcKind === 'arcade_hearthstone_2v2') mountHearthstone2v2Game(root, opts);
+        else if (arcKind === 'arcade_magic_2v2') mountMagic2v2Game(root, opts);
+        else if (arcKind === 'arcade_fifa_3d') mountFifa3dGame(root, opts);
+        else if (arcKind === 'arcade_wow_3d') mountWowDungeons3d(root, { ...opts, state });
+        else if (arcKind === 'arcade_gt_3d') mountGranTurismo3dGame(root, opts);
+        else if (arcKind === 'arcade_f1_3d') mountFormula13dGame(root, opts);
+        else if (arcKind === 'arcade_rocket_league_3d') mountRocketLeague3dGame(root, opts);
+        else if (arcKind === 'arcade_trackmania_3d') mountTrackmania3dGame(root, opts);
+        else if (arcKind === 'arcade_tennis') mountCoopTennisMinigame(root, opts);
+        else if (arcKind === 'arcade_vase_smasher') mountVaseSmasherGame(root, opts);
+        else if (arcKind === 'arcade_jumprun') mountCoopJumpRunGame(root, opts);
+        else if (arcKind === 'arcade_merienda_kitchen') mountMeriendaKitchenGame(root, opts);
+        else if (arcKind === 'arcade_heartbeat_harmony') mountHeartbeatHarmonyGame(root, opts);
+        else if (arcKind === 'arcade_bug_bomber') mountBugBomber2v2(root, opts);
+        else if (arcKind === 'arcade_mvc2') mountMvc2Arena2v2(root, opts);
+        else if (arcKind === 'arcade_contra') mountContra2v2(root, opts);
+        else if (arcKind === 'arcade_baby_puzzle') mountBabyPuzzleFighter2v2(root, opts);
+        else if (arcKind === 'arcade_moba') mountVelvetMoba2v2(root, opts);
+        else if (arcKind === 'arcade_paperio') mountPaperIo2v2(root, opts);
+        else if (arcKind === 'arcade_brick_breaker') mountBrickBreaker2p(root, opts);
+        else if (arcKind === 'arcade_element_td') mountElementTd2v2(root, opts);
+        else if (arcKind === 'arcade_legion_td') mountLegionTd2v2(root, opts);
+        else if (arcKind === 'arcade_clash_royale') mountClashRoyale2v2(root, opts);
+        else if (arcKind === 'arcade_chess_2v2') mountChess2v2(root, opts);
+        else if (arcKind === 'arcade_sudoku_2v2') mountSudoku2v2(root, opts);
+        else if (arcKind === 'arcade_chore_2v2') mountChoreRush2v2(root, opts);
+        else if (arcKind === 'arcade_soulcalibur_3d') mountSoulCalibur3dGame(root, opts);
+        else if (arcKind === 'arcade_petty_ungodliness') mountPettyUngodlinessGame(root, opts);
+        else if (arcKind === 'arcade_creature_crush') mountCreatureCrushDcg(root, opts);
+        else if (arcKind === 'fetzer_kart') mountFetzerKart2v2(root, opts);
+        else if (arcKind === 'fetzer_vampire') mountVampireVelvet2v2(root, opts);
+        else if (arcKind === 'fetzer_ambush') mountInfantryAmbush(root, opts);
+        else if (arcKind === 'fetzer_memes') mountAvoidingMemes(root, opts);
+        else if (arcKind === 'fetzer_hangtime') mountCrazyHangtime2v2(root, opts);
+        else if (arcKind === 'fetzer_skate') mountFetzerSkatepark(root, opts);
+        else if (arcKind === 'fetzer_olymp_cards') mountOlympCardsGame(root, opts);
+        else if (arcKind === 'fetzer_tictacno') mountTicTacNoGame(root, opts);
+        else if (arcKind === 'fetzer_chess_br') mountChessBrGame(root, opts);
+        else if (arcKind === 'fetzer_hashtag') mountHashtagQuizGame(root, opts);
+        else if (arcKind === 'fetzer_rhyme') mountRhymeRoyaleGame(root, opts);
+        else if (arcKind === 'fetzer_story_tts') mountStoryTtsGame(root, opts);
+        else if (arcKind === 'fetzer_journal') mountCoupleJournalGame(root, opts);
+        else if (arcKind === 'fetzer_mixed_dating') mountMixedDatingGame(root, opts);
+        else if (arcKind === 'fetzer_cards_party') mountFetzerPartySuite(root, opts);
+        else if (arcKind === 'fetzer_family_home') mountFamilyHomePhotoSim(root, opts);
+        else mountCoopBejeweledMinigame(root, opts);
+      } catch (err) {
+        console.error('[ArcadeLaunch] mount error recovered safely:', arcKind, err);
+        toast(`⚠️ Recovered from a launch hiccup in ${arcKind} — returning cleanly to Arcade!`);
+        cleanupAllModalRuntimes({ preserveVoice: true });
+        openModal(renderStoryArcadeHubModal(state, charDef, ui.arcadeStakes, ui.arcadeDeviceFilter, ui.arcadeCategoryFilter), { preserveVoice: true });
+        return;
+      }
 
       // Universal Live AI Ally Flirting & Voiced Opponent Reaction Bridge for ALL other games!
       // (Automatically steps aside if the mounted game started its own dedicated createAllyHypeSession!)
@@ -6607,15 +6623,19 @@ document.addEventListener('click', (e) => {
         'fetzer_mixed_dating'
       ]);
       if (!LOBBY_SELF_FLIRT_GAMES.has(arcKind) && arcKind !== 'arcade_ilonggo_lingo') {
-        const gMetaStart = getStoryArcadeById(arcKind);
-        startUniversalGameHypeSession({
-          gameId: arcKind,
-          gameTitle: gMetaStart?.name || arcKind,
-          charId,
-          isAiAlly: partyCtx.isAiAllyMode,
-          hasOpponents: !COOP_ONLY_NO_OPP_GAMES.has(arcKind),
-          announceStart: true
-        });
+        try {
+          const gMetaStart = getStoryArcadeById(arcKind);
+          startUniversalGameHypeSession({
+            gameId: arcKind,
+            gameTitle: gMetaStart?.name || arcKind,
+            charId,
+            isAiAlly: partyCtx.isAiAllyMode,
+            hasOpponents: !COOP_ONLY_NO_OPP_GAMES.has(arcKind),
+            announceStart: true
+          });
+        } catch (err) {
+          console.warn('[ArcadeLaunch] hype session skipped safely:', err);
+        }
       }
     };
 
