@@ -2396,15 +2396,19 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
       addFloat('⬆️ AIRBORNE!', foe.x, foe.y - 38, '#fef08a', 12.5);
     }
 
-    // Authentic MLBB Turret Hero-Aggro Alert: attacking an enemy hero while inside ANY enemy turret's range
-    // immediately switches that turret off minions onto the attacking hero!
-    function alertTurretsForHeroAttack(attackerHero, victim) {
+    // Authentic MLBB Turret Hero-Aggro Alert: ONLY instalocks onto you when you attack an enemy hero
+    // WHILE YOU ARE INSIDE THAT TURRET'S EXACT RANGE (<= tur.range)!
+    function alertTurretsForHeroAttack(attackerHero, victim, { castFromX = null, castFromY = null } = {}) {
       if (!attackerHero || !attackerHero.isHero || attackerHero.hp <= 0) return;
       if (!victim || !victim.isHero || attackerHero.team === victim.team) return;
       Object.values(structures).forEach((tur) => {
         if ((!tur.isTurret && !tur.isNexus) || tur.hp <= 0 || tur.team !== victim.team) return;
-        const attDist = Math.hypot(attackerHero.x - tur.x, attackerHero.y - tur.y);
-        if (attDist <= tur.range + 12) {
+        const curDist = Math.hypot(attackerHero.x - tur.x, attackerHero.y - tur.y);
+        const srcDist = (castFromX !== null && castFromY !== null)
+          ? Math.hypot(castFromX - tur.x, castFromY - tur.y)
+          : curDist;
+        // Must be inside exact turret range BOTH when attacking and right now — attacking from outside range NEVER instalocks!
+        if (curDist <= tur.range && srcDist <= tur.range) {
           const alreadyLocked = tur.aggroHero === attackerHero || tur.lockedTarget === attackerHero;
           tur.aggroHero = attackerHero;
           if (tur.lockedTarget !== attackerHero) {
@@ -2430,12 +2434,13 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
     }
 
     // Individual Hero Damage (with Tigreon Fearless 4-stack basic/turret Immunity & authentic Turret Aggro!)
-    function damageHero(victim, rawDmg, attackerTeam, attackerHero = null, { isBasicOrTurret = false, execute = false, isTurretShot = false } = {}) {
+    function damageHero(victim, rawDmg, attackerTeam, attackerHero = null, { isBasicOrTurret = false, execute = false, isTurretShot = false, castFromX = null, castFromY = null, noTurretAggro = false } = {}) {
       if (!victim || victim.hp <= 0) return;
 
-      // Drawing enemy turret aggro happens even if the enemy hero blocks/shields the hit!
-      if (attackerHero && attackerHero.isHero) {
-        alertTurretsForHeroAttack(attackerHero, victim);
+      // Drawing enemy turret aggro happens even if the enemy hero blocks/shields the hit —
+      // ONLY when directly attacked by a hero while inside that turret's range (not by summons or out-of-range casts)!
+      if (attackerHero && attackerHero.isHero && !noTurretAggro) {
+        alertTurretsForHeroAttack(attackerHero, victim, { castFromX, castFromY });
       }
 
       // Tigreon Passive — FEARLESS: 4 stacks completely blocks the next basic attack or turret shot!
@@ -2755,7 +2760,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
       });
     }
 
-    function applyAreaHit(h, cx, cy, radius, dmg, { slow = 0, stun = 0, airborne = 0, pull = false, pushAng = null, execute = false } = {}) {
+    function applyAreaHit(h, cx, cy, radius, dmg, { slow = 0, stun = 0, airborne = 0, pull = false, pushAng = null, execute = false, castFromX = null, castFromY = null, noTurretAggro = false } = {}) {
       heroes.forEach((foe) => {
         if (foe.team !== h.team && foe.hp > 0 && Math.hypot(foe.x - cx, foe.y - cy) <= radius) {
           if (slow > 0) foe.slowT = Math.max(foe.slowT, slow);
@@ -2770,7 +2775,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
             foe.y = Math.max(LANE_TOP, Math.min(LANE_BOT, foe.y + Math.sin(pushAng) * 42));
             resolveWallCollision(foe, 18);
           }
-          damageHero(foe, dmg, h.team, h, { execute });
+          damageHero(foe, dmg, h.team, h, { execute, castFromX, castFromY, noTurretAggro });
         }
       });
       spawns.forEach((sp) => {
@@ -2827,9 +2832,9 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         addRing(tgt.x, tgt.y, 26, h.def.accent || '#fde047', 6);
         if (h.team === 'blue') audio.playArcadeFoley('squash_slam');
       } else if (shots.length < 95) {
-        if (tgt.isHero) alertTurretsForHeroAttack(h, tgt);
+        if (tgt.isHero) alertTurretsForHeroAttack(h, tgt, { castFromX: h.x, castFromY: h.y });
         shots.push({
-          x: h.x, y: h.y, owner: h, isBasic: true,
+          x: h.x, y: h.y, owner: h, isBasic: true, castFromX: h.x, castFromY: h.y,
           vx: Math.cos(ang) * 520, vy: Math.sin(ang) * 520,
           team: h.team, dmg,
           col: h.def.accent || h.colA, r: 7, pierce: false, slow: 0, stun: 0, life: 0.9
@@ -2884,6 +2889,8 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
           pendingWaves.push({
             delay: w * 0.17,
             owner: h,
+            castFromX: h.x,
+            castFromY: h.y,
             x: h.x + Math.cos(ang) * (76 + w * 78),
             y: h.y + Math.sin(ang) * (76 + w * 78),
             r: 58 + w * 18,
@@ -2912,7 +2919,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         if (h.team === 'blue') audio.playArcadeFoley('lantern_reveal');
       } else if (sk.kind === 'line') {
         shots.push({
-          x: h.x, y: h.y, owner: h, vx: Math.cos(ang) * 590, vy: Math.sin(ang) * 590,
+          x: h.x, y: h.y, owner: h, castFromX: h.x, castFromY: h.y, vx: Math.cos(ang) * 590, vy: Math.sin(ang) * 590,
           team: h.team, dmg: (sk.dmg || 64) + lvlBonus, col: sk.color, r: 12, pierce: true, slow: sk.slow || 0, stun: 0, life: 0.85
         });
         addFloat(`${sk.icon} ${sk.name}!`, h.x, h.y - 28, sk.color, 13);
@@ -2921,7 +2928,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         [-0.24, 0.24].forEach((off) => {
           const a = ang + off;
           shots.push({
-            x: h.x, y: h.y, owner: h, vx: Math.cos(a) * 565, vy: Math.sin(a) * 565,
+            x: h.x, y: h.y, owner: h, castFromX: h.x, castFromY: h.y, vx: Math.cos(a) * 565, vy: Math.sin(a) * 565,
             team: h.team, dmg: (sk.dmg || 52) + lvlBonus * 0.75, col: sk.color, r: 11, pierce: true, slow: 0, stun: 0, life: 0.72
           });
         });
@@ -2929,7 +2936,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         if (h.team === 'blue') audio.playArcadeFoley('dash_whoosh');
       } else if (sk.kind === 'tornado') {
         shots.push({
-          x: h.x, y: h.y, owner: h, vx: Math.cos(ang) * 475, vy: Math.sin(ang) * 475,
+          x: h.x, y: h.y, owner: h, castFromX: h.x, castFromY: h.y, vx: Math.cos(ang) * 475, vy: Math.sin(ang) * 475,
           team: h.team, dmg: (sk.dmg || 68) + lvlBonus, col: sk.color, r: 16, pierce: true, slow: 1.5, stun: sk.stun || 1.15, airborne: 0.95, life: 0.86, isTornado: true
         });
         addFloat(`🌪️ ${sk.name}!`, h.x, h.y - 28, sk.color, 13);
@@ -2944,7 +2951,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
       } else if (sk.kind === 'dot_zone') {
         const pt = resolveAimPoint(h, aimData, sk.range);
         zones.push({
-          kind: 'dot', team: h.team, owner: h, x: pt.x, y: pt.y,
+          kind: 'dot', team: h.team, owner: h, castFromX: h.x, castFromY: h.y, x: pt.x, y: pt.y,
           r: sk.radius || 92, col: sk.color, dmg: (sk.dmg || 20) + h.lvl * 3,
           slow: sk.slow || 0, life: sk.dur || 3.0, tick: 0.1
         });
@@ -3046,12 +3053,12 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         if (h.team === 'blue') { audio.playArcadeFoley(isMega ? 'boss_gargantuar_roar' : 'egg_hatch'); if (isMega) screenPunch(); }
       } else if (sk.kind === 'mind_eater') {
         shots.push({
-          x: h.x, y: h.y, owner: h, vx: Math.cos(ang) * 585, vy: Math.sin(ang) * 585,
+          x: h.x, y: h.y, owner: h, castFromX: h.x, castFromY: h.y, vx: Math.cos(ang) * 585, vy: Math.sin(ang) * 585,
           team: h.team, dmg: (sk.dmg || 66) + lvlBonus, col: '#e879f9', r: 12, pierce: true, slow: 0, stun: sk.stun || 0.9, life: 0.8
         });
         spawns.filter((s) => s.ownerId === h.id).forEach((sp) => {
           shots.push({
-            x: sp.x, y: sp.y, owner: h, vx: Math.cos(ang) * 585, vy: Math.sin(ang) * 585,
+            x: sp.x, y: sp.y, owner: h, noTurretAggro: true, vx: Math.cos(ang) * 585, vy: Math.sin(ang) * 585,
             team: h.team, dmg: (sk.dmg || 56) + lvlBonus * 0.8, col: '#f0abfc', r: 11, pierce: true, slow: 0, stun: 0.7, life: 0.8
           });
         });
@@ -3067,7 +3074,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
       } else if (sk.kind === 'air_strike') {
         const pt = resolveAimPoint(h, aimData, sk.range);
         zones.push({
-          kind: 'air_strike', team: h.team, owner: h, x: pt.x, y: pt.y,
+          kind: 'air_strike', team: h.team, owner: h, castFromX: h.x, castFromY: h.y, x: pt.x, y: pt.y,
           r: sk.radius || 148, col: '#fbbf24', dmg: (sk.dmg || 56) + lvlBonus, life: sk.dur || 3.2, tick: 0.12
         });
         addRing(pt.x, pt.y, sk.radius || 148, '#fb7185', 16);
@@ -3076,7 +3083,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
       } else if (sk.kind === 'windstorm') {
         const pt = resolveAimPoint(h, aimData, sk.range);
         zones.push({
-          kind: 'windstorm', team: h.team, owner: h, x: pt.x, y: pt.y,
+          kind: 'windstorm', team: h.team, owner: h, castFromX: h.x, castFromY: h.y, x: pt.x, y: pt.y,
           r: sk.radius || 145, col: '#2dd4bf', dmg: (sk.dmg || 165) + lvlBonus * 1.4, life: sk.dur || 1.25, detonated: false
         });
         addRing(pt.x, pt.y, sk.radius || 145, '#5eead4', 14);
@@ -3615,7 +3622,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
           const pw = pendingWaves[i];
           pw.delay -= dt;
           if (pw.delay <= 0) {
-            applyAreaHit(pw.owner, pw.x, pw.y, pw.r, pw.dmg, { slow: pw.slow });
+            applyAreaHit(pw.owner, pw.x, pw.y, pw.r, pw.dmg, { slow: pw.slow, castFromX: pw.castFromX ?? null, castFromY: pw.castFromY ?? null });
             addRing(pw.x, pw.y, pw.r, '#60a5fa', 12);
             zones.push({ kind: 'fissure', x: pw.x, y: pw.y, r: pw.r, ang: pw.ang, life: 0.9 });
             if (pw.owner.team === 'blue') audio.playArcadeFoley('pea_pop');
@@ -4068,7 +4075,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
           sp.beamTo = foe ? { x: foe.x, y: foe.y } : null;
           if (foe && sp.cd <= 0) {
             sp.cd = sp.mega ? 0.42 : 0.65;
-            if (foe.isHero) damageHero(foe, sp.dmg, sp.team, sp.owner);
+            if (foe.isHero) damageHero(foe, sp.dmg, sp.team, sp.owner, { noTurretAggro: true });
             else foe.hp = Math.max(0, foe.hp - sp.dmg);
           }
         }
@@ -4081,7 +4088,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
             z.tick -= dt;
             if (z.tick <= 0) {
               z.tick = 0.45;
-              applyAreaHit(z.owner, z.x, z.y, z.r, z.dmg, { slow: z.slow || 0 });
+              applyAreaHit(z.owner, z.x, z.y, z.r, z.dmg, { slow: z.slow || 0, castFromX: z.castFromX ?? null, castFromY: z.castFromY ?? null });
             }
           } else if (z.kind === 'heal_dome') {
             z.tick -= dt;
@@ -4095,7 +4102,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
               z.tick = 0.72;
               const mx = z.x + (Math.random() - 0.5) * z.r * 0.9;
               const my = z.y + (Math.random() - 0.5) * z.r * 0.9;
-              applyAreaHit(z.owner, mx, my, 84, z.dmg, {});
+              applyAreaHit(z.owner, mx, my, 84, z.dmg, { castFromX: z.castFromX ?? null, castFromY: z.castFromY ?? null });
               addRing(mx, my, 84, '#fde047', 12);
               zones.push({ kind: 'meteor_flash', x: mx, y: my, life: 0.36 });
               if (z.team === 'blue') audio.playArcadeFoley('cherry_boom');
@@ -4110,7 +4117,7 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
             });
             if (z.life <= 0.1 && !z.detonated) {
               z.detonated = true;
-              applyAreaHit(z.owner, z.x, z.y, z.r, z.dmg, { stun: 1.0 });
+              applyAreaHit(z.owner, z.x, z.y, z.r, z.dmg, { stun: 1.0, castFromX: z.castFromX ?? null, castFromY: z.castFromY ?? null });
               addRing(z.x, z.y, z.r * 1.15, '#99f6e4', 18);
               if (z.team === 'blue') { audio.playArcadeFoley('ko_boom'); screenPunch(); }
             }
@@ -4168,33 +4175,36 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
         }
 
         // Authentic MLBB Turret Defense:
-        //   1) Attacking an enemy hero inside turret range switches turret aggro straight onto the attacker!
-        //   2) Sticky target lock until target dies or leaves turret range!
-        //   3) HUGE ramping Hero damage (155–180 base, +35% per consecutive hit) vs. GENTLE Minion damage (13)!
-        //   4) Guaranteed homing energy bolts so minions cannot block shots locked onto a diving hero!
+        //   1) INSTALOCK ONLY when a hero attacks an enemy hero while INSIDE exact turret range (<= tur.range)!
+        //   2) Without hero-attack aggro, Minions / Dawn Titan / Spawns ALWAYS take priority over heroes (even if they arrive a split-second after you)!
+        //   3) Stepping into an empty turret without minions has a clean lock-on windup (no frame-0 instalock!)
+        //   4) Exact range boundary matching the drawn turret circle + guaranteed homing bolts!
         const pickTurretTarget = (tur) => {
-          const inRange = (t) => t && t.hp > 0 && Math.hypot(t.x - tur.x, t.y - tur.y) <= tur.range + 10;
+          const inRange = (t) => t && t.hp > 0 && Math.hypot(t.x - tur.x, t.y - tur.y) <= tur.range;
           if (tur.aggroHero && !inRange(tur.aggroHero)) {
             tur.aggroHero = null;
           }
+          // Priority 1: Hero who directly attacked an enemy hero while inside turret range (INSTALOCKED!)
           if (tur.aggroHero) return tur.aggroHero;
-          if (tur.lockedTarget && inRange(tur.lockedTarget)) return tur.lockedTarget;
-          // Fresh target priority: Dawn Titan / Minions / Spawns first, then enemy Heroes!
+          // Priority 2: Minions / Dawn Titan / Spawns inside exact turret range ALWAYS beat non-aggro heroes!
+          if (tur.lockedTarget && !tur.lockedTarget.isHero && inRange(tur.lockedTarget)) return tur.lockedTarget;
           const foeMinions = [
             ...minions.filter((m) => m.team !== tur.team && m.hp > 0),
             ...spawns.filter((sp) => sp.team !== tur.team && sp.hp > 0)
           ];
-          let best = null; let bestD = tur.range + 4;
+          let best = null; let bestD = tur.range;
           for (const m of foeMinions) {
             const d = Math.hypot(m.x - tur.x, m.y - tur.y);
-            if (d < bestD) { bestD = d; best = m; }
+            if (d <= bestD) { bestD = d; best = m; }
           }
           if (best) return best;
-          bestD = tur.range + 6;
+          // Priority 3: Only target a non-aggro hero when ZERO enemy minions/spawns are inside turret range!
+          if (tur.lockedTarget && tur.lockedTarget.isHero && inRange(tur.lockedTarget)) return tur.lockedTarget;
+          bestD = tur.range;
           for (const h of heroes) {
             if (h.team !== tur.team && h.hp > 0) {
               const d = Math.hypot(h.x - tur.x, h.y - tur.y);
-              if (d < bestD) { bestD = d; best = h; }
+              if (d <= bestD) { bestD = d; best = h; }
             }
           }
           return best;
@@ -4242,9 +4252,13 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
           if (foe !== prevTarget) {
             tur.lockedTarget = foe || null;
             tur.heroHitStreak = 0;
-            if (foe && foe.isHero && foe.id === 'p1' && tur.team === 'red' && (tur.warnCd || 0) <= 0) {
+            // Without hero-attack aggro, give a brief target-acquire windup instead of frame-0 instalock!
+            if (foe && foe.isHero && tur.aggroHero !== foe) {
+              tur.cd = Math.max(tur.cd, 0.65);
+            }
+            if (foe && foe.isHero && foe.id === 'p1' && tur.team === 'red' && tur.aggroHero !== foe && (tur.warnCd || 0) <= 0) {
               tur.warnCd = 1.6;
-              addFloat(tur.isNexus ? '⚠️ BASE LASER LOCK!' : '⚠️ TURRET LOCK!', foe.x, foe.y - 36, '#fb7185', 14);
+              addFloat(tur.isNexus ? '⚠️ NO MINIONS — BASE LOCK!' : '⚠️ NO MINIONS — TURRET LOCK!', foe.x, foe.y - 36, '#fb7185', 13.5);
               audio.playWarning();
             }
           }
@@ -4324,7 +4338,12 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
                 if (s.slow > 0) h.slowT = Math.max(h.slowT, s.slow);
                 if (s.stun > 0) h.stunT = Math.max(h.stunT, s.stun);
                 if (s.airborne > 0) launchAirborne(h, s.airborne);
-                damageHero(h, s.dmg, s.team, s.owner || null, { isBasicOrTurret: Boolean(s.isBasic) });
+                damageHero(h, s.dmg, s.team, s.owner || null, {
+                  isBasicOrTurret: Boolean(s.isBasic),
+                  castFromX: s.castFromX ?? null,
+                  castFromY: s.castFromY ?? null,
+                  noTurretAggro: Boolean(s.noTurretAggro)
+                });
                 hit = true; break;
               }
             }
@@ -4845,7 +4864,9 @@ export function mountVelvetLegendsMoba(container, opts = {}) {
 
         if ((st.isTurret || isNexus) && st.team === 'red' && Math.hypot(heroes[0].x - st.x, heroes[0].y - st.y) < st.range + 95) {
           const lockedOnP1 = st.lockedTarget === heroes[0] || st.aggroHero === heroes[0];
-          const hasBlueMinionsInTurret = minions.some((m) => m.team === 'blue' && m.hp > 0 && Math.hypot(m.x - st.x, m.y - st.y) <= st.range);
+          const hasBlueMinionsInTurret =
+            minions.some((m) => m.team === 'blue' && m.hp > 0 && Math.hypot(m.x - st.x, m.y - st.y) <= st.range) ||
+            spawns.some((sp) => sp.team === 'blue' && sp.hp > 0 && Math.hypot(sp.x - st.x, sp.y - st.y) <= st.range);
           if (lockedOnP1) {
             // Bright Flashing Crimson Danger Ring when the Enemy Turret is actively locked onto YOU!
             const pulseAlpha = 0.78 + Math.sin(animT * 18) * 0.22;
