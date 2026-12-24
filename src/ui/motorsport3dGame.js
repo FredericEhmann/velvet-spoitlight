@@ -1363,10 +1363,12 @@ function mountMotorsport3dSeries(container, opts = {}, series = 'gt') {
         glEngine.beginFrame(race.camPos2, race.camTgt2, { fovDeg: fov2, near: 0.35, far: 640, splitViewport: vp2 });
         drawMotorsport3dScene();
         resetWebGlFullViewport(glEngine.gl, glCanvas);
+        glEngine.endFrame();
       } else {
         resetWebGlFullViewport(glEngine.gl, glCanvas);
         glEngine.beginFrame(race.camPos, race.camTgt, { fovDeg: fov1, near: 0.35, far: 640 });
         drawMotorsport3dScene();
+        glEngine.endFrame();
       }
 
       // =========================================================================

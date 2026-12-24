@@ -44,6 +44,11 @@ import {
   initGlobalSeasonOverlay
 } from './engine/seasonThemes.js';
 import {
+  cycleVisualFxQuality,
+  getVisualFxButtonLabel,
+  initUniversalVisualFx
+} from './engine/velvetVisualFx.js';
+import {
   clearActiveMatchMmrBanner,
   recordArcadePlayForInput,
   recordMatchStreakOutcome,
@@ -1394,6 +1399,11 @@ function renderHud() {
     seasonBtn.textContent = getSeasonButtonLabel();
     const st = getActiveSeasonTheme();
     seasonBtn.style.borderColor = st?.accent || '';
+  }
+
+  const fxBtn = document.getElementById('btn-visual-fx');
+  if (fxBtn) {
+    fxBtn.textContent = getVisualFxButtonLabel();
   }
 
   const slotsHtml = coopOn
@@ -4638,6 +4648,14 @@ document.addEventListener('click', (e) => {
     audio.playClick();
     renderHud();
     toast(`${nextTheme.icon} Season Theme for ALL Games: ${nextTheme.name} (${getSeasonButtonLabel()})!`);
+    return;
+  }
+
+  if (target.hasAttribute('data-cycle-visual-fx')) {
+    const nextQ = cycleVisualFxQuality();
+    audio.playClick();
+    renderHud();
+    toast(`✨ AAA Visual FX (All 11 Shader & Post-FX): ${nextQ.toUpperCase()}!`);
     return;
   }
 
@@ -10387,6 +10405,7 @@ bootCoopSync().finally(() => {
     }
   });
   initGlobalSeasonOverlay();
+  initUniversalVisualFx();
   startDailyAutoReactMonitor();
   startAutoTimeTicker();
   startDeviceSyncHeartbeat();

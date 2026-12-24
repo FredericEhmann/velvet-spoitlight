@@ -1,14 +1,19 @@
-// Velvet & Spotlight — 🎬🌐 HARDWARE-ACCELERATED WEBGL 3D REALISTIC GRAPHICS ENGINE
+// Velvet & Spotlight — 🎬🌐 HARDWARE-ACCELERATED WEBGL 3D REALISTIC AAA GRAPHICS ENGINE
 // Zero external dependencies (100% offline-first PWA compatible, 60 FPS GPU-accelerated!).
-// Supports WebGL2 with automatic WebGL1 fallback using high-craft PBR-inspired GLSL shaders:
-//   • Directional sunlight + hemisphere sky/ground ambient bounce + Specular/Fresnel metallic clearcoat
-//   • Distance atmospheric horizon fog + emissive brake lights / floodlights / DRS LEDs / sparks
-//   • Procedural mipmapped 2D canvas textures (FIFA mowed striped pitch, F1/GT tarmac & kerbs)
-//   • Articulated 3D Realistic Humanoid Rig (running gait, kick swing, diving GK, animated Trainer!)
-//   • Detailed 3D GT3 Supercars & 3D Formula 1 Open-Wheel Cars (Halo, animated DRS flap, spinning wheels!)
-//   • Closed 3D Catmull-Rom Spline Circuit Mesh Builder (elevation hills, banking, kerbs, walls, gantries!)
+// Full 11-Feature AAA GPU Shader & Multi-Pass Post-Processing Pipeline (WebGL2 + WebGL1):
+//   1. Displacement Mapping (Vertex fBM/wave displacement + fragment fractal relief normal perturbation)
+//   2. Fractal (4-octave GPU fBM & ridged fractal noise for organic terrain, clouds, energy & micro-detail)
+//   3. Alpha Masking (GLSL discard cutouts + feathered soft-shadow, foliage, hex-grid & portal masks)
+//   4. Procedural Textures (GPU world-space brushed metal, carbon weave, turf, tarmac, stone + canvas generators)
+//   5. Soft Shadows (Automatic 12-caster directional PCF penumbra soft shadows onto floors/tracks/pitches)
+//   6. Ambient Occlusion (Ground-contact AO + sphere-caster proximity AO + fractal cavity AO + post-pass SSAO)
+//   7. Planar Reflection (Fresnel mirror-plane floor reflections of sky, lights & 10 tracked scene reflectors)
+//   8. Flow Map (Dual-phase seamless curl-noise UV distortion for water, energy, ripples & mist)
+//   9. Particle System (GPU 3D depth-tested additive particle engine with flow-advected motes, sparks & bursts)
+//  10. Volumetric Lighting (Fullscreen crepuscular sun/floodlight god-rays with animated fractal shafts)
+//  11. Emissive + Bloom (Offscreen HDR FBO emissive extraction + half-res separable Gaussian blur + ACES!)
 
-import { applySeasonToWebGlEnv } from './seasonThemes.js';
+import { applySeasonToWebGlEnv, getActiveSeasonTheme } from './seasonThemes.js';
 
 // =========================================================================
 // 1. FAST 3D MATRIX MATH (Column-Major Float32Array for WebGL)
@@ -130,7 +135,7 @@ export function hexToRgb(hex, alpha = 1) {
 }
 
 // =========================================================================
-// 2. PBR-INSPIRED GLSL SHADERS (Metallic Clearcoat, Fresnel, Fog, Textures)
+// 2. AAA 11-FEATURE PBR GLSL SHADERS + GPU PARTICLES + FBO BLOOM/VOLUMETRIC
 // =========================================================================
 const VERT_SRC = `
   precision highp float;
@@ -140,14 +145,41 @@ const VERT_SRC = `
 
   uniform mat4 uModel;
   uniform mat4 uVP;
+  uniform float uTime;
+  uniform float uDisplacement;
+  uniform float uFlowStrength;
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec2 vUv;
+  varying float vDispH;
+
+  float vHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+  float vNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(vHash(i + vec2(0.0, 0.0)), vHash(i + vec2(1.0, 0.0)), u.x),
+      mix(vHash(i + vec2(0.0, 1.0)), vHash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+  float vFbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    for (int i = 0; i < 3; i++) {
+      v += a * vNoise(p);
+      p = p * 2.03 + vec2(17.1, 31.7);
+      a *= 0.5;
+    }
+    return v;
+  }
 
   void main() {
     vec4 wp = uModel * vec4(aPos, 1.0);
-    vWorldPos = wp.xyz;
     // Fast orthogonal-safe normal transform (handles non-uniform scale nicely for boxes/cylinders)
     vec3 sx = vec3(uModel[0][0], uModel[0][1], uModel[0][2]);
     vec3 sy = vec3(uModel[1][0], uModel[1][1], uModel[1][2]);
@@ -155,8 +187,22 @@ const VERT_SRC = `
     float lx = max(0.0001, dot(sx, sx));
     float ly = max(0.0001, dot(sy, sy));
     float lz = max(0.0001, dot(sz, sz));
-    vNormal = normalize((sx / lx) * aNorm.x + (sy / ly) * aNorm.y + (sz / lz) * aNorm.z);
+    vec3 wNorm = normalize((sx / lx) * aNorm.x + (sy / ly) * aNorm.y + (sz / lz) * aNorm.z);
+
+    // 1. VERTEX DISPLACEMENT MAPPING (fBM fractal relief + flow-wave animation!)
+    float dh = 0.0;
+    if (uDisplacement > 0.001) {
+      vec2 flowShift = vec2(uTime * 0.42, uTime * 0.27) * max(0.15, uFlowStrength);
+      float f = vFbm(wp.xz * 0.32 + flowShift);
+      float wave = sin(wp.x * 0.9 + uTime * 2.4) * cos(wp.z * 0.85 - uTime * 1.9) * 0.35 * uFlowStrength;
+      dh = (f - 0.5 + wave) * uDisplacement;
+      wp.xyz += wNorm * dh;
+    }
+
+    vWorldPos = wp.xyz;
+    vNormal = wNorm;
     vUv = aUv;
+    vDispH = dh;
     gl_Position = uVP * wp;
   }
 `;
@@ -166,6 +212,7 @@ const FRAG_SRC = `
   varying vec3 vWorldPos;
   varying vec3 vNormal;
   varying vec2 vUv;
+  varying float vDispH;
 
   uniform vec4 uColor;
   uniform vec3 uCamPos;
@@ -184,74 +231,484 @@ const FRAG_SRC = `
   uniform sampler2D uTex;
   uniform float uSeasonSnow;
 
+  // AAA 11-Feature Uniforms
+  uniform float uTime;
+  uniform float uPostActive;
+  uniform float uDisplacement;
+  uniform float uFlowStrength;
+  uniform float uAlphaMask;     // 0=none, 1=soft radial shadow/disc, 2=hex energy net/grate, 3=fractal foliage/portal cutout
+  uniform float uAlphaCutout;   // >0 discards fragments below threshold
+  uniform float uProcTex;       // 0=auto, 1=turf/organic, 2=brushed metal/carbon, 3=marble/stone, 4=water/energy
+  uniform float uPlanarRefl;    // >0 floor planar mirror reflection strength
+  uniform float uFxLevel;       // 0=off, 0.5=lite, 0.85=high, 1.0=ultra
+
+  uniform int uCasterCount;
+  uniform vec4 uCasters[12];    // xyz = world center, w = radius
+  uniform int uReflCount;
+  uniform vec4 uReflPos[10];    // xyz = world center, w = radius
+  uniform vec4 uReflCol[10];    // rgb = color, a = intensity
+
+  // 2. FRACTAL NOISE SUITE (Value noise, 4-octave fBM, Ridged fractal)
+  float fHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+  }
+  float fNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(fHash(i), fHash(i + vec2(1.0, 0.0)), u.x),
+      mix(fHash(i + vec2(0.0, 1.0)), fHash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+    for (int i = 0; i < 4; i++) {
+      v += a * fNoise(p);
+      p = rot * p * 2.04 + vec2(13.7, 29.3);
+      a *= 0.5;
+    }
+    return v;
+  }
+  float ridgedFbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.55;
+    mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+    for (int i = 0; i < 3; i++) {
+      float n = 1.0 - abs(fNoise(p) * 2.0 - 1.0);
+      v += n * n * a;
+      p = rot * p * 2.1 + vec2(9.2, 17.4);
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  // 8. FLOW MAP (Dual-phase seamless UV vector distortion)
+  vec2 flowVector(vec2 p, float t) {
+    float a = fNoise(p * 0.22 + vec2(t * 0.08, -t * 0.06)) * 6.28318;
+    return vec2(cos(a), sin(a));
+  }
+  float flowFbm(vec2 p, float t, float strength) {
+    vec2 dir = flowVector(p, t) * strength;
+    float p0 = fract(t * 0.22);
+    float p1 = fract(t * 0.22 + 0.5);
+    float w = abs(2.0 * p0 - 1.0);
+    float s0 = fbm(p - dir * p0);
+    float s1 = fbm(p - dir * p1);
+    return mix(s0, s1, w);
+  }
+
   void main() {
     vec3 N = normalize(vNormal);
     vec3 V = normalize(uCamPos - vWorldPos);
     vec3 L = normalize(uSunDir);
-    vec3 H = normalize(L + V);
+    vec2 wpUV = vWorldPos.xz * 0.45 + vWorldPos.xy * 0.22;
 
+    // 3. ALPHA MASKING (Soft radial cutouts, hex grates/nets, fractal foliage/portals!)
     vec4 base = uColor;
+    if (uAlphaMask > 0.5) {
+      if (uAlphaMask < 1.5) {
+        // Soft radial alpha-masked contact disc / penumbra shadow
+        float r = length(vUv - vec2(0.5)) * 2.0;
+        float feather = smoothstep(1.0, 0.16, r);
+        base.a *= feather * feather;
+        if (base.a < 0.015) discard;
+      } else if (uAlphaMask < 2.5) {
+        // Hex / stadium net / energy grate alpha cutout
+        vec2 g = fract(vUv * 10.0) - 0.5;
+        float d = max(abs(g.x) * 0.866 + abs(g.y) * 0.5, abs(g.y));
+        float wire = smoothstep(0.36, 0.44, d);
+        if (wire < max(0.15, uAlphaCutout)) discard;
+        base.a *= wire;
+      } else {
+        // Fractal organic cutout (foliage, magic runes, portal veil)
+        float fMask = fbm(vUv * 7.5 + vec2(uTime * 0.25, -uTime * 0.18));
+        float radial = 1.0 - length(vUv - vec2(0.5)) * 1.65;
+        float cut = fMask * 0.65 + radial * 0.55;
+        if (cut < max(0.22, uAlphaCutout)) discard;
+        base.a *= smoothstep(max(0.22, uAlphaCutout), 0.72, cut);
+      }
+    }
+
+    // Texture sampling with optional animated Flow Map UV warp
+    vec2 sampleUv = vUv * uUvScale;
+    if (uFlowStrength > 0.05 && uFxLevel > 0.2) {
+      vec2 fv = flowVector(sampleUv * 3.0, uTime);
+      sampleUv += fv * (0.012 * uFlowStrength);
+    }
     if (uUseTex > 0.5) {
-      vec4 texCol = texture2D(uTex, vUv * uUvScale);
+      vec4 texCol = texture2D(uTex, sampleUv);
       base.rgb *= texCol.rgb;
       base.a *= texCol.a;
+      if (uAlphaCutout > 0.01 && base.a < uAlphaCutout) discard;
     }
 
-    // Automatic Winter / Christmas sparkling snow dusting on upward-facing 3D surfaces!
-    if (uSeasonSnow > 0.01) {
-      float snowNoise = fract(sin(dot(floor(vWorldPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453);
-      float snowMask = uSeasonSnow * smoothstep(0.58, 0.92, N.y) * (1.0 - clamp(uEmissive * 2.0, 0.0, 1.0));
-      snowMask *= (0.82 + 0.30 * snowNoise);
-      base.rgb = mix(base.rgb, vec3(0.93, 0.97, 1.0), clamp(snowMask, 0.0, 0.65));
+    // 2 + 4. PROCEDURAL TEXTURES & FRACTAL MICRO-RELIEF DISPLACEMENT NORMAL PERTURBATION
+    float fracVal = 0.5;
+    float cavityAO = 1.0;
+    if (uFxLevel > 0.2 && uAlphaMask < 0.5) {
+      float detailScale = N.y > 0.75 ? 0.55 : 1.15;
+      vec2 pCoord = vWorldPos.xz * detailScale + vec2(vWorldPos.y * 0.65);
+      float f0 = uFlowStrength > 0.05
+        ? flowFbm(pCoord * 1.4, uTime, 0.85 * uFlowStrength)
+        : fbm(pCoord * 1.6);
+      float ridge = ridgedFbm(pCoord * 2.4 + vec2(3.1, 7.7));
+      fracVal = f0;
+
+      // Procedural material micro-pattern (subtle & tasteful, never noisy!)
+      float procMode = uProcTex;
+      if (procMode < 0.5) {
+        if (uMetalness > 0.45) procMode = 2.0;
+        else if (N.y > 0.85) procMode = 1.0;
+        else procMode = 3.0;
+      }
+      if (procMode > 1.5 && procMode < 2.5) {
+        // Brushed metal / carbon weave micro-texture
+        float brush = sin(vWorldPos.x * 38.0 + f0 * 4.0) * 0.5 + 0.5;
+        float weave = sin(vWorldPos.x * 26.0) * sin(vWorldPos.z * 26.0) * 0.5 + 0.5;
+        base.rgb *= mix(0.95, 1.05, mix(brush, weave, uRoughness));
+      } else if (procMode < 1.5) {
+        // Organic turf / asphalt / stone fractal variation
+        base.rgb *= mix(0.92, 1.08, f0 * 0.7 + ridge * 0.3);
+      } else if (procMode > 3.5) {
+        // Liquid / plasma flow caustics!
+        float caust = pow(clamp(ridge, 0.0, 1.0), 2.2);
+        base.rgb += uSunColor * caust * 0.22 * (0.4 + 0.6 * uFlowStrength);
+      } else {
+        // Architectural marble / carved stone veins
+        float vein = smoothstep(0.68, 0.94, ridge);
+        base.rgb = mix(base.rgb * 0.94, base.rgb * 1.08, vein * 0.5 + f0 * 0.5);
+      }
+
+      // 1. FRAGMENT DISPLACEMENT RELIEF BUMP (analytical gradient from fractal height!)
+      float bumpStrength = clamp(0.11 + uDisplacement * 0.45 + uFlowStrength * 0.14, 0.0, 0.42) * (1.0 - clamp(uEmissive, 0.0, 1.0));
+      if (bumpStrength > 0.02) {
+        float eps = 0.08;
+        float fx = fNoise((pCoord + vec2(eps, 0.0)) * 3.2);
+        float fz = fNoise((pCoord + vec2(0.0, eps)) * 3.2);
+        float fc = fNoise(pCoord * 3.2);
+        vec3 dN = vec3((fc - fx) * bumpStrength * 2.1, 0.0, (fc - fz) * bumpStrength * 2.1);
+        N = normalize(N + dN);
+      }
+
+      // Micro-crevice fractal cavity Ambient Occlusion
+      cavityAO = mix(0.84, 1.03, clamp(f0 * 0.65 + ridge * 0.35, 0.0, 1.0));
     }
 
-    // Hemisphere ambient sky/ground bounce + subtle height-based contact ambient occlusion!
+    // Automatic Winter / Christmas sparkling fractal snow dusting on upward-facing 3D surfaces!
+    float snowFactor = 0.0;
+    if (uSeasonSnow > 0.01 && uAlphaMask < 0.5) {
+      float sparkle = pow(fHash(floor(vWorldPos.xz * 7.0 + vWorldPos.y * 4.0)), 14.0);
+      float snowMask = uSeasonSnow * smoothstep(0.56, 0.90, N.y) * (1.0 - clamp(uEmissive * 2.0, 0.0, 1.0));
+      snowMask *= (0.76 + 0.42 * fracVal);
+      snowFactor = clamp(snowMask, 0.0, 0.64);
+      base.rgb = mix(base.rgb, vec3(0.93, 0.97, 1.0) + vec3(0.35) * sparkle, snowFactor);
+    }
+
+    // 5 + 6. AUTOMATIC MULTI-CASTER DIRECTIONAL SOFT SHADOWS (PCF PENUMBRA) & PROXIMITY AO!
+    float softShadow = 1.0;
+    float casterAO = 1.0;
+    bool isFloor = (N.y > 0.68 && vWorldPos.y < 1.85 && uAlphaMask < 0.5 && uEmissive < 0.35);
+    if (isFloor && uFxLevel > 0.35 && uCasterCount > 0) {
+      vec3 sunInv = L / max(0.35, L.y);
+      for (int i = 0; i < 12; i++) {
+        if (i >= uCasterCount) break;
+        vec4 c = uCasters[i];
+        float dy = c.y - vWorldPos.y;
+        if (dy > 0.05 && dy < 16.0) {
+          // Soft contact Ambient Occlusion directly underneath entity
+          vec2 toEntity = vWorldPos.xz - c.xz;
+          float d2 = dot(toEntity, toEntity);
+          float aoRad = c.w * 1.45;
+          if (d2 < aoRad * aoRad * 2.2) {
+            float d = sqrt(d2);
+            float heightFade = clamp(1.0 - dy / (c.w * 3.4 + 1.2), 0.0, 1.0);
+            float occ = smoothstep(aoRad * 1.35, c.w * 0.2, d) * heightFade * 0.44;
+            casterAO *= (1.0 - occ);
+          }
+          // Directional PCF-style Soft Shadow projected along sunlight vector!
+          vec2 projCenter = c.xz - sunInv.xz * dy;
+          vec2 sd = vWorldPos.xz - projCenter;
+          float penumbra = 0.42 + dy * 0.18;
+          float rInner = max(0.12, c.w * 0.65);
+          float rOuter = c.w * 1.08 + penumbra;
+          float distS = length(sd);
+          if (distS < rOuter) {
+            float sh = smoothstep(rOuter, rInner, distS);
+            float hAtten = clamp(1.0 - dy * 0.045, 0.25, 1.0);
+            softShadow = min(softShadow, 1.0 - sh * 0.46 * hAtten);
+          }
+        }
+      }
+    }
+
+    // 6. FULL AMBIENT OCCLUSION (Ground Contact + Caster Proximity + Fractal Cavity)
     float hemi = N.y * 0.5 + 0.5;
-    float contactAO = mix(0.76, 1.0, smoothstep(-0.08, 1.55, vWorldPos.y));
+    float contactAO = mix(0.74, 1.0, smoothstep(-0.08, 1.55, vWorldPos.y));
     contactAO = mix(contactAO, 1.0, max(0.0, N.y) * 0.42);
-    vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness)) * contactAO;
+    float totalAO = contactAO * cavityAO * casterAO;
+    vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness)) * totalAO;
 
-    // Direct primary sunlight + cool opposing stadium/sky rim fill for sculptural 3D depth!
+    // Direct primary sunlight (modulated by Soft Shadow!) + cool opposing rim fill
     float ndl = max(dot(N, L), 0.0);
     float wrapDiff = max((dot(N, L) + 0.25) / 1.25, 0.0);
     vec3 Lfill = normalize(vec3(-L.x, 0.72, -L.z));
     float ndFill = max(dot(N, Lfill), 0.0);
-    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, 0.24) + uSkyColor * ndFill * 0.24) * (1.0 - 0.55 * uMetalness);
+    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, 0.24) * softShadow + uSkyColor * ndFill * 0.24 * totalAO) * (1.0 - 0.55 * uMetalness);
 
     // Dual-lobe glossy specular + crisp automotive/stadium clearcoat gleam!
+    vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
-    float shininess = mix(112.0, 10.0, clamp(uRoughness, 0.04, 1.0));
+    float effRough = clamp(uRoughness - snowFactor * 0.12, 0.04, 1.0);
+    float shininess = mix(120.0, 10.0, effRough);
     float specPow = pow(ndh, shininess);
-    float coatPow = pow(ndh, 170.0) * (1.0 - uRoughness * 0.78);
+    float coatPow = pow(ndh, 175.0) * (1.0 - effRough * 0.78);
     vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
-    vec3 spec = uSunColor * specTint * specPow * mix(0.32, 1.48, 1.0 - uRoughness)
-              + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.62;
+    vec3 spec = (uSunColor * specTint * specPow * mix(0.32, 1.52, 1.0 - effRough)
+              + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.65) * softShadow;
 
-    // Fresnel sky/horizon environment reflection on glossy cars, courts, helmets & armor
+    // 7. PLANAR REFLECTION + FRESNEL SKY/FLOODLIGHT MIRROR REFLECTION!
     float ndv = max(dot(N, V), 0.0);
-    float fresnel = pow(1.0 - ndv, 3.2);
+    float fresnel = pow(1.0 - ndv, 3.1);
     vec3 R = reflect(-V, N);
     float reflElev = clamp(R.y * 0.5 + 0.5, 0.0, 1.0);
-    vec3 envRefl = mix(uGroundColor * 1.15, uSkyColor * 1.22, reflElev);
-    float horizonBand = exp(-abs(R.y) * 6.5) * 0.22;
+    vec3 envRefl = mix(uGroundColor * 1.15, uSkyColor * 1.26, reflElev);
+    float horizonBand = exp(-abs(R.y) * 6.0) * 0.25;
     envRefl += uSunColor * horizonBand;
-    vec3 rim = envRefl * fresnel * mix(0.16, 0.88, clamp(uMetalness + (1.0 - uRoughness) * 0.48, 0.0, 1.0));
 
-    vec3 lit = base.rgb * (ambient + diffuse) + spec + rim + base.rgb * uEmissive * 1.12;
+    vec3 planarContrib = vec3(0.0);
+    float floorReflAmt = uPlanarRefl;
+    if (isFloor && floorReflAmt < 0.001) {
+      // Automatic subtle glossy planar floor reflection (stronger on smooth/icy/wet courts & tarmac!)
+      floorReflAmt = clamp((1.0 - effRough) * 0.42 + uSeasonSnow * 0.22 + 0.14, 0.0, 0.56);
+    }
+    if (isFloor && uFxLevel > 0.35 && floorReflAmt > 0.02) {
+      // Flow-rippled reflection vector for mirrored objects & stadium lights!
+      vec2 ripple = flowVector(vWorldPos.xz * 0.5, uTime) * (0.04 + 0.05 * uFlowStrength);
+      vec3 reflDir = normalize(vec3(R.x + ripple.x, max(0.04, R.y), R.z + ripple.y));
+      // Reflect stadium/sky overhead light strips
+      float floodBands = pow(max(0.0, sin(vWorldPos.x * 0.28 + reflDir.x * 4.5) * cos(vWorldPos.z * 0.22 + reflDir.z * 4.5)), 6.0);
+      planarContrib += (uSkyColor * 0.45 + uSunColor * 0.55) * floodBands * 0.26;
+
+      // Reflect tracked live glowing/colored 3D scene objects onto the mirror plane!
+      for (int i = 0; i < 10; i++) {
+        if (i >= uReflCount) break;
+        vec4 rp = uReflPos[i];
+        vec4 rc = uReflCol[i];
+        vec3 toRefl = rp.xyz - vWorldPos;
+        float distR = length(toRefl);
+        if (distR > 0.2 && distR < 55.0) {
+          vec3 dirToObj = toRefl / distR;
+          float align = max(0.0, dot(reflDir, dirToObj));
+          float lobe = pow(align, mix(6.0, 26.0, 1.0 - effRough));
+          float prox = 1.0 / (1.0 + distR * distR * 0.032);
+          float glowBlob = lobe * prox * rc.a * (0.55 + rp.w * 0.35);
+          planarContrib += rc.rgb * glowBlob * 0.95;
+        }
+      }
+      planarContrib *= floorReflAmt * (0.28 + 0.72 * fresnel) * softShadow;
+    }
+
+    vec3 rim = envRefl * fresnel * mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0));
+
+    // 11. EMISSIVE BOOST (preserved in HDR for Bloom extraction!)
+    vec3 emissiveTerm = base.rgb * uEmissive * 1.38;
+    vec3 lit = base.rgb * (ambient + diffuse) + spec + rim + planarContrib + emissiveTerm;
 
     // Smooth atmospheric perspective horizon fog
     float dist = length(uCamPos - vWorldPos);
     float fogFactor = clamp((dist - uFogStart) / max(1.0, uFogEnd - uFogStart), 0.0, 1.0);
-    vec3 finalRgb = mix(lit, uFogColor, fogFactor * fogFactor * 0.86);
+    vec3 finalRgb = mix(lit, uFogColor, fogFactor * fogFactor * 0.84);
 
-    // True ACES Filmic Tone Mapping + subtle cinematic vibrance boost for AAA punch!
-    vec3 x = max(vec3(0.0), finalRgb * 1.08);
-    finalRgb = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
-    float luma = dot(finalRgb, vec3(0.299, 0.587, 0.114));
-    finalRgb = clamp(mix(vec3(luma), finalRgb, 1.11), 0.0, 1.0);
-    finalRgb = pow(finalRgb, vec3(0.94));
+    if (uPostActive < 0.5) {
+      // Inline ACES Filmic Tone Mapping when rendering directly without FBO post-pass
+      vec3 x = max(vec3(0.0), finalRgb * 1.08);
+      finalRgb = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+      float luma = dot(finalRgb, vec3(0.299, 0.587, 0.114));
+      finalRgb = clamp(mix(vec3(luma), finalRgb, 1.11), 0.0, 1.0);
+      finalRgb = pow(finalRgb, vec3(0.94));
+    } else {
+      // Soft HDR pre-encode so Emissive > 0.72 stands out crisply for Bloom pass without hard clipping!
+      finalRgb = finalRgb / (vec3(1.0) + finalRgb * 0.24);
+    }
 
     gl_FragColor = vec4(finalRgb, base.a);
+  }
+`;
+
+// =========================================================================
+// 2B. GPU 3D PARTICLE SYSTEM SHADERS (ALPHA-MASKED ADDITIVE MOTES & SPARKS)
+// =========================================================================
+const PARTICLE_VERT_SRC = `
+  precision highp float;
+  attribute vec3 aPos;
+  attribute vec4 aColor;
+  attribute float aSize;
+
+  uniform mat4 uVP;
+  uniform float uPixelScale;
+
+  varying vec4 vColor;
+
+  void main() {
+    vec4 clip = uVP * vec4(aPos, 1.0);
+    gl_Position = clip;
+    float depth = max(1.0, clip.w);
+    gl_PointSize = clamp((aSize * uPixelScale) / depth, 2.0, 38.0);
+    vColor = aColor;
+  }
+`;
+
+const PARTICLE_FRAG_SRC = `
+  precision highp float;
+  varying vec4 vColor;
+
+  void main() {
+    vec2 p = gl_PointCoord - vec2(0.5);
+    float r = length(p) * 2.0;
+    if (r > 1.0) discard; // Alpha-masked soft circular particle sprite
+    float core = exp(-r * r * 4.2);
+    float halo = smoothstep(1.0, 0.15, r) * 0.55;
+    float a = (core + halo) * vColor.a;
+    gl_FragColor = vec4(vColor.rgb * (1.0 + core * 0.7), a);
+  }
+`;
+
+// =========================================================================
+// 2C. FULLSCREEN POST-PROCESSING SHADERS:
+//     • EMISSIVE + BLOOM (Threshold Extract + Separable 9-Tap Gaussian Blur)
+//     • VOLUMETRIC LIGHTING (Crepuscular God-Rays + Fractal Dust Scattering)
+//     • SCREEN-SPACE AMBIENT OCCLUSION (SSAO Micro-Cavity) + ACES FILMIC
+// =========================================================================
+const POST_VERT_SRC = `
+  precision highp float;
+  attribute vec2 aQuad;
+  varying vec2 vUv;
+  void main() {
+    vUv = aQuad * 0.5 + 0.5;
+    gl_Position = vec4(aQuad, 0.0, 1.0);
+  }
+`;
+
+const BLOOM_EXTRACT_FRAG_SRC = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform sampler2D uScene;
+  uniform float uThreshold;
+
+  void main() {
+    vec3 c = texture2D(uScene, vUv).rgb;
+    float br = max(max(c.r, c.g), c.b);
+    float knee = 0.22;
+    float soft = clamp((br - uThreshold + knee) / (2.0 * knee), 0.0, 1.0);
+    float contrib = max(br - uThreshold, soft * soft * knee) / max(0.0001, br);
+    gl_FragColor = vec4(c * clamp(contrib, 0.0, 1.6), 1.0);
+  }
+`;
+
+const BLOOM_BLUR_FRAG_SRC = `
+  precision highp float;
+  varying vec2 vUv;
+  uniform sampler2D uTex;
+  uniform vec2 uDir;
+
+  void main() {
+    vec3 sum = texture2D(uTex, vUv).rgb * 0.227027;
+    sum += texture2D(uTex, vUv + uDir * 1.384615).rgb * 0.316216;
+    sum += texture2D(uTex, vUv - uDir * 1.384615).rgb * 0.316216;
+    sum += texture2D(uTex, vUv + uDir * 3.230769).rgb * 0.070270;
+    sum += texture2D(uTex, vUv - uDir * 3.230769).rgb * 0.070270;
+    gl_FragColor = vec4(sum, 1.0);
+  }
+`;
+
+const POST_COMPOSITE_FRAG_SRC = `
+  precision highp float;
+  varying vec2 vUv;
+
+  uniform sampler2D uScene;
+  uniform sampler2D uBloom;
+  uniform vec2 uTexel;
+  uniform vec2 uSunUv;
+  uniform vec3 uSunColor;
+  uniform float uSunVis;
+  uniform float uBloomStrength;
+  uniform float uVolStrength;
+  uniform float uAoStrength;
+  uniform float uTime;
+
+  float pHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+  float pNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(pHash(i), pHash(i + vec2(1.0, 0.0)), u.x),
+      mix(pHash(i + vec2(0.0, 1.0)), pHash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  void main() {
+    vec3 scene = texture2D(uScene, vUv).rgb;
+    vec3 bloom = texture2D(uBloom, vUv).rgb;
+
+    // 6B. SCREEN-SPACE AMBIENT OCCLUSION (4-tap micro-cavity contrast + subtle lens vignette AO)
+    float ssao = 1.0;
+    if (uAoStrength > 0.01) {
+      vec3 cL = texture2D(uScene, vUv + vec2(-uTexel.x * 2.2, 0.0)).rgb;
+      vec3 cR = texture2D(uScene, vUv + vec2( uTexel.x * 2.2, 0.0)).rgb;
+      vec3 cU = texture2D(uScene, vUv + vec2(0.0,  uTexel.y * 2.2)).rgb;
+      vec3 cD = texture2D(uScene, vUv + vec2(0.0, -uTexel.y * 2.2)).rgb;
+      float lC = dot(scene, vec3(0.299, 0.587, 0.114));
+      float lAvg = dot((cL + cR + cU + cD) * 0.25, vec3(0.299, 0.587, 0.114));
+      float cavity = clamp((lAvg - lC) * 2.4, 0.0, 0.34);
+      vec2 vc = vUv - 0.5;
+      float edgeAo = smoothstep(0.46, 0.92, length(vc));
+      ssao = 1.0 - (cavity * 0.52 + edgeAo * 0.14) * uAoStrength;
+    }
+
+    // 10. VOLUMETRIC LIGHTING (10-tap crepuscular god-rays + animated fractal dust shafts!)
+    vec3 volRays = vec3(0.0);
+    if (uVolStrength > 0.01) {
+      vec2 sunPos = clamp(uSunUv, vec2(-0.25), vec2(1.25));
+      vec2 delta = (vUv - sunPos) * (0.48 / 10.0);
+      vec2 uvS = vUv;
+      float illum = 1.0;
+      float accum = 0.0;
+      for (int i = 0; i < 10; i++) {
+        uvS -= delta;
+        vec2 cl = clamp(uvS, vec2(0.002), vec2(0.998));
+        vec3 sCol = texture2D(uBloom, cl).rgb;
+        float bLuma = dot(sCol, vec3(0.3, 0.55, 0.15));
+        accum += bLuma * illum;
+        illum *= 0.86;
+      }
+      // Subtle animated fractal atmospheric light beam from upper stadium/sky corner
+      vec2 rayDir = vUv - sunPos;
+      float ang = atan(rayDir.y, rayDir.x);
+      float rayDist = length(rayDir);
+      float shaft = pNoise(vec2(ang * 5.5 + uTime * 0.12, rayDist * 2.2 - uTime * 0.18));
+      float shaftMask = smoothstep(1.35, 0.04, rayDist) * (0.35 + 0.65 * shaft) * smoothstep(0.0, 0.82, vUv.y);
+      volRays = uSunColor * (accum * 0.085 + shaftMask * 0.095 * uSunVis) * uVolStrength;
+    }
+
+    // Combine linear scene + SSAO + Additive Bloom + Volumetric God-Rays
+    vec3 col = scene * ssao + bloom * uBloomStrength + volRays;
+
+    // ACES Filmic Tone Mapping + Cinematic Vibrance
+    vec3 x = max(vec3(0.0), col * 1.18);
+    col = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    col = clamp(mix(vec3(luma), col, 1.12), 0.0, 1.0);
+    col = pow(col, vec3(0.94));
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -288,13 +745,36 @@ function buildBoxGeom() {
   return { pos, norm, uv, idx };
 }
 
-function buildPlaneGeom() {
-  return {
-    pos: [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5],
-    norm: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
-    uv: [0, 1, 1, 1, 1, 0, 0, 0],
-    idx: [0, 1, 2, 0, 2, 3]
-  };
+function buildPlaneGeom(segs = 1) {
+  if (segs <= 1) {
+    return {
+      pos: [-0.5, 0, 0.5, 0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, -0.5],
+      norm: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0],
+      uv: [0, 1, 1, 1, 1, 0, 0, 0],
+      idx: [0, 1, 2, 0, 2, 3]
+    };
+  }
+  const pos = [], norm = [], uv = [], idx = [];
+  for (let z = 0; z <= segs; z++) {
+    const vz = z / segs;
+    for (let x = 0; x <= segs; x++) {
+      const vx = x / segs;
+      pos.push(vx - 0.5, 0, vz - 0.5);
+      norm.push(0, 1, 0);
+      uv.push(vx, vz);
+    }
+  }
+  const row = segs + 1;
+  for (let z = 0; z < segs; z++) {
+    for (let x = 0; x < segs; x++) {
+      const a = z * row + x;
+      const b = a + 1;
+      const c = a + row;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  return { pos, norm, uv, idx };
 }
 
 function buildSphereGeom(latBands = 10, lonBands = 14) {
@@ -614,12 +1094,85 @@ export function createSoccerBallCanvasTexture() {
   return c;
 }
 
+export function createProceduralMaterialCanvas(kind = 'marble', size = 256) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const g = c.getContext('2d');
+  const img = g.createImageData(size, size);
+  const data = img.data;
+  const hash = (x, y) => {
+    const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const vnoise = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy), b = hash(ix + 1, iy);
+    const cc = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+    return a + (b - a) * ux + (cc - a) * uy + (a - b - cc + d) * ux * uy;
+  };
+  const fbm2 = (x, y) => {
+    let v = 0, a = 0.5, f = 1;
+    for (let o = 0; o < 4; o++) {
+      v += a * vnoise(x * f, y * f);
+      f *= 2.02;
+      a *= 0.5;
+    }
+    return v;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const u = x / size, v = y / size;
+      const n = fbm2(u * 8, v * 8);
+      let r = 200, gr = 200, b = 210, a = 255;
+      if (kind === 'marble') {
+        const vein = Math.pow(Math.abs(Math.sin((u * 5 + v * 2 + n * 2.8) * Math.PI)), 0.35);
+        r = 185 + vein * 60; gr = 190 + vein * 58; b = 205 + vein * 48;
+      } else if (kind === 'water' || kind === 'energy') {
+        const ridge = 1 - Math.abs(fbm2(u * 10 + n, v * 10 - n) * 2 - 1);
+        const caust = Math.pow(ridge, 3);
+        r = kind === 'energy' ? 85 + caust * 170 : 35 + caust * 165;
+        gr = kind === 'energy' ? 140 + caust * 115 : 135 + caust * 120;
+        b = 215 + caust * 40;
+      } else if (kind === 'wood') {
+        const ring = Math.sin((v * 18 + n * 3.6) * Math.PI) * 0.5 + 0.5;
+        r = 148 + ring * 58; gr = 96 + ring * 44; b = 52 + ring * 26;
+      } else if (kind === 'carbon') {
+        const wv = ((x >> 2) + (y >> 2)) & 1;
+        const base = wv ? 44 : 26;
+        r = base + n * 18; gr = base + 3 + n * 18; b = base + 8 + n * 20;
+      } else if (kind === 'foliage') {
+        const d = Math.hypot(u - 0.5, v - 0.5) * 2;
+        const mask = (1 - d) * 0.65 + n * 0.55;
+        r = 44 + n * 55; gr = 128 + n * 78; b = 52 + n * 38;
+        a = mask > 0.38 ? 255 : 0;
+      }
+      const idx = (y * size + x) * 4;
+      data[idx] = Math.min(255, Math.max(0, r));
+      data[idx + 1] = Math.min(255, Math.max(0, gr));
+      data[idx + 2] = Math.min(255, Math.max(0, b));
+      data[idx + 3] = a;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  return c;
+}
+
 // =========================================================================
-// 5. MAIN WEBGL 3D ENGINE CLASS
+// 5. MAIN WEBGL 3D ENGINE CLASS (11-FEATURE AAA PIPELINE!)
 // =========================================================================
+const MAX_GPU_PARTICLES = 160;
+const MAX_CASTERS = 12;
+const MAX_REFLECTORS = 10;
+
 export class VelvetWebGL3D {
   constructor(canvas) {
     this.canvas = canvas;
+    if (canvas && canvas.dataset) {
+      canvas.dataset.velvetWebgl = '1';
+    }
     const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
       || canvas.getContext('webgl', { antialias: true, alpha: false });
     if (!gl) throw new Error('WebGL unavailable');
@@ -634,6 +1187,9 @@ export class VelvetWebGL3D {
       aUv: gl.getAttribLocation(this.program, 'aUv'),
       uModel: gl.getUniformLocation(this.program, 'uModel'),
       uVP: gl.getUniformLocation(this.program, 'uVP'),
+      uTime: gl.getUniformLocation(this.program, 'uTime'),
+      uDisplacement: gl.getUniformLocation(this.program, 'uDisplacement'),
+      uFlowStrength: gl.getUniformLocation(this.program, 'uFlowStrength'),
       uColor: gl.getUniformLocation(this.program, 'uColor'),
       uCamPos: gl.getUniformLocation(this.program, 'uCamPos'),
       uSunDir: gl.getUniformLocation(this.program, 'uSunDir'),
@@ -649,8 +1205,25 @@ export class VelvetWebGL3D {
       uUseTex: gl.getUniformLocation(this.program, 'uUseTex'),
       uUvScale: gl.getUniformLocation(this.program, 'uUvScale'),
       uTex: gl.getUniformLocation(this.program, 'uTex'),
-      uSeasonSnow: gl.getUniformLocation(this.program, 'uSeasonSnow')
+      uSeasonSnow: gl.getUniformLocation(this.program, 'uSeasonSnow'),
+      uPostActive: gl.getUniformLocation(this.program, 'uPostActive'),
+      uAlphaMask: gl.getUniformLocation(this.program, 'uAlphaMask'),
+      uAlphaCutout: gl.getUniformLocation(this.program, 'uAlphaCutout'),
+      uProcTex: gl.getUniformLocation(this.program, 'uProcTex'),
+      uPlanarRefl: gl.getUniformLocation(this.program, 'uPlanarRefl'),
+      uFxLevel: gl.getUniformLocation(this.program, 'uFxLevel'),
+      uCasterCount: gl.getUniformLocation(this.program, 'uCasterCount'),
+      uCasters: gl.getUniformLocation(this.program, 'uCasters'),
+      uReflCount: gl.getUniformLocation(this.program, 'uReflCount'),
+      uReflPos: gl.getUniformLocation(this.program, 'uReflPos'),
+      uReflCol: gl.getUniformLocation(this.program, 'uReflCol')
     };
+
+    // GPU 3D Particle System program & dynamic buffers
+    this._initParticles();
+
+    // Offscreen FBO HDR Bloom + Volumetric God-Rays + SSAO pipeline
+    this._initPostPipeline();
 
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
@@ -663,10 +1236,12 @@ export class VelvetWebGL3D {
     this.tmpMat = mat4.create();
     this.tmpMat2 = mat4.create();
     this.camPos = [0, 10, 20];
+    this.camTarget = [0, 0, 0];
 
     this.meshes = {
       box: this.uploadMesh(buildBoxGeom()),
-      plane: this.uploadMesh(buildPlaneGeom()),
+      plane: this.uploadMesh(buildPlaneGeom(1)),
+      planeHi: this.uploadMesh(buildPlaneGeom(18)),
       sphere: this.uploadMesh(buildSphereGeom(10, 14)),
       sphereHi: this.uploadMesh(buildSphereGeom(24, 36)),
       cyl: this.uploadMesh(buildCylinderGeom(14, 0.5, 0.5)),
@@ -677,7 +1252,420 @@ export class VelvetWebGL3D {
     this.textures = {};
     this._activeMesh = null;
     this._activeTex = null;
+
+    // Automatic Soft Shadow Casters & Planar Reflectors (zero-overhead frame-coherent capture!)
+    this._nextCasters = [];
+    this._casterBuf = new Float32Array(MAX_CASTERS * 4);
+    this._casterCount = 0;
+    this._nextReflectors = [];
+    this._reflPosBuf = new Float32Array(MAX_REFLECTORS * 4);
+    this._reflColBuf = new Float32Array(MAX_REFLECTORS * 4);
+    this._reflCount = 0;
+
+    this._startMs = performance.now();
+    this._lastFrameMs = this._startMs;
+    this._timeSec = 0;
+    this._frameOpen = false;
+    this._microtaskScheduled = false;
+    this._usingPostThisFrame = false;
+    this._disposed = false;
+
     this.setEnvironment({});
+    if (typeof window !== 'undefined') {
+      window.__velvetWebGL3dActive = {
+        features: [
+          'Displacement Mapping', 'Fractal (fBM & Ridged)', 'Alpha Masking', 'Procedural Textures',
+          'Soft Shadows (Multi-Caster PCF)', 'Ambient Occlusion (Contact + Caster + Cavity + SSAO)',
+          'Planar Reflection (Fresnel Mirror)', 'Flow Map (Dual-Phase Curl)', 'GPU 3D Particle System',
+          'Volumetric Lighting (God-Rays)', 'Emissive + Bloom (FBO Separable Gaussian)'
+        ],
+        postPipeline: Boolean(this._postReady)
+      };
+    }
+  }
+
+  _getFxLevel() {
+    const mode = (typeof window !== 'undefined' && window.__velvetFxQuality) || 'ultra';
+    if (mode === 'off') return 0.0;
+    if (mode === 'lite') return 0.5;
+    if (mode === 'high') return 0.85;
+    return 1.0;
+  }
+
+  _initParticles() {
+    const gl = this.gl;
+    try {
+      this._partProg = this._compileProgram(PARTICLE_VERT_SRC, PARTICLE_FRAG_SRC);
+      this._partLoc = {
+        aPos: gl.getAttribLocation(this._partProg, 'aPos'),
+        aColor: gl.getAttribLocation(this._partProg, 'aColor'),
+        aSize: gl.getAttribLocation(this._partProg, 'aSize'),
+        uVP: gl.getUniformLocation(this._partProg, 'uVP'),
+        uPixelScale: gl.getUniformLocation(this._partProg, 'uPixelScale')
+      };
+      this._partPosData = new Float32Array(MAX_GPU_PARTICLES * 3);
+      this._partColData = new Float32Array(MAX_GPU_PARTICLES * 4);
+      this._partSizeData = new Float32Array(MAX_GPU_PARTICLES);
+      this._partPosBuf = gl.createBuffer();
+      this._partColBuf = gl.createBuffer();
+      this._partSizeBuf = gl.createBuffer();
+      this._particles = [];
+      this._ambientSeedsInit = false;
+    } catch {
+      this._partProg = null;
+      this._particles = [];
+    }
+  }
+
+  _createRenderTarget(w, h, withDepth = false) {
+    const gl = this.gl;
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    let rbo = null;
+    if (withDepth) {
+      rbo = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rbo);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rbo);
+    }
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!ok) {
+      try { gl.deleteTexture(tex); } catch {}
+      if (rbo) try { gl.deleteRenderbuffer(rbo); } catch {}
+      try { gl.deleteFramebuffer(fbo); } catch {}
+      return null;
+    }
+    return { fbo, tex, rbo, w, h };
+  }
+
+  _deleteRenderTarget(rt) {
+    if (!rt) return;
+    const gl = this.gl;
+    try { gl.deleteTexture(rt.tex); } catch {}
+    if (rt.rbo) try { gl.deleteRenderbuffer(rt.rbo); } catch {}
+    try { gl.deleteFramebuffer(rt.fbo); } catch {}
+  }
+
+  _initPostPipeline() {
+    const gl = this.gl;
+    try {
+      this._bloomExtractProg = this._compileProgram(POST_VERT_SRC, BLOOM_EXTRACT_FRAG_SRC);
+      this._bloomBlurProg = this._compileProgram(POST_VERT_SRC, BLOOM_BLUR_FRAG_SRC);
+      this._postCompProg = this._compileProgram(POST_VERT_SRC, POST_COMPOSITE_FRAG_SRC);
+      this._quadBuf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, this._quadBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      this._postLoc = {
+        exQuad: gl.getAttribLocation(this._bloomExtractProg, 'aQuad'),
+        exScene: gl.getUniformLocation(this._bloomExtractProg, 'uScene'),
+        exThresh: gl.getUniformLocation(this._bloomExtractProg, 'uThreshold'),
+        blQuad: gl.getAttribLocation(this._bloomBlurProg, 'aQuad'),
+        blTex: gl.getUniformLocation(this._bloomBlurProg, 'uTex'),
+        blDir: gl.getUniformLocation(this._bloomBlurProg, 'uDir'),
+        cpQuad: gl.getAttribLocation(this._postCompProg, 'aQuad'),
+        cpScene: gl.getUniformLocation(this._postCompProg, 'uScene'),
+        cpBloom: gl.getUniformLocation(this._postCompProg, 'uBloom'),
+        cpTexel: gl.getUniformLocation(this._postCompProg, 'uTexel'),
+        cpSunUv: gl.getUniformLocation(this._postCompProg, 'uSunUv'),
+        cpSunCol: gl.getUniformLocation(this._postCompProg, 'uSunColor'),
+        cpSunVis: gl.getUniformLocation(this._postCompProg, 'uSunVis'),
+        cpBloomStr: gl.getUniformLocation(this._postCompProg, 'uBloomStrength'),
+        cpVolStr: gl.getUniformLocation(this._postCompProg, 'uVolStrength'),
+        cpAoStr: gl.getUniformLocation(this._postCompProg, 'uAoStrength'),
+        cpTime: gl.getUniformLocation(this._postCompProg, 'uTime')
+      };
+      this._sceneRT = null;
+      this._bloomRTA = null;
+      this._bloomRTB = null;
+      this._postReady = true;
+    } catch {
+      this._postReady = false;
+    }
+  }
+
+  _ensurePostBuffers() {
+    if (!this._postReady) return false;
+    const w = Math.max(2, this.canvas.width | 0);
+    const h = Math.max(2, this.canvas.height | 0);
+    if (this._sceneRT && this._sceneRT.w === w && this._sceneRT.h === h) return true;
+    this._deleteRenderTarget(this._sceneRT);
+    this._deleteRenderTarget(this._bloomRTA);
+    this._deleteRenderTarget(this._bloomRTB);
+    const bw = Math.max(2, (w * 0.5) | 0);
+    const bh = Math.max(2, (h * 0.5) | 0);
+    this._sceneRT = this._createRenderTarget(w, h, true);
+    this._bloomRTA = this._createRenderTarget(bw, bh, false);
+    this._bloomRTB = this._createRenderTarget(bw, bh, false);
+    if (!this._sceneRT || !this._bloomRTA || !this._bloomRTB) {
+      this._postReady = false;
+      return false;
+    }
+    return true;
+  }
+
+  emitParticle({
+    x = 0, y = 1, z = 0,
+    vx = 0, vy = 1.2, vz = 0,
+    color = [1.0, 0.92, 0.72, 0.85],
+    size = 1.8,
+    life = 1.4,
+    ambient = false
+  } = {}) {
+    if (!this._particles) return;
+    if (this._particles.length >= MAX_GPU_PARTICLES) {
+      // Recycle oldest non-ambient or oldest particle
+      const idx = this._particles.findIndex((p) => !p.ambient);
+      if (idx >= 0) this._particles.splice(idx, 1);
+      else this._particles.shift();
+    }
+    this._particles.push({
+      x, y, z, vx, vy, vz,
+      r: color[0], g: color[1], b: color[2], a: color[3] ?? 0.85,
+      size, life, maxLife: Math.max(0.1, life), ambient
+    });
+  }
+
+  _updateAndDrawParticles(dt) {
+    if (!this._partProg || this._getFxLevel() <= 0.05) return;
+    const gl = this.gl;
+    const cx = this.camTarget[0] || this.camPos[0];
+    const cy = Math.max(1.5, this.camTarget[1] || 2.5);
+    const cz = this.camTarget[2] || this.camPos[2];
+    const season = getActiveSeasonTheme();
+    const isWinter = season.id === 'winter';
+    const isSpring = season.id === 'spring';
+    const isAutumn = season.id === 'autumn';
+    const ambientCap = this._getFxLevel() >= 0.9 ? 46 : 24;
+
+    // Maintain lush 3D flow-advected atmospheric motes / snowflakes / embers around the action!
+    let ambCount = 0;
+    for (let i = 0; i < this._particles.length; i++) if (this._particles[i].ambient) ambCount++;
+    while (ambCount < ambientCap) {
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 4 + Math.random() * 38;
+      const px = cx + Math.cos(ang) * rad;
+      const pz = cz + Math.sin(ang) * rad;
+      const py = 0.8 + Math.random() * 14;
+      const col = isWinter
+        ? (Math.random() < 0.18 ? [1.0, 0.88, 0.55, 0.55] : [0.90, 0.96, 1.0, 0.52])
+        : isSpring
+          ? [1.0, 0.78, 0.90, 0.52]
+          : isAutumn
+            ? [1.0, 0.68, 0.34, 0.52]
+            : [1.0, 0.94, 0.74, 0.44];
+      this.emitParticle({
+        x: px, y: py, z: pz,
+        vx: (Math.random() - 0.5) * 0.9,
+        vy: isWinter ? -(0.6 + Math.random() * 0.9) : (Math.random() - 0.35) * 0.65,
+        vz: (Math.random() - 0.5) * 0.9,
+        color: col,
+        size: isWinter ? (1.9 + Math.random() * 1.9) : (1.5 + Math.random() * 1.7),
+        life: 3.5 + Math.random() * 4.0,
+        ambient: true
+      });
+      ambCount++;
+    }
+
+    const t = this._timeSec;
+    let writeCount = 0;
+    for (let i = this._particles.length - 1; i >= 0; i--) {
+      const p = this._particles[i];
+      p.life -= dt;
+      if (p.life <= 0 || p.y < -0.5) {
+        this._particles.splice(i, 1);
+        continue;
+      }
+      // 3D Curl-Noise Flow Map Advection!
+      const fx = Math.sin(p.z * 0.14 + t * 0.9) * 0.65;
+      const fz = Math.cos(p.x * 0.14 - t * 0.8) * 0.65;
+      p.x += (p.vx + fx) * dt;
+      p.y += p.vy * dt;
+      p.z += (p.vz + fz) * dt;
+      if (!p.ambient) {
+        p.vy -= 2.4 * dt;
+      } else {
+        // Keep ambient particles gracefully near camera action
+        const dx = p.x - cx;
+        const dz = p.z - cz;
+        if (dx * dx + dz * dz > 58 * 58) {
+          p.x = cx + (Math.random() - 0.5) * 44;
+          p.z = cz + (Math.random() - 0.5) * 44;
+          p.y = 2 + Math.random() * 12;
+        }
+      }
+      const lifeRatio = Math.max(0, Math.min(1, p.life / p.maxLife));
+      const fade = Math.sin(lifeRatio * Math.PI);
+      const o3 = writeCount * 3;
+      const o4 = writeCount * 4;
+      this._partPosData[o3] = p.x;
+      this._partPosData[o3 + 1] = p.y;
+      this._partPosData[o3 + 2] = p.z;
+      this._partColData[o4] = p.r;
+      this._partColData[o4 + 1] = p.g;
+      this._partColData[o4 + 2] = p.b;
+      this._partColData[o4 + 3] = p.a * fade;
+      this._partSizeData[writeCount] = p.size * (0.75 + 0.35 * fade);
+      writeCount++;
+      if (writeCount >= MAX_GPU_PARTICLES) break;
+    }
+
+    if (writeCount <= 0) return;
+
+    gl.useProgram(this._partProg);
+    gl.uniformMatrix4fv(this._partLoc.uVP, false, this.vpMat);
+    gl.uniform1f(this._partLoc.uPixelScale, Math.max(120, this.canvas.height * 0.55));
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._partPosBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this._partPosData.subarray(0, writeCount * 3), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(this._partLoc.aPos);
+    gl.vertexAttribPointer(this._partLoc.aPos, 3, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._partColBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this._partColData.subarray(0, writeCount * 4), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(this._partLoc.aColor);
+    gl.vertexAttribPointer(this._partLoc.aColor, 4, gl.FLOAT, false, 0, 0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this._partSizeBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, this._partSizeData.subarray(0, writeCount), gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(this._partLoc.aSize);
+    gl.vertexAttribPointer(this._partLoc.aSize, 1, gl.FLOAT, false, 0, 0);
+
+    gl.depthMask(false);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+    gl.drawArrays(gl.POINTS, 0, writeCount);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(true);
+
+    // Disable particle attributes so fullscreen post-quad never reads out-of-range particle buffers!
+    if (this._partLoc.aPos >= 0) gl.disableVertexAttribArray(this._partLoc.aPos);
+    if (this._partLoc.aColor >= 0) gl.disableVertexAttribArray(this._partLoc.aColor);
+    if (this._partLoc.aSize >= 0) gl.disableVertexAttribArray(this._partLoc.aSize);
+
+    // Restore main mesh shader & force mesh rebind
+    gl.useProgram(this.program);
+    this._activeMesh = null;
+  }
+
+  _uploadTrackedCastersAndReflectors() {
+    const gl = this.gl;
+    // Commit last frame's auto-tracked Shadow Casters (sorted closest to camera/target)
+    const cx = this.camTarget[0] || this.camPos[0];
+    const cz = this.camTarget[2] || this.camPos[2];
+    if (this._nextCasters.length > 1) {
+      this._nextCasters.sort((a, b) => {
+        const da = (a[0] - cx) * (a[0] - cx) + (a[2] - cz) * (a[2] - cz);
+        const db = (b[0] - cx) * (b[0] - cx) + (b[2] - cz) * (b[2] - cz);
+        return da - db;
+      });
+    }
+    this._casterCount = Math.min(MAX_CASTERS, this._nextCasters.length);
+    for (let i = 0; i < this._casterCount; i++) {
+      const c = this._nextCasters[i];
+      this._casterBuf[i * 4] = c[0];
+      this._casterBuf[i * 4 + 1] = c[1];
+      this._casterBuf[i * 4 + 2] = c[2];
+      this._casterBuf[i * 4 + 3] = c[3];
+    }
+    this._nextCasters.length = 0;
+
+    if (this._nextReflectors.length > 1) {
+      this._nextReflectors.sort((a, b) => b[7] - a[7]);
+    }
+    this._reflCount = Math.min(MAX_REFLECTORS, this._nextReflectors.length);
+    for (let i = 0; i < this._reflCount; i++) {
+      const r = this._nextReflectors[i];
+      this._reflPosBuf[i * 4] = r[0];
+      this._reflPosBuf[i * 4 + 1] = r[1];
+      this._reflPosBuf[i * 4 + 2] = r[2];
+      this._reflPosBuf[i * 4 + 3] = r[3];
+      this._reflColBuf[i * 4] = r[4];
+      this._reflColBuf[i * 4 + 1] = r[5];
+      this._reflColBuf[i * 4 + 2] = r[6];
+      this._reflColBuf[i * 4 + 3] = r[7];
+    }
+    this._nextReflectors.length = 0;
+
+    if (this.loc.uCasterCount) gl.uniform1i(this.loc.uCasterCount, this._casterCount);
+    if (this.loc.uCasters && this._casterCount > 0) gl.uniform4fv(this.loc.uCasters, this._casterBuf);
+    if (this.loc.uReflCount) gl.uniform1i(this.loc.uReflCount, this._reflCount);
+    if (this.loc.uReflPos && this._reflCount > 0) gl.uniform4fv(this.loc.uReflPos, this._reflPosBuf);
+    if (this.loc.uReflCol && this._reflCount > 0) gl.uniform4fv(this.loc.uReflCol, this._reflColBuf);
+  }
+
+  _trackMeshForShadowsAndReflections(modelMat, color, emissive) {
+    const tx = modelMat[12];
+    const ty = modelMat[13];
+    const tz = modelMat[14];
+    const sx = Math.hypot(modelMat[0], modelMat[1], modelMat[2]);
+    const sy = Math.hypot(modelMat[4], modelMat[5], modelMat[6]);
+    const sz = Math.hypot(modelMat[8], modelMat[9], modelMat[10]);
+    const maxS = Math.max(sx, sy, sz);
+    const rad = Math.max(0.35, Math.min(3.4, (sx + sz) * 0.34));
+
+    // Capture elevated dynamic entities as automatic Soft Shadow Casters (clustered to avoid duplicate parts of same car/player!)
+    if (ty > 0.24 && ty < 15.0 && maxS > 0.28 && maxS < 12.0 && (color[3] ?? 1) > 0.65 && emissive < 1.1) {
+      let merged = false;
+      for (let i = 0; i < this._nextCasters.length; i++) {
+        const c = this._nextCasters[i];
+        const dx = c[0] - tx, dz = c[2] - tz;
+        if (dx * dx + dz * dz < 2.25) {
+          c[1] = Math.max(c[1], ty);
+          c[3] = Math.min(3.4, Math.max(c[3], rad));
+          merged = true;
+          break;
+        }
+      }
+      if (!merged && this._nextCasters.length < 28) {
+        this._nextCasters.push([tx, ty, tz, rad]);
+      }
+    }
+
+    // Capture emissive or vivid objects as Planar Floor Reflectors + occasional live spark particles!
+    const luma = color[0] * 0.3 + color[1] * 0.55 + color[2] * 0.15;
+    const sat = Math.max(color[0], color[1], color[2]) - Math.min(color[0], color[1], color[2]);
+    if (ty > 0.15 && ty < 22.0 && maxS < 18.0 && (emissive > 0.28 || (sat > 0.34 && luma > 0.25 && maxS > 0.55))) {
+      const intensity = Math.min(2.2, emissive * 1.15 + sat * 0.55);
+      let merged = false;
+      for (let i = 0; i < this._nextReflectors.length; i++) {
+        const r = this._nextReflectors[i];
+        const dx = r[0] - tx, dz = r[2] - tz;
+        if (dx * dx + dz * dz < 4.0) {
+          if (intensity > r[7]) {
+            r[0] = tx; r[1] = ty; r[2] = tz; r[3] = rad;
+            r[4] = color[0]; r[5] = color[1]; r[6] = color[2]; r[7] = intensity;
+          }
+          merged = true;
+          break;
+        }
+      }
+      if (!merged && this._nextReflectors.length < 20) {
+        this._nextReflectors.push([tx, ty, tz, rad, color[0], color[1], color[2], intensity]);
+      }
+      // Automatically emit lively 3D emissive glow sparks from super-bright thrusters/flames/spells!
+      if (emissive >= 1.35 && Math.random() < 0.09) {
+        this.emitParticle({
+          x: tx + (Math.random() - 0.5) * 0.4,
+          y: ty + (Math.random() - 0.5) * 0.3,
+          z: tz + (Math.random() - 0.5) * 0.4,
+          vx: (Math.random() - 0.5) * 2.2,
+          vy: 0.8 + Math.random() * 1.8,
+          vz: (Math.random() - 0.5) * 2.2,
+          color: [Math.min(1, color[0] * 1.2), Math.min(1, color[1] * 1.2), Math.min(1, color[2] * 1.2), 0.72],
+          size: 1.8 + Math.random() * 1.2,
+          life: 0.45 + Math.random() * 0.35,
+          ambient: false
+        });
+      }
+    }
   }
 
   _compileShader(type, src) {
@@ -779,7 +1767,42 @@ export class VelvetWebGL3D {
   }
 
   beginFrame(eye, target, { fovDeg = 52, near = 0.4, far = 720, up = [0, 1, 0], clearRgb = null, splitViewport = null } = {}) {
+    if (this._disposed) return;
     const gl = this.gl;
+    const now = performance.now();
+    const dt = Math.min(0.05, Math.max(0.001, (now - this._lastFrameMs) * 0.001));
+    this._lastFrameMs = now;
+    this._timeSec = (now - this._startMs) * 0.001;
+    this._frameDt = dt;
+
+    const fxLevel = this._getFxLevel();
+    const wantPost = fxLevel > 0.25 && this._ensurePostBuffers();
+
+    // First beginFrame of an animation tick: commit tracked casters/reflectors and bind offscreen HDR FBO!
+    if (!this._frameOpen) {
+      this._usingPostThisFrame = wantPost;
+      this._hadSplitViewport = Boolean(splitViewport);
+      this._frameOpen = true;
+      if (wantPost) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, this._sceneRT.fbo);
+      } else {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      }
+      // Guarantee endFrame() runs right after the game's render callback completes (before browser paint!)
+      if (!this._microtaskScheduled) {
+        this._microtaskScheduled = true;
+        Promise.resolve().then(() => {
+          this._microtaskScheduled = false;
+          if (this._frameOpen && !this._disposed) {
+            this.endFrame();
+          }
+        });
+      }
+    } else if (this._usingPostThisFrame && this._sceneRT) {
+      // Second viewport of splitscreen: stay bound to sceneRT!
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this._sceneRT.fbo);
+    }
+
     const w = splitViewport ? splitViewport.w : this.canvas.width;
     const h = splitViewport ? splitViewport.h : this.canvas.height;
     if (!splitViewport) {
@@ -793,6 +1816,7 @@ export class VelvetWebGL3D {
     gl.useProgram(this.program);
 
     this.camPos = eye;
+    this.camTarget = target;
     const aspect = splitViewport?.aspect || (w / Math.max(1, h));
     mat4.perspective(this.projMat, (fovDeg * Math.PI) / 180, aspect, near, far);
     mat4.lookAt(this.viewMat, eye, target, up);
@@ -800,6 +1824,132 @@ export class VelvetWebGL3D {
 
     gl.uniformMatrix4fv(this.loc.uVP, false, this.vpMat);
     gl.uniform3fv(this.loc.uCamPos, eye);
+    if (this.loc.uTime) gl.uniform1f(this.loc.uTime, this._timeSec);
+    if (this.loc.uPostActive) gl.uniform1f(this.loc.uPostActive, this._usingPostThisFrame ? 1.0 : 0.0);
+    if (this.loc.uFxLevel) gl.uniform1f(this.loc.uFxLevel, fxLevel);
+
+    if (!splitViewport || this._casterCount === 0) {
+      this._uploadTrackedCastersAndReflectors();
+    }
+
+    this._activeMesh = null;
+    this._activeTex = null;
+  }
+
+  endFrame() {
+    if (!this._frameOpen || this._disposed) return;
+    this._frameOpen = false;
+    const gl = this.gl;
+    const fxLevel = this._getFxLevel();
+
+    // 9. Render depth-tested 3D GPU Particle System into current render target!
+    if (!this._hadSplitViewport) {
+      this._updateAndDrawParticles(this._frameDt || 0.016);
+    }
+
+    if (!this._usingPostThisFrame || !this._sceneRT || !this._bloomRTA || !this._bloomRTB) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      return;
+    }
+
+    const W = this._sceneRT.w;
+    const H = this._sceneRT.h;
+    const BW = this._bloomRTA.w;
+    const BH = this._bloomRTA.h;
+
+    // Disable all 3D mesh attributes cleanly before binding the fullscreen post-FX quad
+    if (this.loc.aPos >= 0) gl.disableVertexAttribArray(this.loc.aPos);
+    if (this.loc.aNorm >= 0) gl.disableVertexAttribArray(this.loc.aNorm);
+    if (this.loc.aUv >= 0) gl.disableVertexAttribArray(this.loc.aUv);
+
+    gl.disable(gl.SCISSOR_TEST);
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+
+    let lastQuadAttr = -1;
+    const bindQuad = (attrLoc) => {
+      if (lastQuadAttr >= 0 && lastQuadAttr !== attrLoc) {
+        gl.disableVertexAttribArray(lastQuadAttr);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, this._quadBuf);
+      gl.enableVertexAttribArray(attrLoc);
+      gl.vertexAttribPointer(attrLoc, 2, gl.FLOAT, false, 0, 0);
+      lastQuadAttr = attrLoc;
+    };
+
+    // 11A. EMISSIVE + BRIGHT BLOOM EXTRACTION -> bloomRTA
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this._bloomRTA.fbo);
+    gl.viewport(0, 0, BW, BH);
+    gl.useProgram(this._bloomExtractProg);
+    bindQuad(this._postLoc.exQuad);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._sceneRT.tex);
+    gl.uniform1i(this._postLoc.exScene, 0);
+    gl.uniform1f(this._postLoc.exThresh, 0.72);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 11B. HORIZONTAL 9-TAP GAUSSIAN BLUR -> bloomRTB
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this._bloomRTB.fbo);
+    gl.useProgram(this._bloomBlurProg);
+    bindQuad(this._postLoc.blQuad);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._bloomRTA.tex);
+    gl.uniform1i(this._postLoc.blTex, 0);
+    gl.uniform2f(this._postLoc.blDir, 1.45 / BW, 0.0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 11C. VERTICAL 9-TAP GAUSSIAN BLUR -> bloomRTA
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this._bloomRTA.fbo);
+    gl.bindTexture(gl.TEXTURE_2D, this._bloomRTB.tex);
+    gl.uniform2f(this._postLoc.blDir, 0.0, 1.45 / BH);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // 10 + 11D. FINAL COMPOSITE (Scene + Additive Bloom + Volumetric God-Rays + SSAO + ACES) -> Screen!
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, W, H);
+    gl.useProgram(this._postCompProg);
+    bindQuad(this._postLoc.cpQuad);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this._sceneRT.tex);
+    gl.uniform1i(this._postLoc.cpScene, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this._bloomRTA.tex);
+    gl.uniform1i(this._postLoc.cpBloom, 1);
+
+    // Project 3D Sun / Stadium Floodlight into screen UV for authentic crepuscular Volumetric God-Rays!
+    const sd = this.env?.sunDir || [0.45, 0.85, 0.35];
+    const sunWorldX = this.camPos[0] + sd[0] * 260;
+    const sunWorldY = this.camPos[1] + Math.max(0.32, sd[1]) * 260;
+    const sunWorldZ = this.camPos[2] + sd[2] * 260;
+    const projSun = mat4.projectPoint(this.vpMat, sunWorldX, sunWorldY, sunWorldZ, 1, 1);
+    let sunU = 0.74;
+    let sunV = 0.88;
+    let sunVis = 0.52;
+    if (projSun) {
+      sunU = Math.max(-0.15, Math.min(1.15, projSun.x));
+      sunV = Math.max(0.15, Math.min(1.15, 1.0 - projSun.y));
+      sunVis = 1.0;
+    }
+
+    gl.uniform2f(this._postLoc.cpTexel, 1.0 / W, 1.0 / H);
+    gl.uniform2f(this._postLoc.cpSunUv, sunU, sunV);
+    gl.uniform3fv(this._postLoc.cpSunCol, this.env?.sunColor || [1.0, 0.96, 0.88]);
+    gl.uniform1f(this._postLoc.cpSunVis, sunVis);
+    gl.uniform1f(this._postLoc.cpBloomStr, 0.42 * fxLevel);
+    gl.uniform1f(this._postLoc.cpVolStr, 0.56 * fxLevel);
+    gl.uniform1f(this._postLoc.cpAoStr, 0.62 * fxLevel);
+    gl.uniform1f(this._postLoc.cpTime, this._timeSec);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    // Restore 3D render state cleanly
+    if (lastQuadAttr >= 0) gl.disableVertexAttribArray(lastQuadAttr);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(this.program);
     this._activeMesh = null;
     this._activeTex = null;
   }
@@ -829,7 +1979,13 @@ export class VelvetWebGL3D {
     metalness = 0.05,
     emissive = 0.0,
     texKey = null,
-    uvScale = [1, 1]
+    uvScale = [1, 1],
+    displacement = 0.0,
+    flow = 0.0,
+    alphaMask = 0.0,
+    alphaCutout = 0.0,
+    procTex = 0.0,
+    planarRefl = 0.0
   } = {}) {
     const gl = this.gl;
     this._bindMesh(mesh);
@@ -838,6 +1994,13 @@ export class VelvetWebGL3D {
     gl.uniform1f(this.loc.uRoughness, roughness);
     gl.uniform1f(this.loc.uMetalness, metalness);
     gl.uniform1f(this.loc.uEmissive, emissive);
+    if (this.loc.uDisplacement) gl.uniform1f(this.loc.uDisplacement, displacement);
+    if (this.loc.uFlowStrength) gl.uniform1f(this.loc.uFlowStrength, flow);
+    if (this.loc.uAlphaMask) gl.uniform1f(this.loc.uAlphaMask, alphaMask);
+    if (this.loc.uAlphaCutout) gl.uniform1f(this.loc.uAlphaCutout, alphaCutout);
+    if (this.loc.uProcTex) gl.uniform1f(this.loc.uProcTex, procTex);
+    if (this.loc.uPlanarRefl) gl.uniform1f(this.loc.uPlanarRefl, planarRefl);
+
     if (texKey && this.textures[texKey]) {
       gl.uniform1f(this.loc.uUseTex, 1.0);
       gl.uniform2fv(this.loc.uUvScale, uvScale);
@@ -851,6 +2014,11 @@ export class VelvetWebGL3D {
       gl.uniform1f(this.loc.uUseTex, 0.0);
     }
     gl.drawElements(gl.TRIANGLES, mesh.count, mesh.idxType, 0);
+
+    // Automatically track dynamic meshes for Soft Shadows & Planar Floor Reflections!
+    if (alphaMask < 0.5) {
+      this._trackMeshForShadowsAndReflections(modelMat, color, emissive);
+    }
   }
 
   drawPart(meshKey, tx, ty, tz, rx, ry, rz, sx, sy, sz, matOpts) {
@@ -878,7 +2046,12 @@ export class VelvetWebGL3D {
   }
 
   dispose() {
+    this._disposed = true;
+    this._frameOpen = false;
     const gl = this.gl;
+    this._deleteRenderTarget(this._sceneRT);
+    this._deleteRenderTarget(this._bloomRTA);
+    this._deleteRenderTarget(this._bloomRTB);
     Object.values(this.textures).forEach((t) => { try { gl.deleteTexture(t); } catch {} });
     Object.values(this.meshes).forEach((m) => {
       try {
@@ -888,7 +2061,12 @@ export class VelvetWebGL3D {
         gl.deleteBuffer(m.idxBuf);
       } catch {}
     });
-    try { gl.deleteProgram(this.program); } catch {}
+    [this._partPosBuf, this._partColBuf, this._partSizeBuf, this._quadBuf].forEach((b) => {
+      if (b) try { gl.deleteBuffer(b); } catch {}
+    });
+    [this.program, this._partProg, this._bloomExtractProg, this._bloomBlurProg, this._postCompProg].forEach((p) => {
+      if (p) try { gl.deleteProgram(p); } catch {}
+    });
   }
 }
 
@@ -922,10 +2100,11 @@ export function drawRealisticHumanoid3D(engine, {
   const leanFwd = Math.min(1, speedRatio) * 0.16;
   const diveRoll = diveSide * 1.25;
 
-  // Ground contact shadow
-  engine.drawPart('cyl', x, 0.03, z, 0, 0, 0, 0.95 * s, 0.02, 0.95 * s, {
-    color: [0.02, 0.06, 0.03, 0.44],
-    roughness: 1.0
+  // Alpha-masked feathered Soft Shadow + Contact AO disc underneath player
+  engine.drawPart('plane', x, 0.035, z, 0, 0, 0, 1.35 * s, 1, 1.35 * s, {
+    color: [0.02, 0.04, 0.03, 0.56],
+    roughness: 1.0,
+    alphaMask: 1.0
   });
 
   mat4.fromTRS(_humanRoot, x, y + bounce, z, leanFwd, yaw, diveRoll, s, s, s);
@@ -985,10 +2164,11 @@ export function drawGtSupercar3D(engine, {
   bodyRgb = [0.85, 0.12, 0.18, 1],
   accentRgb = [0.98, 0.85, 0.25, 1]
 } = {}) {
-  // Ground ambient-occlusion shadow
-  engine.drawPart('box', x, y + 0.04, z, 0, yaw, 0, 2.25, 0.02, 4.75, {
-    color: [0.02, 0.02, 0.03, 0.52],
-    roughness: 1.0
+  // Alpha-masked feathered Soft Shadow & Ground-Effect Ambient Occlusion under GT3 Supercar
+  engine.drawPart('plane', x, y + 0.045, z, 0, yaw, 0, 2.85, 1, 5.45, {
+    color: [0.01, 0.015, 0.025, 0.66],
+    roughness: 1.0,
+    alphaMask: 1.0
   });
 
   mat4.fromTRS(_carRoot, x, y + 0.42, z, pitch, yaw, roll, 1, 1, 1);
@@ -1069,10 +2249,11 @@ export function drawFormula1Car3D(engine, {
   accentRgb = [0.98, 0.86, 0.22, 1],
   helmetRgb = [0.96, 0.96, 0.98, 1]
 } = {}) {
-  // Low razor-thin F1 ground-effect shadow
-  engine.drawPart('box', x, y + 0.03, z, 0, yaw, 0, 2.35, 0.02, 5.4, {
-    color: [0.02, 0.02, 0.03, 0.56],
-    roughness: 1.0
+  // Alpha-masked feathered F1 Ground-Effect Soft Shadow & Ambient Occlusion
+  engine.drawPart('plane', x, y + 0.035, z, 0, yaw, 0, 2.95, 1, 6.1, {
+    color: [0.01, 0.015, 0.025, 0.70],
+    roughness: 1.0,
+    alphaMask: 1.0
   });
 
   mat4.fromTRS(_carRoot, x, y + 0.34, z, pitch, yaw, roll, 1, 1, 1);

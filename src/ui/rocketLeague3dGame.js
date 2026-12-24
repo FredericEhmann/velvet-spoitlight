@@ -2531,10 +2531,12 @@ export function mountRocketLeague3dGame(container, opts = {}) {
           drawStadium3D(tSec);
         });
         resetWebGlFullViewport(glEngine.gl, glCanvas);
+        glEngine.endFrame();
       } else {
         const c = cars[0];
         glEngine.beginFrame(safeEye(c), safeTgt(c), { fovDeg: c.supersonic ? 70 : 63, far: 860 });
         drawStadium3D(tSec);
+        glEngine.endFrame();
       }
 
       // 2D Rocket League Broadcast HUD Overlay!

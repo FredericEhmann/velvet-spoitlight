@@ -2476,6 +2476,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
               drawStageEnvironment(nowSec);
             });
             resetWebGlFullViewport(engine.gl, glCanvas);
+            engine.endFrame();
           } else if (fighters.length > 0) {
             // Classic Smooth SoulCalibur 1 Dynamic Orbital 3D Duel Camera!
             const active = fighters.filter((f) => !f.ringOut);
@@ -2508,6 +2509,7 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
 
             engine.beginFrame(camPos, camLook, { fovDeg: 50, clearRgb: stageDef.skyRgb });
             drawStageEnvironment(nowSec);
+            engine.endFrame();
           }
         }
 

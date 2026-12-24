@@ -1674,6 +1674,7 @@ export function mountNbaHangtime3dGame(container, opts = {}) {
       drawNbaArena3D(glEngine, { tSec: animT, crowdHype, shotClock, leftHoop, rightHoop, glassShards, flashBulbs });
       courtPlayers.forEach((pl) => drawNbaLegend3D(glEngine, pl, animT));
       drawBasketball3D(glEngine, ball, animT);
+      glEngine.endFrame();
 
       // =========================================================================
       // 8. RENDER 2D BROADCAST HUD, PLAYER LABELS, SHOT TIMING METER & CALLOUTS!

@@ -2,7 +2,7 @@
 // Caches the entire game shell, ES modules, CSS, and cast portraits/backdrops
 // so players can keep playing completely offline and auto-sync once back on the server network!
 
-const CACHE_NAME = 'velvet-spotlight-offline-v45';
+const CACHE_NAME = 'velvet-spotlight-offline-v46';
 
 const CORE_ASSETS = [
   '/',
@@ -106,6 +106,7 @@ const CORE_ASSETS = [
   '/src/engine/state.js',
   '/src/engine/teamArenaMmr.js',
   '/src/engine/velvetAudioStudioEngine.js',
+  '/src/engine/velvetVisualFx.js',
   '/src/engine/velvetWebGl3d.js',
   '/src/engine/xboxSplitscreen.js',
   '/src/engine/voice.js',

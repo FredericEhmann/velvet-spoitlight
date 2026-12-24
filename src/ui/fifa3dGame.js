@@ -2245,10 +2245,12 @@ export function mountFifa3dGame(container, opts = {}) {
         glEngine.beginFrame(match.camPos2, match.camTgt2, { fovDeg: 48, near: 0.5, far: 420, splitViewport: vp2 });
         drawPitch3dScene();
         resetWebGlFullViewport(glEngine.gl, glCanvas);
+        glEngine.endFrame();
       } else {
         resetWebGlFullViewport(glEngine.gl, glCanvas);
         glEngine.beginFrame(match.camPos, match.camTgt, { fovDeg: 46, near: 0.5, far: 420 });
         drawPitch3dScene();
+        glEngine.endFrame();
       }
 
       // =========================================================================

@@ -2017,6 +2017,7 @@ export function mountWowDungeons3d(container, opts = {}) {
         drawProjectedOverlay(vp2);
 
         resetWebGlFullViewport(glEngine.gl, glCanvas);
+        glEngine.endFrame();
         drawSplitscreenDividerOverlay(hudCtx, W, H, {
           mode: 'side',
           p1Label: `P1 ${sim.heroes[0].shortName} (${sim.heroes[0].cls.name})`,
@@ -2027,6 +2028,7 @@ export function mountWowDungeons3d(container, opts = {}) {
         const cam1 = computeThirdPersonCam(sim.heroes[0]);
         glEngine.beginFrame(cam1.eye, cam1.tgt, { fovDeg: 52 });
         render3dWorldPass();
+        glEngine.endFrame();
         drawProjectedOverlay(null);
       }
 

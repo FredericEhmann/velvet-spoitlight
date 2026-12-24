@@ -10584,3 +10584,85 @@ body.season-autumn .modal-card.mg-cute-stage {
   border-color: rgba(245, 158, 11, 0.62);
   box-shadow: 0 24px 72px rgba(24, 10, 12, 0.88), 0 0 36px rgba(245, 158, 11, 0.20), inset 0 1px 0 rgba(253, 186, 116, 0.32);
 }
+
+/* =========================================================================
+   ✨🎬 UNIVERSAL 11-FEATURE AAA VISUAL FX STYLING (ALL 65+ GAMES!)
+   Enhances Soft Shadows, Ambient Occlusion, Emissive + Bloom, Alpha-Masked
+   Displacement Aura & Procedural Sheen without obstructing readability!
+   ========================================================================= */
+#btn-visual-fx {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(168, 85, 247, 0.26));
+  border-color: rgba(125, 211, 252, 0.62) !important;
+  color: #f0f9ff;
+  font-weight: 800;
+}
+body.fx-off #btn-visual-fx {
+  opacity: 0.62;
+  background: rgba(30, 20, 45, 0.45);
+}
+
+/* Soft Shadows + Crevice Ambient Occlusion + Emissive Border Bloom on Active Game Stages */
+body:not(.fx-off) .velvet-fx-stage-active {
+  position: relative;
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.82),
+    0 8px 24px rgba(0, 0, 0, 0.52),
+    inset 0 0 38px rgba(0, 0, 0, 0.44),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 34px rgba(56, 189, 248, 0.14);
+}
+
+/* Alpha-Masked SVG Displacement Ambient Aura on Card & Board DOM Games (never warps readable text!) */
+body:not(.fx-off) .velvet-fx-stage-active.velvet-fx-mode-dom::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.22;
+  background:
+    radial-gradient(ellipse at 14% 12%, rgba(56, 189, 248, 0.34), transparent 44%),
+    radial-gradient(ellipse at 86% 88%, rgba(244, 114, 182, 0.28), transparent 48%),
+    radial-gradient(ellipse at 50% 100%, rgba(250, 204, 21, 0.18), transparent 42%);
+  filter: url(#velvet-fx-disp-ripple);
+  -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.92) 100%);
+  mask-image: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.92) 100%);
+}
+body:not(.fx-off) .velvet-fx-stage-active.velvet-fx-mode-dom > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Soft Shadows, Crevice Ambient Occlusion & Emissive Bloom on Game Canvases & Card Playables */
+body:not(.fx-off) .velvet-fx-stage-active .mg-canvas {
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(56, 189, 248, 0.14),
+    inset 0 0 22px rgba(0, 0, 0, 0.45);
+}
+
+body:not(.fx-off) .velvet-fx-stage-active .sts2-card,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-card,
+body:not(.fx-off) .velvet-fx-stage-active .mtg2-card,
+body:not(.fx-off) .velvet-fx-stage-active .cc-card,
+body:not(.fx-off) .velvet-fx-stage-active .pu-card {
+  box-shadow:
+    0 12px 26px rgba(0, 0, 0, 0.56),
+    0 3px 8px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.34);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+body:not(.fx-off) .velvet-fx-stage-active .sts2-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .mtg2-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .cc-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .pu-card:hover {
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.68),
+    0 0 26px rgba(250, 204, 21, 0.42),
+    0 0 12px rgba(56, 189, 248, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}

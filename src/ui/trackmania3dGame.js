@@ -1540,11 +1540,13 @@ export function mountTrackmania3dGame(container, opts = {}) {
           drawTrackmaniaWorld(tSec);
         });
         resetWebGlFullViewport(glEngine.gl, glCanvas);
+        glEngine.endFrame();
       } else {
         const r = racers[0];
         const fov = clamp(56 + (r.speed / 130) * 18, 56, 76);
         glEngine.beginFrame(r.camEye, r.camTgt, { fovDeg: fov });
         drawTrackmaniaWorld(tSec);
+        glEngine.endFrame();
       }
 
       // Trackmania Crisp Minimal Telemetry HUD!
