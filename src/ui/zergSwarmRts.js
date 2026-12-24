@@ -1969,7 +1969,7 @@ export function mountZergSwarmRts(container, opts = {}) {
 
           <div class="between" style="gap:10px;flex-wrap:wrap;padding-top:4px;">
             <div class="dim" style="font-size:0.74rem;">
-              ⌨️ Authentic SC2 Grid Hotkeys [QWERT/ASDFG/ZXCVB] · Auto-Inject (keeps 25e for Creep!) &amp; Smart Auto-Creep · 105 Race Heroes [Z→D] · [F10] Menu
+              ⌨️ Authentic SC2 Grid Hotkeys [QWERT/ASDFG/ZXCVB] · Dedicated Base Auto-Inject &amp; Smart Auto-Creep · 105 Race Heroes [Z→D] · [F10] Menu
             </div>
             <div class="row" style="gap:8px;">
               <button type="button" id="rts-launch-match-btn" class="btn btn-gold" style="font-weight:900;padding:10px 22px;font-size:0.95rem;">
@@ -4030,7 +4030,8 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       constructBldgId: null,
       repairTargetId: null,
       // Caster state
-      castSpec: null, // { ability, tx, ty, targetId }
+      castSpec: null, // { ability, tx, ty, targetId, silent }
+      injectHatchId: extra.injectHatchId || null, // Dedicated home Hatchery/Lair for Zerg Injecting Queen!
       // Larva / Egg state
       hatcheryId: extra.hatcheryId || null,
       orbitSlot: extra.orbitSlot ?? Math.random() * Math.PI * 2,
@@ -4436,7 +4437,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       if (u.dead || u.owner !== 0) return false;
       const d = getUnitDef(0, u.type);
       if (u.isHero || d.isHero) return true;
-      return Boolean(d.combat) && u.type !== 'drone' && u.type !== 'larva' && u.type !== 'egg' && u.type !== 'overlord';
+      return Boolean(d.combat) && u.type !== 'drone' && u.type !== 'larva' && u.type !== 'egg' && u.type !== 'overlord' && (u.type !== 'queen' || !p1Race.usesLarva);
     });
   }
 
@@ -6321,10 +6322,19 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       if (owner === 0 && !silent) showBanner('🔒 Queen requires Spawning Pool (Drone [Z → E])!', true);
       return false;
     }
-    // Pick completed Hatchery/Lair with least total remaining queue time!
+    // Prefer completed Hatchery/Lair that does NOT yet have a dedicated Injecting Queen (or queued Queen),
+    // then sort by least total remaining queue time so each base spawns its own local Queen!
+    const hatchHasQueenOrQueued = (h) =>
+      units.some((q) => !q.dead && q.owner === owner && q.type === 'queen' && q.injectHatchId === h.id) ||
+      h.queue.some((j) => j.kind === 'unit' && j.unitType === 'queen');
     const valid = hatchList
       .filter((h) => !h.dead && h.complete && (h.type === 'hatchery' || h.type === 'lair') && h.queue.length < 4)
-      .sort((a, b) => getBuildingQueueRemainingSec(a) - getBuildingQueueRemainingSec(b) || a.queue.length - b.queue.length);
+      .sort(
+        (a, b) =>
+          (hatchHasQueenOrQueued(a) ? 1 : 0) - (hatchHasQueenOrQueued(b) ? 1 : 0) ||
+          getBuildingQueueRemainingSec(a) - getBuildingQueueRemainingSec(b) ||
+          a.queue.length - b.queue.length
+      );
     if (!valid.length) return false;
     const def = UNIT_DEFS.queen;
     if (!checkSupply(owner, def.sup, silent)) return false;
@@ -6553,6 +6563,57 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
     recalcSupply(bane.owner);
   }
 
+  function hasDedicatedInjectQueen(hatchId, owner, excludeUnitId = null) {
+    return units.some(
+      (o) => !o.dead && o.id !== excludeUnitId && o.owner === owner && o.type === 'queen' && o.injectHatchId === hatchId
+    );
+  }
+
+  function getAssignedInjectHatch(q) {
+    if (!q || q.dead || q.type !== 'queen' || !players[q.owner]?.race?.usesLarva) return null;
+    if (q.injectHatchId) {
+      const bound = buildings.find(
+        (b) => !b.dead && b.id === q.injectHatchId && b.owner === q.owner && b.complete && (b.type === 'hatchery' || b.type === 'lair')
+      );
+      if (bound) {
+        // If player manually marched this Queen far away (>360px) right next to an unassigned expansion (<150px), cleanly adopt that expansion!
+        if (dist(q.x, q.y, bound.x, bound.y) > 360) {
+          const nearbyEmpty = buildings.find(
+            (hb) =>
+              !hb.dead &&
+              hb.id !== bound.id &&
+              hb.owner === q.owner &&
+              hb.complete &&
+              (hb.type === 'hatchery' || hb.type === 'lair') &&
+              !hasDedicatedInjectQueen(hb.id, q.owner, q.id) &&
+              dist(q.x, q.y, hb.x, hb.y) < 150
+          );
+          if (nearbyEmpty) {
+            q.injectHatchId = nearbyEmpty.id;
+            return nearbyEmpty;
+          }
+        }
+        return bound;
+      }
+      // Assigned Hatchery was destroyed — clear so Queen can adopt a local base if nearby
+      q.injectHatchId = null;
+    }
+    // Only bind to an UNASSIGNED friendly Hatchery/Lair within local range (300px) so Queens never run to another base!
+    let best = null;
+    let bestD = 300;
+    for (const hb of buildings) {
+      if (hb.dead || hb.owner !== q.owner || !hb.complete || (hb.type !== 'hatchery' && hb.type !== 'lair')) continue;
+      if (hasDedicatedInjectQueen(hb.id, q.owner, q.id)) continue;
+      const dH = dist(q.x, q.y, hb.x, hb.y);
+      if (dH < bestD) { bestD = dH; best = hb; }
+    }
+    if (best) {
+      q.injectHatchId = best.id;
+      return best;
+    }
+    return null;
+  }
+
   function getQueenAvailableEnergy(q) {
     if (!q || q.dead || q.type !== 'queen') return 0;
     let reserved = 0;
@@ -6584,13 +6645,19 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         if (queen.owner === 0 && !silent) showBanner('👑 Target a friendly Hatchery / Lair to Inject Larva!', true);
         return false;
       }
+      // Manual inject command binds this Queen to the chosen Hatchery if it has no other dedicated Queen (or reassigns on explicit player click)
+      if (!silent && players[queen.owner]?.race?.usesLarva) {
+        if (!hasDedicatedInjectQueen(hatch.id, queen.owner, queen.id)) {
+          queen.injectHatchId = hatch.id;
+        }
+      }
       const queuedCasts = (queen.order === 'cast' && queen.castSpec ? 1 : 0) + (queen.castQueue ? queen.castQueue.length : 0);
       const minEnergyNeeded = queueShift ? 25 * (queuedCasts + 1) : 25;
       if (queen.energy < 25 || (queueShift && queen.energy < minEnergyNeeded)) {
         if (queen.owner === 0 && !silent) showBanner('⚡ Queen needs 25 Energy per Inject Larva!', true);
         return false;
       }
-      const spec = { ability: 'inject', targetId: hatch.id, tx: hatch.x, ty: hatch.y };
+      const spec = { ability: 'inject', targetId: hatch.id, tx: hatch.x, ty: hatch.y, silent: Boolean(silent) };
       const dToHatch = dist(queen.x, queen.y, hatch.x, hatch.y) - (hatch.radius || 0);
       // If Queen is already in inject range and not busy walking elsewhere, stack/cast IMMEDIATELY for crisp SC2 LotV rapid-stacking!
       if (dToHatch <= 96 && (!queueShift || (queen.order !== 'cast' && (!queen.castQueue || !queen.castQueue.length)))) {
@@ -6606,10 +6673,12 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         if (queen.owner === 0) {
           stats.injectsDone += 1;
           playZergSfx('inject');
-          recordApm();
+          if (!silent) recordApm();
           if (totalStacked > 1) {
             addFx({ kind: 'text', x: hatch.x, y: hatch.y - 54, text: `🟣 INJECT ×${totalStacked}`, col: '#f0abfc', life: 1.1, maxLife: 1.1 });
-            showBanner(`🟣 Inject Stacked (×${totalStacked} queued — triggers back-to-back!)`, false, '#e879f9');
+            if (!silent) showBanner(`🟣 Inject Stacked (×${totalStacked} queued — triggers back-to-back!)`, false, '#e879f9');
+          } else if (silent) {
+            addFx({ kind: 'text', x: hatch.x, y: hatch.y - 54, text: '🟣 AUTO-INJECT', col: '#f0abfc', life: 1.0, maxLife: 1.0 });
           } else {
             showBanner('🟣 Larva Injected! +3 Larva popping in 22s! (Stack more with X!)', false, '#e879f9');
           }
@@ -6633,7 +6702,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         queen.tx = hatch.x;
         queen.ty = hatch.y;
       }
-      if (queen.owner === 0) {
+      if (queen.owner === 0 && !silent) {
         playZergSfx('order');
         recordApm();
       }
@@ -7492,12 +7561,21 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
             const ang = Math.atan2(b.rallyY - b.y, b.rallyX - b.x);
             for (let k = 0; k < cnt; k++) {
               const spread = cnt > 1 ? ((k / Math.max(1, cnt - 1)) - 0.5) * 0.55 : 0;
+              const bindToBirthHatch =
+                job.unitType === 'queen' &&
+                bRace.usesLarva &&
+                (b.type === 'hatchery' || b.type === 'lair') &&
+                !hasDedicatedInjectQueen(b.id, b.owner);
+              const spawnExtra = {
+                ...(job.reviveMeta ? { heroLevel: job.reviveMeta.level, heroXp: job.reviveMeta.xp, items: job.reviveMeta.items, bonusDmg: job.reviveMeta.bonusDmg } : {}),
+                ...(bindToBirthHatch ? { injectHatchId: b.id } : {})
+              };
               const u = createUnit(
                 b.owner,
                 job.unitType,
                 b.x + Math.cos(ang + spread) * (b.radius + 18),
                 b.y + Math.sin(ang + spread) * (b.radius + 18),
-                job.reviveMeta ? { heroLevel: job.reviveMeta.level, heroXp: job.reviveMeta.xp, items: job.reviveMeta.items, bonusDmg: job.reviveMeta.bonusDmg } : {}
+                spawnExtra
               );
               if (u.isHero) {
                 addFx({ kind: 'beam', x0: u.x, y0: u.y - 170, x1: u.x, y1: u.y, life: 0.72, maxLife: 0.72, col: udef.color || '#fde047' });
@@ -8134,37 +8212,57 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         u.energy = Math.min(u.maxEnergy, u.energy + ((def.energyRegen || 0.95) + bonusRegen) * dt);
       }
 
-      // 👑 AUTOMATIC ZERG QUEEN MACRO:
-      //  1) Auto-Inject Hatcheries ONLY when Queen Energy >= 50 (ALWAYS reserves >= 25 Energy for Creep Spread!)
-      //  2) Smart Auto-Plant Creep Tumors when Creep Reserve is ready so Zerg creep fans out organically!
-      if (u.type === 'queen' && uRace.usesLarva && u.order === 'idle') {
+      // 👑 AUTOMATIC ZERG QUEEN MACRO (Dedicated Per-Base Inject + Zero Base-Hopping!):
+      //  1) Each Injecting Queen is bound to her own home Hatchery/Lair (`injectHatchId`) and NEVER runs to another base!
+      //  2) Fully Automatic Larva Inject triggers immediately at >= 25 Energy whenever her own Hatchery needs Inject!
+      //  3) Only drops a local Creep Tumor (without leaving her Hatchery!) when her Hatchery is ALREADY injected AND she has >= 50 Energy (keeping >= 25e reserved for the next Auto-Inject!).
+      //  4) Extra/unassigned Queens (when every Hatchery already has a dedicated Queen) spread Creep without stealing another Queen's base!
+      if (u.type === 'queen' && uRace.usesLarva && (u.order === 'idle' || u.order === 'hold')) {
         u.autoMacroCd = (u.autoMacroCd || 0) - dt;
         if (u.autoMacroCd <= 0) {
-          u.autoMacroCd = 1.05;
-          if ((u.energy || 0) >= 50) {
-            // Find nearest friendly uninjected Hatchery / Lair (always keeping >= 25e left for Creep!)
-            let bestHatch = null;
-            let bestHD = 480;
-            for (const hb of buildings) {
-              if (hb.dead || hb.owner !== u.owner || !hb.complete || (hb.type !== 'hatchery' && hb.type !== 'lair')) continue;
-              if ((hb.injectTimer || 0) > 1.2 || (hb.injectQueue || 0) > 0) continue;
-              const dH = dist(u.x, u.y, hb.x, hb.y);
-              if (dH < bestHD) { bestHD = dH; bestHatch = hb; }
+          u.autoMacroCd = 0.45;
+          const homeHatch = getAssignedInjectHatch(u);
+          if (homeHatch) {
+            const dHome = dist(u.x, u.y, homeHatch.x, homeHatch.y);
+            const hatchRad = homeHatch.radius || 46;
+            // Priority 1: Fully Automatic Inject on HER OWN Hatchery as soon as >= 25 energy is ready!
+            if ((homeHatch.injectTimer || 0) <= 1.2 && (homeHatch.injectQueue || 0) === 0 && (u.energy || 0) >= 25) {
+              if (u.order !== 'hold' || dHome <= hatchRad + 96) {
+                executeQueenAbility(u, 'inject', homeHatch.x, homeHatch.y, homeHatch, true);
+                continue;
+              }
             }
-            if (bestHatch) {
-              executeQueenAbility(u, 'inject', bestHatch.x, bestHatch.y, bestHatch, true);
+            // Priority 2: If she drifted slightly from her post beside her own Hatchery (e.g. unit bump / defending), return right beside homeHatch!
+            if (u.order === 'idle' && dHome > hatchRad + 76 && dHome < 360) {
+              const postAng = Math.atan2(WORLD_H * 0.5 - homeHatch.y, WORLD_W * 0.5 - homeHatch.x);
+              u.order = 'move';
+              u.tx = clamp(homeHatch.x + Math.cos(postAng) * (hatchRad + 34), 60, WORLD_W - 60);
+              u.ty = clamp(homeHatch.y + Math.sin(postAng) * (hatchRad + 34), 60, WORLD_H - 60);
+              u.path = null;
               continue;
             }
-          }
-          // Smart starter Creep Tumor planting (only when nearby bases are injected or energy is high, keeping early creep rolling!)
-          const myTumors = buildings.filter((tb) => !tb.dead && tb.owner === u.owner && tb.type === 'creep_tumor');
-          if ((u.energy || 0) >= 25 && myTumors.length < 7 && isOnCreep(u.x, u.y)) {
-            const centerAng = Math.atan2(WORLD_H * 0.5 - u.y, WORLD_W * 0.5 - u.x) + (Math.random() - 0.5) * 1.1;
-            const tx = clamp(u.x + Math.cos(centerAng) * 115, 110, WORLD_W - 110);
-            const ty = clamp(u.y + Math.sin(centerAng) * 115, 110, WORLD_H - 110);
-            const tooNear = myTumors.some((tb) => dist(tx, ty, tb.x, tb.y) < 135);
-            if (isOnCreep(tx, ty) && !tooNear) {
-              executeQueenAbility(u, 'tumor', tx, ty, null, true);
+            // Priority 3: Only plant a starter Creep Tumor right within cast range of her Hatchery post when ALREADY injected AND >= 50 energy (always keeping 25e for next inject!)
+            const myTumors = buildings.filter((tb) => !tb.dead && tb.owner === u.owner && tb.type === 'creep_tumor');
+            if (u.order === 'idle' && (homeHatch.injectTimer || 0) > 3.5 && (u.energy || 0) >= 50 && dHome <= hatchRad + 90 && myTumors.length < 7 && isOnCreep(u.x, u.y)) {
+              const centerAng = Math.atan2(WORLD_H * 0.5 - homeHatch.y, WORLD_W * 0.5 - homeHatch.x) + (Math.random() - 0.5) * 1.2;
+              const tx = clamp(u.x + Math.cos(centerAng) * 68, 90, WORLD_W - 90);
+              const ty = clamp(u.y + Math.sin(centerAng) * 68, 90, WORLD_H - 90);
+              const tooNear = myTumors.some((tb) => dist(tx, ty, tb.x, tb.y) < 130);
+              if (isOnCreep(tx, ty) && !tooNear && dist(tx, ty, homeHatch.x, homeHatch.y) <= hatchRad + 125) {
+                executeQueenAbility(u, 'tumor', tx, ty, null, true);
+              }
+            }
+          } else if (u.order === 'idle') {
+            // Unassigned Creep / Defense Queen: never steals another Queen's Hatchery, focuses on local Creep Tumors!
+            const myTumors = buildings.filter((tb) => !tb.dead && tb.owner === u.owner && tb.type === 'creep_tumor');
+            if ((u.energy || 0) >= 25 && myTumors.length < 9 && isOnCreep(u.x, u.y)) {
+              const centerAng = Math.atan2(WORLD_H * 0.5 - u.y, WORLD_W * 0.5 - u.x) + (Math.random() - 0.5) * 1.1;
+              const tx = clamp(u.x + Math.cos(centerAng) * 105, 110, WORLD_W - 110);
+              const ty = clamp(u.y + Math.sin(centerAng) * 105, 110, WORLD_H - 110);
+              const tooNear = myTumors.some((tb) => dist(tx, ty, tb.x, tb.y) < 135);
+              if (isOnCreep(tx, ty) && !tooNear) {
+                executeQueenAbility(u, 'tumor', tx, ty, null, true);
+              }
             }
           }
         }
@@ -8383,7 +8481,9 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
               playZergSfx('inject');
               if (totalStacked > 1) {
                 addFx({ kind: 'text', x: targetEnt.x, y: targetEnt.y - 54, text: `🟣 INJECT ×${totalStacked}`, col: '#f0abfc', life: 1.1, maxLife: 1.1 });
-                showBanner(`🟣 Inject Stacked (×${totalStacked} queued — triggers back-to-back!)`, false, '#e879f9');
+                if (!cs.silent) showBanner(`🟣 Inject Stacked (×${totalStacked} queued — triggers back-to-back!)`, false, '#e879f9');
+              } else if (cs.silent) {
+                addFx({ kind: 'text', x: targetEnt.x, y: targetEnt.y - 54, text: '🟣 AUTO-INJECT', col: '#f0abfc', life: 1.0, maxLife: 1.0 });
               } else {
                 showBanner('🟣 Larva Injected! +3 Larva popping in 22s!', false, '#e879f9');
               }
@@ -8595,7 +8695,18 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
             u.vx = 0; u.vy = 0;
             if (u.atkCd <= 0) performAttack(u, foe);
           } else if (u.order !== 'hold' && !u.siegeMode) {
-            resolveUnitMovement(u, foe.x, foe.y, dt);
+            // Keep dedicated Zerg Injecting Queens leashed near their own home Hatchery so idle auto-acquire NEVER lures them off-base!
+            let allowChase = true;
+            if (u.type === 'queen' && u.injectHatchId && u.order === 'idle') {
+              const homeH = buildings.find((hb) => !hb.dead && hb.id === u.injectHatchId);
+              if (homeH) {
+                const maxLeash = (homeH.radius || 46) + 90;
+                if (dist(u.x, u.y, homeH.x, homeH.y) > maxLeash || dist(foe.x, foe.y, homeH.x, homeH.y) > maxLeash + 145) {
+                  allowChase = false;
+                }
+              }
+            }
+            if (allowChase) resolveUnitMovement(u, foe.x, foe.y, dt);
           }
           continue;
         }
@@ -8963,16 +9074,16 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
 
     // 2. Race-Specific Macro Abilities!
     if (race.usesLarva) {
-      // Zerg Queen Inject & Creep Spread
+      // Dedicated per-base Zerg Queen Auto-Inject & local Creep Tumor placement runs automatically
+      // inside updateSimulation via each Queen's bound `injectHatchId` (so Queens NEVER wander between bases!).
+      // Here we only trigger zero-movement defensive Transfuse if a nearby friendly unit/Hatchery is badly wounded!
       for (const q of myQueens) {
-        if (q.order === 'idle' && q.energy >= 25) {
-          const uninjected = myHatches.find((h) => h.complete && h.injectTimer <= 0);
-          if (uninjected) {
-            executeQueenAbility(q, 'inject', uninjected.x, uninjected.y, uninjected, true);
-          } else if (q.energy >= 50 && countBldg('creep_tumor') < 4) {
-            const tx = clamp(mainHatch.x + (playerIdx <= 1 ? 190 : -190) + (Math.random() - 0.5) * 90, 90, WORLD_W - 90);
-            const ty = clamp(mainHatch.y + (Math.random() - 0.5) * 180, 90, WORLD_H - 90);
-            if (isOnCreep(tx, ty)) executeQueenAbility(q, 'tumor', tx, ty, null, true);
+        if (q.order === 'idle' && (q.energy || 0) >= 50) {
+          const woundedNear =
+            myHatches.find((h) => h.complete && h.hp < h.maxHp * 0.65 && dist(q.x, q.y, h.x, h.y) <= 170) ||
+            myUnits.find((a) => a.id !== q.id && a.hp < a.maxHp * 0.55 && a.maxHp >= 120 && dist(q.x, q.y, a.x, a.y) <= 165);
+          if (woundedNear) {
+            executeQueenAbility(q, 'transfuse', woundedNear.x, woundedNear.y, woundedNear, true);
           }
         }
       }
@@ -9123,7 +9234,11 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
         const d = pickBuilder();
         if (d && geyser) orderDroneToBuild(playerIdx, d, 'extractor', geyser.x, geyser.y, true);
       }
-      if (race.usesLarva && myQueens.length < myHatches.length && p.minerals >= 150) {
+      const queuedQueens = myHatches.reduce(
+        (n, h) => n + h.queue.filter((j) => j.kind === 'unit' && j.unitType === 'queen').length,
+        0
+      );
+      if (race.usesLarva && (myQueens.length + queuedQueens) < myHatches.length && p.minerals >= 150) {
         queueQueenAtHatchery(playerIdx, myHatches, true);
       }
       if (!p.upgrades.ling_speed && !p.researching.ling_speed && p.minerals >= 100 && p.gas >= 100) {
@@ -9984,10 +10099,11 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
             if (commandMode === 'inject') {
               const readyQ = items.find((q) => getQueenAvailableEnergy(q) >= 25) || items.find((q) => q.energy >= 25);
               if (readyQ) {
+                const ownH = getAssignedInjectHatch(readyQ);
                 const stackCount = (h) => (h.injectTimer > 0 ? 1 : 0) + (h.injectQueue || 0);
-                const nearH = buildings
+                const nearH = ownH || buildings
                   .filter((b) => !b.dead && b.owner === 0 && b.complete && (b.type === 'hatchery' || b.type === 'lair'))
-                  .sort((a, b) => stackCount(a) - stackCount(b) || dist(readyQ.x, readyQ.y, a.x, a.y) - dist(readyQ.x, readyQ.y, b.x, b.y))[0];
+                  .sort((a, b) => dist(readyQ.x, readyQ.y, a.x, a.y) - dist(readyQ.x, readyQ.y, b.x, b.y) || stackCount(a) - stackCount(b))[0];
                 if (nearH) {
                   executeQueenAbility(readyQ, 'inject', nearH.x, nearH.y, nearH, false, false);
                   commandMode = null;
@@ -11040,13 +11156,16 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       if (commandMode === 'inject' || commandMode === 'tumor' || commandMode === 'transfuse') {
         const queens = sel.filter((u) => !u.isBuilding && u.type === 'queen');
         const costE = commandMode === 'transfuse' ? 50 : 25;
-        const readyQ = queens
-          .filter((q) => (e.shiftKey ? getQueenAvailableEnergy(q) >= costE : q.energy >= costE))
-          .sort((a, b) => dist(a.x, a.y, wx, wy) - dist(b.x, b.y, wx, wy))[0]
-          || queens
+        const targetHatchId = commandMode === 'inject' && targetEnt && targetEnt.isBuilding ? targetEnt.id : null;
+        const readyQ =
+          (targetHatchId && queens.find((q) => q.injectHatchId === targetHatchId && (e.shiftKey ? getQueenAvailableEnergy(q) >= costE : q.energy >= costE))) ||
+          queens
+            .filter((q) => (e.shiftKey ? getQueenAvailableEnergy(q) >= costE : q.energy >= costE))
+            .sort((a, b) => dist(a.x, a.y, wx, wy) - dist(b.x, b.y, wx, wy))[0] ||
+          queens
             .filter((q) => q.energy >= costE)
-            .sort((a, b) => dist(a.x, a.y, wx, wy) - dist(b.x, b.y, wx, wy))[0]
-          || queens[0];
+            .sort((a, b) => dist(a.x, a.y, wx, wy) - dist(b.x, b.y, wx, wy))[0] ||
+          queens[0];
         if (readyQ) executeQueenAbility(readyQ, commandMode, wx, wy, targetEnt, false, e.shiftKey);
       } else if (commandMode === 'chrono' || commandMode === 'scan') {
         const bases = sel.filter((b) => isTownHallEntity(b));
@@ -14929,16 +15048,13 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
     if (matchTime > 32 && Math.floor(matchTime) % 12 === 0) {
       try {
         if (p1Race.usesLarva) {
-          const readyQueen = units.some((u) => !u.dead && u.owner === 0 && u.type === 'queen' && (u.energy || 0) >= 45);
-          const idleMaxQueen = units.some((u) => !u.dead && u.owner === 0 && u.type === 'queen' && (u.energy || 0) >= 65);
-          const uninjectedHatch = buildings.some(
-            (b) => !b.dead && b.owner === 0 && b.complete && (b.type === 'hatchery' || b.type === 'lair') && (b.injectTimer || 0) <= 0
-          );
           const idleLarva = units.filter((u) => !u.dead && u.owner === 0 && u.type === 'larva').length;
-          if (idleMaxQueen && uninjectedHatch) {
-            zergHype.coach('coach_sc2_idle_queens', { cooldownMs: 28000 });
-          } else if (readyQueen && uninjectedHatch) {
-            zergHype.tactical('sc2_inject_ready', { cooldownMs: 34000 });
+          // Auto-Inject handles bound Hatcheries automatically; only remind player if a completed Hatchery has no Queen assigned yet
+          const queenlessHatch = buildings.some(
+            (b) => !b.dead && b.owner === 0 && b.complete && (b.type === 'hatchery' || b.type === 'lair') && !hasDedicatedInjectQueen(b.id, 0)
+          );
+          if (queenlessHatch && hasTech(0, 'spawning_pool') && p.minerals >= 150 && matchTime > 75) {
+            zergHype.tactical('sc2_inject_ready', { cooldownMs: 42000 });
           } else if (!supBlocked && p.minerals >= 550 && idleLarva >= 3) {
             zergHype.coach('coach_sc2_floating_minerals', { detail: `${Math.floor(p.minerals)} minerals`, cooldownMs: 28000 });
           }
