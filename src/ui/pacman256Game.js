@@ -106,18 +106,18 @@ const MAZE_CHUNKS = [
   ]
 ];
 
-// 10 OVERPOWERED GOD-TIER PAC-MAN 256 POWER-UPS!
+// 10 MAX-LEVEL OVERPOWERED 20s+ INVINCIBLE GOD-MODE PAC-MAN 256 POWER-UPS!
 const POWERUPS = [
-  { id: 'laser',     icon: '⚡', name: 'HYPER LASER',  col: '#38bdf8', dur: 9.5 },
-  { id: 'fire',      icon: '🔥', name: 'INFERNO NOVA', col: '#fb923c', dur: 10.0 },
-  { id: 'freeze',    icon: '❄️', name: 'ZERO FREEZE',  col: '#67e8f9', dur: 9.0 },
-  { id: 'tornado',   icon: '🌪️', name: '3× HURRICANE', col: '#a78bfa', dur: 10.0 },
-  { id: 'bomb',      icon: '💣', name: 'MEGA NUKE',    col: '#f43f5e', dur: 5.0 },
-  { id: 'magnet',    icon: '🧲', name: 'BLACK HOLE',   col: '#facc15', dur: 11.0 },
-  { id: 'giant',     icon: '🌟', name: 'GIANT TITAN',  col: '#fde047', dur: 9.5 },
-  { id: 'lightning', icon: '🌩️', name: 'CHAIN BOLT',   col: '#22d3ee', dur: 9.0 },
-  { id: 'blitz',     icon: '🛡️', name: 'PLASMA BLITZ', col: '#4ade80', dur: 9.5 },
-  { id: 'meteor',    icon: '☄️', name: 'METEOR RAIN',  col: '#f97316', dur: 9.0 }
+  { id: 'laser',     icon: '⚡', name: 'HYPER LASER',  col: '#38bdf8', dur: 22.0 },
+  { id: 'fire',      icon: '🔥', name: 'INFERNO NOVA', col: '#fb923c', dur: 22.0 },
+  { id: 'freeze',    icon: '❄️', name: 'ZERO FREEZE',  col: '#67e8f9', dur: 20.0 },
+  { id: 'tornado',   icon: '🌪️', name: '5× HURRICANE', col: '#a78bfa', dur: 22.0 },
+  { id: 'bomb',      icon: '💣', name: 'MEGA NUKE',    col: '#f43f5e', dur: 20.0 },
+  { id: 'magnet',    icon: '🧲', name: 'BLACK HOLE',   col: '#facc15', dur: 24.0 },
+  { id: 'giant',     icon: '🌟', name: 'GIANT TITAN',  col: '#fde047', dur: 22.0 },
+  { id: 'lightning', icon: '🌩️', name: 'CHAIN BOLT',   col: '#22d3ee', dur: 22.0 },
+  { id: 'blitz',     icon: '🛡️', name: 'PLASMA BLITZ', col: '#4ade80', dur: 22.0 },
+  { id: 'meteor',    icon: '☄️', name: 'METEOR RAIN',  col: '#f97316', dur: 22.0 }
 ];
 
 const FRUITS = [
@@ -322,7 +322,7 @@ export function mountPacman256Game(container, opts = {}) {
           '#.........................#',
           '#.###.###.###.###.###.###.#',
           '#.........................#',
-          '#.###.#.###.#.#.###.#.###.#',
+          '#.###.###.#.....#.###.###.#',
           '#.........................#'
         ];
         for (let i = 0; i < startPattern.length; i++) {
@@ -472,8 +472,11 @@ export function mountPacman256Game(container, opts = {}) {
       invulnT: 2.0,
       powerId: null,
       powerT: 0,
+      powerMaxT: 20,
       laserCd: 0,
       fireDropAcc: 0,
+      fireNovaCd: 0,
+      tornadoWaveCd: 0,
       bombDropCd: 0,
       boltCd: 0,
       meteorCd: 0,
@@ -602,13 +605,8 @@ export function mountPacman256Game(container, opts = {}) {
     gamepad.rumble(radius >= 8 ? 'big' : 'tap');
     spawnSparksWorld(bc, br, '#fb7185', radius >= 8 ? 36 : 20);
     shockwaves.push({ c: bc, r: br, rad: 0.8, maxRad: radius, col: '#f43f5e', life: 0.55, maxLife: 0.55 });
-    // Obliterate EVERY ghost inside the massive blast radius!
-    for (let i = ghosts.length - 1; i >= 0; i--) {
-      const g = ghosts[i];
-      if (Math.hypot(g.c - bc, g.r - br) <= radius) {
-        killGhost(i, pl, label);
-      }
-    }
+    // Obliterate EVERY ghost inside the massive blast radius! (Snapshot-safe against recursive chain-shatter!)
+    killGhostsInRadius(bc, br, radius, pl, label);
     // Also vacuum every dot & fruit inside the blast crater for insane chain combos!
     const rInt = Math.ceil(radius * 0.72);
     for (let dr = -rInt; dr <= rInt; dr++) {
@@ -621,6 +619,17 @@ export function mountPacman256Game(container, opts = {}) {
         }
       }
     }
+  }
+
+  function killGhostByRef(gObj, byPlayer, bonusLabel = '') {
+    if (!gObj) return;
+    const idx = ghosts.indexOf(gObj);
+    if (idx >= 0) killGhost(idx, byPlayer, bonusLabel);
+  }
+
+  function killGhostsInRadius(cx, cy, radius, byPlayer, bonusLabel = '') {
+    const victims = ghosts.filter((g) => g && Math.hypot(g.c - cx, g.r - cy) <= radius);
+    victims.forEach((v) => killGhostByRef(v, byPlayer, bonusLabel));
   }
 
   function killGhost(gIdx, byPlayer, bonusLabel = '') {
@@ -640,49 +649,45 @@ export function mountPacman256Game(container, opts = {}) {
     addCallout(bonusLabel || `+${pts}!`, g.c, g.r, '#fef08a', 15);
     ghosts.splice(gIdx, 1);
 
-    // OVERPOWERED ZERO FREEZE CHAIN SHATTER: shattering a frozen ghost blasts nearby ghosts in 4.5-tile ice nova!
+    // OVERPOWERED ZERO FREEZE CHAIN SHATTER: shattering a frozen ghost blasts nearby ghosts in massive 8.0-tile ice nova!
     if (wasFrozen) {
-      shockwaves.push({ c: gx, r: gy, rad: 0.5, maxRad: 4.5, col: '#67e8f9', life: 0.4, maxLife: 0.4 });
-      for (let j = ghosts.length - 1; j >= 0; j--) {
-        if (Math.hypot(ghosts[j].c - gx, ghosts[j].r - gy) <= 4.5) {
-          killGhost(j, byPlayer, '❄️ ICE CHAIN SHATTER!');
-        }
-      }
+      shockwaves.push({ c: gx, r: gy, rad: 0.6, maxRad: 8.0, col: '#67e8f9', life: 0.45, maxLife: 0.45 });
+      killGhostsInRadius(gx, gy, 8.0, byPlayer, '❄️ MEGA ICE SHATTER!');
     }
   }
 
   function activatePowerup(pl, pu) {
     synth.playPowerUp();
-    teamScore += 250;
-    pl.score += 250;
+    teamScore += 350;
+    pl.score += 350;
     screenAuraFlash('gold');
-    addCallout(`${pu.icon} ${pu.name}!!`, pl.c, pl.r + 0.7, pu.col, 20);
+    addCallout(`${pu.icon} ${pu.name} · ${Math.round(pu.dur)}s GOD MODE!!`, pl.c, pl.r + 0.8, pu.col, 21);
+    pl.powerId = pu.id;
+    pl.powerT = pu.dur;
+    pl.powerMaxT = pu.dur;
+    pl.invulnT = Math.max(pl.invulnT, 2.5);
+    pl.boltCd = 0.04;
+    pl.meteorCd = 0.06;
+    pl.fireNovaCd = 0.6;
+    pl.tornadoWaveCd = 4.2;
+
     if (pu.id === 'bomb') {
-      detonateBombAt(pl, pl.c, pl.r, 9.5, '💣 MEGA NUKE!!');
-      pl.powerId = 'bomb';
-      pl.powerT = pu.dur;
-      pl.bombDropCd = 1.25;
-      pl.invulnT = Math.max(pl.invulnT, 3.0);
+      detonateBombAt(pl, pl.c, pl.r, 14.0, '💣 THERMONUCLEAR KO!!');
+      glitchRow -= 2.5;
+      pl.bombDropCd = 1.0;
       return;
     }
     if (pu.id === 'freeze') {
       globalFreezeT = pu.dur;
-      shockwaves.push({ c: pl.c, r: pl.r, rad: 1.0, maxRad: 16.0, col: '#67e8f9', life: 0.65, maxLife: 0.65 });
-      ghosts.forEach((g) => { if (Math.abs(g.r - cameraRow) < 16) g.frozenT = pu.dur; });
+      shockwaves.push({ c: pl.c, r: pl.r, rad: 1.0, maxRad: 18.0, col: '#67e8f9', life: 0.7, maxLife: 0.7 });
+      ghosts.forEach((g) => { if (Math.abs(g.r - cameraRow) < 20) g.frozenT = pu.dur; });
     }
     if (pu.id === 'tornado') {
-      // Unleash THREE (3) giant homing super-hurricanes across the wide maze!
-      [-1.5, 0, 1.5].forEach((offset) => {
-        tornados.push({ c: (pl.c + offset + COLS) % COLS, r: pl.r + 0.5, life: pu.dur, vc: offset * 1.4, vr: 4.8, owner: pl });
+      // Unleash FIVE (5) giant supersonic homing hurricanes across the entire 27-col maze!
+      [-4, -2, 0, 2, 4].forEach((offset) => {
+        tornados.push({ c: (pl.c + offset + COLS) % COLS, r: pl.r + 0.5, life: pu.dur, vc: offset * 1.4, vr: 6.2, owner: pl });
       });
     }
-    if (pu.id === 'giant' || pu.id === 'blitz' || pu.id === 'fire') {
-      pl.invulnT = Math.max(pl.invulnT, 1.5);
-    }
-    pl.powerId = pu.id;
-    pl.powerT = pu.dur;
-    pl.boltCd = 0.05;
-    pl.meteorCd = 0.1;
   }
 
   // =========================================================================
@@ -880,14 +885,22 @@ export function mountPacman256Game(container, opts = {}) {
       (dv.dr < 0 && nextR < rr);
 
     if (passingCenter && !isWalkable(aheadC, aheadR)) {
-      // 🌟 OVERPOWERED GIANT TITAN SMASHES STRAIGHT THROUGH INTERIOR NEON WALLS!!
+      // 🌟 OVERPOWERED GIANT TITAN SMASHES 3-WIDE TUNNELS STRAIGHT THROUGH INTERIOR NEON WALLS!!
       const wrapAheadC = ((aheadC % COLS) + COLS) % COLS;
       const aheadRow = mazeRows.get(aheadR);
       if (isPlayer && ent.powerId === 'giant' && aheadR >= 1 && wrapAheadC >= 1 && wrapAheadC <= COLS - 2 && aheadRow?.[wrapAheadC]?.wall) {
-        aheadRow[wrapAheadC].wall = false;
-        teamScore += 50;
-        ent.score += 50;
-        spawnSparksWorld(wrapAheadC, aheadR, '#60a5fa', 12);
+        for (let sdr = -1; sdr <= 1; sdr++) {
+          for (let sdc = -1; sdc <= 1; sdc++) {
+            const sc = wrapAheadC + sdc;
+            const sr = aheadR + sdr;
+            if (sr >= 1 && sc >= 1 && sc <= COLS - 2 && mazeRows.get(sr)?.[sc]?.wall) {
+              mazeRows.get(sr)[sc].wall = false;
+              spawnSparksWorld(sc, sr, '#60a5fa', 5);
+            }
+          }
+        }
+        teamScore += 100;
+        ent.score += 100;
         screenPunch(2);
       } else {
         ent.c = rc;
@@ -972,13 +985,13 @@ export function mountPacman256Game(container, opts = {}) {
       pl.score += 100;
       synth.playPowerUp();
       ghosts.forEach((g) => {
-        if (Math.abs(g.r - cameraRow) < 16) {
-          g.frightT = 9.5;
+        if (Math.abs(g.r - cameraRow) < 20) {
+          g.frightT = 18.0;
           g.asleep = false;
           g.dir = OPPOSITE_DIR[g.dir] || 'down';
         }
       });
-      addCallout('🔵 SUPER POWER PELLET!!', tc, tr + 0.5, '#60a5fa', 17);
+      addCallout('🔵 18s SUPER POWER PELLET!!', tc, tr + 0.5, '#60a5fa', 18);
     }
     if (cell.powerup) {
       const pu = cell.powerup;
@@ -1042,98 +1055,119 @@ export function mountPacman256Game(container, opts = {}) {
         if (pl.slot === 1 && !p2Live) steerSoloAiPartner(pl, dt);
 
         const spdBoost =
-          pl.powerId === 'blitz' ? 1.45
-          : pl.powerId === 'fire' ? 1.32
-          : pl.powerId === 'giant' ? 1.24
-          : pl.powerId === 'magnet' ? 1.25
-          : pl.powerId ? 1.12
+          pl.powerId === 'blitz' ? 1.55
+          : pl.powerId === 'fire' ? 1.42
+          : pl.powerId === 'magnet' ? 1.38
+          : pl.powerId === 'giant' ? 1.35
+          : pl.powerId ? 1.24
           : 1.0;
         stepPacEntity(pl, dt, baseSpeed * spdBoost, true);
-        pl.mouthPhase += dt * (pl.powerId === 'blitz' ? 24 : 16);
+        pl.mouthPhase += dt * (pl.powerId === 'blitz' ? 26 : pl.powerId ? 20 : 16);
 
         const tc = Math.round(pl.c);
         const tr = Math.round(pl.r);
         if (tr > maxAltitude) maxAltitude = tr;
         eatTileItem(pl, tc, tr);
 
-        // 🧲 OVERPOWERED BLACK-HOLE MAGNET: 6.5-tile gravity vortex vacuums ALL dots, fruits, pellets & power-ups + repels ghosts!
+        // 🧲 GOD-TIER BLACK-HOLE SINGULARITY (24s): 11-tile vortex vacuums half the map & pulls ghosts straight to their doom!
         if (pl.powerId === 'magnet') {
-          for (let dr = -6; dr <= 6; dr++) {
-            for (let dc = -6; dc <= 6; dc++) {
-              if (Math.hypot(dc, dr) <= 6.5) eatTileItem(pl, tc + dc, tr + dr);
+          for (let dr = -9; dr <= 9; dr++) {
+            for (let dc = -11; dc <= 11; dc++) {
+              if (Math.hypot(dc, dr) <= 10.5) {
+                const row = mazeRows.get(tr + dr);
+                const cc = ((tc + dc) % COLS + COLS) % COLS;
+                const cell = row?.[cc];
+                if (cell && (cell.dot || cell.fruit || cell.pellet)) eatTileItem(pl, cc, tr + dr);
+              }
             }
           }
-          ghosts.forEach((g) => {
+          const magPull = ghosts.slice();
+          magPull.forEach((g) => {
+            if (!g || !ghosts.includes(g)) return;
             const gd = Math.hypot(g.c - pl.c, g.r - pl.r);
-            if (gd < 5.5 && gd > 0.1) {
-              g.frightT = Math.max(g.frightT, 1.5);
+            if (gd <= 2.4) {
+              killGhostByRef(g, pl, '🧲 SINGULARITY KO!!');
+            } else if (gd < 10.5) {
+              g.frightT = Math.max(g.frightT, 2.0);
+              const pull = Math.atan2(pl.r - g.r, pl.c - g.c);
+              g.c += Math.cos(pull) * 7.5 * dt;
+              g.r += Math.sin(pull) * 7.5 * dt;
             }
           });
         }
 
-        // 🌟 OVERPOWERED GIANT TITAN: 3-lane-wide dot carpet + 2.4-tile ghost stomp crusher!
+        // 🌟 GOD-TIER GIANT TITAN (22s): 5-lane-wide dot carpet + 4.5-tile earthquake stomp crusher!
         if (pl.powerId === 'giant') {
-          for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
               eatTileItem(pl, tc + dc, tr + dr);
             }
           }
-          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-            if (Math.hypot(ghosts[gi].c - pl.c, ghosts[gi].r - pl.r) <= 2.35) {
-              killGhost(gi, pl, '🌟 TITAN STOMP!!');
-            }
-          }
+          killGhostsInRadius(pl.c, pl.r, 4.5, pl, '🌟 TITAN EARTHQUAKE!!');
         }
 
-        // 🛡️ OVERPOWERED PLASMA BLITZ: 4 orbiting plasma saw-blades shred ghosts in 3.2-tile radius + collect nearby dots!
+        // 🛡️ GOD-TIER PLASMA BLITZ (22s): 6 giant orbiting plasma saw-blades shred every ghost within 5.2 tiles + vacuum dots!
         if (pl.powerId === 'blitz') {
-          for (let dr = -2; dr <= 2; dr++) {
-            for (let dc = -2; dc <= 2; dc++) {
-              if (Math.hypot(dc, dr) <= 2.4) eatTileItem(pl, tc + dc, tr + dr);
+          for (let dr = -4; dr <= 4; dr++) {
+            for (let dc = -4; dc <= 4; dc++) {
+              if (Math.hypot(dc, dr) <= 4.2) eatTileItem(pl, tc + dc, tr + dr);
             }
           }
-          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-            if (Math.hypot(ghosts[gi].c - pl.c, ghosts[gi].r - pl.r) <= 3.2) {
-              killGhost(gi, pl, '🛡️ BLITZ SHRED!!');
-            }
-          }
+          killGhostsInRadius(pl.c, pl.r, 5.2, pl, '🛡️ PLASMA SHRED!!');
         }
 
-        // 💣 MEGA NUKE AFTERSHOCKS: drops 3 extra cluster bombs behind you while running!
+        // 💣 GOD-TIER MEGA NUKE (20s): drops a 9.0-tile thermonuclear cluster blast EVERY 1.0s for all 20s!
         if (pl.powerId === 'bomb') {
           pl.bombDropCd -= dt;
           if (pl.bombDropCd <= 0) {
-            pl.bombDropCd = 1.35;
-            detonateBombAt(pl, pl.c, pl.r, 5.8, '💣 CLUSTER BLAST!!');
+            pl.bombDropCd = 1.0;
+            detonateBombAt(pl, pl.c, pl.r, 9.0, '💣 NUKE WAVE!!');
           }
         }
 
-        // 🔥 OVERPOWERED INFERNO NOVA: leaves a wide 3×3 blazing fire wall behind you!
+        // 🌪️ GOD-TIER 5× HURRICANE (22s): keeps spawning extra homing hurricanes every 4.2s!
+        if (pl.powerId === 'tornado') {
+          pl.tornadoWaveCd -= dt;
+          if (pl.tornadoWaveCd <= 0) {
+            pl.tornadoWaveCd = 4.2;
+            [-2, 2].forEach((offset) => {
+              tornados.push({ c: (pl.c + offset + COLS) % COLS, r: pl.r + 0.5, life: Math.max(4.5, pl.powerT), vc: offset, vr: 6.5, owner: pl });
+            });
+          }
+        }
+
+        // 🔥 GOD-TIER INFERNO NOVA (22s): massive 5×5 lava wake + periodic fiery nova shockwaves!
         if (pl.powerId === 'fire') {
           pl.fireDropAcc += dt;
-          if (pl.fireDropAcc >= 0.09) {
+          if (pl.fireDropAcc >= 0.08) {
             pl.fireDropAcc = 0;
-            for (let fdr = -1; fdr <= 1; fdr++) {
-              for (let fdc = -1; fdc <= 1; fdc++) {
-                if (Math.abs(fdr) + Math.abs(fdc) <= 1) {
-                  fireTiles.push({ c: ((tc + fdc) + COLS) % COLS, r: tr + fdr, life: 4.8, owner: pl });
+            for (let fdr = -2; fdr <= 2; fdr++) {
+              for (let fdc = -2; fdc <= 2; fdc++) {
+                if (Math.abs(fdr) + Math.abs(fdc) <= 2) {
+                  fireTiles.push({ c: ((tc + fdc) + COLS) % COLS, r: tr + fdr, life: 7.5, owner: pl });
                 }
               }
             }
-            if (fireTiles.length > 90) fireTiles.splice(0, fireTiles.length - 90);
+            if (fireTiles.length > 140) fireTiles.splice(0, fireTiles.length - 140);
+          }
+          pl.fireNovaCd -= dt;
+          if (pl.fireNovaCd <= 0) {
+            pl.fireNovaCd = 1.15;
+            shockwaves.push({ c: pl.c, r: pl.r, rad: 0.8, maxRad: 6.5, col: '#fb923c', life: 0.45, maxLife: 0.45 });
+            killGhostsInRadius(pl.c, pl.r, 6.5, pl, '🔥 INFERNO NOVA!!');
           }
         }
 
-        // ⚡ OVERPOWERED HYPER LASER: 3-LANE-WIDE 18-TILE WALL-PIERCING PLASMA CANNON + AUTO-COLLECTS DOTS!
+        // ⚡ GOD-TIER HYPER LASER (22s): 5-LANE-WIDE 26-TILE FULL-SCREEN WALL-PIERCING OMEGA CANNON!
         if (pl.powerId === 'laser') {
           pl.laserCd -= dt;
           if (pl.laserCd <= 0) {
-            pl.laserCd = 0.16;
+            pl.laserCd = 0.11;
             const dv = DIRS[pl.dir];
             const perpC = dv.dr !== 0 ? 1 : 0;
             const perpR = dv.dc !== 0 ? 1 : 0;
-            const beamLen = 18;
-            [-1, 0, 1].forEach((lane) => {
+            const beamLen = 26;
+            [-2, -1, 0, 1, 2].forEach((lane) => {
               const oc = pl.c + perpC * lane;
               const or = pl.r + perpR * lane;
               for (let step = 1; step <= beamLen; step++) {
@@ -1141,62 +1175,64 @@ export function mountPacman256Game(container, opts = {}) {
                 const br = Math.round(or) + dv.dr * step;
                 const row = mazeRows.get(br);
                 if (row?.[bc]?.dot || row?.[bc]?.fruit) eatTileItem(pl, bc, br);
-                for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-                  if (Math.hypot(ghosts[gi].c - bc, ghosts[gi].r - br) < 1.15) {
-                    killGhost(gi, pl, '⚡ HYPER ZAPPED!!');
-                  }
-                }
+                killGhostsInRadius(bc, br, 1.35, pl, '⚡ OMEGA LASER!!');
               }
-              laserFlash.push({ c: oc, r: or, dir: pl.dir, len: beamLen, life: 0.18, thick: lane === 0 ? 18 : 9 });
+              laserFlash.push({ c: oc, r: or, dir: pl.dir, len: beamLen, life: 0.16, thick: lane === 0 ? 22 : Math.abs(lane) === 1 ? 12 : 7 });
             });
             synth.playLaser();
           }
         }
 
-        // 🌩️ OVERPOWERED CHAIN LIGHTNING STORM: arcs across up to 5 ghosts anywhere within 12 tiles!
+        // 🌩️ GOD-TIER CHAIN LIGHTNING STORM (22s): full-screen Tesla arcs chaining up to 10 ghosts within 20 tiles!
         if (pl.powerId === 'lightning') {
           pl.boltCd -= dt;
           if (pl.boltCd <= 0) {
-            pl.boltCd = 0.34;
+            pl.boltCd = 0.22;
             const targets = ghosts
-              .map((g, idx) => ({ g, idx, d: Math.hypot(g.c - pl.c, g.r - pl.r) }))
-              .filter((x) => x.d <= 12.5)
+              .map((g) => ({ g, d: Math.hypot(g.c - pl.c, g.r - pl.r) }))
+              .filter((x) => x.g && x.d <= 20.0)
               .sort((a, b) => a.d - b.d)
-              .slice(0, 5);
+              .slice(0, 10);
             if (targets.length > 0) {
               const pts = [{ c: pl.c, r: pl.r }, ...targets.map((t) => ({ c: t.g.c, r: t.g.r }))];
-              lightningArcs.push({ pts, col: '#22d3ee', life: 0.32, maxLife: 0.32 });
+              lightningArcs.push({ pts, col: '#22d3ee', life: 0.28, maxLife: 0.28 });
               synth.playLaser();
-              // Kill from highest index downward so splice never shifts indices!
-              targets.sort((a, b) => b.idx - a.idx).forEach((t) => killGhost(t.idx, pl, '🌩️ CHAIN ZAPPED!!'));
+              targets.forEach((t) => killGhostByRef(t.g, pl, '🌩️ TESLA WIPE!!'));
             }
           }
         }
 
-        // ☄️ OVERPOWERED METEOR BARRAGE: rains fiery homing meteors across the entire 27-col wide maze!
+        // ☄️ GOD-TIER METEOR APOCALYPSE (22s): rains 2 giant homing meteors EVERY 0.24s across the entire 27-col screen!
         if (pl.powerId === 'meteor') {
           pl.meteorCd -= dt;
           if (pl.meteorCd <= 0) {
-            pl.meteorCd = 0.38;
-            const visibleGhosts = ghosts.filter((g) => Math.abs(g.r - cameraRow) < 12);
-            const target = visibleGhosts.length
-              ? visibleGhosts[Math.floor(Math.random() * visibleGhosts.length)]
-              : { c: 2 + Math.random() * (COLS - 4), r: cameraRow - 4 + Math.random() * 11 };
-            meteors.push({
-              c: target.c,
-              r: target.r,
-              startC: target.c + (Math.random() - 0.5) * 5,
-              startR: target.r + 9,
-              t: 0,
-              dur: 0.36,
-              owner: pl
-            });
+            pl.meteorCd = 0.24;
+            const visibleGhosts = ghosts.filter((g) => Math.abs(g.r - cameraRow) < 14);
+            for (let mc = 0; mc < 2; mc++) {
+              const target = visibleGhosts.length
+                ? visibleGhosts[Math.floor(Math.random() * visibleGhosts.length)]
+                : { c: 2 + Math.random() * (COLS - 4), r: cameraRow - 4 + Math.random() * 12 };
+              meteors.push({
+                c: target.c,
+                r: target.r,
+                startC: target.c + (Math.random() - 0.5) * 6,
+                startR: target.r + 10,
+                t: 0,
+                dur: 0.30,
+                owner: pl
+              });
+            }
           }
         }
 
         if (pl.powerT > 0) {
           pl.powerT -= dt;
-          if (pl.powerT <= 0) { pl.powerT = 0; pl.powerId = null; }
+          if (pl.powerT <= 0) {
+            pl.powerT = 0;
+            pl.powerId = null;
+            // Generous 2.5s post-powerup grace invulnerability so you NEVER get cheap-shotted when god-mode ends!
+            pl.invulnT = Math.max(pl.invulnT, 2.5);
+          }
         }
 
         // Check Co-Op Revive Heart pickup!
@@ -1227,8 +1263,9 @@ export function mountPacman256Game(container, opts = {}) {
       }
 
       if (globalFreezeT <= 0) {
-        const glitchSpeed = Math.min(2.65, 1.18 + maxAltitude * 0.012);
-        glitchRow = Math.max(glitchRow + glitchSpeed * dt, cameraRow - 8.2);
+        const anyGodActive = players.some((p) => p.alive && Boolean(p.powerId));
+        const glitchSpeed = Math.min(2.65, 1.18 + maxAltitude * 0.012) * (anyGodActive ? 0.65 : 1.0);
+        glitchRow = Math.max(glitchRow + glitchSpeed * dt, cameraRow - 8.5);
       }
 
       // Cull old rows far below glitch to keep RAM feather-light!
@@ -1248,18 +1285,14 @@ export function mountPacman256Game(container, opts = {}) {
       fireTiles = fireTiles.filter((f) => {
         f.life -= dt;
         if (f.life <= 0) return false;
-        for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-          if (Math.hypot(ghosts[gi].c - f.c, ghosts[gi].r - f.r) < 0.85) {
-            killGhost(gi, f.owner, '🔥 BURNED!');
-          }
-        }
+        killGhostsInRadius(f.c, f.r, 1.55, f.owner, '🔥 INCINERATED!');
         return true;
       });
 
       tornados = tornados.filter((t) => {
         t.life -= dt;
         if (t.life <= 0) return false;
-        // High-speed homing hurricane hunts ghosts across the wide 27-col maze AND vacuums dots/fruits!
+        // Supersonic homing hurricane hunts ghosts across the entire 27-col maze AND vacuums huge swaths of dots/fruits!
         let nearG = null, bestD = 99;
         for (const g of ghosts) {
           const d = Math.hypot(g.c - t.c, g.r - t.r);
@@ -1267,27 +1300,24 @@ export function mountPacman256Game(container, opts = {}) {
         }
         if (nearG) {
           const ang = Math.atan2(nearG.r - t.r, nearG.c - t.c);
-          t.c += Math.cos(ang) * 8.4 * dt;
-          t.r += Math.sin(ang) * 8.4 * dt;
+          t.c += Math.cos(ang) * 11.5 * dt;
+          t.r += Math.sin(ang) * 11.5 * dt;
         } else {
-          t.r += 5.2 * dt;
-          t.c += Math.sin(animT * 3 + t.life) * 3.2 * dt;
+          t.r += 6.8 * dt;
+          t.c += Math.sin(animT * 3 + t.life) * 4.5 * dt;
         }
         t.c = ((t.c % COLS) + COLS) % COLS;
-        // Vacuum dots & fruits along the hurricane's path!
         const trc = Math.round(t.c), trr = Math.round(t.r);
-        for (let dr = -1; dr <= 1; dr++) {
-          for (let dc = -1; dc <= 1; dc++) {
-            const row = mazeRows.get(trr + dr);
-            const cc = ((trc + dc) % COLS + COLS) % COLS;
-            if (row?.[cc]?.dot || row?.[cc]?.fruit) eatTileItem(t.owner, cc, trr + dr);
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            if (Math.hypot(dc, dr) <= 2.3) {
+              const row = mazeRows.get(trr + dr);
+              const cc = ((trc + dc) % COLS + COLS) % COLS;
+              if (row?.[cc]?.dot || row?.[cc]?.fruit) eatTileItem(t.owner, cc, trr + dr);
+            }
           }
         }
-        for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-          if (Math.hypot(ghosts[gi].c - t.c, ghosts[gi].r - t.r) < 1.85) {
-            killGhost(gi, t.owner, '🌪️ HURRICANE KO!');
-          }
-        }
+        killGhostsInRadius(t.c, t.r, 2.65, t.owner, '🌪️ HURRICANE KO!');
         return true;
       });
 
@@ -1295,18 +1325,13 @@ export function mountPacman256Game(container, opts = {}) {
       meteors = meteors.filter((m) => {
         m.t += dt;
         if (m.t >= m.dur) {
-          shockwaves.push({ c: m.c, r: m.r, rad: 0.5, maxRad: 3.8, col: '#f97316', life: 0.42, maxLife: 0.42 });
-          spawnSparksWorld(m.c, m.r, '#fb923c', 18);
+          shockwaves.push({ c: m.c, r: m.r, rad: 0.6, maxRad: 5.5, col: '#f97316', life: 0.48, maxLife: 0.48 });
+          spawnSparksWorld(m.c, m.r, '#fb923c', 22);
           screenPunch(3);
-          for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-            if (Math.hypot(ghosts[gi].c - m.c, ghosts[gi].r - m.r) <= 3.8) {
-              killGhost(gi, m.owner, '☄️ METEOR SMASH!!');
-            }
-          }
-          // Also collect dots inside crater!
-          for (let dr = -2; dr <= 2; dr++) {
-            for (let dc = -2; dc <= 2; dc++) {
-              if (Math.hypot(dc, dr) <= 2.4) {
+          killGhostsInRadius(m.c, m.r, 5.5, m.owner, '☄️ METEOR WIPE!!');
+          for (let dr = -3; dr <= 3; dr++) {
+            for (let dc = -3; dc <= 3; dc++) {
+              if (Math.hypot(dc, dr) <= 3.6) {
                 const row = mazeRows.get(Math.round(m.r) + dr);
                 const cc = ((Math.round(m.c) + dc) % COLS + COLS) % COLS;
                 if (row?.[cc]?.dot || row?.[cc]?.fruit) eatTileItem(m.owner, cc, Math.round(m.r) + dr);
@@ -1318,9 +1343,12 @@ export function mountPacman256Game(container, opts = {}) {
         return true;
       });
 
-      // 4. Update Ghosts & Player-Ghost Collisions!
-      for (let gi = ghosts.length - 1; gi >= 0; gi--) {
-        const g = ghosts[gi];
+      // 4. Update Ghosts & Player-Ghost Collisions! (Snapshot-safe against recursive chain-shatter!)
+      const ghostSnapshot = ghosts.slice();
+      for (let si = 0; si < ghostSnapshot.length; si++) {
+        const g = ghostSnapshot[si];
+        const gi = ghosts.indexOf(g);
+        if (!g || gi < 0) continue;
         if (g.r < glitchRow - 1.5) { ghosts.splice(gi, 1); continue; }
         if (g.frightT > 0) g.frightT = Math.max(0, g.frightT - dt);
         if (g.frozenT > 0) g.frozenT = Math.max(0, g.frozenT - dt);
@@ -1394,13 +1422,18 @@ export function mountPacman256Game(container, opts = {}) {
           stepPacEntity(g, dt, spd, false);
         }
 
+        if (globalFreezeT > 0 && Math.abs(g.r - cameraRow) < 20) {
+          g.frozenT = Math.max(g.frozenT, globalFreezeT);
+        }
+
         // Check collision against living players!
+        // EVERY ACTIVE POWER-UP GRANTS 100% INVULNERABILITY + INSTANT GHOST KILL ON CONTACT!
         for (const pl of alivePlayers) {
-          const hitRad = pl.powerId === 'giant' ? 1.7 : 0.76;
+          const hasGodPower = Boolean(pl.powerId && pl.powerT > 0);
+          const hitRad = pl.powerId === 'giant' ? 2.5 : hasGodPower ? 1.55 : 0.76;
           if (Math.hypot(pl.c - g.c, pl.r - g.r) < hitRad) {
-            const isOffensiveGod = pl.powerId === 'giant' || pl.powerId === 'fire' || pl.powerId === 'blitz' || pl.powerId === 'bomb';
-            if (g.frightT > 0 || g.frozenT > 0 || isOffensiveGod) {
-              killGhost(gi, pl, g.frozenT > 0 ? '❄️ SHATTERED!' : isOffensiveGod ? '💥 OVERPOWERED KO!' : '');
+            if (g.frightT > 0 || g.frozenT > 0 || hasGodPower) {
+              killGhostByRef(g, pl, g.frozenT > 0 ? '❄️ MEGA SHATTER!' : hasGodPower ? '💥 INVINCIBLE KO!!' : '');
               break;
             } else if (pl.invulnT <= 0) {
               knockOutPlayer(pl, 'ghost');
@@ -1716,35 +1749,47 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.translate(pt.x, pt.y);
       if (pl.invulnT > 0 && Math.floor(animT * 14) % 2 === 0) ctx.globalAlpha = 0.55;
 
-      // Glowing power-up aura ring + Special Orbiting Plasma Blades & Black-Hole Magnet Vortex!
+      // Glowing INVINCIBLE GOD-MODE aura ring + Special Orbiting Plasma Blades & Black-Hole Magnet Vortex!
       const isGiant = pl.powerId === 'giant';
-      const bodyScale = isGiant ? 2.15 : 1.0;
+      const bodyScale = isGiant ? 2.45 : 1.0;
       if (pl.powerId === 'magnet') {
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.34)';
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.arc(0, 0, 3.2 * TILE + Math.sin(animT * 10) * 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.36)';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 6]);
+        ctx.beginPath(); ctx.arc(0, 0, 4.4 * TILE + Math.sin(animT * 10) * 8, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
       if (pl.powerId === 'blitz') {
-        // 4 spinning neon emerald plasma saw-blades orbiting the player!
-        for (let b = 0; b < 4; b++) {
-          const ba = animT * 9 + (b * Math.PI) / 2;
-          const bx = Math.cos(ba) * 2.25 * TILE;
-          const by = Math.sin(ba) * 2.25 * TILE;
-          ctx.fillStyle = 'rgba(74, 222, 128, 0.32)';
-          ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+        // 6 huge spinning neon emerald plasma saw-blades orbiting the player!
+        for (let b = 0; b < 6; b++) {
+          const ba = animT * 11 + (b * Math.PI) / 3;
+          const bx = Math.cos(ba) * 3.1 * TILE;
+          const by = Math.sin(ba) * 3.1 * TILE;
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.36)';
+          ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#4ade80';
           ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(bx, by, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
       if (pl.powerId) {
         const pObj = POWERUPS.find((p) => p.id === pl.powerId);
+        const pctLeft = Math.max(0, Math.min(1, pl.powerT / (pl.powerMaxT || 20)));
+        const shieldR = (22 + Math.sin(animT * 12) * 2.5) * bodyScale;
+        // Golden invincible outer glow + live countdown timer arc!
+        ctx.fillStyle = pObj?.col || '#fef08a';
+        ctx.globalAlpha = 0.16;
+        ctx.beginPath(); ctx.arc(0, 0, shieldR + 7, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.5)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, shieldR + 4, 0, Math.PI * 2); ctx.stroke();
         ctx.strokeStyle = pObj?.col || '#fef08a';
-        ctx.lineWidth = isGiant ? 4.5 : 3;
-        ctx.beginPath(); ctx.arc(0, 0, (20 + Math.sin(animT * 12) * 2.5) * bodyScale, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = isGiant ? 5 : 3.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, shieldR, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * pctLeft);
+        ctx.stroke();
       } else {
         ctx.strokeStyle = pl.accentCol;
         ctx.lineWidth = 2;
@@ -1900,7 +1945,7 @@ export function mountPacman256Game(container, opts = {}) {
     if (p1Pu) {
       ctx.fillStyle = '#fef08a';
       ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${players[0].powerT.toFixed(1)}s ACTIVE!`, lx + 12, 130);
+      ctx.fillText(`🛡️ ${players[0].powerT.toFixed(1)}s GOD MODE!`, lx + 12, 130);
     }
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
@@ -1955,7 +2000,7 @@ export function mountPacman256Game(container, opts = {}) {
     if (p2Pu) {
       ctx.fillStyle = '#fef08a';
       ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
-      ctx.fillText(`${players[1].powerT.toFixed(1)}s ACTIVE!`, rx + 12, 130);
+      ctx.fillText(`🛡️ ${players[1].powerT.toFixed(1)}s GOD MODE!`, rx + 12, 130);
     }
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
@@ -1977,7 +2022,7 @@ export function mountPacman256Game(container, opts = {}) {
     ctx.fillText(`Altitude: Row ${maxAltitude}`, rx + 12, 260);
     ctx.fillStyle = '#fef08a';
     ctx.font = '900 10px "Plus Jakarta Sans", sans-serif';
-    ctx.fillText('10 OP POWER-UPS:', rx + 12, 286);
+    ctx.fillText('20s+ GOD POWER-UPS:', rx + 12, 286);
     POWERUPS.forEach((pu, idx) => {
       ctx.fillStyle = pu.col;
       ctx.font = '800 10px "Plus Jakarta Sans", sans-serif';
