@@ -498,7 +498,7 @@ export function mountPacman256Game(container, opts = {}) {
 
   let p2HumanTs = twoPadsInit ? performance.now() : 0;
   let cameraRow = 5.5;
-  let glitchRow = -2.2;
+  let glitchRow = -4.8;
   let globalFreezeT = 0;
   let teamScore = 0;
   let dotChain = 0;
@@ -1253,19 +1253,25 @@ export function mountPacman256Game(container, opts = {}) {
         }
       });
 
-      // 2. Smooth Camera Follow + Infinite Maze Expansion + Rising 256 Glitch Wave!
+      // 2. Smooth Camera Follow + Infinite Maze Expansion + Super-Chill Rising 256 Glitch Wave!
       const alivePlayers = players.filter((p) => p.alive);
       if (alivePlayers.length > 0) {
         const leadRow = Math.max(...alivePlayers.map((p) => p.r));
-        const targetCam = Math.max(cameraRow, leadRow - 0.8);
-        cameraRow += (targetCam - cameraRow) * Math.min(1, dt * 5.2);
+        const trailRow = Math.min(...alivePlayers.map((p) => p.r));
+        const desiredCam = Math.max(leadRow - 4.5, (leadRow + trailRow) * 0.5);
+        const targetCam = Math.max(cameraRow, desiredCam);
+        cameraRow += (targetCam - cameraRow) * Math.min(1, dt * 4.5);
         ensureMazeUpTo(Math.ceil(cameraRow) + 18);
       }
 
       if (globalFreezeT <= 0) {
         const anyGodActive = players.some((p) => p.alive && Boolean(p.powerId));
-        const glitchSpeed = Math.min(2.65, 1.18 + maxAltitude * 0.012) * (anyGodActive ? 0.65 : 1.0);
-        glitchRow = Math.max(glitchRow + glitchSpeed * dt, cameraRow - 8.5);
+        // Much slower, relaxed rising killzone (~3.5x slower base, 50% slower during god-mode!)
+        const glitchSpeed = Math.min(0.85, 0.34 + maxAltitude * 0.003) * (anyGodActive ? 0.5 : 1.0);
+        const trailRow = alivePlayers.length ? Math.min(...alivePlayers.map((p) => p.r)) : cameraRow;
+        // Never rubber-band the killzone forward into a trailing co-op partner!
+        const safeLeash = Math.min(cameraRow - 10.5, trailRow - 8.0);
+        glitchRow = Math.max(glitchRow + glitchSpeed * dt, safeLeash);
       }
 
       // Cull old rows far below glitch to keep RAM feather-light!
