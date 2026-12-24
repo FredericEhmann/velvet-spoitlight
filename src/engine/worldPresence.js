@@ -109,11 +109,16 @@ class WorldPresenceClient {
     this._lastBeatAt = 0;
     if (this.timer) clearInterval(this.timer);
     this.beat();
-    // 2.5s base cadence (backs off to 6.5s during active 60fps minigames & pauses when hidden!)
+    // 2.5s base cadence (backs off to 6.5s during active 60fps minigames & 7.5s solo on phones so 5G radio stays cool!)
     this.timer = setInterval(() => {
       if (typeof document !== 'undefined' && document.hidden) return;
       const inLiveMg = typeof document !== 'undefined' && Boolean(document.querySelector('#modal-root:not(.hidden) .mg-canvas'));
-      if (inLiveMg && Date.now() - this._lastBeatAt < 6500) return;
+      const isPhoneSolo =
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('device-phone') &&
+        (this.snapshot?.onlineCount || 1) <= 1;
+      const minGapMs = inLiveMg ? 6500 : isPhoneSolo ? 7500 : 2500;
+      if (Date.now() - this._lastBeatAt < minGapMs) return;
       this.beat();
     }, 2500);
   }

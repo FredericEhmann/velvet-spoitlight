@@ -32,10 +32,20 @@ export class StageCanvas {
     this.syncSize();
   }
 
+  _isPhone() {
+    return Boolean(
+      document.body?.classList?.contains('device-phone') ||
+      /iphone|android.*mobile|windows phone/i.test(navigator?.userAgent || '') ||
+      (Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 600 &&
+        ('ontouchstart' in window || (navigator?.maxTouchPoints || 0) > 0))
+    );
+  }
+
   syncSize() {
     if (!this.canvas) return;
-    // Cap DPR at 1.5 on background canvas to keep Xbox/TV GPU memory lean
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    // On phones keep background spotlight canvas at lean 0.65x scale (soft atmospheric glow looks identical at 4x less GPU!)
+    const maxDpr = this._isPhone() ? 0.65 : 1.5;
+    const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
     const w = Math.max(1, Math.round((this.canvas.clientWidth || window.innerWidth || 1280) * dpr));
     const h = Math.max(1, Math.round((this.canvas.clientHeight || window.innerHeight || 720) * dpr));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -47,6 +57,7 @@ export class StageCanvas {
       bgGrad.addColorStop(0, 'rgba(18, 9, 22, 0.12)');
       bgGrad.addColorStop(1, 'rgba(10, 5, 14, 0.72)');
       this.cachedBgGrad = bgGrad;
+      this._drawnStaticPhone = false;
     }
   }
 
@@ -68,11 +79,17 @@ export class StageCanvas {
       // Zero background GPU/GC churn when tab is hidden OR any fullscreen modal/minigame is open!
       if (this.paused || document.hidden) return;
       if (this._modalRoot && !this._modalRoot.classList.contains('hidden')) return;
-      // Smooth 30fps cap for slow ambient spotlights (cuts Xbox idle GPU/GC load in half!)
-      if (ts - this.lastDrawTs < 32) return;
+      // On phones, panels cover ~95% of the lounge backdrop — gently refresh at ~7fps (~140ms) to keep phones ice-cool!
+      const isPhone = this._isPhone();
+      if (isPhone !== this._lastPhoneMode) {
+        this._lastPhoneMode = isPhone;
+        this.syncSize();
+      }
+      const minInterval = isPhone ? 140 : 34;
+      if (ts - this.lastDrawTs < minInterval) return;
       this.lastDrawTs = ts;
-      this.t += 0.032 * (0.7 + this.energy * 0.8);
-      this.draw();
+      this.t += (isPhone ? 0.09 : 0.032) * (0.7 + this.energy * 0.8);
+      this.draw(isPhone);
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -82,13 +99,13 @@ export class StageCanvas {
     this.raf = null;
   }
 
-  draw() {
+  draw(isPhone = false) {
     const { canvas, ctx } = this;
     if (!this.cachedW || !this.cachedH) this.syncSize();
     const w = this.cachedW || canvas.width;
     const h = this.cachedH || canvas.height;
     if (!w || !h) return;
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    const dpr = Math.min(isPhone ? 0.65 : 1.5, window.devicePixelRatio || 1);
     const [c1, c2] = this.palette;
 
     ctx.clearRect(0, 0, w, h);
@@ -99,22 +116,24 @@ export class StageCanvas {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Subtle Fractal Caustic & Procedural Grain backdrop shimmer (low-alpha atmospheric depth)
-    const fracPat = getProceduralPattern(ctx, 'fractal');
-    if (fracPat) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      ctx.globalAlpha = 0.06;
-      const sx = (this.t * 14) % 128;
-      const sy = (this.t * 9) % 128;
-      ctx.translate(-sx, sy);
-      ctx.fillStyle = fracPat;
-      ctx.fillRect(sx, -sy, w + 128, h + 128);
-      ctx.restore();
+    // Subtle Fractal Caustic & Procedural Grain backdrop shimmer (skipped on phone menu to keep GPU ice-cool!)
+    if (!isPhone) {
+      const fracPat = getProceduralPattern(ctx, 'fractal');
+      if (fracPat) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.06;
+        const sx = (this.t * 14) % 128;
+        const sy = (this.t * 9) % 128;
+        ctx.translate(-sx, sy);
+        ctx.fillStyle = fracPat;
+        ctx.fillRect(sx, -sy, w + 128, h + 128);
+        ctx.restore();
+      }
     }
 
     // Sweeping Volumetric Lighting spotlights with soft feathered edges
-    const beamCount = this.mode === 'premiere' ? 4 : 3;
+    const beamCount = isPhone ? 2 : (this.mode === 'premiere' ? 4 : 3);
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
     for (let i = 0; i < beamCount; i++) {
@@ -175,7 +194,9 @@ export class StageCanvas {
     // Glowing Emissive+Bloom Footlights & Flow-Map Advected Velvet Particles
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (const p of this.particles) {
+    const maxParts = isPhone ? 10 : this.particles.length;
+    for (let pi = 0; pi < maxParts; pi++) {
+      const p = this.particles[pi];
       const flow = sampleFlowMap(p.x, p.y, this.t);
       p.x += p.vx + flow.vx * 0.00045;
       p.y += p.vy * (0.8 + this.energy) + flow.vy * 0.00035;

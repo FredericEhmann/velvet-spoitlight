@@ -99,9 +99,14 @@ class CoopWifiSync {
       if (!this.enabled || this._statePollInFlight || !offlineSync.canReachServer()) return;
       if (typeof document !== 'undefined' && document.hidden) return;
       if (worldPortal.activeWorldMeta?.isPrivate && !worldPortal.getToken()) return;
-      // Back off heavy full-state sync to 6s during live 60fps minigames so Xbox stays lag-free!
+      // Back off heavy full-state sync during live 60fps minigames AND solo mobile phone browsing so 5G modem stays cool!
       const inLiveMg = typeof document !== 'undefined' && Boolean(document.querySelector('#modal-root:not(.hidden) .mg-canvas'));
-      if (inLiveMg && Date.now() - this._lastStatePollAt < 6000) return;
+      const isPhoneSolo =
+        typeof document !== 'undefined' &&
+        document.body?.classList?.contains('device-phone') &&
+        (this.activeDevices?.length || 0) <= 1;
+      const minGapMs = inLiveMg ? 6000 : isPhoneSolo ? 5500 : 1800;
+      if (Date.now() - this._lastStatePollAt < minGapMs) return;
       this._statePollInFlight = true;
       this._lastStatePollAt = Date.now();
       const role = this.deviceRole === 'p2' ? 'p2' : 'p1';

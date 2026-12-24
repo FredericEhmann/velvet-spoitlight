@@ -781,16 +781,26 @@ class HansZimmerOrchestra {
     comp.attack.value = 0.008;
     comp.release.value = 0.22;
 
-    // Air Studios Lyndhurst Hall 2.7-second Stereo Convolution Reverb!
+    // Air Studios Lyndhurst Hall Convolution Reverb (0.85s lean tail on phone, 2.7s cathedral on Desktop/Xbox)
+    // Connected ON-DEMAND only while an orchestral score or stinger is active -> 0% idle FFT CPU on menus!
+    const isPhone =
+      typeof document !== 'undefined' &&
+      (document.body?.classList?.contains('device-phone') ||
+        /iphone|android.*mobile|windows phone/i.test(navigator?.userAgent || '') ||
+        (Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 600 &&
+          ('ontouchstart' in window || (navigator?.maxTouchPoints || 0) > 0)));
     this.convolver = ctx.createConvolver();
-    this.convolver.buffer = this._buildHallImpulse(ctx, 2.7, 2.6);
+    this.convolver.buffer = this._buildHallImpulse(ctx, isPhone ? 0.85 : 2.7, isPhone ? 3.0 : 2.6);
 
     this.reverbSend = ctx.createGain();
-    this.reverbSend.gain.value = 0.42;
+    this.reverbSend.gain.value = isPhone ? 0.34 : 0.42;
 
     const wetFilter = ctx.createBiquadFilter();
     wetFilter.type = 'lowpass';
     wetFilter.frequency.value = 3400;
+    this._wetFilter = wetFilter;
+    this._comp = comp;
+    this._reverbConnected = false;
 
     // Soft analog tape saturation curve for rich Zimmer brass grit
     this.shaper = ctx.createWaveShaper();
@@ -813,11 +823,26 @@ class HansZimmerOrchestra {
     hallAir.connect(comp);
     comp.connect(ctx.destination);
 
-    // Wet Air Studios Cathedral Hall path
-    this.masterGain.connect(this.reverbSend);
+    // Pre-wire internal wet chain (connected to masterGain only when score/stinger plays!)
     this.reverbSend.connect(this.convolver);
     this.convolver.connect(wetFilter);
-    wetFilter.connect(comp);
+  }
+
+  _setReverbActive(active) {
+    if (!this.masterGain || !this.reverbSend || !this._wetFilter || !this._comp) return;
+    if (active && !this._reverbConnected) {
+      try {
+        this.masterGain.connect(this.reverbSend);
+        this._wetFilter.connect(this._comp);
+        this._reverbConnected = true;
+      } catch {}
+    } else if (!active && this._reverbConnected) {
+      try {
+        this.masterGain.disconnect(this.reverbSend);
+        this._wetFilter.disconnect(this._comp);
+        this._reverbConnected = false;
+      } catch {}
+    }
   }
 
   _buildHallImpulse(ctx, duration = 2.7, decay = 2.6) {
@@ -1340,6 +1365,11 @@ class HansZimmerOrchestra {
   _startScheduler() {
     this._stopScheduler();
     if (!this.ctx || !this.currentScore || !this.enabled) return;
+    if (this._reverbDisconnectTimer) {
+      clearTimeout(this._reverbDisconnectTimer);
+      this._reverbDisconnectTimer = null;
+    }
+    this._setReverbActive(true);
     this.playing = true;
     this.nextNoteTime = this.ctx.currentTime + 0.06;
     this.schedulerTimer = setInterval(() => {
@@ -1402,11 +1432,25 @@ class HansZimmerOrchestra {
     this.currentScore = null;
     this._fadeMaster(0.0001, 0.35);
     this._stopScheduler();
+    // Disconnect ConvolverNode after fade tail so menu audio DSP drops to 0.0%!
+    if (this._reverbDisconnectTimer) clearTimeout(this._reverbDisconnectTimer);
+    this._reverbDisconnectTimer = setTimeout(() => {
+      this._reverbDisconnectTimer = null;
+      if (!this.playing) this._setReverbActive(false);
+    }, 1200);
   }
 
   // Dramatic On-Demand Cinema Stingers (Match Start BRAAAM, Victory Orchestra Finale, Combo Swell!)
   triggerStinger(kind = 'braaam', { rootNote = 'D2' } = {}) {
     if (this.muted || !this._ensureAudio()) return;
+    this._setReverbActive(true);
+    if (!this.playing) {
+      if (this._reverbDisconnectTimer) clearTimeout(this._reverbDisconnectTimer);
+      this._reverbDisconnectTimer = setTimeout(() => {
+        this._reverbDisconnectTimer = null;
+        if (!this.playing) this._setReverbActive(false);
+      }, 3200);
+    }
     const now = this.ctx.currentTime + 0.01;
     const r = this.currentScore ? noteHz(this.currentScore.chords[0][0]) : noteHz(rootNote);
 
@@ -1558,7 +1602,12 @@ class HansZimmerOrchestra {
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
 
-    this._domObserverTimer = setInterval(detect, 350);
+    this._domObserverTimer = setInterval(detect, 900);
+    const modalRoot = typeof document !== 'undefined' ? document.getElementById('modal-root') : null;
+    if (modalRoot && typeof MutationObserver !== 'undefined') {
+      const zMo = new MutationObserver(() => detect());
+      zMo.observe(modalRoot, { attributes: true, attributeFilter: ['class'], childList: true });
+    }
 
     if (typeof window !== 'undefined') {
       window.__zimmerStatus = () => ({

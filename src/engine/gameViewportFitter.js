@@ -268,13 +268,14 @@ export function initGameViewportFitter() {
 
   const modal = document.getElementById('modal-root');
   if (modal) {
+    // Shallow observer on #modal-root (NO subtree:true attribute storm on every DOM score/timer tick!)
     const mo = new MutationObserver(() => {
       _lastFitSig = '';
       scheduleGameViewportFit();
       // Re-fit one frame later once newly mounted toolbars/headers settle
       setTimeout(scheduleGameViewportFit, 90);
     });
-    mo.observe(modal, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+    mo.observe(modal, { attributes: true, attributeFilter: ['class'], childList: true });
   }
 
   window.addEventListener('resize', () => {
@@ -287,15 +288,17 @@ export function initGameViewportFitter() {
     setTimeout(scheduleGameViewportFit, 120);
   }, { passive: true });
 
-  // Gentle 450ms safety check ONLY while a modal is visible (catches dynamic HUD bars like Vasebreaker tray or Mario Maker play/edit mode switch!)
+  // Gentle 1200ms safety check ONLY while an actual game modal (not Arcade browser!) is visible
   _pollTimer = setInterval(() => {
+    if (document.hidden) return;
     const m = document.getElementById('modal-root');
     if (m && !m.classList.contains('hidden')) {
+      if (m.querySelector('.arcade-hub-modal, #arcade-hub-search')) return;
       scheduleGameViewportFit();
     } else if (document.body.classList.contains('velvet-game-max-canvas') || document.body.classList.contains('velvet-game-max-dom')) {
       clearMaxClasses();
     }
-  }, 450);
+  }, 1200);
 
   window.__gameViewportStatus = () => {
     const m = document.getElementById('modal-root');

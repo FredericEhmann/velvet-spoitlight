@@ -16,6 +16,15 @@ let _canvas = null;
 let _ctx = null;
 let _rafId = null;
 let _lastTs = 0;
+let _lastDrawTs = 0;
+
+function isPhoneViewport() {
+  return Boolean(
+    typeof document !== 'undefined' &&
+    (document.body?.classList?.contains('device-phone') ||
+      (window.innerWidth <= 860 && ('ontouchstart' in window || (navigator?.maxTouchPoints || 0) > 0)))
+  );
+}
 
 const _flares = [];      // { x, y, color, secondary, life, maxLife, width, angle, intensity }
 const _shockwaves = [];  // { x, y, r, maxR, color, life, maxLife, lineW }
@@ -32,7 +41,7 @@ function isFxDisabled() {
 
 function ensureCanvasSize() {
   if (!_canvas) return;
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const dpr = Math.min(isPhoneViewport() ? 1.0 : 1.5, window.devicePixelRatio || 1);
   const w = Math.max(1, Math.floor(window.innerWidth * dpr));
   const h = Math.max(1, Math.floor(window.innerHeight * dpr));
   if (_canvas.width !== w || _canvas.height !== h) {
@@ -227,7 +236,18 @@ function renderHollywoodFx(ts) {
     _rafId = null;
     return;
   }
-  const dt = Math.min(0.05, Math.max(0.001, (ts - _lastTs) * 0.001));
+  if (document.hidden) {
+    _lastTs = ts;
+    _rafId = requestAnimationFrame(renderHollywoodFx);
+    return;
+  }
+  const phone = isPhoneViewport();
+  if (phone && _lastDrawTs && ts - _lastDrawTs < 33) {
+    _rafId = requestAnimationFrame(renderHollywoodFx);
+    return;
+  }
+  _lastDrawTs = ts;
+  const dt = Math.min(0.06, Math.max(0.001, (ts - _lastTs) * 0.001));
   _lastTs = ts;
 
   const activeTotal = _flares.length + _shockwaves.length + _embers.length + _pulses.length;
@@ -239,7 +259,7 @@ function renderHollywoodFx(ts) {
   }
 
   ensureCanvasSize();
-  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+  const dpr = Math.min(phone ? 1.0 : 1.5, window.devicePixelRatio || 1);
   const ctx = _ctx;
   const W = window.innerWidth;
   const H = window.innerHeight;

@@ -1400,8 +1400,10 @@ export class VelvetWebGL3D {
     this._deleteRenderTarget(this._sceneRT);
     this._deleteRenderTarget(this._bloomRTA);
     this._deleteRenderTarget(this._bloomRTB);
-    const bw = Math.max(2, (w * 0.5) | 0);
-    const bh = Math.max(2, (h * 0.5) | 0);
+    const isLite = (typeof window !== 'undefined' && window.__velvetFxQuality === 'lite');
+    const bloomScale = isLite ? 0.25 : 0.5;
+    const bw = Math.max(2, (w * bloomScale) | 0);
+    const bh = Math.max(2, (h * bloomScale) | 0);
     this._sceneRT = this._createRenderTarget(w, h, true);
     this._bloomRTA = this._createRenderTarget(bw, bh, false);
     this._bloomRTB = this._createRenderTarget(bw, bh, false);

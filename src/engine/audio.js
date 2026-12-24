@@ -107,45 +107,31 @@ class VelvetAudio {
       comp.release.value = 0.16;
       this.compressor = comp;
 
-      // Lush Velvet Shimmer Slapback Bus + IMAX Stereo Convolution Cinema Hall Bus!
+      // Lush Velvet Shimmer Slapback Bus (+ IMAX Stereo Convolution Cinema Hall Bus on Desktop/Xbox;
+      // on mobile phones bypass continuous 1.85s stereo FFT convolution so audio DSP stays ice-cool!)
+      const isMobilePhone =
+        typeof document !== 'undefined' &&
+        (document.body?.classList?.contains('device-phone') ||
+          /iphone|android.*mobile|windows phone/i.test(navigator?.userAgent || '') ||
+          (Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 600 &&
+            ('ontouchstart' in window || (navigator?.maxTouchPoints || 0) > 0)));
+
       const delay = this.ctx.createDelay(0.4);
       delay.delayTime.value = 0.135;
       const damp = this.ctx.createBiquadFilter();
       damp.type = 'lowpass';
       damp.frequency.value = 3100;
       const fb = this.ctx.createGain();
-      fb.gain.value = 0.22;
+      fb.gain.value = isMobilePhone ? 0.28 : 0.22;
       const wet = this.ctx.createGain();
-      wet.gain.value = 0.16;
-
-      // Hollywood Scoring-Stage Stereo Convolution Hall Reverb (1.85s smooth tail for punchy cinema SFX!)
-      const hallConv = this.ctx.createConvolver();
-      const hallLen = Math.max(1024, Math.floor(this.ctx.sampleRate * 1.85));
-      const hallBuf = this.ctx.createBuffer(2, hallLen, this.ctx.sampleRate);
-      for (let ch = 0; ch < 2; ch++) {
-        const hd = hallBuf.getChannelData(ch);
-        let lp = 0;
-        for (let i = 0; i < hallLen; i++) {
-          const t = i / hallLen;
-          const w = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.9);
-          lp = lp * 0.62 + w * 0.38;
-          hd[i] = lp * 0.52;
-        }
-      }
-      hallConv.buffer = hallBuf;
-      const hallWet = this.ctx.createGain();
-      hallWet.gain.value = 0.21;
-      const hallFilter = this.ctx.createBiquadFilter();
-      hallFilter.type = 'lowpass';
-      hallFilter.frequency.value = 3600;
-      this.cinemaReverb = hallConv;
+      wet.gain.value = isMobilePhone ? 0.24 : 0.16;
 
       this.masterGain.connect(lowShelf);
       lowShelf.connect(airShelf);
       airShelf.connect(comp);
       comp.connect(this.ctx.destination);
 
-      // Shimmer + Cinema Hall send branches
+      // Shimmer send branch (ultra-low CPU on every device!)
       this.masterGain.connect(delay);
       delay.connect(damp);
       damp.connect(fb);
@@ -154,10 +140,49 @@ class VelvetAudio {
       wet.connect(comp);
       this.fxSend = delay;
 
-      this.masterGain.connect(hallConv);
-      hallConv.connect(hallFilter);
-      hallFilter.connect(hallWet);
-      hallWet.connect(comp);
+      if (!isMobilePhone) {
+        // Hollywood Scoring-Stage Stereo Convolution Hall Reverb (1.85s smooth tail on PC/Xbox!)
+        const hallConv = this.ctx.createConvolver();
+        const hallLen = Math.max(1024, Math.floor(this.ctx.sampleRate * 1.85));
+        const hallBuf = this.ctx.createBuffer(2, hallLen, this.ctx.sampleRate);
+        for (let ch = 0; ch < 2; ch++) {
+          const hd = hallBuf.getChannelData(ch);
+          let lp = 0;
+          for (let i = 0; i < hallLen; i++) {
+            const t = i / hallLen;
+            const w = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.9);
+            lp = lp * 0.62 + w * 0.38;
+            hd[i] = lp * 0.52;
+          }
+        }
+        hallConv.buffer = hallBuf;
+        const hallWet = this.ctx.createGain();
+        hallWet.gain.value = 0.21;
+        const hallFilter = this.ctx.createBiquadFilter();
+        hallFilter.type = 'lowpass';
+        hallFilter.frequency.value = 3600;
+        this.cinemaReverb = hallConv;
+
+        this.masterGain.connect(hallConv);
+        hallConv.connect(hallFilter);
+        hallFilter.connect(hallWet);
+        hallWet.connect(comp);
+      } else {
+        this.cinemaReverb = null;
+      }
+
+      // Suspend audio DSP when tab is hidden/locked so phone never burns battery in pocket!
+      if (!this._visBound && typeof document !== 'undefined') {
+        this._visBound = true;
+        document.addEventListener('visibilitychange', () => {
+          if (!this.ctx) return;
+          if (document.hidden) {
+            if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+          } else if (!this.muted && (this.ambienceOn || zimmerOrchestra.playing)) {
+            if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+          }
+        });
+      }
 
       this.ambienceGain = this.ctx.createGain();
       this.ambienceGain.gain.value = 0.0;

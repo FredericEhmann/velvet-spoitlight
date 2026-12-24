@@ -356,12 +356,22 @@ export function initGlobalSeasonOverlay() {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
+  const isPhoneDevice = () =>
+    Boolean(
+      document.body?.classList?.contains('device-phone') ||
+      /iphone|android.*mobile|windows phone/i.test(navigator?.userAgent || '') ||
+      (Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 600 &&
+        ('ontouchstart' in window || (navigator?.maxTouchPoints || 0) > 0))
+    );
+
   let W = window.innerWidth || 1280;
   let H = window.innerHeight || 720;
   const resize = () => {
     W = Math.max(320, window.innerWidth || 1280);
     H = Math.max(240, window.innerHeight || 720);
-    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    // Keep phones at 1.0 DPR (2.25x fewer pixels/frame than 1.5 DPR, visually identical for soft snow!)
+    const maxDpr = isPhoneDevice() ? 1.0 : 1.5;
+    const dpr = Math.min(maxDpr, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -672,22 +682,48 @@ export function initGlobalSeasonOverlay() {
   }
 
   let lastTs = performance.now();
+  let lastDrawTs = 0;
+  let lastPhoneMode = isPhoneDevice();
+  let clearedIdle = false;
   let t = 0;
 
   function tick(ts) {
     overlayRaf = requestAnimationFrame(tick);
-    const dt = Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000));
-    lastTs = ts;
-    t += dt;
+    if (document.hidden) {
+      lastTs = ts;
+      return;
+    }
 
     const theme = getActiveSeasonTheme();
-    ctx.clearRect(0, 0, W, H);
-    if (!theme || theme.particleKind === 'none') {
+    const fxOff = typeof window !== 'undefined' && window.__velvetFxQuality === 'off';
+    if (!theme || theme.particleKind === 'none' || fxOff) {
       pendingScrollDelta = 0;
+      if (!clearedIdle) {
+        ctx.clearRect(0, 0, W, H);
+        clearedIdle = true;
+      }
+      lastTs = ts;
       return;
     }
 
     const liveGame = checkLiveGame(ts);
+    const phone = isPhoneDevice();
+    if (phone !== lastPhoneMode) {
+      lastPhoneMode = phone;
+      resize();
+    }
+    // Thermal-smart frame cap: prevents 120Hz phones from repainting a full-screen overlay 120x/sec!
+    // Phone menu: ~18fps, Phone live game: ~14fps, Desktop/Xbox: ~30fps (silky snow, ~8-12x less GPU heat!)
+    const minFrameMs = phone ? (liveGame ? 72 : 55) : 33;
+    if (lastDrawTs && ts - lastDrawTs < minFrameMs) return;
+    lastDrawTs = ts;
+    clearedIdle = false;
+
+    const dt = Math.min(0.08, Math.max(0.004, (ts - lastTs) / 1000));
+    lastTs = ts;
+    t += dt;
+
+    ctx.clearRect(0, 0, W, H);
 
     // Smooth damped spring for hanging ornament sway & scroll parallax delta!
     const frameScrollDy = pendingScrollDelta;
@@ -709,7 +745,8 @@ export function initGlobalSeasonOverlay() {
     // Center 65% of screen stays very transparent (0.10-0.20) so text, cards & games are NEVER covered!
     const kind = theme.particleKind;
     const gameFade = liveGame ? 0.68 : 0.86;
-    for (let i = 0; i < particles.length; i++) {
+    const activeCount = phone ? 14 : particles.length;
+    for (let i = 0; i < activeCount; i++) {
       const p = particles[i];
       p.phase += dt * 1.4;
       p.ang += p.spin * dt;

@@ -114,6 +114,7 @@ class UniversalGamepadEngine {
     };
     this.hasInput = false;
     this.raf = null;
+    this._idleTimer = null;
     this.buttonCaptureCb = null;
     this.virtualTouch = {
       active: false,
@@ -188,7 +189,10 @@ class UniversalGamepadEngine {
 
   init(callbacks = {}) {
     Object.assign(this.uiCallbacks, callbacks);
-    window.addEventListener('gamepadconnected', () => this.refreshConnected());
+    window.addEventListener('gamepadconnected', () => {
+      this.refreshConnected();
+      this.startLoop();
+    });
     window.addEventListener('gamepaddisconnected', () => this.refreshConnected());
     // Clear gamepad focus ring cleanly whenever the user touches or moves a mouse
     window.addEventListener('pointerdown', () => this.clearFocus(), { passive: true });
@@ -600,10 +604,19 @@ class UniversalGamepadEngine {
 
   startLoop() {
     if (this.raf) cancelAnimationFrame(this.raf);
+    if (this._idleTimer) {
+      clearTimeout(this._idleTimer);
+      this._idleTimer = null;
+    }
+    this.raf = null;
     this._modalRoot = document.getElementById('modal-root');
     const poll = (ts) => {
       if (document.hidden) {
-        this.raf = requestAnimationFrame(poll);
+        this.raf = null;
+        this._idleTimer = setTimeout(() => {
+          this._idleTimer = null;
+          this.startLoop();
+        }, 1200);
         return;
       }
       const rawPads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -613,6 +626,16 @@ class UniversalGamepadEngine {
       }
       if (pads.length !== this.connected.length) {
         this.refreshConnected();
+      }
+      // Thermal-smart standby: when ZERO physical gamepads are connected (e.g. phones!),
+      // do NOT wake the JS thread at 60-120fps! Gently re-check every 1.5s & wake instantly on gamepadconnected!
+      if (pads.length === 0) {
+        this.raf = null;
+        this._idleTimer = setTimeout(() => {
+          this._idleTimer = null;
+          this.startLoop();
+        }, 1500);
+        return;
       }
 
       const modalOpen = Boolean(this._modalRoot && !this._modalRoot.classList.contains('hidden'));

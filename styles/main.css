@@ -11015,3 +11015,51 @@ body.velvet-game-max-dom .mtg2-root.velvet-game-max-dom {
   border-radius: 10px !important;
   box-sizing: border-box !important;
 }
+
+/* =========================================================================
+   ❄️📱 MOBILE PHONE THERMAL GUARD — KEEPS PHONES ICE-COOL ON MENUS & GAMES!
+   Eliminates expensive multi-pass GPU backdrop-filter blurs composited over
+   canvases (portrait AND landscape phones!), disables heavy SVG turbulence
+   filters on mobile Chromium, and trims multi-layer box-shadow overdraw!
+   ========================================================================= */
+body.device-phone *,
+body.device-phone *::before,
+body.device-phone *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (pointer: coarse), (max-width: 960px) {
+  *, *::before, *::after {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .topbar,
+  .top-hud,
+  .panel,
+  .modal-card,
+  .arcade-hub-modal,
+  .hollywood-score-slate {
+    background-color: rgba(16, 10, 26, 0.94);
+  }
+  .modal-overlay,
+  .modal-root {
+    background-color: rgba(7, 3, 14, 0.88);
+  }
+  .velvet-fx-stage-active.velvet-fx-mode-dom::after {
+    filter: none !important;
+    opacity: 0.16;
+  }
+}
+
+/* Trim heavy 3-layer box-shadow overdraw on dozens of scrollable phone menu cards */
+body.device-phone .panel,
+body.device-phone .arcade-game-card,
+body.device-phone.season-winter .panel,
+body.device-phone.season-winter .arcade-game-card {
+  box-shadow: 0 4px 12px rgba(4, 8, 22, 0.42) !important;
+}
+
+body.device-phone .velvet-fx-stage-active {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65) !important;
+}
