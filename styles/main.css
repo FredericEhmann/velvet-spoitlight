@@ -10452,39 +10452,58 @@ body.velvet-virtual-landscape .spire-play-fx-layer {
    Auto-activates Winter / Christmas in Dec–Feb (switchable anytime in HUD!)
    ========================================================================= */
 
-/* 🎄 WINTER / CHRISTMAS WONDERLAND (Dec, Jan, Feb) */
+/* 🎄 WINTER / CHRISTMAS WONDERLAND (Dec, Jan, Feb) — Festive, Scroll-Smooth & Delicate! */
 body.season-winter {
   background-image:
-    radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.16), transparent 42%),
-    radial-gradient(circle at 88% 12%, rgba(34, 197, 94, 0.16), transparent 44%),
-    radial-gradient(circle at 50% 95%, rgba(186, 230, 253, 0.12), transparent 50%);
+    radial-gradient(circle at 10% 8%, rgba(220, 38, 38, 0.22), transparent 40%),
+    radial-gradient(circle at 90% 10%, rgba(22, 163, 74, 0.22), transparent 42%),
+    radial-gradient(circle at 50% 96%, rgba(186, 230, 253, 0.16), transparent 48%),
+    radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.10), transparent 36%);
+  background-attachment: fixed;
 }
 body.season-winter .top-hud {
-  border-bottom: 1.5px solid rgba(250, 204, 21, 0.42);
-  box-shadow: 0 4px 26px rgba(239, 68, 68, 0.14), inset 0 2px 0 rgba(224, 242, 254, 0.32);
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    0 4px 26px rgba(220, 38, 38, 0.15),
+    inset 0 2px 0 rgba(224, 242, 254, 0.34);
+  background-image: linear-gradient(90deg, rgba(220, 38, 38, 0.10), rgba(22, 163, 74, 0.10), rgba(250, 204, 21, 0.08));
 }
 body.season-winter #btn-season-theme {
-  background: linear-gradient(135deg, rgba(220, 38, 38, 0.34), rgba(22, 163, 74, 0.34));
-  border-color: rgba(250, 204, 21, 0.72) !important;
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.42), rgba(22, 163, 74, 0.42));
+  border-color: rgba(250, 204, 21, 0.78) !important;
   color: #fef9c3;
   font-weight: 800;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.22);
 }
 body.season-winter .modal-card,
 body.season-winter .modal-card.mg-card,
 body.season-winter .modal-card.mg-cute-stage {
-  border-color: rgba(250, 204, 21, 0.58);
+  border-color: rgba(250, 204, 21, 0.54);
+  background-image:
+    repeating-linear-gradient(
+      135deg,
+      rgba(220, 38, 38, 0.24) 0px,
+      rgba(220, 38, 38, 0.24) 9px,
+      rgba(248, 250, 252, 0.20) 9px,
+      rgba(248, 250, 252, 0.20) 18px,
+      rgba(22, 163, 74, 0.24) 18px,
+      rgba(22, 163, 74, 0.24) 27px
+    );
+  background-size: 100% 3px;
+  background-repeat: no-repeat;
+  background-position: top center;
   box-shadow:
     0 24px 72px rgba(4, 8, 22, 0.88),
-    0 0 38px rgba(239, 68, 68, 0.16),
-    0 0 22px rgba(34, 197, 94, 0.16),
-    inset 0 2px 0 rgba(224, 242, 254, 0.42);
+    0 0 38px rgba(220, 38, 38, 0.18),
+    0 0 24px rgba(22, 163, 74, 0.18),
+    inset 0 2px 0 rgba(224, 242, 254, 0.36);
 }
 body.season-winter .mg-canvas {
-  border-color: rgba(186, 230, 253, 0.58) !important;
+  border-color: rgba(186, 230, 253, 0.56) !important;
   box-shadow:
-    inset 0 0 34px rgba(14, 30, 56, 0.55),
-    0 0 26px rgba(34, 197, 94, 0.18),
-    0 0 0 1px rgba(250, 204, 21, 0.28);
+    inset 0 0 34px rgba(14, 30, 56, 0.52),
+    0 0 24px rgba(22, 163, 74, 0.18),
+    0 0 0 1px rgba(250, 204, 21, 0.30);
 }
 body.season-winter .panel,
 body.season-winter .arcade-game-card,
@@ -10493,10 +10512,23 @@ body.season-winter .mtg-card,
 body.season-winter .sts2-card,
 body.season-winter .cc-card,
 body.season-winter .pu-card {
-  border-top-color: rgba(224, 242, 254, 0.52);
+  border-top: 2px solid rgba(224, 242, 254, 0.50);
   box-shadow:
-    0 8px 22px rgba(4, 8, 22, 0.52),
-    inset 0 2px 0 rgba(224, 242, 254, 0.28);
+    0 8px 22px rgba(4, 8, 22, 0.48),
+    0 0 14px rgba(220, 38, 38, 0.08),
+    inset 0 3px 6px rgba(224, 242, 254, 0.14);
+}
+body.season-winter .arcade-game-card:hover,
+body.season-winter .hs2-card:hover,
+body.season-winter .mtg-card:hover,
+body.season-winter .sts2-card:hover,
+body.season-winter .cc-card:hover,
+body.season-winter .pu-card:hover {
+  border-color: rgba(250, 204, 21, 0.72);
+  box-shadow:
+    0 12px 28px rgba(4, 8, 22, 0.58),
+    0 0 18px rgba(220, 38, 38, 0.22),
+    0 0 12px rgba(34, 197, 94, 0.20);
 }
 
 /* 🌸 SPRING / SAKURA FESTIVAL (Mar, Apr, May) */

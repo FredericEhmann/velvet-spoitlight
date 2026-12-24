@@ -3625,12 +3625,33 @@ export function mountDust2Arena3d(container, opts = {}) {
       ctx.fill();
     }
 
-    // Distant Moroccan Flat Sandstone Rooftops, Domes & Minaret Silhouettes!
-    ctx.fillStyle = 'rgba(164, 132, 92, 0.52)';
+    // Distant Horizon Silhouettes (Snow-Capped Christmas Pine Trees with Golden Stars in Winter, Moroccan Domes otherwise!)
+    const isWinterDust = getActiveSeasonTheme()?.id === 'winter';
+    ctx.fillStyle = isWinterDust ? 'rgba(20, 83, 45, 0.65)' : 'rgba(164, 132, 92, 0.52)';
     const silBase = horizonY + 2;
     for (let si = 0; si < 10; si++) {
       const sx = ((yawWrap * W * 1.9 + si * 150) % (W + 160)) - 80;
-      if (si % 3 === 0) {
+      if (isWinterDust) {
+        const th = 22 + (si % 3) * 10;
+        ctx.fillStyle = 'rgba(20, 83, 45, 0.68)';
+        ctx.beginPath();
+        ctx.moveTo(sx + 8, silBase - th);
+        ctx.lineTo(sx + 22, silBase);
+        ctx.lineTo(sx - 6, silBase);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(224, 242, 254, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(sx + 8, silBase - th);
+        ctx.lineTo(sx + 14, silBase - th + 10);
+        ctx.lineTo(sx + 2, silBase - th + 10);
+        ctx.closePath();
+        ctx.fill();
+        if (si % 2 === 0) {
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.85)';
+          ctx.beginPath(); ctx.arc(sx + 8, silBase - th - 2, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (si % 3 === 0) {
         ctx.fillRect(sx, silBase - 36, 10, 36);
         ctx.beginPath();
         ctx.arc(sx + 5, silBase - 36, 6, Math.PI, 0);

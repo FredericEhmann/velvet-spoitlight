@@ -2135,6 +2135,20 @@ export function mountPacman256Game(container, opts = {}) {
           ctx.fillText(`${Math.ceil(g.awakeT)}s`, 0, -19);
         }
       }
+      // Cute festive Christmas reindeer antlers & glowing Rudolph nose on Ghosts in Winter!
+      if (pacSeason?.hat === 'santa' && !isFright && !isFrozen && (g.type === 'blinky' || g.type === 'pinky' || g.type === 'clyde')) {
+        ctx.strokeStyle = '#b45309';
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-7, -14); ctx.lineTo(-12, -23); ctx.moveTo(-10, -19); ctx.lineTo(-6, -22);
+        ctx.moveTo(7, -14); ctx.lineTo(12, -23); ctx.moveTo(10, -19); ctx.lineTo(6, -22);
+        ctx.stroke();
+        if (g.type === 'blinky') {
+          ctx.fillStyle = '#ff2a55';
+          ctx.beginPath(); ctx.arc(0, 1, 2.7, 0, Math.PI * 2); ctx.fill();
+        }
+      }
       ctx.restore();
     });
 
