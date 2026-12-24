@@ -32,6 +32,8 @@ export const DIRECT_TAP_PHONE_GAMES = new Set([
   'arcade_jewels',
   'arcade_vase_smasher',
   'arcade_wordle',
+  'arcade_boggle_2v2', // 2v2 Boggle Blitz is pure direct finger-swipe word tracing on the dice!
+  'arcade_boggle',
   'arcade_magic_2v2', // Velvet Gathering Magic 2v2 is direct tap Lands, Creatures, Spells & Blockers!
   'arcade_hearthstone_2v2', // Hearthstone 2v2 is direct tap cards, minions, Hero Powers & Face!
   'arcade_dust2', // CS 1.6 Dust2 3D mounts its own bespoke FPS dual-thumb touch HUD!

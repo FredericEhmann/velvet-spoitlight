@@ -164,6 +164,15 @@ export function mountBoggle2v2Game(container, opts = {}) {
   let callouts = [];
   let particles = [];
   let p2HumanTs = isTwoPadNow ? performance.now() : 0;
+  // On phone/touch, keep dice 100% pure & uncluttered — only show P1/P2 controller cursor badges when a gamepad is actually used!
+  const isMobileTouchDevice = typeof document !== 'undefined' && (
+    document.body.classList.contains('device-phone') ||
+    document.body.classList.contains('device-tablet')
+  );
+  let gamepadCursorActive = Boolean(!isMobileTouchDevice && (isTwoPadNow || (gamepad?.getCount ? gamepad.getCount() : 0) > 0));
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.classList.add('boggle-active');
+  }
 
   // AI Timers (Ally only active when NOT 2-controller / 2P human!)
   let allyAiTimer = 3.2 + Math.random() * 1.8;
@@ -350,7 +359,7 @@ export function mountBoggle2v2Game(container, opts = {}) {
     blueWordLog.unshift({ word, pts: totalPts, bySlot: slot, byName, syncBonus, t: animT });
     if (blueWordLog.length > 48) blueWordLog.pop();
 
-    // Juice!
+    // Juice! Keep ALL floating score pops & big callouts OFF the letterboard (docked cleanly in the left Blue score panel!)
     const midTile = path[Math.floor(path.length / 2)];
     const tc = getTileCenter(midTile.r, midTile.c);
     flashPaths.push({
@@ -361,10 +370,10 @@ export function mountBoggle2v2Game(container, opts = {}) {
       label: `${word} +${totalPts}`
     });
     spawnSparkles(tc.x, tc.y, isSync ? '#fde047' : pl.color, word.length >= 5 ? 18 : 10);
-    rings.push({ x: tc.x, y: tc.y, r: 12, maxR: word.length >= 6 ? 120 : 78, color: isSync ? '#fde047' : pl.color, life: 0.5, maxLife: 0.5 });
+    rings.push({ x: tc.x, y: tc.y, r: 12, maxR: word.length >= 6 ? 110 : 72, color: isSync ? '#fde047' : pl.color, life: 0.5, maxLife: 0.5 });
     pops.push({
-      x: tc.x,
-      y: tc.y - 12,
+      x: 145,
+      y: 196,
       text: isSync ? `${word} +${totalPts} 🤝SYNC!` : `${word} +${totalPts}!`,
       color: isSync ? '#fef08a' : '#86efac',
       life: 1.15,
@@ -380,7 +389,7 @@ export function mountBoggle2v2Game(container, opts = {}) {
     if (word.length >= 6) {
       audio.playSuccess();
       screenPunch(3.5);
-      callouts.push({ text: `💎 ${word}!! +${totalPts} PTS!`, color: '#fef08a', life: 1.5, maxLife: 1.5 });
+      callouts.push({ text: `💎 ${word} +${totalPts}!`, color: '#fef08a', life: 1.5, maxLife: 1.5 });
       boggleHype.onKill({ count: 1, allowSingleFlirt: true });
       if (!byAi) gamepad.rumble('big');
     } else if (word.length === 5 || isSync) {
@@ -541,16 +550,16 @@ export function mountBoggle2v2Game(container, opts = {}) {
     }, 1800);
   }
 
-  // Mount Clean Responsive DOM Shell (Zero Fixed Overlaps!)
+  // Mount Clean Responsive DOM Shell (Zero Fixed Overlaps, Pure Direct Word Touch on Phone!)
   const dictCount = getBoggleDictionarySize(lang);
   container.innerHTML = `
-    <div class="modal-card mg-cute-stage stack" style="max-width:1160px;gap:7px;padding:10px 12px;background:linear-gradient(155deg,#1d0e36,#0c071b);border-color:rgba(250,204,21,0.72);">
+    <div class="modal-card mg-cute-stage boggle-stage-active stack" style="max-width:1160px;gap:6px;padding:8px 10px;background:linear-gradient(155deg,#1d0e36,#0c071b);border-color:rgba(250,204,21,0.72);">
       ${renderMgQolToolbarHtml({
         gameId: 'arcade_boggle_2v2',
         title: `🔤🎲 2v2 Velvet Boggle Blitz · ${isTwoPadNow ? 'Freder Seric & GraxDRE' : `${p1Short} & ${p2Short}`}`,
         showCoopBar: false
       })}
-      <div class="between" style="gap:6px;flex-wrap:wrap;padding:2px 4px;align-items:center;">
+      <div class="between boggle-meta-bar" style="gap:6px;flex-wrap:wrap;padding:2px 4px;align-items:center;">
         <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
           <span class="tag tag-gold" style="font-size:0.66rem;">${esc(getActiveP2SeatBadge() || `💙 ${p1Short} & ${p2Short}`)}</span>
           <span class="tag tag-violet" style="font-size:0.65rem;">😈 vs ${esc(rivalTeamLabel)} (${mmr} MMR)</span>
@@ -564,10 +573,10 @@ export function mountBoggle2v2Game(container, opts = {}) {
           <button type="button" class="btn btn-ghost btn-xs" id="boggle-shake-btn">🎲 Re-Shake</button>
         </div>
       </div>
-      <canvas id="boggle-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;max-height:70vh;aspect-ratio:1120/540;cursor:pointer;touch-action:none;border-color:rgba(250,204,21,0.52);"></canvas>
-      <div class="between" style="gap:8px;flex-wrap:wrap;font-size:0.69rem;color:#cbd5e1;padding:2px 4px;">
-        <span>🎮 <strong>Controllers (P1 Cyan / P2 Rose):</strong> 8-Way Stick/D-Pad Move · <strong>Hold/Tap [A/X]</strong> Chain · <strong>Release [A] or [RT/RB]</strong> Submit · <strong>[B]</strong> Undo · <strong>[Y]</strong> Clear</span>
-        <span>⌨️🖱️📱 <strong>PC / Phone:</strong> Swipe Dice OR Type Word + <strong>[Enter]</strong></span>
+      <canvas id="boggle-canvas" class="mg-canvas" width="${W}" height="${H}" style="width:100%;max-height:74vh;aspect-ratio:1120/540;cursor:pointer;touch-action:none;border-color:rgba(250,204,21,0.52);"></canvas>
+      <div class="between boggle-controls-footer" style="gap:8px;flex-wrap:wrap;font-size:0.69rem;color:#cbd5e1;padding:2px 4px;">
+        <span class="boggle-desktop-controls">🎮 <strong>Controllers (P1 Cyan / P2 Rose):</strong> 8-Way Stick/D-Pad Move · <strong>Hold/Tap [A/X]</strong> Chain · <strong>Release [A] or [RT/RB]</strong> Submit · <strong>[B]</strong> Undo · <strong>[Y]</strong> Clear</span>
+        <span>📱 <strong>Touch / Swipe:</strong> Slide finger directly across letters — release to submit word!</span>
       </div>
     </div>
   `;
@@ -612,7 +621,7 @@ export function mountBoggle2v2Game(container, opts = {}) {
   function hitTestTile(clientX, clientY, isDrag = false) {
     const pt = mapClientToCanvas(canvas, clientX, clientY);
     const b = getBoardRect();
-    const radiusScale = isDrag ? 0.39 : 0.49; // Tighter inner circle on drag makes diagonal swipes effortless!
+    const radiusScale = isDrag ? 0.42 : 0.50; // Smooth inner circle on swipe makes diagonal finger tracing effortless!
     const maxDist = b.cell * radiusScale;
     for (let r = 0; r < boardSize; r++) {
       for (let c = 0; c < boardSize; c++) {
@@ -629,6 +638,7 @@ export function mountBoggle2v2Game(container, opts = {}) {
 
   const onPointerDown = (e) => {
     if (finished || paused) return;
+    if (e.pointerType === 'touch' || !twoPads()) gamepadCursorActive = false;
     const hit = hitTestTile(e.clientX, e.clientY, false);
     if (!hit) {
       clearPlayerChain(0, true);
@@ -749,6 +759,7 @@ export function mountBoggle2v2Game(container, opts = {}) {
 
   function handlePadAction(slot, btn) {
     if (finished || paused) return;
+    gamepadCursorActive = true;
     const s = slot === 1 ? 1 : 0;
     if (s === 1) p2HumanTs = performance.now();
     const pl = players[s];
@@ -944,15 +955,16 @@ export function mountBoggle2v2Game(container, opts = {}) {
     // Draw individual beveled 3D ivory Boggle dice!
     const p1Set = new Set(players[0].chain.map((p) => `${p.r},${p.c}`));
     const p2Set = new Set(players[1].chain.map((p) => `${p.r},${p.c}`));
-    const showP2 = twoPads() || coop || performance.now() - p2HumanTs < 10000;
+    const showP1Cur = gamepadCursorActive;
+    const showP2Cur = gamepadCursorActive && (twoPads() || coop || performance.now() - p2HumanTs < 10000);
 
     for (let r = 0; r < boardSize; r++) {
       for (let c = 0; c < boardSize; c++) {
         const key = `${r},${c}`;
         const inP1 = p1Set.has(key);
         const inP2 = p2Set.has(key);
-        const isP1Cur = players[0].cur.r === r && players[0].cur.c === c;
-        const isP2Cur = showP2 && players[1].cur.r === r && players[1].cur.c === c;
+        const isP1Cur = showP1Cur && players[0].cur.r === r && players[0].cur.c === c;
+        const isP2Cur = showP2Cur && players[1].cur.r === r && players[1].cur.c === c;
         const tc = getTileCenter(r, c);
         const sz = b.cell;
         const half = sz / 2;
@@ -1268,10 +1280,11 @@ export function mountBoggle2v2Game(container, opts = {}) {
       ctx.restore();
     });
     pops.forEach((p) => {
-      drawFloatingScorePop(ctx, p.text, p.x, p.y, p.color, clamp(p.life / p.maxLife, 0, 1), 17);
+      drawFloatingScorePop(ctx, p.text, p.x, p.y, p.color, clamp(p.life / p.maxLife, 0, 1), 16);
     });
+    // Render big callouts safely over the LEFT Blue score header (NEVER over the center letterboard dice!)
     callouts.forEach((c, idx) => {
-      drawOutlinedCallout(ctx, c.text, W / 2, 130 + idx * 36, c.color, 22, 1, clamp(c.life / c.maxLife, 0, 1));
+      drawOutlinedCallout(ctx, c.text, 145, 96 + idx * 28, c.color, 17, 1, clamp(c.life / c.maxLife, 0, 1));
     });
 
     if (paused && !finished) {
@@ -1304,6 +1317,9 @@ export function mountBoggle2v2Game(container, opts = {}) {
 
   activeBoggleCleanup = () => {
     finished = true;
+    if (typeof document !== 'undefined' && document.body) {
+      document.body.classList.remove('boggle-active');
+    }
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     window.removeEventListener('keydown', onKeyDown);
     container.removeEventListener('click', onBtnClick);

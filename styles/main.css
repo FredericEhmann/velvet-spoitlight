@@ -10791,3 +10791,131 @@ body:not(.fx-off) .velvet-fx-stage-active .pu-card:hover {
   0% { transform: translateX(-110%); }
   100% { transform: translateX(130%); }
 }
+
+/* =========================================================================
+   🔤🎲 BOGGLE 2v2 — ZERO-OVERLAP LETTERBOARD & PURE DIRECT TOUCH ON PHONE!
+   Keeps ALL voice bubbles, hype banners, score slates & touch HUD elements
+   completely OFF the center letterboard dice (docked cleanly in side margins)!
+   ========================================================================= */
+body.boggle-active .mlbb-touch-hud,
+body:has(#boggle-canvas) .mlbb-touch-hud {
+  display: none !important;
+}
+
+/* Move ALL floating voice toasts, banners & cinema slates out of the center letterboard column! */
+body.boggle-active .velvet-ally-flirt-slot,
+body:has(#boggle-canvas) .velvet-ally-flirt-slot {
+  top: auto !important;
+  bottom: 8px !important;
+  left: 6px !important;
+  right: auto !important;
+  transform: none !important;
+  width: min(24vw, 220px) !important;
+  justify-content: flex-start !important;
+}
+
+body.boggle-active .velvet-opponent-react-slot,
+body:has(#boggle-canvas) .velvet-opponent-react-slot {
+  top: auto !important;
+  bottom: 8px !important;
+  right: 6px !important;
+  left: auto !important;
+  transform: none !important;
+  width: min(24vw, 220px) !important;
+}
+
+body.boggle-active .velvet-kill-banner-slot,
+body:has(#boggle-canvas) .velvet-kill-banner-slot {
+  top: 6px !important;
+  left: 8px !important;
+  right: auto !important;
+  transform: none !important;
+  width: min(25vw, 230px) !important;
+  justify-content: flex-start !important;
+}
+body.boggle-active .velvet-kill-banner,
+body:has(#boggle-canvas) .velvet-kill-banner {
+  padding: 4px 10px 5px !important;
+}
+body.boggle-active .velvet-kill-banner .vkb-title,
+body:has(#boggle-canvas) .velvet-kill-banner .vkb-title {
+  font-size: 0.72rem !important;
+}
+body.boggle-active .velvet-kill-banner .vkb-sub,
+body:has(#boggle-canvas) .velvet-kill-banner .vkb-sub {
+  font-size: 0.58rem !important;
+}
+
+body.boggle-active .hollywood-score-slate,
+body:has(#boggle-canvas) .hollywood-score-slate {
+  top: 6px !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: 8px !important;
+  transform: none !important;
+  max-width: min(25vw, 230px) !important;
+  padding: 4px 12px 5px !important;
+}
+body.boggle-active .hollywood-score-slate .hw-title,
+body:has(#boggle-canvas) .hollywood-score-slate .hw-title {
+  font-size: 0.78rem !important;
+}
+body.boggle-active .hollywood-score-slate .hw-sub,
+body:has(#boggle-canvas) .hollywood-score-slate .hw-sub {
+  display: none !important;
+}
+
+/* Compact, unobstructed phone layout for direct finger-swipe Boggle */
+body.boggle-active .aaa-showtime-curtain,
+body:has(#boggle-canvas) .aaa-showtime-curtain {
+  display: none !important;
+}
+body.device-phone .boggle-stage-active .boggle-desktop-controls,
+body.device-tablet .boggle-stage-active .boggle-desktop-controls {
+  display: none !important;
+}
+@media (max-width: 960px), (max-height: 540px) {
+  .boggle-stage-active .boggle-desktop-controls {
+    display: none !important;
+  }
+}
+@media (max-width: 960px), (max-height: 540px) {
+  .boggle-stage-active {
+    padding: 4px 6px !important;
+    gap: 3px !important;
+  }
+  .boggle-stage-active .boggle-meta-bar {
+    padding: 0 2px !important;
+    gap: 4px !important;
+  }
+  .boggle-stage-active #boggle-canvas {
+    max-height: calc(100dvh - 76px) !important;
+  }
+  .boggle-stage-active .boggle-controls-footer {
+    font-size: 0.62rem !important;
+    padding: 0 4px !important;
+    justify-content: center !important;
+  }
+  body.boggle-active .velvet-ally-flirt-toast,
+  body.boggle-active .velvet-opponent-toast,
+  body:has(#boggle-canvas) .velvet-ally-flirt-toast,
+  body:has(#boggle-canvas) .velvet-opponent-toast {
+    padding: 3px 6px 3px 4px !important;
+    gap: 4px !important;
+    opacity: 0.80 !important;
+  }
+  body.boggle-active .vaft-ava,
+  body.boggle-active .vort-ava,
+  body:has(#boggle-canvas) .vaft-ava,
+  body:has(#boggle-canvas) .vort-ava {
+    width: 22px !important;
+    height: 22px !important;
+  }
+  body.boggle-active .vaft-text,
+  body.boggle-active .vort-text,
+  body:has(#boggle-canvas) .vaft-text,
+  body:has(#boggle-canvas) .vort-text {
+    font-size: 0.56rem !important;
+    line-height: 1.12 !important;
+  }
+}
