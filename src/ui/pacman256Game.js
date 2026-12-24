@@ -128,14 +128,18 @@ const FRUITS = [
   { icon: '🍇', name: 'Grapes',     pts: 1200, col: '#c084fc' }
 ];
 
+// 8 Authentic PAC-MAN 256 Ghosts with exact colors, speeds & predictability profiles!
 const GHOST_TYPES = {
-  blinky: { id: 'blinky', name: 'Blinky', col: '#ef4444', speed: 3.45 },
-  pinky:  { id: 'pinky',  name: 'Pinky',  col: '#f472b6', speed: 3.25 },
-  inky:   { id: 'inky',   name: 'Inky',   col: '#22d3ee', speed: 3.25 },
-  sue:    { id: 'sue',    name: 'Sue',    col: '#a855f7', speed: 3.05 },
-  funky:  { id: 'funky',  name: 'Funky',  col: '#4ade80', speed: 3.35 },
-  spunky: { id: 'spunky', name: 'Spunky', col: '#94a3b8', speed: 3.35 }
+  inky:    { id: 'inky',    name: 'Inky',    col: '#22d3ee', speed: 3.10 }, // Cyan — 100% Fixed single-block CW/CCW looper
+  funky:   { id: 'funky',   name: 'Funky',   col: '#4ade80', speed: 3.25 }, // Green (Group of 4) — 100% Fixed horizontal marcher
+  pinky:   { id: 'pinky',   name: 'Pinky',   col: '#f472b6', speed: 3.35 }, // Pink — Trigger-Based LOS charger
+  spunky:  { id: 'spunky',  name: 'Spunky',  col: '#94a3b8', speed: 3.70 }, // Gray — Trigger-Based 4-dot sleep / 6s chase
+  sue:     { id: 'sue',     name: 'Sue',     col: '#a855f7', speed: 2.35 }, // Purple (Group of 3) — Reactive horizontal blocker
+  clyde:   { id: 'clyde',   name: 'Clyde',   col: '#fb923c', speed: 3.15 }, // Orange — Reactive downward-locked pursuer
+  blinky:  { id: 'blinky',  name: 'Blinky',  col: '#ef4444', speed: 4.55 }, // Red — Direct Pursuit (patrols loop -> locks on)
+  glitchy: { id: 'glitchy', name: 'Glitchy', col: '#e879f9', speed: 2.55 }  // Multicolored — Slow chase + glitch charge + upward teleport
 };
+const CW_DIRS = ['up', 'right', 'down', 'left'];
 
 const GLITCH_CHARS = ['2', '5', '6', '0', 'F', 'A', '▓', '▒', '░', '■', '◆', 'Æ', '§', 'Ψ', 'X'];
 const GLITCH_COLORS = ['#ef4444', '#facc15', '#38bdf8', '#c084fc', '#4ade80', '#fb7185', '#ffffff'];
@@ -420,30 +424,124 @@ export function mountPacman256Game(container, opts = {}) {
         }
       }
 
-      // Spawn rich Ghost Squads across the wide 27-col maze (prime targets for OP power-ups!)
+      // Spawn Authentic PAC-MAN 256 Ghost Squads across the wide 27-col maze!
+      // Includes Group of 4 Funky (Green) & Group of 3 Sue (Purple) + Inky, Pinky, Spunky, Clyde, Blinky & Glitchy!
       if (startR >= 8) {
-        const ghostPool = ['blinky', 'pinky', 'inky', 'sue', 'funky', 'spunky'];
-        const count = startR > 30 ? 3 : 2;
-        for (let g = 0; g < count; g++) {
-          const gtSpot = pickOpen();
-          if (!gtSpot) break;
-          const kind = ghostPool[(chunkCounter + g * 2 + Math.floor(Math.random() * 2)) % ghostPool.length];
+        const ghostCycle = ['inky', 'funky', 'pinky', 'spunky', 'sue', 'clyde', 'blinky', 'glitchy'];
+        const spdScale = Math.min(1.14, 0.94 + (diff.enemySpeedMult - 1) * 0.25 + startR * 0.0014);
+
+        const findHorizontalLine = (lenNeeded) => {
+          // Prefer wide open boulevard rows inside this chunk so Funky(4) & Sue(3) have great horizontal lanes!
+          const candidateRows = [];
+          for (let r = startR; r <= highestGenRow; r++) {
+            const row = mazeRows.get(r);
+            if (!row) continue;
+            let run = 0;
+            for (let c = 1; c <= COLS - 2; c++) {
+              if (!row[c].wall) {
+                run += 1;
+                if (run >= lenNeeded + 2) {
+                  candidateRows.push({ r, cStart: c - lenNeeded });
+                  break;
+                }
+              } else {
+                run = 0;
+              }
+            }
+          }
+          if (!candidateRows.length) return null;
+          return candidateRows[Math.floor(Math.random() * candidateRows.length)];
+        };
+
+        const findWallAdjacentSpot = () => {
+          const adj = walkableTiles.filter((pt) => {
+            const row = mazeRows.get(pt.r);
+            const up = mazeRows.get(pt.r + 1);
+            const dn = mazeRows.get(pt.r - 1);
+            return (
+              row?.[pt.c - 1]?.wall ||
+              row?.[pt.c + 1]?.wall ||
+              up?.[pt.c]?.wall ||
+              dn?.[pt.c]?.wall
+            );
+          });
+          if (!adj.length) return pickOpen();
+          const chosen = adj[Math.floor(Math.random() * adj.length)];
+          const idx = walkableTiles.indexOf(chosen);
+          if (idx >= 0) walkableTiles.splice(idx, 1);
+          return chosen;
+        };
+
+        const makeGhost = (kind, c, r, extra = {}) => {
           const gDef = GHOST_TYPES[kind];
-          ghosts.push({
+          // Blinky stays slightly slower than Pac-Man (5.45) even at high MMR/altitude!
+          const effSpeed = kind === 'blinky' ? Math.min(4.85, gDef.speed * spdScale) : gDef.speed * spdScale;
+          return {
             id: ghostIdSeq++,
             type: kind,
             col: gDef.col,
-            c: gtSpot.c,
-            r: gtSpot.r,
-            dir: kind === 'funky' ? 'right' : 'down',
-            speed: gDef.speed * Math.min(1.26, 0.92 + (diff.enemySpeedMult - 1) * 0.35 + startR * 0.0022),
+            c,
+            r,
+            dir: extra.dir || 'down',
+            queuedDir: extra.dir || 'down',
+            speed: effSpeed,
             frightT: 0,
             frozenT: 0,
             asleep: kind === 'spunky',
+            awakeT: 0,
+            sleepCooldown: 0,
             dashing: false,
-            homeRow: gtSpot.r,
-            homeCol: gtSpot.c
-          });
+            chargingDir: null,
+            chargeCooldown: 0,
+            lookPhase: Math.random() * 6,
+            loopCw: extra.loopCw ?? (Math.random() < 0.5),
+            lockedOn: false,
+            squadId: extra.squadId || 0,
+            formationOffset: extra.formationOffset || 0,
+            teleportCd: 3.8 + Math.random() * 2.6,
+            teleportChargeT: 0,
+            homeRow: r,
+            homeCol: c
+          };
+        };
+
+        const spawnsThisChunk = startR > 26 ? 2 : 1;
+        for (let g = 0; g < spawnsThisChunk; g++) {
+          const kind = ghostCycle[(chunkCounter * 2 + g) % ghostCycle.length];
+          if (kind === 'funky') {
+            // 🟢 FUNKY — Group of 4 Green ghosts marching tightly horizontally, bouncing off walls!
+            const lane = findHorizontalLine(4);
+            if (lane) {
+              const sqId = ghostIdSeq * 10;
+              const startDir = Math.random() < 0.5 ? 'right' : 'left';
+              const baseC = Math.max(2, Math.min(COLS - 6, lane.cStart));
+              for (let k = 0; k < 4; k++) {
+                ghosts.push(makeGhost('funky', baseC + k, lane.r, { dir: startDir, squadId: sqId, formationOffset: k }));
+              }
+            }
+          } else if (kind === 'sue') {
+            // 🟣 SUE — Group of 3 Purple ghosts sliding horizontally to match Pac-Man's column & block upward paths!
+            const lane = findHorizontalLine(3);
+            if (lane) {
+              const sqId = ghostIdSeq * 10;
+              const baseC = Math.max(3, Math.min(COLS - 5, lane.cStart));
+              for (let k = 0; k < 3; k++) {
+                ghosts.push(makeGhost('sue', baseC + k, lane.r, { dir: 'right', squadId: sqId, formationOffset: k - 1 }));
+              }
+            }
+          } else if (kind === 'inky' || kind === 'blinky') {
+            // 🩵 INKY (100% Fixed loop) & ❤️ BLINKY (patrols loop -> locks on when close!)
+            const spot = findWallAdjacentSpot();
+            if (spot) {
+              const startDir = CW_DIRS.find((d) => isWalkable(spot.c + DIRS[d].dc, spot.r + DIRS[d].dr)) || 'right';
+              ghosts.push(makeGhost(kind, spot.c, spot.r, { dir: startDir, loopCw: Math.random() < 0.5 }));
+            }
+          } else {
+            const spot = pickOpen();
+            if (spot) {
+              ghosts.push(makeGhost(kind, spot.c, spot.r, { dir: kind === 'clyde' ? 'down' : 'left' }));
+            }
+          }
         }
       }
     }
@@ -1349,7 +1447,69 @@ export function mountPacman256Game(container, opts = {}) {
         return true;
       });
 
-      // 4. Update Ghosts & Player-Ghost Collisions! (Snapshot-safe against recursive chain-shatter!)
+      // Helper: unobstructed straight-line sightline check for Pinky!
+      const hasClearLineOfSight = (c1, r1, c2, r2) => {
+        const rc1 = Math.round(c1), rr1 = Math.round(r1);
+        const rc2 = Math.round(c2), rr2 = Math.round(r2);
+        if (rc1 === rc2 && rr1 === rr2) return null;
+        if (Math.abs(r1 - r2) < 0.52 && rc1 !== rc2 && Math.abs(c1 - c2) <= 15) {
+          const step = rc2 > rc1 ? 1 : -1;
+          for (let x = rc1 + step; step > 0 ? x < rc2 : x > rc2; x += step) {
+            if (!isWalkable(x, rr1)) return null;
+          }
+          return step > 0 ? 'right' : 'left';
+        }
+        if (Math.abs(c1 - c2) < 0.52 && rr1 !== rr2 && Math.abs(r1 - r2) <= 13) {
+          const step = rr2 > rr1 ? 1 : -1;
+          for (let y = rr1 + step; step > 0 ? y < rr2 : y > rr2; y += step) {
+            if (!isWalkable(rc1, y)) return null;
+          }
+          return step > 0 ? 'up' : 'down';
+        }
+        return null;
+      };
+
+      // Helper: exact CW or CCW wall-hugging single-block looper (for Inky & patrolling Blinky!)
+      const pickWallLoopDir = (rc, rr, curDir, clockwise) => {
+        const idx = Math.max(0, CW_DIRS.indexOf(curDir));
+        const hugTurn = clockwise ? CW_DIRS[(idx + 1) % 4] : CW_DIRS[(idx + 3) % 4];
+        const oppTurn = clockwise ? CW_DIRS[(idx + 3) % 4] : CW_DIRS[(idx + 1) % 4];
+        const revDir = CW_DIRS[(idx + 2) % 4];
+        const canHug = isWalkable(rc + DIRS[hugTurn].dc, rr + DIRS[hugTurn].dr);
+        const canStraight = isWalkable(rc + DIRS[curDir].dc, rr + DIRS[curDir].dr);
+        const canOpp = isWalkable(rc + DIRS[oppTurn].dc, rr + DIRS[oppTurn].dr);
+        // Turn tightly around the corner of the hugged block if a wall was just behind on our hugging side!
+        const behindHugWall = !isWalkable(
+          rc + DIRS[hugTurn].dc - DIRS[curDir].dc,
+          rr + DIRS[hugTurn].dr - DIRS[curDir].dr
+        );
+        if (canHug && (behindHugWall || !canStraight)) return hugTurn;
+        if (canStraight) return curDir;
+        if (canOpp) return oppTurn;
+        return revDir;
+      };
+
+      // Synchronize Funky (Group of 4) squads when any marching member meets a wall!
+      const funkySquadFlip = new Set();
+      ghosts.forEach((fg) => {
+        if (fg.type !== 'funky' || fg.frightT > 0 || fg.frozenT > 0) return;
+        const frc = Math.round(fg.c), frr = Math.round(fg.r);
+        const fdv = DIRS[fg.dir === 'left' ? 'left' : 'right'];
+        if (Math.abs(fg.c - frc) < 0.16 && !isWalkable(frc + fdv.dc, frr)) {
+          if (fg.squadId) funkySquadFlip.add(fg.squadId);
+          else { fg.dir = fg.dir === 'left' ? 'right' : 'left'; fg.queuedDir = fg.dir; }
+        }
+      });
+      if (funkySquadFlip.size > 0) {
+        ghosts.forEach((fg) => {
+          if (fg.type === 'funky' && funkySquadFlip.has(fg.squadId) && fg.frightT <= 0 && fg.frozenT <= 0) {
+            fg.dir = fg.dir === 'left' ? 'right' : 'left';
+            fg.queuedDir = fg.dir;
+          }
+        });
+      }
+
+      // 4. Update All 8 Authentic PAC-MAN 256 Ghosts & Collisions! (Snapshot-safe against recursive chain-shatter!)
       const ghostSnapshot = ghosts.slice();
       for (let si = 0; si < ghostSnapshot.length; si++) {
         const g = ghostSnapshot[si];
@@ -1358,6 +1518,8 @@ export function mountPacman256Game(container, opts = {}) {
         if (g.r < glitchRow - 1.5) { ghosts.splice(gi, 1); continue; }
         if (g.frightT > 0) g.frightT = Math.max(0, g.frightT - dt);
         if (g.frozenT > 0) g.frozenT = Math.max(0, g.frozenT - dt);
+        if (g.sleepCooldown > 0) g.sleepCooldown = Math.max(0, g.sleepCooldown - dt);
+        if (g.chargeCooldown > 0) g.chargeCooldown = Math.max(0, g.chargeCooldown - dt);
 
         // Closest living player
         let targetPl = null, minD = 999;
@@ -1366,66 +1528,234 @@ export function mountPacman256Game(container, opts = {}) {
           if (d < minD) { minD = d; targetPl = pl; }
         }
 
-        // Spunky wakes up when a player comes near!
-        if (g.asleep && minD < 4.5) {
-          g.asleep = false;
-          addCallout('❗ SPUNKY WOKE UP!', g.c, g.r + 0.6, '#cbd5e1', 12);
+        // 🩶 SPUNKY (Gray): Sleeps in place until Pac-Man enters a 4-dot radius (even through walls!),
+        // then chases directly for 6 seconds before falling right back asleep!
+        if (g.type === 'spunky') {
+          if (g.asleep) {
+            if (g.frightT <= 0 && g.sleepCooldown <= 0 && minD <= 4.2) {
+              g.asleep = false;
+              g.awakeT = 6.0;
+              addCallout('❗ SPUNKY WOKE UP! (6s)', g.c, g.r + 0.7, '#cbd5e1', 13);
+            }
+          } else {
+            g.awakeT -= dt;
+            if (g.awakeT <= 0) {
+              g.asleep = true;
+              g.awakeT = 0;
+              g.sleepCooldown = 1.6;
+              addCallout('💤 SPUNKY SLEPT', g.c, g.r + 0.6, '#94a3b8', 11);
+            }
+          }
+        }
+
+        // ❤️ BLINKY (Red): Patrols wall loop until Pac-Man gets close, then locks on for direct pursuit!
+        if (g.type === 'blinky' && !g.lockedOn && g.frightT <= 0 && minD <= 7.5) {
+          g.lockedOn = true;
+          addCallout('🎯 BLINKY LOCKED ON!', g.c, g.r + 0.7, '#f87171', 13);
         }
 
         if (!g.asleep && g.frozenT <= 0) {
-          // Pinky dashes if lined up horizontally/vertically with a player!
-          let spd = g.frightT > 0 ? g.speed * 0.62 : g.speed;
-          g.dashing = false;
-          if (g.type === 'pinky' && g.frightT <= 0 && targetPl) {
-            if (Math.abs(targetPl.r - g.r) < 0.45 && Math.abs(targetPl.c - g.c) < 6) {
-              g.queuedDir = targetPl.c > g.c ? 'right' : 'left';
-              spd *= 1.65;
-              g.dashing = true;
-            } else if (Math.abs(targetPl.c - g.c) < 0.45 && Math.abs(targetPl.r - g.r) < 6) {
-              g.queuedDir = targetPl.r > g.r ? 'up' : 'down';
-              spd *= 1.65;
-              g.dashing = true;
+          const rc = Math.round(g.c);
+          const rr = Math.round(g.r);
+          const atCenter = Math.hypot(g.c - rc, g.r - rr) < 0.16;
+
+          // 🌈 GLITCHY (Multicolored): Slow chase + freezes to emit glitch particles before teleporting upward!
+          let glitchFrozenForWarp = false;
+          if (g.type === 'glitchy' && g.frightT <= 0 && targetPl) {
+            if (g.teleportChargeT > 0) {
+              glitchFrozenForWarp = true;
+              g.teleportChargeT -= dt;
+              if (Math.random() < 0.45) {
+                spawnSparksWorld(g.c, g.r, GLITCH_COLORS[Math.floor(Math.random() * GLITCH_COLORS.length)], 2);
+              }
+              if (g.teleportChargeT <= 0) {
+                // Teleport upward to a walkable tile near or ahead of Pac-Man (safely >= 3.2 tiles away!)
+                const destRowBase = Math.round(targetPl.r) + 4 + Math.floor(Math.random() * 4);
+                ensureMazeUpTo(destRowBase + 6);
+                let landed = null;
+                for (let tries = 0; tries < 24; tries++) {
+                  const tc = Math.max(1, Math.min(COLS - 2, Math.round(targetPl.c + (Math.random() - 0.5) * 10)));
+                  const tr = destRowBase + Math.floor(Math.random() * 3) - 1;
+                  if (isWalkable(tc, tr) && Math.hypot(tc - targetPl.c, tr - targetPl.r) >= 3.2) {
+                    landed = { c: tc, r: tr };
+                    break;
+                  }
+                }
+                if (landed) {
+                  spawnSparksWorld(g.c, g.r, '#e879f9', 10);
+                  g.c = landed.c;
+                  g.r = landed.r;
+                  spawnSparksWorld(g.c, g.r, '#38bdf8', 12);
+                  addCallout('👾 GLITCHY WARPED!', g.c, g.r + 0.7, '#e879f9', 12);
+                }
+                g.teleportCd = 4.2 + Math.random() * 2.8;
+              }
+            } else {
+              g.teleportCd -= dt;
+              if (g.teleportCd <= 0 && Math.abs(g.r - cameraRow) < 12) {
+                g.teleportChargeT = 1.15;
+                glitchFrozenForWarp = true;
+                addCallout('⚡ GLITCHING...', g.c, g.r + 0.7, '#f0abfc', 11);
+              }
             }
           }
 
-          // Decide ghost direction at intersections
-          const rc = Math.round(g.c);
-          const rr = Math.round(g.r);
-          if (Math.hypot(g.c - rc, g.r - rr) < 0.14) {
-            const validDirs = DIR_LIST.filter((d) => isWalkable(rc + DIRS[d].dc, rr + DIRS[d].dr));
-            const nonRev = validDirs.filter((d) => d !== OPPOSITE_DIR[g.dir]);
-            const choices = nonRev.length ? nonRev : validDirs;
-            if (choices.length && targetPl) {
-              if (g.frightT > 0) {
-                // Run away from closest player!
+          // 🩷 PINKY (Pink): Stands still looking around until Pac-Man enters exact horizontal/vertical LOS,
+          // then charges in a straight line until slamming into a wall!
+          if (glitchFrozenForWarp) {
+            // Glitchy holds position while charging its upward teleport (still vulnerable to god-mode & freeze!)
+          } else if (g.type === 'pinky' && g.frightT <= 0) {
+            if (!g.chargingDir) {
+              g.dashing = false;
+              g.lookPhase += dt * 3.2;
+              g.dir = CW_DIRS[Math.floor(g.lookPhase) % 4];
+              if (g.chargeCooldown <= 0) {
+                for (const pl of alivePlayers) {
+                  const losDir = hasClearLineOfSight(g.c, g.r, pl.c, pl.r);
+                  if (losDir) {
+                    g.chargingDir = losDir;
+                    g.dir = losDir;
+                    g.queuedDir = losDir;
+                    g.dashing = true;
+                    addCallout('❗ PINKY CHARGE!', g.c, g.r + 0.7, '#f472b6', 13);
+                    break;
+                  }
+                }
+              }
+              if (!g.chargingDir) {
+                // Stands completely still scanning!
+                // (Still run collision & freeze checks below!)
+              }
+            }
+            if (g.chargingDir) {
+              g.dir = g.chargingDir;
+              g.queuedDir = g.chargingDir;
+              g.dashing = true;
+              const dv = DIRS[g.chargingDir];
+              const aheadWalkable = isWalkable(rc + dv.dc, rr + dv.dr);
+              if (atCenter && !aheadWalkable) {
+                g.c = rc;
+                g.r = rr;
+                g.chargingDir = null;
+                g.dashing = false;
+                g.chargeCooldown = 0.55;
+                spawnSparksWorld(g.c, g.r, '#f472b6', 6);
+              } else {
+                stepPacEntity(g, dt, g.speed * 1.85, false);
+              }
+            }
+          } else {
+            // Standard movement step for all other ghosts (plus frightened Pinky!)
+            let spd = g.frightT > 0 ? g.speed * 0.62 : g.speed;
+            let shouldMove = true;
+
+            if (g.frightT > 0) {
+              if (atCenter && targetPl) {
+                const validDirs = DIR_LIST.filter((d) => isWalkable(rc + DIRS[d].dc, rr + DIRS[d].dr));
+                const nonRev = validDirs.filter((d) => d !== OPPOSITE_DIR[g.dir]);
+                const choices = nonRev.length ? nonRev : validDirs;
                 choices.sort((a, b) =>
                   Math.hypot(rc + DIRS[b].dc - targetPl.c, rr + DIRS[b].dr - targetPl.r) -
                   Math.hypot(rc + DIRS[a].dc - targetPl.c, rr + DIRS[a].dr - targetPl.r)
                 );
-                g.queuedDir = choices[0];
-              } else if (g.type === 'blinky' || g.type === 'spunky') {
-                choices.sort((a, b) =>
-                  Math.hypot(rc + DIRS[a].dc - targetPl.c, rr + DIRS[a].dr - targetPl.r) -
-                  Math.hypot(rc + DIRS[b].dc - targetPl.c, rr + DIRS[b].dr - targetPl.r)
-                );
-                g.queuedDir = choices[0];
-              } else if (g.type === 'funky') {
-                g.queuedDir = choices.includes(g.dir) ? g.dir : choices[Math.floor(Math.random() * choices.length)];
+                if (choices.length) g.queuedDir = choices[0];
+              }
+            } else if (g.type === 'inky') {
+              // 🩵 INKY (Cyan, 100% Fixed): Loops endlessly CW or CCW around a single maze block; ignores Pac-Man completely!
+              if (atCenter) {
+                g.queuedDir = pickWallLoopDir(rc, rr, g.dir, g.loopCw);
+              }
+            } else if (g.type === 'funky') {
+              // 🟢 FUNKY (Green ×4, 100% Fixed): Marches strictly horizontally, bouncing back & forth between walls; ignores Pac-Man!
+              if (g.dir !== 'left' && g.dir !== 'right') g.dir = 'right';
+              g.queuedDir = g.dir;
+              const fdv = DIRS[g.dir];
+              if (atCenter && !isWalkable(rc + fdv.dc, rr)) {
+                g.dir = g.dir === 'left' ? 'right' : 'left';
+                g.queuedDir = g.dir;
+              }
+            } else if (g.type === 'sue') {
+              // 🟣 SUE (Purple ×3, Axis-Locked Horizontal Blocker): Moves ONLY horizontally, matching Pac-Man's column to block upward paths!
+              if (targetPl) {
+                const desiredC = Math.max(1, Math.min(COLS - 2, targetPl.c + g.formationOffset));
+                const diffC = desiredC - g.c;
+                if (Math.abs(diffC) <= 0.22) {
+                  shouldMove = false;
+                } else {
+                  const wantDir = diffC > 0 ? 'right' : 'left';
+                  if (isWalkable(rc + DIRS[wantDir].dc, rr)) {
+                    g.dir = wantDir;
+                    g.queuedDir = wantDir;
+                  } else {
+                    shouldMove = false;
+                  }
+                }
               } else {
-                // Organic patrol + occasional chase
-                if (Math.random() < 0.52) {
+                shouldMove = false;
+              }
+            } else if (g.type === 'clyde') {
+              // 🟠 CLYDE (Orange, Downward-Locked): Prioritizes moving DOWN while shifting horizontally toward Pac-Man's column;
+              // ONLY moves upward if completely blocked by a dead-end wall!
+              if (atCenter) {
+                const canDown = isWalkable(rc, rr - 1);
+                const canLeft = isWalkable(rc - 1, rr);
+                const canRight = isWalkable(rc + 1, rr);
+                const canUp = isWalkable(rc, rr + 1);
+                const wantH = targetPl && Math.abs(targetPl.c - rc) >= 0.9
+                  ? (targetPl.c > rc ? 'right' : 'left')
+                  : null;
+                const canWantH = wantH ? isWalkable(rc + DIRS[wantH].dc, rr) : false;
+
+                if (canDown && (!canWantH || g.dir !== 'down')) {
+                  g.queuedDir = 'down';
+                } else if (canWantH) {
+                  g.queuedDir = wantH;
+                } else if (canDown) {
+                  g.queuedDir = 'down';
+                } else if (canLeft && g.dir !== 'right') {
+                  g.queuedDir = 'left';
+                } else if (canRight && g.dir !== 'left') {
+                  g.queuedDir = 'right';
+                } else if (canLeft) {
+                  g.queuedDir = 'left';
+                } else if (canRight) {
+                  g.queuedDir = 'right';
+                } else if (canUp) {
+                  g.queuedDir = 'up';
+                }
+              }
+            } else if (g.type === 'blinky') {
+              // ❤️ BLINKY (Red): Patrols a wall loop until Pac-Man gets close, then locks on & chases directly!
+              if (atCenter) {
+                if (!g.lockedOn) {
+                  g.queuedDir = pickWallLoopDir(rc, rr, g.dir, g.loopCw);
+                } else if (targetPl) {
+                  const validDirs = DIR_LIST.filter((d) => isWalkable(rc + DIRS[d].dc, rr + DIRS[d].dr));
+                  const nonRev = validDirs.filter((d) => d !== OPPOSITE_DIR[g.dir]);
+                  const choices = nonRev.length ? nonRev : validDirs;
                   choices.sort((a, b) =>
                     Math.hypot(rc + DIRS[a].dc - targetPl.c, rr + DIRS[a].dr - targetPl.r) -
                     Math.hypot(rc + DIRS[b].dc - targetPl.c, rr + DIRS[b].dr - targetPl.r)
                   );
-                  g.queuedDir = choices[0];
-                } else {
-                  g.queuedDir = choices[Math.floor(Math.random() * choices.length)];
+                  if (choices.length) g.queuedDir = choices[0];
                 }
               }
+            } else {
+              // 🩶 SPUNKY (awake 6s direct chase) & 🌈 GLITCHY (slow direct chase between warps)
+              if (atCenter && targetPl) {
+                const validDirs = DIR_LIST.filter((d) => isWalkable(rc + DIRS[d].dc, rr + DIRS[d].dr));
+                const nonRev = validDirs.filter((d) => d !== OPPOSITE_DIR[g.dir]);
+                const choices = nonRev.length ? nonRev : validDirs;
+                choices.sort((a, b) =>
+                  Math.hypot(rc + DIRS[a].dc - targetPl.c, rr + DIRS[a].dr - targetPl.r) -
+                  Math.hypot(rc + DIRS[b].dc - targetPl.c, rr + DIRS[b].dr - targetPl.r)
+                );
+                if (choices.length) g.queuedDir = choices[0];
+              }
             }
+
+            if (shouldMove) stepPacEntity(g, dt, spd, false);
           }
-          stepPacEntity(g, dt, spd, false);
         }
 
         if (globalFreezeT > 0 && Math.abs(g.r - cameraRow) < 20) {
@@ -1675,25 +2005,52 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.restore();
     }
 
-    // 4. Crisp Classic Ghosts!
+    // 4. All 8 Authentic PAC-MAN 256 Ghosts with Distinct Colors, Accessories & Behavioral Tells!
     ghosts.forEach((g) => {
       const pt = worldToScreen(g.c, g.r);
       if (pt.y < -40 || pt.y > H + 40) return;
       ctx.save();
-      ctx.translate(pt.x, pt.y);
+      const isGlitchy = g.type === 'glitchy';
+      const jitterX = isGlitchy && g.teleportChargeT > 0 ? (Math.random() - 0.5) * 9 : (isGlitchy && Math.random() < 0.2 ? (Math.random() - 0.5) * 3 : 0);
+      const jitterY = isGlitchy && g.teleportChargeT > 0 ? (Math.random() - 0.5) * 9 : 0;
+      ctx.translate(pt.x + jitterX, pt.y + jitterY);
       const isFright = g.frightT > 0;
       const isFrozen = g.frozenT > 0;
+      const glitchHueCol = GLITCH_COLORS[Math.floor(animT * 12 + g.id * 3) % GLITCH_COLORS.length];
       const bodyCol = isFrozen
         ? '#67e8f9'
         : isFright
         ? (g.frightT < 2 && Math.floor(animT * 10) % 2 === 0 ? '#ffffff' : '#2563eb')
+        : isGlitchy
+        ? glitchHueCol
         : g.col;
-      const r = 15.5;
+      const r = 15.0;
+
+      // Special aura tells: Pinky charge trail, Blinky lock-on ring, Glitchy warp charge ring!
+      if (!isFright && !isFrozen) {
+        if (g.type === 'pinky' && g.dashing) {
+          ctx.strokeStyle = '#fbcfe8';
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.45, 0, Math.PI * 2); ctx.stroke();
+        } else if (g.type === 'blinky' && g.lockedOn) {
+          ctx.strokeStyle = 'rgba(248, 113, 113, 0.72)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.38 + Math.sin(animT * 14) * 2, 0, Math.PI * 2); ctx.stroke();
+        } else if (isGlitchy && g.teleportChargeT > 0) {
+          ctx.strokeStyle = GLITCH_COLORS[Math.floor(animT * 24) % GLITCH_COLORS.length];
+          ctx.lineWidth = 3;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.65, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+        }
+      }
+
       // Soft glowing ghost aura
       ctx.fillStyle = bodyCol;
       ctx.globalAlpha = 0.22;
       ctx.beginPath(); ctx.arc(0, 0, r * 1.38, 0, Math.PI * 2); ctx.fill();
       ctx.globalAlpha = 1;
+
       // Glossy radial ghost dome + wavy skirt
       const gg = ctx.createRadialGradient(-5, -8, 2, 0, 2, r * 1.25);
       gg.addColorStop(0, '#ffffff');
@@ -1712,13 +2069,21 @@ export function mountPacman256Game(container, opts = {}) {
       ctx.lineWidth = 1.2;
       ctx.stroke();
 
+      // Multicolored RGB horizontal glitch scan-bands on Glitchy!
+      if (isGlitchy && !isFright && !isFrozen) {
+        ctx.fillStyle = GLITCH_COLORS[(Math.floor(animT * 16) + 2) % GLITCH_COLORS.length];
+        ctx.fillRect(-r + 2, -6 + Math.sin(animT * 25 + g.id) * 4, r * 1.6, 3.5);
+        ctx.fillStyle = GLITCH_COLORS[(Math.floor(animT * 16) + 4) % GLITCH_COLORS.length];
+        ctx.fillRect(-r + 4, 3 + Math.cos(animT * 20 + g.id) * 3, r * 1.4, 3);
+      }
+
       if (isFrozen) {
         ctx.strokeStyle = '#e0f2fe';
         ctx.lineWidth = 2.4;
         ctx.strokeRect(-r - 2, -r - 3, r * 2 + 4, r * 2 + 4);
       }
 
-      // Expressive Ghost Eyes (or ZzZ when Spunky sleeps!)
+      // Expressive Ghost Eyes & Signature PAC-MAN 256 Personality Tells!
       if (g.asleep) {
         ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.2;
         ctx.beginPath();
@@ -1733,6 +2098,16 @@ export function mountPacman256Game(container, opts = {}) {
         ctx.beginPath(); ctx.arc(-5, -3, 2.5, 0, Math.PI * 2); ctx.arc(5, -3, 2.5, 0, Math.PI * 2); ctx.fill();
         ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8;
         ctx.beginPath(); ctx.moveTo(-7, 5); ctx.lineTo(-3, 3); ctx.lineTo(0, 5); ctx.lineTo(3, 3); ctx.lineTo(7, 5); ctx.stroke();
+      } else if (g.type === 'funky') {
+        // Funky (Green ×4): iconic sporty dark shades!
+        ctx.fillStyle = '#090d16';
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-11, -8, 10, 6.5, 2);
+        ctx.roundRect(1, -8, 10, 6.5, 2);
+        ctx.fill(); ctx.stroke();
+        ctx.fillRect(-2, -6, 4, 2);
       } else {
         const dv = DIRS[g.dir] || DIRS.down;
         ctx.fillStyle = '#ffffff';
@@ -1742,6 +2117,20 @@ export function mountPacman256Game(container, opts = {}) {
         ctx.arc(-5.5 + dv.dc * 2, -4 - dv.dr * 2, 2.2, 0, Math.PI * 2);
         ctx.arc(5.5 + dv.dc * 2, -4 - dv.dr * 2, 2.2, 0, Math.PI * 2);
         ctx.fill();
+        // Blinky fierce lock-on eyebrows / Spunky awake timer / Pinky charge glint!
+        if (g.type === 'blinky' && g.lockedOn) {
+          ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(-2, -7); ctx.moveTo(10, -10); ctx.lineTo(2, -7); ctx.stroke();
+        } else if (g.type === 'sue') {
+          // Cute purple lash/glint for Sue trio!
+          ctx.strokeStyle = '#f5d0fe'; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-8, -6); ctx.moveTo(10, -8); ctx.lineTo(8, -6); ctx.stroke();
+        } else if (g.type === 'spunky' && g.awakeT > 0) {
+          ctx.fillStyle = '#fef08a';
+          ctx.font = '900 9px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${Math.ceil(g.awakeT)}s`, 0, -19);
+        }
       }
       ctx.restore();
     });
