@@ -619,19 +619,23 @@ export function drawNbaArena3D(engine, {
   glassShards = [],
   flashBulbs = []
 } = {}) {
-  // 1. Glossy Maple Hardwood Floor Plane (High Specular Polish!)
+  // 1. Mirror-Gloss Varnished Maple Hardwood Floor Plane (Planar Reflection + Procedural Wood Grain!)
   engine.drawPart('plane', 0, 0, 0, 0, 0, 0, COURT_HL * 2 + 6.4, 1, COURT_HW * 2 + 4.4, {
     color: [1, 1, 1, 1],
     roughness: 0.14,
-    metalness: 0.18,
-    texKey: 'hardwood'
+    metalness: 0.20,
+    texKey: 'hardwood',
+    procTex: 1.0,
+    planarRefl: 0.78
   });
 
   // Outer dark polished arena floor surround
   engine.drawPart('box', 0, -0.22, 0, 0, 0, 0, 78, 0.36, 56, {
     color: [0.035, 0.04, 0.08, 1],
-    roughness: 0.55,
-    metalness: 0.25
+    roughness: 0.42,
+    metalness: 0.28,
+    procTex: 3.0,
+    planarRefl: 0.38
   });
 
   // 2. Courtside Animated HD LED Ribbon Board & Scorer's Table!

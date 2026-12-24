@@ -328,7 +328,7 @@ function findActiveGameTarget() {
   const modal = document.getElementById('modal-root');
   if (!modal || modal.classList.contains('hidden')) return null;
 
-  const card = modal.querySelector('.mg-cute-stage, .mg-card, .mlbb-live-stage, .sts2-run-stage, .hs2-stage, .mtg2-stage, .cc-stage, .pu-stage, .modal-card');
+  const card = modal.querySelector('.mg-cute-stage, .mg-card, .mlbb-live-stage, .sts2-run-stage, .hs2-root, .hs2-stage, .mtg2-root, .mtg2-stage, .cc-stage, .pu-stage, .modal-card');
   if (!card) return null;
 
   // Skip pure menus / picker dialogs / arcade hub browser so FX focuses on actual GAMES!
@@ -336,7 +336,8 @@ function findActiveGameTarget() {
     card.classList.contains('arcade-hub-modal') ||
     card.querySelector('#arcade-hub-search') ||
     card.querySelector('.ai-picker-grid') ||
-    card.querySelector('.spoken-lang-grid')
+    card.querySelector('.spoken-lang-grid') ||
+    card.querySelector('#btn-close-real-tasks')
   );
   if (isLobbyOrBrowser) return null;
 
@@ -381,15 +382,21 @@ function findActiveGameTarget() {
   }
 
   // Card / Board / Strategy / Rhythm / Interactive DOM Game!
+  // Covers Hearthstone 2v2, Magic 2v2, Slay the Spire 2, Creature Crush DCG, Petty Ungodliness,
+  // Chess 2v2, Sudoku 2v2, Wordle 2v2, Boggle, Ilonggo Lingo, Studio Suites, etc.
+  const rect = card.getBoundingClientRect();
   const isDomGame = Boolean(
     card.classList.contains('mg-cute-stage') ||
     card.classList.contains('mg-card') ||
     card.classList.contains('sts2-run-stage') ||
+    card.classList.contains('hs2-root') ||
     card.classList.contains('hs2-stage') ||
+    card.classList.contains('mtg2-root') ||
     card.classList.contains('mtg2-stage') ||
     card.classList.contains('cc-stage') ||
     card.classList.contains('pu-stage') ||
-    card.querySelector('.sts2-card, .hs2-card, .mtg2-card, .cc-card, .pu-card, .chess-board, .sudoku-grid, .wordle-grid, .ilonggo-stage')
+    card.querySelector('.sts2-card, .hs2-card, .hs2-hand-card, .mtg2-card, .cc-card, .pu-card, .chess-board, .sudoku-grid, .wordle-grid, .ilonggo-stage, [data-cc-fmt], [data-pu-mode], [data-hs-class], [data-mtg-deck]') ||
+    (rect.width >= 680 && rect.height >= 400)
   );
   if (isDomGame) {
     return {

@@ -1787,49 +1787,59 @@ export function mountWowDungeons3d(container, opts = {}) {
     // =========================================================================
     function render3dWorldPass() {
       const e = glEngine;
-      // Stone dungeon floor
+      // Polished Stone Dungeon Floor (Planar Torchlight Reflections + Marble/Stone Procedural Veins!)
       e.drawPart('plane', 0, 0, 0, 0, 0, 0, ARENA_HALF_X * 2.2, 1, ARENA_HALF_Z * 2.2, {
         texKey: 'dungeon_floor',
         uvScale: [4, 4],
-        roughness: 0.72,
-        metalness: 0.14
+        roughness: 0.52,
+        metalness: 0.18,
+        procTex: 3.0,
+        planarRefl: 0.54
       });
 
-      // Perimeter Dungeon Walls + Glowing Pillars & Torches
+      // Perimeter Dungeon Walls + Glowing Pillars & Vertex-Displaced Fire Braziers!
       const wallCol = dungeon.pillarRgb;
-      e.drawPart('box', 0, 4.5, -ARENA_HALF_Z - 1.5, 0, 0, 0, ARENA_HALF_X * 2.2, 9, 2.2, { color: wallCol, roughness: 0.85 });
-      e.drawPart('box', 0, 4.5, ARENA_HALF_Z + 1.5, 0, 0, 0, ARENA_HALF_X * 2.2, 9, 2.2, { color: wallCol, roughness: 0.85 });
-      e.drawPart('box', -ARENA_HALF_X - 1.5, 4.5, 0, 0, 0, 0, 2.2, 9, ARENA_HALF_Z * 2.2, { color: wallCol, roughness: 0.85 });
-      e.drawPart('box', ARENA_HALF_X + 1.5, 4.5, 0, 0, 0, 0, 2.2, 9, ARENA_HALF_Z * 2.2, { color: wallCol, roughness: 0.85 });
+      e.drawPart('box', 0, 4.5, -ARENA_HALF_Z - 1.5, 0, 0, 0, ARENA_HALF_X * 2.2, 9, 2.2, { color: wallCol, roughness: 0.82, procTex: 3.0 });
+      e.drawPart('box', 0, 4.5, ARENA_HALF_Z + 1.5, 0, 0, 0, ARENA_HALF_X * 2.2, 9, 2.2, { color: wallCol, roughness: 0.82, procTex: 3.0 });
+      e.drawPart('box', -ARENA_HALF_X - 1.5, 4.5, 0, 0, 0, 0, 2.2, 9, ARENA_HALF_Z * 2.2, { color: wallCol, roughness: 0.82, procTex: 3.0 });
+      e.drawPart('box', ARENA_HALF_X + 1.5, 4.5, 0, 0, 0, 0, 2.2, 9, ARENA_HALF_Z * 2.2, { color: wallCol, roughness: 0.82, procTex: 3.0 });
 
       const pulse = 0.85 + Math.sin(sim.clockSec * 5.2) * 0.25;
       for (let px = -22; px <= 22; px += 11) {
         for (const pz of [-19, 19]) {
-          e.drawPart('cyl', px, 4.2, pz, 0, 0, 0, 1.5, 8.4, 1.5, { color: wallCol, roughness: 0.78 });
-          // Glowing Dungeon Brazier Flame!
+          e.drawPart('cyl', px, 4.2, pz, 0, 0, 0, 1.5, 8.4, 1.5, { color: wallCol, roughness: 0.72, procTex: 3.0 });
+          // Glowing Vertex-Displaced Flow-Map Dungeon Brazier Flame!
           e.drawPart('sphere', px, 8.8, pz, 0, 0, 0, 1.15 * pulse, 1.45 * pulse, 1.15 * pulse, {
             color: dungeon.brazierRgb,
-            emissive: 1.5
+            emissive: 1.65,
+            displacement: 0.22,
+            flow: 1.0,
+            procTex: 4.0
           });
         }
       }
 
       // Boss Dais Platform at North end
-      e.drawPart('cyl', 0, 0.18, -12.5, 0, 0, 0, 11.5, 0.36, 11.5, { color: wallCol, roughness: 0.65, metalness: 0.22 });
+      e.drawPart('cyl', 0, 0.18, -12.5, 0, 0, 0, 11.5, 0.36, 11.5, { color: wallCol, roughness: 0.56, metalness: 0.24, procTex: 3.0, planarRefl: 0.45 });
 
-      // 3D Floor AoE Telegraphs (Pulsing Red Boss Rings + Friendly Consecration/Blizzard!)
+      // 3D Floor AoE Telegraphs (Alpha-Masked Fractal Swirling Magic Rings!)
       for (const z of sim.aoeZones) {
         const fillRatio = clamp(1 - z.timer / Math.max(0.1, z.maxTimer), 0, 1);
-        const col = z.friendly ? z.colorRgb : [1.0, 0.12, 0.10, 0.55];
-        e.drawPart('cyl', z.x, 0.08, z.z, 0, 0, 0, z.radius * 2, 0.05, z.radius * 2, {
-          color: [col[0], col[1], col[2], 0.36],
-          emissive: 0.95
+        const col = z.friendly ? z.colorRgb : [1.0, 0.12, 0.10, 0.62];
+        e.drawPart('plane', z.x, 0.08, z.z, 0, sim.clockSec * 0.8, 0, z.radius * 2.1, 1, z.radius * 2.1, {
+          color: [col[0], col[1], col[2], 0.58],
+          emissive: 1.05,
+          alphaMask: 3.0,
+          flow: 1.0,
+          procTex: 4.0
         });
         // Growing inner warning ring showing exact detonation timing!
         const innerR = Math.max(0.6, z.radius * 2 * fillRatio);
         e.drawPart('cyl', z.x, 0.13, z.z, 0, 0, 0, innerR, 0.06, innerR, {
-          color: z.friendly ? [0.95, 0.98, 1.0, 0.55] : [1.0, 0.45, 0.12, 0.78],
-          emissive: 1.45
+          color: z.friendly ? [0.95, 0.98, 1.0, 0.62] : [1.0, 0.45, 0.12, 0.82],
+          emissive: 1.55,
+          flow: 0.95,
+          procTex: 4.0
         });
       }
 

@@ -10644,6 +10644,8 @@ body:not(.fx-off) .velvet-fx-stage-active .mg-canvas {
 
 body:not(.fx-off) .velvet-fx-stage-active .sts2-card,
 body:not(.fx-off) .velvet-fx-stage-active .hs2-card,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-hand-card,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-minion,
 body:not(.fx-off) .velvet-fx-stage-active .mtg2-card,
 body:not(.fx-off) .velvet-fx-stage-active .cc-card,
 body:not(.fx-off) .velvet-fx-stage-active .pu-card {
@@ -10657,6 +10659,8 @@ body:not(.fx-off) .velvet-fx-stage-active .pu-card {
 
 body:not(.fx-off) .velvet-fx-stage-active .sts2-card:hover,
 body:not(.fx-off) .velvet-fx-stage-active .hs2-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-hand-card:hover,
+body:not(.fx-off) .velvet-fx-stage-active .hs2-minion:hover,
 body:not(.fx-off) .velvet-fx-stage-active .mtg2-card:hover,
 body:not(.fx-off) .velvet-fx-stage-active .cc-card:hover,
 body:not(.fx-off) .velvet-fx-stage-active .pu-card:hover {

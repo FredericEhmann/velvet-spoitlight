@@ -2086,19 +2086,21 @@ export function mountFifa3dGame(container, opts = {}) {
 
       const drawPitch3dScene = () => {
         // 1. Surrounding Stadium Apron & Textured Mowed FIFA Grass Pitch!
-        glEngine.drawPart('plane', 0, -0.06, 0, 0, 0, 0, 175, 1, 130, { color: [0.10, 0.24, 0.14, 1], roughness: 0.95 });
+        glEngine.drawPart('plane', 0, -0.06, 0, 0, 0, 0, 175, 1, 130, { color: [0.10, 0.24, 0.14, 1], roughness: 0.95, procTex: 1.0 });
         glEngine.drawPart('plane', 0, 0.0, 0, 0, 0, 0, PITCH_HALF_X * 2.15, 1, PITCH_HALF_Z * 2.16, {
           color: [1, 1, 1, 1],
-          roughness: 0.88,
+          roughness: 0.72,
           texKey: 'pitch',
-          uvScale: [1, 1]
+          uvScale: [1, 1],
+          procTex: 1.0,
+          planarRefl: 0.30
         });
 
-        // 2. Both 3D White Goal Frames + Semi-Translucent Rippling Nets!
+        // 2. Both 3D White Goal Frames + Alpha-Masked Displaced Rippling Nets!
         [-1, 1].forEach((side) => {
           const gx = side * PITCH_HALF_X;
-          const postMat = { color: [0.97, 0.98, 1.0, 1], roughness: 0.25, metalness: 0.4 };
-          const netMat = { color: [0.92, 0.96, 1.0, 0.34], roughness: 0.9 };
+          const postMat = { color: [0.97, 0.98, 1.0, 1], roughness: 0.22, metalness: 0.45, procTex: 2.0 };
+          const netMat = { color: [0.94, 0.98, 1.0, 0.56], roughness: 0.85, alphaMask: 2.0, displacement: 0.14, flow: 0.65 };
           glEngine.drawPart('cyl', gx, GOAL_HEIGHT * 0.5, -GOAL_HALF_Z, 0, 0, 0, 0.22, GOAL_HEIGHT, 0.22, postMat);
           glEngine.drawPart('cyl', gx, GOAL_HEIGHT * 0.5, GOAL_HALF_Z, 0, 0, 0, 0.22, GOAL_HEIGHT, 0.22, postMat);
           glEngine.drawPart('cyl', gx, GOAL_HEIGHT, 0, Math.PI * 0.5, 0, 0, 0.22, GOAL_HALF_Z * 2, 0.22, postMat);

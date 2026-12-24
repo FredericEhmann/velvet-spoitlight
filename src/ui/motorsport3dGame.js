@@ -1282,18 +1282,25 @@ function mountMotorsport3dSeries(container, opts = {}, series = 'gt') {
       };
 
       const drawMotorsport3dScene = () => {
-        // 1. Wide Ground Terrain / Harbor Water + Textured 3D Spline Asphalt Road + Guardrails!
-        glEngine.drawPart('plane', 120, -4.5, 40, 0, 0, 0, 1400, 1, 1400, {
+        // 1. Wide Ground Terrain / Displaced Flow-Map Harbor Water + Textured 3D Spline Asphalt Road!
+        const isHarbor = circuit.scenery === 'monaco' || circuit.scenery === 'tokyo';
+        glEngine.drawPart(isHarbor ? 'planeHi' : 'plane', 120, -4.5, 40, 0, 0, 0, 1400, 1, 1400, {
           color: circuit.groundRgb,
-          roughness: circuit.scenery === 'monaco' ? 0.16 : 0.94,
-          metalness: circuit.scenery === 'monaco' ? 0.62 : 0.02
+          roughness: isHarbor ? 0.14 : 0.92,
+          metalness: isHarbor ? 0.62 : 0.04,
+          displacement: isHarbor ? 0.55 : 0.0,
+          flow: isHarbor ? 1.0 : 0.0,
+          procTex: isHarbor ? 4.0 : 1.0,
+          planarRefl: isHarbor ? 0.86 : 0.16
         });
         glEngine.drawMesh(roadMesh, glEngine.tmpMat.fill(0) && (glEngine.tmpMat[0] = glEngine.tmpMat[5] = glEngine.tmpMat[10] = glEngine.tmpMat[15] = 1, glEngine.tmpMat), {
           color: [1, 1, 1, 1],
-          roughness: circuit.scenery === 'tokyo' ? 0.35 : 0.72,
-          metalness: circuit.scenery === 'tokyo' ? 0.25 : 0.06,
+          roughness: circuit.scenery === 'tokyo' ? 0.26 : 0.58,
+          metalness: circuit.scenery === 'tokyo' ? 0.28 : 0.08,
           texKey: 'asphalt',
-          uvScale: [1, 1]
+          uvScale: [1, 1],
+          procTex: 1.0,
+          planarRefl: circuit.scenery === 'tokyo' ? 0.62 : 0.36
         });
         glEngine.drawMesh(wallMesh, glEngine.tmpMat, { color: circuit.wallRgb, roughness: 0.42, metalness: 0.35 });
 

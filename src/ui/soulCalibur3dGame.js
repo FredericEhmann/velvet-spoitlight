@@ -2178,32 +2178,34 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
       // Main Fighting Platform
       if (stageDef.shape === 'rect') {
         engine.drawPart('box', 0, -0.5, 0, 0, 0, 0, stageDef.halfW * 2, 1.0, stageDef.halfD * 2, {
-          color: [1, 1, 1, 1], texKey: 'floor', uvScale: [3, 2], roughness: 0.65
+          color: [1, 1, 1, 1], texKey: 'floor', uvScale: [3, 2], roughness: 0.52, procTex: 1.0, planarRefl: 0.36
         });
         // Ship Gunwale Rails & Glowing Brass Corners (with open Ring-Out gaps!)
         const hw = stageDef.halfW;
         const hd = stageDef.halfD;
-        engine.drawPart('box', 0, 0.14, -hd - 0.12, 0, 0, 0, hw * 1.1, 0.28, 0.24, { color: hexToRgb(stageDef.trimHex), metalness: 0.7 });
-        engine.drawPart('box', 0, 0.14,  hd + 0.12, 0, 0, 0, hw * 1.1, 0.28, 0.24, { color: hexToRgb(stageDef.trimHex), metalness: 0.7 });
-        // Pirate Mast & Sunset Ocean Waves below
+        engine.drawPart('box', 0, 0.14, -hd - 0.12, 0, 0, 0, hw * 1.1, 0.28, 0.24, { color: hexToRgb(stageDef.trimHex), metalness: 0.72, procTex: 2.0 });
+        engine.drawPart('box', 0, 0.14,  hd + 0.12, 0, 0, 0, hw * 1.1, 0.28, 0.24, { color: hexToRgb(stageDef.trimHex), metalness: 0.72, procTex: 2.0 });
+        // Pirate Mast & Vertex-Displaced Flow-Map Sunset Ocean Waves below!
         engine.drawPart('cyl', 0, 5.5, -hd - 1.5, 0, 0, 0, 0.48, 12.0, 0.48, { color: [0.35, 0.18, 0.08, 1], roughness: 0.75 });
         engine.drawPart('box', 0, 8.2, -hd - 1.4, 0, 0, 0, 9.0, 0.28, 0.28, { color: [0.38, 0.20, 0.10, 1] });
-        engine.drawPart('plane', 0, -4.5 + Math.sin(nowSec * 1.6) * 0.25, 0, 0, 0, 0, 130, 1, 130, {
-          color: [0.06, 0.18, 0.34, 0.92], roughness: 0.25, metalness: 0.35
+        engine.drawPart('planeHi', 0, -4.5 + Math.sin(nowSec * 1.6) * 0.22, 0, 0, 0, 0, 130, 1, 130, {
+          color: [0.06, 0.18, 0.34, 0.94], roughness: 0.16, metalness: 0.45,
+          displacement: 0.65, flow: 1.0, procTex: 4.0, planarRefl: 0.88
         });
       } else {
         const r = stageDef.radius;
-        // Octagonal Stone/Shrine/Marble Platform (Cylinder with wide flat top!)
+        // Polished Octagonal Stone/Shrine/Marble Platform with Planar Reflection!
         engine.drawPart('cyl', 0, -0.55, 0, 0, Math.PI * 0.125, 0, r * 2.06, 1.1, r * 2.06, {
-          color: [1, 1, 1, 1], texKey: 'floor', uvScale: [2.5, 2.5], roughness: 0.58
+          color: [1, 1, 1, 1], texKey: 'floor', uvScale: [2.5, 2.5], roughness: 0.44, procTex: 3.0, planarRefl: 0.56
         });
         // Glowing Golden Ring-Out Rim Ring (sits slightly below floor top & wider so stone tiles show cleanly!)
         engine.drawPart('cyl', 0, -0.07, 0, 0, Math.PI * 0.125, 0, r * 2.15, 0.08, r * 2.15, {
-          color: hexToRgb(stageDef.trimHex), metalness: 0.78, roughness: 0.28, emissive: 0.22
+          color: hexToRgb(stageDef.trimHex), metalness: 0.78, roughness: 0.24, emissive: 0.32, procTex: 2.0
         });
-        // Deep Abyss / Storm Clouds / Mist Floor Far Below
-        engine.drawPart('plane', 0, -10.5, 0, 0, 0, 0, 140, 1, 140, {
-          color: [stageDef.fogColor[0] * 0.9, stageDef.fogColor[1] * 0.9, stageDef.fogColor[2] * 1.1, 1], roughness: 1.0
+        // Vertex-Displaced Swirling Mist / Abyss Sea Far Below!
+        engine.drawPart('planeHi', 0, -10.5, 0, 0, 0, 0, 140, 1, 140, {
+          color: [stageDef.fogColor[0] * 0.9, stageDef.fogColor[1] * 0.9, stageDef.fogColor[2] * 1.1, 1],
+          roughness: 0.75, displacement: 0.72, flow: 0.85, procTex: 4.0
         });
       }
 
@@ -2219,11 +2221,11 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
           : stageDef.id === 'athens_acropolis'
           ? [0.92, 0.90, 0.86, 1]
           : [0.30, 0.34, 0.42, 1];
-        engine.drawPart('cyl', px, 2.2, pz, 0, 0, 0, 0.85, 8.8, 0.85, { color: col, roughness: 0.6 });
-        // Flickering Torch Flame Beacon atop each pillar!
+        engine.drawPart('cyl', px, 2.2, pz, 0, 0, 0, 0.85, 8.8, 0.85, { color: col, roughness: 0.58, procTex: 3.0 });
+        // Vertex-Displaced Flickering Flow-Map Torch Flame Beacon atop each pillar!
         const fl = 0.55 + Math.sin(nowSec * 9 + i * 2) * 0.15;
         engine.drawPart('sphere', px, 6.9, pz, 0, 0, 0, fl, fl * 1.4, fl, {
-          color: [1.0, 0.58, 0.14, 0.95], emissive: 1.0
+          color: [1.0, 0.58, 0.14, 0.95], emissive: 1.35, displacement: 0.20, flow: 1.0, procTex: 4.0
         });
       }
 

@@ -2289,19 +2289,21 @@ export function mountRocketLeague3dGame(container, opts = {}) {
     }
 
     function drawStadium3D(tSec) {
-      // Mowed Rounded Rocket League Stadium Grass Pitch
+      // Mowed Rounded Rocket League Stadium Grass Pitch (Planar Reflection + Fractal Turf!)
       glEngine.drawPart('plane', 0, 0, 0, 0, 0, 0, ARENA_HW * 2 + 4, 1, ARENA_HL * 2 + 4, {
         color: [1, 1, 1, 1],
         texKey: 'rl_pitch',
-        roughness: 0.78
+        roughness: 0.62,
+        procTex: 1.0,
+        planarRefl: 0.44
       });
 
-      // Glowing Neon Perimeter Wall Trims + Translucent Dome Glass + Smooth Floor-to-Wall Cove Ramps!
+      // Glowing Neon Perimeter Wall Trims + Alpha-Masked Hex Dome Glass + Smooth Floor-to-Wall Cove Ramps!
       // NOTE: All opaque stadium elements, ball, and cars render FIRST; translucent glass walls & nets
       // render LAST with depthMask(false) so your car is ALWAYS 100% visible even when the camera glides behind glass!
-      const blueTrim = { color: [0.16, 0.58, 1.0, 0.96], emissive: 0.78 };
-      const orangeTrim = { color: [1.0, 0.46, 0.10, 0.96], emissive: 0.78 };
-      const glassWall = { color: [0.16, 0.28, 0.48, 0.16], roughness: 0.10, metalness: 0.55 };
+      const blueTrim = { color: [0.16, 0.58, 1.0, 0.96], emissive: 0.85, flow: 0.65, procTex: 4.0 };
+      const orangeTrim = { color: [1.0, 0.46, 0.10, 0.96], emissive: 0.85, flow: 0.65, procTex: 4.0 };
+      const glassWall = { color: [0.22, 0.44, 0.72, 0.22], roughness: 0.10, metalness: 0.55, alphaMask: 2.0, flow: 0.45 };
       const coveMat = { color: [0.14, 0.24, 0.36, 0.92], roughness: 0.38, metalness: 0.35 };
       const innerX = ARENA_HW - CORNER_R; // 38m
       const innerZ = ARENA_HL - CORNER_R; // 62m
@@ -2405,7 +2407,10 @@ export function mountRocketLeague3dGame(container, opts = {}) {
           glEngine.drawPart('sphere', pad.x, bob, pad.z, 0, tSec * 2.4, 0, orbS, orbS, orbS, {
             color: [1.0, 0.84, 0.16, 0.96],
             emissive: 1.75,
-            roughness: 0.15
+            roughness: 0.15,
+            displacement: 0.10,
+            flow: 0.95,
+            procTex: 4.0
           });
         }
       });

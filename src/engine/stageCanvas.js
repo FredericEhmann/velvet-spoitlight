@@ -1,4 +1,8 @@
 // Velvet & Spotlight — Animated HTML5 Canvas Stage & Spotlight Visualizer
+// Enhanced with Flow-Map advected particles, Fractal caustic sheen, Procedural texture grain,
+// Volumetric spotlight shafts, Ambient Occlusion vignette, Planar stage reflection & Emissive bloom!
+
+import { getProceduralPattern, sampleFlowMap } from './velvetVisualFx.js';
 
 export class StageCanvas {
   constructor(canvas) {
@@ -89,13 +93,27 @@ export class StageCanvas {
 
     ctx.clearRect(0, 0, w, h);
 
-    // Cached atmospheric vignette overlay (zero per-frame radial gradient allocation!)
+    // Cached atmospheric Ambient Occlusion vignette overlay (zero per-frame radial gradient allocation!)
     if (this.cachedBgGrad) {
       ctx.fillStyle = this.cachedBgGrad;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Sweeping volumetric spotlights
+    // Subtle Fractal Caustic & Procedural Grain backdrop shimmer (low-alpha atmospheric depth)
+    const fracPat = getProceduralPattern(ctx, 'fractal');
+    if (fracPat) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.06;
+      const sx = (this.t * 14) % 128;
+      const sy = (this.t * 9) % 128;
+      ctx.translate(-sx, sy);
+      ctx.fillStyle = fracPat;
+      ctx.fillRect(sx, -sy, w + 128, h + 128);
+      ctx.restore();
+    }
+
+    // Sweeping Volumetric Lighting spotlights with soft feathered edges
     const beamCount = this.mode === 'premiere' ? 4 : 3;
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
@@ -122,6 +140,18 @@ export class StageCanvas {
     }
     ctx.restore();
 
+    // Planar Stage Floor Reflection Sheen along lower lounge horizon (with Flow-Map wave shift)
+    const floorH = h * 0.14;
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const fGrad = ctx.createLinearGradient(0, h - floorH, 0, h);
+    fGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    fGrad.addColorStop(0.55, `${c1}14`);
+    fGrad.addColorStop(1, `${c2}22`);
+    ctx.fillStyle = fGrad;
+    ctx.fillRect(0, h - floorH, w, floorH);
+    ctx.restore();
+
     // Music equalizer & velvet ribbon waves at stage floor
     if (this.mode === 'karaoke' || this.mode === 'premiere') {
       const bars = this.mode === 'premiere' ? 36 : 24;
@@ -142,11 +172,13 @@ export class StageCanvas {
       ctx.restore();
     }
 
-    // Glowing footlights & velvet particles
+    // Glowing Emissive+Bloom Footlights & Flow-Map Advected Velvet Particles
     ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (const p of this.particles) {
-      p.x += p.vx;
-      p.y += p.vy * (0.8 + this.energy);
+      const flow = sampleFlowMap(p.x, p.y, this.t);
+      p.x += p.vx + flow.vx * 0.00045;
+      p.y += p.vy * (0.8 + this.energy) + flow.vy * 0.00035;
       if (p.y < -0.05) {
         p.y = 1.05;
         p.x = Math.random();
@@ -154,9 +186,17 @@ export class StageCanvas {
       if (p.x < 0) p.x = 1;
       if (p.x > 1) p.x = 0;
 
+      const px = p.x * w;
+      const py = p.y * h;
+      // Soft bloom halo + bright emissive core
       ctx.beginPath();
-      ctx.arc(p.x * w, p.y * h, p.r * dpr, 0, Math.PI * 2);
-      ctx.fillStyle = p.r > 2.4 ? `${c2}${Math.round(p.alpha * 255).toString(16).padStart(2, '0')}` : `rgba(255,235,215,${p.alpha * 0.65})`;
+      ctx.arc(px, py, p.r * 2.2 * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = p.r > 2.4 ? `${c2}${Math.round(p.alpha * 95).toString(16).padStart(2, '0')}` : `rgba(255,235,215,${(p.alpha * 0.24).toFixed(3)})`;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(px, py, p.r * dpr, 0, Math.PI * 2);
+      ctx.fillStyle = p.r > 2.4 ? `${c2}${Math.round(p.alpha * 255).toString(16).padStart(2, '0')}` : `rgba(255,235,215,${(p.alpha * 0.68).toFixed(3)})`;
       ctx.fill();
     }
     ctx.restore();

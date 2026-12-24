@@ -1376,12 +1376,14 @@ export function mountTrackmania3dGame(container, opts = {}) {
         roughness: 0.92
       });
 
-      // 3D Spline Asphalt Road & Stadium Barriers
+      // 3D Spline Asphalt Road & Stadium Barriers (Procedural Asphalt + Planar Reflection!)
       glEngine.drawMesh(roadMesh, identityMat, {
         color: [1, 1, 1, 1],
         texKey: 'tm_road',
         uvScale: [1, 1],
-        roughness: 0.62
+        roughness: 0.48,
+        procTex: 1.0,
+        planarRefl: 0.44
       });
       glEngine.drawMesh(wallMesh, identityMat, {
         color: trackDef.wallRgb,
@@ -1404,22 +1406,25 @@ export function mountTrackmania3dGame(container, opts = {}) {
         glEngine.drawPart('box', cp.x, cp.y + 8.6, cp.z, 0, cp.yaw, 0, hw * 2 + 1.0, 1.0, 1.0, { color: [0.22, 0.82, 1.0, 1], emissive: 1.55 });
       });
 
-      // Glowing Yellow-Orange Turbo Boost Strips!
+      // Glowing Yellow-Orange Flow-Map Turbo Boost Strips!
       turboArcs.forEach((ts) => {
         const tp = track.sampleAtS(ts);
         const pulse = 1.4 + Math.sin(tSec * 9 + ts) * 0.4;
         glEngine.drawPart('box', tp.x, tp.y + 0.14, tp.z, tp.pitch, tp.yaw, tp.bank, track.roadHalfWidth * 1.45, 0.14, 10.5, {
           color: [1.0, 0.68, 0.08, 0.95],
-          emissive: pulse
+          emissive: pulse,
+          flow: 1.0,
+          procTex: 4.0,
+          displacement: 0.08
         });
       });
 
-      // Cyan/Gold Reactor Hover Rings!
+      // Cyan/Gold Flow-Map Reactor Hover Rings!
       reactorArcs.forEach((rs) => {
         const rp = track.sampleAtS(rs);
-        glEngine.drawPart('box', rp.x, rp.y + 5.8, rp.z, 0, rp.yaw, 0, hw * 1.9, 0.75, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.9 });
-        glEngine.drawPart('box', rp.x - rp.rx * (hw * 0.9), rp.y + 3.0, rp.z - rp.rz * (hw * 0.9), 0, rp.yaw, 0, 0.75, 6.0, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.8 });
-        glEngine.drawPart('box', rp.x + rp.rx * (hw * 0.9), rp.y + 3.0, rp.z + rp.rz * (hw * 0.9), 0, rp.yaw, 0, 0.75, 6.0, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.8 });
+        glEngine.drawPart('box', rp.x, rp.y + 5.8, rp.z, 0, rp.yaw, 0, hw * 1.9, 0.75, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.9, flow: 0.95, procTex: 4.0 });
+        glEngine.drawPart('box', rp.x - rp.rx * (hw * 0.9), rp.y + 3.0, rp.z - rp.rz * (hw * 0.9), 0, rp.yaw, 0, 0.75, 6.0, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.8, flow: 0.95, procTex: 4.0 });
+        glEngine.drawPart('box', rp.x + rp.rx * (hw * 0.9), rp.y + 3.0, rp.z + rp.rz * (hw * 0.9), 0, rp.yaw, 0, 0.75, 6.0, 0.9, { color: [0.18, 0.96, 1.0, 0.95], emissive: 1.8, flow: 0.95, procTex: 4.0 });
       });
 
       // 3D Mega-Jump Launch Ramp Wedges!
@@ -1427,7 +1432,9 @@ export function mountTrackmania3dGame(container, opts = {}) {
         const rp = track.sampleAtS(rm.s);
         glEngine.drawPart('box', rp.x, rp.y + 0.85, rp.z, rp.pitch - 0.24, rp.yaw, rp.bank, track.roadHalfWidth * 1.6, 0.42, 11.5, {
           color: [0.76, 0.34, 1.0, 0.95],
-          emissive: 1.25
+          emissive: 1.25,
+          flow: 0.85,
+          procTex: 4.0
         });
       });
 
