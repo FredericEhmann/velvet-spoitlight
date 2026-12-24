@@ -1,4 +1,6 @@
-// Velvet & Spotlight — Boss-Tier Polyphonic Web Audio Synth, Foley & Auto-Ducking Lounge Ambience
+// Velvet & Spotlight — Boss-Tier Polyphonic Web Audio Synth, Cinema Hall Reverb, Foley & Hans Zimmer Orchestra Sync
+
+import { zimmerOrchestra } from './zimmerOrchestra.js';
 
 class VelvetAudio {
   constructor() {
@@ -105,7 +107,7 @@ class VelvetAudio {
       comp.release.value = 0.16;
       this.compressor = comp;
 
-      // Lush Velvet Shimmer Slapback Bus (warm concert-hall bloom without mud!)
+      // Lush Velvet Shimmer Slapback Bus + IMAX Stereo Convolution Cinema Hall Bus!
       const delay = this.ctx.createDelay(0.4);
       delay.delayTime.value = 0.135;
       const damp = this.ctx.createBiquadFilter();
@@ -116,12 +118,34 @@ class VelvetAudio {
       const wet = this.ctx.createGain();
       wet.gain.value = 0.16;
 
+      // Hollywood Scoring-Stage Stereo Convolution Hall Reverb (1.85s smooth tail for punchy cinema SFX!)
+      const hallConv = this.ctx.createConvolver();
+      const hallLen = Math.max(1024, Math.floor(this.ctx.sampleRate * 1.85));
+      const hallBuf = this.ctx.createBuffer(2, hallLen, this.ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const hd = hallBuf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < hallLen; i++) {
+          const t = i / hallLen;
+          const w = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.9);
+          lp = lp * 0.62 + w * 0.38;
+          hd[i] = lp * 0.52;
+        }
+      }
+      hallConv.buffer = hallBuf;
+      const hallWet = this.ctx.createGain();
+      hallWet.gain.value = 0.21;
+      const hallFilter = this.ctx.createBiquadFilter();
+      hallFilter.type = 'lowpass';
+      hallFilter.frequency.value = 3600;
+      this.cinemaReverb = hallConv;
+
       this.masterGain.connect(lowShelf);
       lowShelf.connect(airShelf);
       airShelf.connect(comp);
       comp.connect(this.ctx.destination);
 
-      // Shimmer send branch
+      // Shimmer + Cinema Hall send branches
       this.masterGain.connect(delay);
       delay.connect(damp);
       damp.connect(fb);
@@ -130,9 +154,19 @@ class VelvetAudio {
       wet.connect(comp);
       this.fxSend = delay;
 
+      this.masterGain.connect(hallConv);
+      hallConv.connect(hallFilter);
+      hallFilter.connect(hallWet);
+      hallWet.connect(comp);
+
       this.ambienceGain = this.ctx.createGain();
       this.ambienceGain.gain.value = 0.0;
       this.ambienceGain.connect(this.masterGain);
+
+      // Share AudioContext with the Hans Zimmer Symphonic Orchestra so everything is phase-locked!
+      zimmerOrchestra.attachAudioContext(this.ctx);
+      zimmerOrchestra.setMuted(this.muted);
+      zimmerOrchestra.setDucked(this.ducked);
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -144,6 +178,7 @@ class VelvetAudio {
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(this.muted ? 0 : 0.34, this.ctx.currentTime, 0.05);
     }
+    zimmerOrchestra.setMuted(this.muted);
     return this.muted;
   }
 
@@ -152,6 +187,7 @@ class VelvetAudio {
     if (this.ambienceGain && this.ctx && this.ambienceOn) {
       this.ambienceGain.gain.setTargetAtTime(this.ducked ? 0.04 : 0.19, this.ctx.currentTime, 0.25);
     }
+    zimmerOrchestra.setDucked(this.ducked);
   }
 
   toggleAmbience() {
@@ -539,12 +575,55 @@ class VelvetAudio {
     }
   }
 
-  // Multi-Variant Meaty Combat Hit / Impact (used by Magic 2v2, Hearthstone 2v2, Spire & Arcade!)
+  // =========================================================================
+  // 🎬 HOLLYWOOD CINEMA BLOCKBUSTER SFX (ZIMMER BRAAAM, IMAX IMPACT, RISER!)
+  // =========================================================================
+  playZimmerBraaam(intensity = 1.0) {
+    if (this.muted) return;
+    this.init();
+    this._emitSound('braaam', { intensity });
+    zimmerOrchestra.triggerStinger('braaam');
+    this.playSweep({ f0: 82, f1: 31, duration: 0.72, type: 'sine', volume: 0.36 * Math.min(1.25, intensity), cutoff: 260 });
+  }
+
+  playHollywoodImpact(power = 1.0) {
+    if (this.muted) return;
+    this.init();
+    this._emitSound('impact', { power });
+    const p = Math.max(0.6, Math.min(1.5, Number(power) || 1.0));
+    this.playSweep({ f0: 96, f1: 26, duration: 0.34, type: 'sine', volume: 0.42 * p, cutoff: 320 });
+    this.playFilteredNoise({ duration: 0.11, freq: 1850, q: 1.0, volume: 0.26 * p });
+    this.playTone(940, 0.14, 'triangle', 0.09 * p, 0.008, 4400);
+    if (p >= 1.15) zimmerOrchestra.triggerStinger('impact');
+  }
+
+  playCinematicRiser(dur = 0.85) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx) return;
+    this._emitSound('riser', { dur });
+    this.playSweep({ f0: 110, f1: 587.33, duration: dur, type: 'sawtooth', volume: 0.11, cutoff: 1900 });
+    this.playFilteredNoise({ duration: dur, freq: 3400, q: 2.2, volume: 0.13, filterType: 'bandpass' });
+  }
+
+  playMagicShimmer() {
+    if (this.muted) return;
+    this.init();
+    this._emitSound('shimmer');
+    [659.25, 783.99, 987.77, 1174.66, 1567.98, 1975.53].forEach((f, i) => {
+      this.playTone(f, 0.52, i % 2 === 0 ? 'sine' : 'triangle', 0.11, i * 0.036, 6800);
+    });
+  }
+
+  // Multi-Variant Meaty Combat Hit / Impact (IMAX Sub-Chest Thump + Crisp Transient + Orchestra Sync!)
   playHit(power = 1) {
     this._emitSound('hit', { power });
     const v = this._pickVar('hit', 5);
     const p = this._vary(1.0, 0.07);
     const boost = Math.min(1.4, 0.85 + power * 0.2);
+    // Deep IMAX cinema sub-punch layer on every combat hit
+    this.playSweep({ f0: 76 * p, f1: 28, duration: 0.22, type: 'sine', volume: 0.26 * boost, cutoff: 260 });
+    if (power >= 1.25) zimmerOrchestra.triggerStinger('impact');
     if (v === 0) {
       this.playSweep({ f0: 185 * p, f1: 42, duration: 0.15, type: 'sine', volume: 0.32 * boost, cutoff: 620 });
       this.playFilteredNoise({ duration: 0.065, freq: 1650 * p, q: 1.1, volume: 0.24 * boost });
@@ -567,8 +646,10 @@ class VelvetAudio {
     }
   }
 
-  // Rotating Celebratory Fanfare (4 fresh triumphant musical motifs!)
+  // Rotating Celebratory Fanfare (4 fresh triumphant musical motifs + Full Zimmer Victory Finale!)
   playFanfare() {
+    this._emitSound('victory');
+    zimmerOrchestra.triggerStinger('victory');
     const v = this._pickVar('fanfare', 4);
     if (v === 0) return this.playBossFanfare();
     if (v === 1) return this.playTrophyFanfare();
@@ -581,37 +662,40 @@ class VelvetAudio {
     });
   }
 
-  // Bold, Daring, Cute & Sexy AAA Showtime Launch Stinger (3 Rotating Showtime Intros!)
+  // Bold Hollywood Showtime Launch Stinger (Zimmer Brass BRAAAM + Cinematic Swell + Shimmer!)
   playAaaStageIntro() {
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
+    this._emitSound('stage_intro');
+    zimmerOrchestra.triggerStinger('braaam');
     const v = this._pickVar('stage_intro', 3);
     const tr = this._pickTrans('stage_tr', [-2, 0, 2]);
-    this.playSweep({ f0: 118 * tr, f1: 50, duration: 0.44, type: 'sine', volume: 0.3, cutoff: 420 });
-    this.playFilteredNoise({ duration: 0.26, freq: 2400, q: 1.1, volume: 0.11, delay: 0.02 });
+    this.playSweep({ f0: 118 * tr, f1: 42, duration: 0.55, type: 'sine', volume: 0.34, cutoff: 420 });
+    this.playFilteredNoise({ duration: 0.34, freq: 2400, q: 1.1, volume: 0.12, delay: 0.02 });
     const arps = [
       [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98],
       [440.0, 554.37, 659.25, 830.61, 987.77, 1318.5],
       [392.0, 493.88, 587.33, 739.99, 987.77, 1174.66]
     ];
     arps[v].forEach((f, i) => {
-      this.playTone(f * tr, 0.44, i % 2 === 0 ? 'triangle' : 'sine', 0.125, 0.04 + i * 0.046, 5600);
+      this.playTone(f * tr, 0.48, i % 2 === 0 ? 'triangle' : 'sine', 0.125, 0.04 + i * 0.046, 5600);
     });
-    this.playTone(261.63 * tr, 0.56, 'sawtooth', 0.05, 0.14, 1500);
-    this.playTone(329.63 * tr, 0.56, 'sawtooth', 0.045, 0.16, 1650);
+    this.playTone(261.63 * tr, 0.62, 'sawtooth', 0.055, 0.14, 1500);
+    this.playTone(329.63 * tr, 0.62, 'sawtooth', 0.05, 0.16, 1650);
   }
 
-  // Escalating Kawaii-Velvet Combo Chime (climbs a lush pentatonic-9th ladder with subtle sheen!)
+  // Escalating Kawaii-Velvet Combo Chime (with Orchestral Horn Swell at Combo 3+!)
   playVelvetCombo(combo = 1) {
     this._emitSound('combo', { combo });
     const notes = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5, 1567.98];
     const idx = Math.max(0, Math.min(notes.length - 1, Number(combo) - 1));
     const f = this._vary(notes[idx], 0.015);
-    this.playTone(f, 0.26, 'triangle', 0.17, 0, 5200);
-    this.playTone(f * 1.5, 0.24, 'sine', 0.1, 0.035, 6400);
+    this.playTone(f, 0.28, 'triangle', 0.18, 0, 5200);
+    this.playTone(f * 1.5, 0.26, 'sine', 0.11, 0.035, 6400);
     if (combo >= 3) {
-      this.playSweep({ f0: f * 0.5, f1: f, duration: 0.14, type: 'sine', volume: 0.14, cutoff: 2600 });
+      this.playSweep({ f0: f * 0.5, f1: f, duration: 0.16, type: 'sine', volume: 0.16, cutoff: 2600 });
+      zimmerOrchestra.triggerStinger('combo');
     }
   }
 
@@ -685,6 +769,7 @@ class VelvetAudio {
 
   // Golden Trophy / Weekly Goal Unlock Fanfare!
   playTrophyFanfare() {
+    this._emitSound('victory');
     const tr = this._pickTrans('trophy', [0, 2]);
     this.playTone(130.81 * tr, 0.9, 'sine', 0.26, 0, 520);
     [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
@@ -695,6 +780,7 @@ class VelvetAudio {
 
   // Boss Empire Fanfare (Upgrades, Standing Ovations, S-Rank, Velvet Court!)
   playBossFanfare() {
+    this._emitSound('victory');
     const tr = this._pickTrans('boss', [-2, 0, 2]);
     this.playTone(98.0 * tr, 0.95, 'sine', 0.34, 0, 380);
     this.playTone(196.0 * tr, 0.85, 'triangle', 0.22, 0.02, 1200);
@@ -990,11 +1076,13 @@ class VelvetAudio {
 
   // Bespoke Slay-the-Spire-2-style Deckbuilder & Conscience Sound Effects
   playSpireFoley(kind = 'card') {
+    this._emitSound('spire', { foley: kind });
     if (this.muted) return;
     this.init();
     if (!this.ctx) return;
 
     if (kind === 'attack') {
+      this.playSweep({ f0: 78, f1: 28, duration: 0.2, type: 'sine', volume: 0.24, cutoff: 260 });
       this.playFilteredNoise({ duration: 0.07, freq: 1650, q: 1.2, volume: 0.22 });
       this.playTone(130.81, 0.22, 'sawtooth', 0.16, 0, 720);
       this.playTone(261.63, 0.16, 'triangle', 0.12, 0.04, 2400);
@@ -1015,10 +1103,12 @@ class VelvetAudio {
       return;
     }
     if (kind === 'defeat') {
+      zimmerOrchestra.triggerStinger('defeat');
       [220.0, 196.0, 164.81, 130.81].forEach((f, i) => this.playTone(f, 0.65, 'sawtooth', 0.14, i * 0.14, 720));
       return;
     }
     if (kind === 'victory') {
+      zimmerOrchestra.triggerStinger('victory');
       [261.63, 329.63, 392.0, 523.25, 659.25].forEach((f, i) => this.playTone(f, 0.62, 'triangle', 0.16, i * 0.07, 3600));
       return;
     }
@@ -1074,6 +1164,7 @@ class VelvetAudio {
       return;
     }
     if (kind === 'ko_boom') {
+      zimmerOrchestra.triggerStinger('impact');
       this.playSweep({ f0: 155, f1: 28, duration: 0.54, type: 'sine', volume: 0.48, cutoff: 420 });
       this.playSweep({ f0: 95, f1: 30, duration: 0.42, type: 'triangle', volume: 0.3, cutoff: 340 });
       this.playFilteredNoise({ duration: 0.28, freq: 720, q: 0.8, volume: 0.32, filterType: 'lowpass' });
@@ -1853,6 +1944,7 @@ class VelvetAudio {
   shutdown() {
     this.ambienceOn = false;
     this.stopSequence();
+    zimmerOrchestra.stopScore();
     this._csSubBus = null;
     if (this.ambienceTimer) {
       clearInterval(this.ambienceTimer);

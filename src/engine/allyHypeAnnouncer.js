@@ -20,6 +20,7 @@ import { generateCharacterAllyReaction, generateCoachTip, generateOpponentReacti
 import { getGameBannerStyle } from './gameVoiceProfiles.js';
 import { getEvilRivalDuo } from '../data/evilAlterEgos.js';
 import { evaluateMatchupStance, getActiveMatchMmrBanner } from './teamArenaMmr.js';
+import { zimmerOrchestra } from './zimmerOrchestra.js';
 
 function getLiveMatchupCtx(matchup = null) {
   return evaluateMatchupStance(matchup || getActiveMatchMmrBanner());
@@ -1667,6 +1668,10 @@ export function startUniversalGameHypeSession({
   announceStart = true
 } = {}) {
   stopUniversalGameHypeSession();
+  // Immediately cue the bespoke Hans Zimmer orchestral score for this exact gameId!
+  if (gameId && gameId !== 'arcade') {
+    try { zimmerOrchestra.startForGame(gameId, gameTitle); } catch {}
+  }
   // Never talk over Ilonggo language pronunciation lessons, and step aside when a game runs its own dedicated hype session!
   if (gameId === 'arcade_ilonggo_lingo' || activeDedicatedHypeCount > 0) return null;
 

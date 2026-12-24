@@ -10670,3 +10670,124 @@ body:not(.fx-off) .velvet-fx-stage-active .pu-card:hover {
     0 0 12px rgba(56, 189, 248, 0.36),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
+
+/* =========================================================================
+   🎻🎬 HANS ZIMMER ORCHESTRA OST & HOLLYWOOD BLOCKBUSTER ANIMATIONS
+   Strictly pointer-events: none, ultra-sleek, never blocks gameplay!
+   ========================================================================= */
+#btn-zimmer-ost {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.28), rgba(180, 83, 9, 0.32));
+  border-color: rgba(251, 191, 36, 0.68) !important;
+  color: #fef3c7;
+  font-weight: 800;
+}
+#btn-zimmer-ost.is-ost-off {
+  opacity: 0.58;
+  background: rgba(30, 20, 45, 0.45);
+}
+
+/* Brief Widescreen Anamorphic Cinema Letterbox Reveal (glides in & retracts cleanly!) */
+.hollywood-letterbox {
+  position: fixed;
+  inset: 0;
+  pointer-events: none !important;
+  z-index: 99985;
+  overflow: hidden;
+}
+.hollywood-letterbox .hlb-top,
+.hollywood-letterbox .hlb-bot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 30px;
+  background: linear-gradient(to bottom, rgba(2, 2, 6, 0.86), rgba(2, 2, 6, 0.0));
+  transform: translateY(-100%);
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.42s ease;
+  opacity: 0;
+}
+.hollywood-letterbox .hlb-bot {
+  top: auto;
+  bottom: 0;
+  background: linear-gradient(to top, rgba(2, 2, 6, 0.86), rgba(2, 2, 6, 0.0));
+  transform: translateY(100%);
+}
+.hollywood-letterbox .hlb-top { top: 0; }
+.hollywood-letterbox.is-in .hlb-top,
+.hollywood-letterbox.is-in .hlb-bot {
+  transform: translateY(0);
+  opacity: 0.9;
+}
+.hollywood-letterbox.is-out .hlb-top {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+.hollywood-letterbox.is-out .hlb-bot {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+/* Translucent Hollywood Lower-Third "Original Score" Credit Pill with Anamorphic Gold Shimmer Sweep */
+.hollywood-score-slate {
+  --hw-accent: #facc15;
+  position: fixed;
+  bottom: 26px;
+  left: 50%;
+  transform: translate(-50%, 18px) scale(0.94);
+  opacity: 0;
+  pointer-events: none !important;
+  z-index: 99992;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 22px 8px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(10, 6, 20, 0.72), rgba(24, 14, 38, 0.68));
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    0 14px 40px rgba(0, 0, 0, 0.56),
+    0 0 28px color-mix(in srgb, var(--hw-accent) 32%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+  transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.48s ease;
+}
+.hollywood-score-slate.is-in {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+}
+.hollywood-score-slate.is-out {
+  transform: translate(-50%, 14px) scale(0.96);
+  opacity: 0;
+}
+.hollywood-score-slate .hw-flare-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 20%, rgba(255, 232, 160, 0.38) 50%, transparent 80%);
+  transform: translateX(-110%);
+  animation: hwFlareSweep 1.65s ease-out 0.12s forwards;
+}
+.hollywood-score-slate .hw-kicker {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--hw-accent);
+  text-shadow: 0 0 10px color-mix(in srgb, var(--hw-accent) 55%, transparent);
+}
+.hollywood-score-slate .hw-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 1.02rem;
+  letter-spacing: 0.04em;
+  color: #fffbeb;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.85);
+}
+.hollywood-score-slate .hw-sub {
+  font-size: 0.66rem;
+  color: rgba(226, 232, 240, 0.82);
+  letter-spacing: 0.03em;
+}
+@keyframes hwFlareSweep {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(130%); }
+}

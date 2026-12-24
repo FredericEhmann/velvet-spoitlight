@@ -48,6 +48,8 @@ import {
   getVisualFxButtonLabel,
   initUniversalVisualFx
 } from './engine/velvetVisualFx.js';
+import { zimmerOrchestra } from './engine/zimmerOrchestra.js';
+import { initHollywoodFx, triggerHollywoodOpeningSlate } from './engine/hollywoodFx.js';
 import {
   clearActiveMatchMmrBanner,
   recordArcadePlayForInput,
@@ -1404,6 +1406,12 @@ function renderHud() {
   const fxBtn = document.getElementById('btn-visual-fx');
   if (fxBtn) {
     fxBtn.textContent = getVisualFxButtonLabel();
+  }
+
+  const zimmerBtn = document.getElementById('btn-zimmer-ost');
+  if (zimmerBtn) {
+    zimmerBtn.textContent = zimmerOrchestra.getButtonLabel();
+    zimmerBtn.classList.toggle('is-ost-off', !zimmerOrchestra.enabled);
   }
 
   const slotsHtml = coopOn
@@ -4656,6 +4664,18 @@ document.addEventListener('click', (e) => {
     audio.playClick();
     renderHud();
     toast(`✨ AAA Visual FX (All 11 Shader & Post-FX): ${nextQ.toUpperCase()}!`);
+    return;
+  }
+
+  if (target.hasAttribute('data-toggle-zimmer-ost')) {
+    audio.init();
+    const on = zimmerOrchestra.toggleEnabled();
+    if (on) audio.playZimmerBraaam(0.75);
+    else audio.playClick();
+    renderHud();
+    toast(on
+      ? `🎻 Hans Zimmer Symphonic Orchestra ON${zimmerOrchestra.currentScore ? ` — Now Playing: "${zimmerOrchestra.currentScore.title}"` : ' — Bespoke OST ready for every minigame!'}`
+      : '🎻 Hans Zimmer Orchestra OST paused.');
     return;
   }
 
@@ -10406,6 +10426,20 @@ bootCoopSync().finally(() => {
   });
   initGlobalSeasonOverlay();
   initUniversalVisualFx();
+  initHollywoodFx();
+  zimmerOrchestra.startAutoGameDetector((info) => {
+    const zBtn = document.getElementById('btn-zimmer-ost');
+    if (zBtn) zBtn.textContent = zimmerOrchestra.getButtonLabel();
+    if (info && info.score) {
+      triggerHollywoodOpeningSlate({
+        gameTitle: info.gameTitle,
+        scoreTitle: info.score.title,
+        scoreSubtitle: info.score.subtitle,
+        bpm: info.score.bpm,
+        accentColor: info.score.accentColor
+      });
+    }
+  });
   startDailyAutoReactMonitor();
   startAutoTimeTicker();
   startDeviceSyncHeartbeat();
