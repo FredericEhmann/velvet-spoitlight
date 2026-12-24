@@ -50,6 +50,7 @@ import {
 } from './engine/velvetVisualFx.js';
 import { zimmerOrchestra } from './engine/zimmerOrchestra.js';
 import { initHollywoodFx, triggerHollywoodOpeningSlate } from './engine/hollywoodFx.js';
+import { initGameViewportFitter } from './engine/gameViewportFitter.js';
 import {
   clearActiveMatchMmrBanner,
   recordArcadePlayForInput,
@@ -10427,6 +10428,7 @@ bootCoopSync().finally(() => {
   initGlobalSeasonOverlay();
   initUniversalVisualFx();
   initHollywoodFx();
+  initGameViewportFitter();
   zimmerOrchestra.startAutoGameDetector((info) => {
     const zBtn = document.getElementById('btn-zimmer-ost');
     if (zBtn) zBtn.textContent = zimmerOrchestra.getButtonLabel();
