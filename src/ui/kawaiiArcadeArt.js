@@ -3,6 +3,7 @@
 // Heartbeat Harmony, Karaoke & Velvet Pulse) into pure "aww, that is SO CUTE!" storybook magic!
 
 import { drawCuteFace, drawCuteReticle } from './vaseSmasherArt.js';
+import { getActiveSeasonTheme } from '../engine/seasonThemes.js';
 
 export { drawCuteFace, drawCuteReticle };
 
@@ -64,6 +65,10 @@ export function drawSparkleStar(ctx, x, y, r = 8, col = '#fff8dc', rot = 0) {
 }
 
 export function drawSakuraPetals(ctx, W, H, animT, count = 12, alpha = 0.55) {
+  const season = getActiveSeasonTheme();
+  const isWinter = season.id === 'winter';
+  const isAutumn = season.id === 'autumn';
+  const isSummer = season.id === 'summer';
   ctx.save();
   for (let i = 0; i < count; i++) {
     const px = ((i * 113 + animT * (18 + (i % 4) * 5) + Math.sin(animT * 1.4 + i) * 24) % (W + 40)) - 20;
@@ -73,19 +78,37 @@ export function drawSakuraPetals(ctx, W, H, animT, count = 12, alpha = 0.55) {
     ctx.globalAlpha = alpha * (0.55 + Math.sin(animT * 2 + i) * 0.35);
     ctx.translate(px, py);
     ctx.rotate(rot);
-    ctx.fillStyle = i % 3 === 0 ? '#fbcfe8' : i % 3 === 1 ? '#fde68a' : '#f9a8d4';
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 5.5, 3.1, 0, 0, Math.PI * 2);
-    ctx.fill();
+    if (isWinter) {
+      ctx.fillStyle = i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#e0f2fe' : '#bae6fd';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.2 + (i % 3) * 0.9, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isAutumn) {
+      ctx.fillStyle = i % 3 === 0 ? '#f59e0b' : i % 3 === 1 ? '#ea580c' : '#e11d48';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 6.2, 3.3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (isSummer) {
+      ctx.fillStyle = i % 2 === 0 ? '#fef08a' : '#67e8f9';
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = i % 3 === 0 ? '#fbcfe8' : i % 3 === 1 ? '#fde68a' : '#f9a8d4';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 5.5, 3.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
   ctx.restore();
 }
 
 export function drawFairyLightGarland(ctx, x0, x1, y, animT, count = 12) {
+  const season = getActiveSeasonTheme();
   ctx.save();
-  ctx.strokeStyle = 'rgba(255, 232, 195, 0.34)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = season.id === 'winter' ? 'rgba(34, 197, 94, 0.58)' : 'rgba(255, 232, 195, 0.34)';
+  ctx.lineWidth = season.id === 'winter' ? 2.4 : 1.6;
   ctx.beginPath();
   ctx.moveTo(x0, y);
   for (let i = 1; i <= count; i++) {
@@ -96,7 +119,7 @@ export function drawFairyLightGarland(ctx, x0, x1, y, animT, count = 12) {
   }
   ctx.stroke();
 
-  const colors = ['#fde047', '#fda4af', '#c4b5fd', '#99f6e4', '#fdba74'];
+  const colors = season.lights || ['#fde047', '#fda4af', '#c4b5fd', '#99f6e4', '#fdba74'];
   for (let i = 1; i < count; i++) {
     const t = i / count;
     const px = x0 + (x1 - x0) * t;

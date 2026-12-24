@@ -28,6 +28,7 @@ import { getArenaAiProfile } from '../engine/teamArenaMmr.js';
 import { getActiveArenaMatch, getActiveP2SeatBadge, getSeat2LiveControl, onRemoteP2Button } from '../engine/arenaSeatInput.js';
 import { burstGoldConfetti, screenAuraFlash, screenPunch } from './juice.js';
 import { gradeFromScore } from './minigames.js';
+import { getActiveSeasonTheme } from '../engine/seasonThemes.js';
 
 function esc(str) {
   return String(str ?? '')
@@ -1355,25 +1356,26 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
       }
     }
 
-    // 1. Clean Midnight Arcade Background + Animated Stage Spotlights & Crystal Motes!
+    // 1. Season-Themed Arcade Background + Animated Stage Spotlights & Crystal/Snow Motes!
+    const pfSeason = getActiveSeasonTheme()?.puzzle;
     const bg = ctx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#0a1026');
-    bg.addColorStop(0.5, '#170c30');
-    bg.addColorStop(1, '#260a1e');
+    bg.addColorStop(0, pfSeason?.bg0 || '#0a1026');
+    bg.addColorStop(0.5, pfSeason?.bg1 || '#170c30');
+    bg.addColorStop(1, pfSeason?.bg2 || '#260a1e');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, W, H);
 
     ctx.save();
     const beamSway = Math.sin(animT * 0.7) * 90;
     const beamL = ctx.createLinearGradient(120, 0, 260 + beamSway, H);
-    beamL.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+    beamL.addColorStop(0, pfSeason?.beamL || 'rgba(56, 189, 248, 0.10)');
     beamL.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = beamL;
     ctx.beginPath();
     ctx.moveTo(60, 0); ctx.lineTo(200, 0); ctx.lineTo(390 + beamSway, H); ctx.lineTo(130 + beamSway, H); ctx.closePath();
     ctx.fill();
     const beamR = ctx.createLinearGradient(W - 120, 0, W - 260 - beamSway, H);
-    beamR.addColorStop(0, 'rgba(244, 63, 94, 0.10)');
+    beamR.addColorStop(0, pfSeason?.beamR || 'rgba(244, 63, 94, 0.10)');
     beamR.addColorStop(1, 'rgba(244, 63, 94, 0)');
     ctx.fillStyle = beamR;
     ctx.beginPath();
@@ -1382,7 +1384,7 @@ export function mountPuzzleFighter2v2(container, opts = {}) {
     for (let mi = 0; mi < 16; mi++) {
       const mx = ((mi * 173 + animT * 14) % W);
       const my = ((mi * 97 - animT * (10 + (mi % 3) * 5)) % H + H) % H;
-      ctx.fillStyle = mi % 2 === 0 ? 'rgba(125,211,252,0.22)' : 'rgba(253,224,71,0.20)';
+      ctx.fillStyle = mi % 2 === 0 ? (pfSeason?.moteA || 'rgba(125,211,252,0.22)') : (pfSeason?.moteB || 'rgba(253,224,71,0.20)');
       ctx.beginPath();
       ctx.arc(mx, my, 1.5 + (mi % 3) * 0.7, 0, Math.PI * 2);
       ctx.fill();

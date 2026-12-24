@@ -38,6 +38,12 @@ import {
 } from './engine/spireEngine.js';
 import { applyGameOrientation, releaseGameOrientation } from './engine/screenOrientation.js';
 import {
+  cycleSeasonTheme,
+  getActiveSeasonTheme,
+  getSeasonButtonLabel,
+  initGlobalSeasonOverlay
+} from './engine/seasonThemes.js';
+import {
   clearActiveMatchMmrBanner,
   recordArcadePlayForInput,
   recordMatchStreakOutcome,
@@ -1381,6 +1387,13 @@ function renderHud() {
   const langBtn = document.getElementById('btn-spoken-langs');
   if (langBtn) {
     langBtn.textContent = `🌐 ${getSpokenLanguagesSummaryLabel()}`;
+  }
+
+  const seasonBtn = document.getElementById('btn-season-theme');
+  if (seasonBtn) {
+    seasonBtn.textContent = getSeasonButtonLabel();
+    const st = getActiveSeasonTheme();
+    seasonBtn.style.borderColor = st?.accent || '';
   }
 
   const slotsHtml = coopOn
@@ -4617,6 +4630,14 @@ document.addEventListener('click', (e) => {
     } else {
       voice.speak(replayChar, text, { force: true });
     }
+    return;
+  }
+
+  if (target.hasAttribute('data-cycle-season-theme')) {
+    const nextTheme = cycleSeasonTheme();
+    audio.playClick();
+    renderHud();
+    toast(`${nextTheme.icon} Season Theme for ALL Games: ${nextTheme.name} (${getSeasonButtonLabel()})!`);
     return;
   }
 
@@ -10365,6 +10386,7 @@ bootCoopSync().finally(() => {
       }
     }
   });
+  initGlobalSeasonOverlay();
   startDailyAutoReactMonitor();
   startAutoTimeTicker();
   startDeviceSyncHeartbeat();

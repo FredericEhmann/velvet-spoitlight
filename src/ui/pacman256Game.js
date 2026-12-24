@@ -27,6 +27,7 @@ import { getActiveArenaMatch, getSeat2LiveControl, onRemoteP2Button } from '../e
 import { getUniversalMmrDifficulty, recordMatchStreakOutcome } from '../engine/teamArenaMmr.js';
 import { burstGoldConfetti, screenAuraFlash, screenPunch } from './juice.js';
 import { gradeFromScore } from './minigames.js';
+import { getActiveSeasonTheme } from '../engine/seasonThemes.js';
 
 function esc(str) {
   return String(str ?? '')
@@ -1808,7 +1809,8 @@ export function mountPacman256Game(container, opts = {}) {
     const minVisR = Math.floor(cameraRow - 10);
     const maxVisR = Math.ceil(cameraRow + 12);
 
-    // 1. Draw Neon Cobalt Maze Walls + Glowing Dots, Pellets, Fruits & Power-Ups!
+    // 1. Draw Season-Themed Neon Maze Walls + Glowing Dots, Pellets, Fruits & Power-Ups!
+    const pacSeason = getActiveSeasonTheme()?.pacman;
     for (let r = minVisR; r <= maxVisR; r++) {
       const row = mazeRows.get(r);
       if (!row) continue;
@@ -1819,31 +1821,32 @@ export function mountPacman256Game(container, opts = {}) {
         const ty = pt.y - TILE / 2;
 
         if (cell.wall) {
-          // Iconic Pac-Man 256 3D-extruded glowing cobalt neon wall tile!
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.16)';
+          // Season-themed 3D-extruded glowing neon wall tile (Winter Frost Ice / Sakura / Tropical / Autumn / Classic!)
+          ctx.fillStyle = pacSeason?.wallGlow || 'rgba(59, 130, 246, 0.16)';
           ctx.fillRect(tx, ty, TILE, TILE);
-          ctx.fillStyle = '#0d1842';
+          ctx.fillStyle = pacSeason?.wallLo || '#0d1842';
           ctx.fillRect(tx + 2, ty + 2, TILE - 4, TILE - 4);
           const wallGrad = ctx.createLinearGradient(tx + 3, ty + 3, tx + 3, ty + TILE - 4);
-          wallGrad.addColorStop(0, '#2563eb');
-          wallGrad.addColorStop(0.45, '#1e3a8a');
-          wallGrad.addColorStop(1, '#111d4a');
+          wallGrad.addColorStop(0, pacSeason?.wallTop || '#2563eb');
+          wallGrad.addColorStop(0.45, pacSeason?.wallMid || '#1e3a8a');
+          wallGrad.addColorStop(1, pacSeason?.wallLo || '#111d4a');
           ctx.fillStyle = wallGrad;
           ctx.fillRect(tx + 3, ty + 3, TILE - 6, TILE - 8);
-          ctx.strokeStyle = '#60a5fa';
+          ctx.strokeStyle = pacSeason?.wallBorder || '#60a5fa';
           ctx.lineWidth = 2;
           ctx.strokeRect(tx + 3.5, ty + 3.5, TILE - 7, TILE - 7);
-          ctx.fillStyle = 'rgba(191, 219, 254, 0.36)';
-          ctx.fillRect(tx + 5, ty + 4.5, TILE - 10, 3.5);
+          // Sparkling fresh snow cap on top of walls during Winter Christmas!
+          ctx.fillStyle = pacSeason?.hat === 'santa' ? 'rgba(240, 249, 255, 0.72)' : 'rgba(191, 219, 254, 0.36)';
+          ctx.fillRect(tx + 4, ty + 3.5, TILE - 8, pacSeason?.hat === 'santa' ? 4.5 : 3.5);
         } else {
           if (cell.dot) {
-            // Bright warm Pac-Dot with glowing neon halo (blazes golden on high chain!)
+            // Bright warm Pac-Dot with glowing seasonal ornament halo!
             const hot = dotChain >= 80;
-            ctx.fillStyle = hot ? 'rgba(250, 204, 21, 0.28)' : 'rgba(253, 230, 138, 0.18)';
+            ctx.fillStyle = hot ? 'rgba(250, 204, 21, 0.28)' : (pacSeason?.dotGlow || 'rgba(253, 230, 138, 0.18)');
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, hot ? 9.5 : 7.5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.fillStyle = hot ? '#fde047' : '#fef08a';
+            ctx.fillStyle = hot ? '#fde047' : (pacSeason?.dotCol || '#fef08a');
             ctx.beginPath();
             ctx.arc(pt.x, pt.y, hot ? 5.0 : 4.2, 0, Math.PI * 2);
             ctx.fill();
@@ -2229,6 +2232,33 @@ export function mountPacman256Game(container, opts = {}) {
         ctx.moveTo(-6, -12); ctx.lineTo(1, -19); ctx.lineTo(-1, -10); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
+
+      // Festive Seasonal Accessory right on top of Pac-Man & Ms. Pac-Man! (Santa Hat in Winter/Christmas!)
+      if (pacSeason?.hat === 'santa') {
+        ctx.save();
+        ctx.scale(bodyScale, bodyScale);
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#7f1d1d';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(-10, -12); ctx.lineTo(2, -26); ctx.lineTo(10, -12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.roundRect(-11, -14, 22, 4.5, 2.5); ctx.fill();
+        ctx.beginPath(); ctx.arc(4, -26, 3.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if (pacSeason?.hat === 'flower') {
+        ctx.save();
+        ctx.scale(bodyScale, bodyScale);
+        ctx.fillStyle = '#f9a8d4';
+        for (let fp = 0; fp < 5; fp++) {
+          const fa = (fp * Math.PI * 2) / 5;
+          ctx.beginPath(); ctx.arc(Math.cos(fa) * 4.5, -16 + Math.sin(fa) * 4.5, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(0, -16, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
 
       // Tiny clear P1 / P2 nameplate pill above character!
       ctx.font = '900 9.5px "Plus Jakarta Sans", sans-serif';

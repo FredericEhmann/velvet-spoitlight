@@ -8,6 +8,8 @@
 //   • Detailed 3D GT3 Supercars & 3D Formula 1 Open-Wheel Cars (Halo, animated DRS flap, spinning wheels!)
 //   • Closed 3D Catmull-Rom Spline Circuit Mesh Builder (elevation hills, banking, kerbs, walls, gantries!)
 
+import { applySeasonToWebGlEnv } from './seasonThemes.js';
+
 // =========================================================================
 // 1. FAST 3D MATRIX MATH (Column-Major Float32Array for WebGL)
 // =========================================================================
@@ -180,6 +182,7 @@ const FRAG_SRC = `
   uniform float uUseTex;
   uniform vec2 uUvScale;
   uniform sampler2D uTex;
+  uniform float uSeasonSnow;
 
   void main() {
     vec3 N = normalize(vNormal);
@@ -192,6 +195,14 @@ const FRAG_SRC = `
       vec4 texCol = texture2D(uTex, vUv * uUvScale);
       base.rgb *= texCol.rgb;
       base.a *= texCol.a;
+    }
+
+    // Automatic Winter / Christmas sparkling snow dusting on upward-facing 3D surfaces!
+    if (uSeasonSnow > 0.01) {
+      float snowNoise = fract(sin(dot(floor(vWorldPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453);
+      float snowMask = uSeasonSnow * smoothstep(0.58, 0.92, N.y) * (1.0 - clamp(uEmissive * 2.0, 0.0, 1.0));
+      snowMask *= (0.82 + 0.30 * snowNoise);
+      base.rgb = mix(base.rgb, vec3(0.93, 0.97, 1.0), clamp(snowMask, 0.0, 0.65));
     }
 
     // Hemisphere ambient sky/ground bounce + subtle height-based contact ambient occlusion!
@@ -637,7 +648,8 @@ export class VelvetWebGL3D {
       uEmissive: gl.getUniformLocation(this.program, 'uEmissive'),
       uUseTex: gl.getUniformLocation(this.program, 'uUseTex'),
       uUvScale: gl.getUniformLocation(this.program, 'uUvScale'),
-      uTex: gl.getUniformLocation(this.program, 'uTex')
+      uTex: gl.getUniformLocation(this.program, 'uTex'),
+      uSeasonSnow: gl.getUniformLocation(this.program, 'uSeasonSnow')
     };
 
     gl.enable(gl.DEPTH_TEST);
@@ -747,16 +759,23 @@ export class VelvetWebGL3D {
     fogStart = 95,
     fogEnd = 360
   } = {}) {
+    this._rawEnv = { sunDir, sunColor, skyColor, groundColor, fogColor, fogStart, fogEnd };
+    this._applySeasonEnvUniforms();
+  }
+
+  _applySeasonEnvUniforms() {
     const gl = this.gl;
     gl.useProgram(this.program);
-    this.env = { sunDir, sunColor, skyColor, groundColor, fogColor, fogStart, fogEnd };
-    gl.uniform3fv(this.loc.uSunDir, sunDir);
-    gl.uniform3fv(this.loc.uSunColor, sunColor);
-    gl.uniform3fv(this.loc.uSkyColor, skyColor);
-    gl.uniform3fv(this.loc.uGroundColor, groundColor);
-    gl.uniform3fv(this.loc.uFogColor, fogColor);
-    gl.uniform1f(this.loc.uFogStart, fogStart);
-    gl.uniform1f(this.loc.uFogEnd, fogEnd);
+    const sEnv = applySeasonToWebGlEnv(this._rawEnv || {});
+    this.env = sEnv;
+    gl.uniform3fv(this.loc.uSunDir, sEnv.sunDir);
+    gl.uniform3fv(this.loc.uSunColor, sEnv.sunColor);
+    gl.uniform3fv(this.loc.uSkyColor, sEnv.skyColor);
+    gl.uniform3fv(this.loc.uGroundColor, sEnv.groundColor);
+    gl.uniform3fv(this.loc.uFogColor, sEnv.fogColor);
+    gl.uniform1f(this.loc.uFogStart, sEnv.fogStart);
+    gl.uniform1f(this.loc.uFogEnd, sEnv.fogEnd);
+    if (this.loc.uSeasonSnow) gl.uniform1f(this.loc.uSeasonSnow, sEnv.seasonSnow || 0.0);
   }
 
   beginFrame(eye, target, { fovDeg = 52, near = 0.4, far = 720, up = [0, 1, 0], clearRgb = null, splitViewport = null } = {}) {
@@ -767,6 +786,7 @@ export class VelvetWebGL3D {
       gl.disable(gl.SCISSOR_TEST);
       gl.viewport(0, 0, w, h);
     }
+    if (this._rawEnv) this._applySeasonEnvUniforms();
     const bg = clearRgb || this.env.fogColor;
     gl.clearColor(bg[0], bg[1], bg[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);

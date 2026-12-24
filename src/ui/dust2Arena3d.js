@@ -33,6 +33,7 @@ import { getActiveP2SeatBadge, getSeat2LiveControl, onRemoteP2Button } from '../
 import { burstGoldConfetti, screenAuraFlash, screenPunch } from './juice.js';
 import { gradeFromScore } from './minigames.js';
 import { createAllyHypeSession } from '../engine/allyHypeAnnouncer.js';
+import { getActiveSeasonTheme } from '../engine/seasonThemes.js';
 import { getActivePartyContext } from '../engine/partyManager.js';
 import { drawCuteFace, drawCuteHeart, drawOutlinedCallout, drawShockwaveRing, drawSparkleStar } from './kawaiiArcadeArt.js';
 
@@ -3581,12 +3582,13 @@ export function mountDust2Arena3d(container, opts = {}) {
     const pitchPx = camOp.pitch * vpH * 0.65;
     const horizonY = vpY + Math.floor(vpH * 0.5 + pitchPx);
 
-    // 1. AUTHENTIC ARID MOROCCAN `de_dust2` SKYBOX + DISTANT DOMES & MINARETS!
+    // 1. SEASONAL `de_dust2` SKYBOX (Snowy Christmas Winter / Spring / Summer / Autumn!)
+    const seasonDust = getActiveSeasonTheme()?.dust2;
     const skyGrad = ctx.createLinearGradient(0, vpY, 0, Math.max(vpY + 12, horizonY));
-    skyGrad.addColorStop(0, '#4478ab');
-    skyGrad.addColorStop(0.42, '#86aecb');
-    skyGrad.addColorStop(0.78, '#dfcca8');
-    skyGrad.addColorStop(1, '#e8cfa0');
+    skyGrad.addColorStop(0, seasonDust?.skyTop || '#4478ab');
+    skyGrad.addColorStop(0.42, seasonDust?.skyMid || '#86aecb');
+    skyGrad.addColorStop(0.78, seasonDust?.skyHor || '#dfcca8');
+    skyGrad.addColorStop(1, seasonDust?.skyHor || '#e8cfa0');
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, vpY, W, Math.max(0, horizonY - vpY + 2));
 
@@ -3649,13 +3651,13 @@ export function mountDust2Arena3d(container, opts = {}) {
       }
     }
 
-    // 2. WARM DUSTY DESERT SAND BASE FLOOR GRADIENT
+    // 2. SEASONAL FLOOR GRADIENT (Fresh Christmas Snow in Winter, Golden Desert Sand in Summer/Classic!)
     const floorTop = Math.max(vpY, horizonY);
     const floorGrad = ctx.createLinearGradient(0, floorTop, 0, vpY + vpH);
-    floorGrad.addColorStop(0, '#c6a572');
-    floorGrad.addColorStop(0.36, '#c29e69');
-    floorGrad.addColorStop(0.74, '#a68250');
-    floorGrad.addColorStop(1, '#7e6039');
+    floorGrad.addColorStop(0, seasonDust?.floor0 || '#c6a572');
+    floorGrad.addColorStop(0.36, seasonDust?.floor1 || '#c29e69');
+    floorGrad.addColorStop(0.74, seasonDust?.floor2 || '#a68250');
+    floorGrad.addColorStop(1, seasonDust?.floor3 || '#7e6039');
     ctx.fillStyle = floorGrad;
     ctx.fillRect(0, floorTop, W, Math.max(0, vpY + vpH - floorTop));
 

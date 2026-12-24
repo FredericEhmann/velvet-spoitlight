@@ -10446,3 +10446,109 @@ body.velvet-virtual-landscape .spire-play-fx-layer {
     0 0 48px rgba(250, 204, 21, 0.24),
     inset 0 1px 0 rgba(254, 240, 138, 0.32) !important;
 }
+
+/* =========================================================================
+   🎄🌸☀️🍂 UNIVERSAL SEASON THEMES FOR EVERY SINGLE GAME & SCREEN!
+   Auto-activates Winter / Christmas in Dec–Feb (switchable anytime in HUD!)
+   ========================================================================= */
+
+/* 🎄 WINTER / CHRISTMAS WONDERLAND (Dec, Jan, Feb) */
+body.season-winter {
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.16), transparent 42%),
+    radial-gradient(circle at 88% 12%, rgba(34, 197, 94, 0.16), transparent 44%),
+    radial-gradient(circle at 50% 95%, rgba(186, 230, 253, 0.12), transparent 50%);
+}
+body.season-winter .top-hud {
+  border-bottom: 1.5px solid rgba(250, 204, 21, 0.42);
+  box-shadow: 0 4px 26px rgba(239, 68, 68, 0.14), inset 0 2px 0 rgba(224, 242, 254, 0.32);
+}
+body.season-winter #btn-season-theme {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.34), rgba(22, 163, 74, 0.34));
+  border-color: rgba(250, 204, 21, 0.72) !important;
+  color: #fef9c3;
+  font-weight: 800;
+}
+body.season-winter .modal-card,
+body.season-winter .modal-card.mg-card,
+body.season-winter .modal-card.mg-cute-stage {
+  border-color: rgba(250, 204, 21, 0.58);
+  box-shadow:
+    0 24px 72px rgba(4, 8, 22, 0.88),
+    0 0 38px rgba(239, 68, 68, 0.16),
+    0 0 22px rgba(34, 197, 94, 0.16),
+    inset 0 2px 0 rgba(224, 242, 254, 0.42);
+}
+body.season-winter .mg-canvas {
+  border-color: rgba(186, 230, 253, 0.58) !important;
+  box-shadow:
+    inset 0 0 34px rgba(14, 30, 56, 0.55),
+    0 0 26px rgba(34, 197, 94, 0.18),
+    0 0 0 1px rgba(250, 204, 21, 0.28);
+}
+body.season-winter .panel,
+body.season-winter .arcade-game-card,
+body.season-winter .hs2-card,
+body.season-winter .mtg-card,
+body.season-winter .sts2-card,
+body.season-winter .cc-card,
+body.season-winter .pu-card {
+  border-top-color: rgba(224, 242, 254, 0.52);
+  box-shadow:
+    0 8px 22px rgba(4, 8, 22, 0.52),
+    inset 0 2px 0 rgba(224, 242, 254, 0.28);
+}
+
+/* 🌸 SPRING / SAKURA FESTIVAL (Mar, Apr, May) */
+body.season-spring {
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(244, 114, 182, 0.18), transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(52, 211, 153, 0.16), transparent 44%);
+}
+body.season-spring #btn-season-theme {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.32), rgba(16, 185, 129, 0.28));
+  border-color: rgba(249, 168, 212, 0.72) !important;
+  color: #fdf2f8;
+  font-weight: 800;
+}
+body.season-spring .modal-card.mg-card,
+body.season-spring .modal-card.mg-cute-stage {
+  border-color: rgba(249, 168, 212, 0.58);
+  box-shadow: 0 24px 72px rgba(24, 8, 28, 0.86), 0 0 36px rgba(244, 114, 182, 0.20), inset 0 1px 0 rgba(251, 207, 232, 0.35);
+}
+
+/* ☀️ SUMMER / TROPICAL SUNSET (Jun, Jul, Aug) */
+body.season-summer {
+  background-image:
+    radial-gradient(circle at 15% 10%, rgba(251, 146, 60, 0.18), transparent 44%),
+    radial-gradient(circle at 85% 15%, rgba(34, 211, 238, 0.18), transparent 44%);
+}
+body.season-summer #btn-season-theme {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.34), rgba(6, 182, 212, 0.32));
+  border-color: rgba(253, 224, 71, 0.72) !important;
+  color: #fefce8;
+  font-weight: 800;
+}
+body.season-summer .modal-card.mg-card,
+body.season-summer .modal-card.mg-cute-stage {
+  border-color: rgba(251, 146, 60, 0.62);
+  box-shadow: 0 24px 72px rgba(8, 16, 30, 0.86), 0 0 36px rgba(34, 211, 238, 0.22), inset 0 1px 0 rgba(254, 240, 138, 0.32);
+}
+
+/* 🍂 AUTUMN / GOLDEN HARVEST (Sep, Oct, Nov) */
+body.season-autumn {
+  background-image:
+    radial-gradient(circle at 14% 12%, rgba(245, 158, 11, 0.18), transparent 44%),
+    radial-gradient(circle at 86% 14%, rgba(225, 29, 72, 0.16), transparent 44%);
+}
+body.season-autumn #btn-season-theme {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.36), rgba(190, 18, 60, 0.32));
+  border-color: rgba(251, 191, 36, 0.72) !important;
+  color: #fffbeb;
+  font-weight: 800;
+}
+body.season-autumn .modal-card.mg-card,
+body.season-autumn .modal-card.mg-cute-stage {
+  border-color: rgba(245, 158, 11, 0.62);
+  box-shadow: 0 24px 72px rgba(24, 10, 12, 0.88), 0 0 36px rgba(245, 158, 11, 0.20), inset 0 1px 0 rgba(253, 186, 116, 0.32);
+}

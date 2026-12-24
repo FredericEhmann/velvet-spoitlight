@@ -2,7 +2,7 @@
 // Caches the entire game shell, ES modules, CSS, and cast portraits/backdrops
 // so players can keep playing completely offline and auto-sync once back on the server network!
 
-const CACHE_NAME = 'velvet-spotlight-offline-v43';
+const CACHE_NAME = 'velvet-spotlight-offline-v44';
 
 const CORE_ASSETS = [
   '/',
@@ -98,6 +98,7 @@ const CORE_ASSETS = [
   '/src/engine/partyManager.js',
   '/src/engine/playerSkillOptimizer.js',
   '/src/engine/saveSlots.js',
+  '/src/engine/seasonThemes.js',
   '/src/engine/simulation.js',
   '/src/engine/socialBandSim.js',
   '/src/engine/spireEngine.js',
