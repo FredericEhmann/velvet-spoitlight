@@ -1952,6 +1952,16 @@ class CharacterVoiceEngine {
             tail.connect(gain);
           }
           gain.connect(ctx.destination);
+          // Tap lightweight real-time AnalyserNode for 3D character mouth/jaw/teeth/tongue lip-sync!
+          try {
+            if (!this.lipAnalyser || this.lipAnalyser.context !== ctx) {
+              this.lipAnalyser = ctx.createAnalyser();
+              this.lipAnalyser.fftSize = 256;
+              this.lipAnalyser.smoothingTimeConstant = 0.48;
+              this._lipData = new Uint8Array(this.lipAnalyser.fftSize);
+            }
+            gain.connect(this.lipAnalyser);
+          } catch {}
           audio.setDucked(true);
           this.currentSource = source;
           if (channel) {
@@ -1989,6 +1999,53 @@ class CharacterVoiceEngine {
         resolve(false);
       }
     });
+  }
+
+  // Returns real-time 0..1 vocal lip-sync energy for a speaking character (true WebAudio RMS waveform + syllable fallback!)
+  getLipSyncLevel(charId = null) {
+    const norm = (v) => String(v || '').replace(/^evil_/, '').toLowerCase();
+    const want = charId ? norm(charId) : '';
+    let isSpeaking = false;
+    if (want) {
+      if (this.speakingCharId && norm(this.speakingCharId) === want) isSpeaking = true;
+      if (!isSpeaking && this.activeChannels) {
+        for (const ch of this.activeChannels) {
+          if (norm(ch?.charId) === want) {
+            isSpeaking = true;
+            break;
+          }
+        }
+      }
+    } else {
+      isSpeaking = Boolean(this.currentSource || (this.activeChannels && this.activeChannels.size > 0));
+    }
+    if (!isSpeaking) return 0;
+
+    // Sample live WebAudio voice waveform amplitude when neural TTS buffer is playing!
+    if (this.lipAnalyser && this._lipData && this.currentSource) {
+      try {
+        this.lipAnalyser.getByteTimeDomainData(this._lipData);
+        let sumSq = 0;
+        const n = this._lipData.length;
+        for (let i = 0; i < n; i++) {
+          const v = (this._lipData[i] - 128) / 128;
+          sumSq += v * v;
+        }
+        const rms = Math.sqrt(sumSq / n);
+        // Speech RMS typically sits around 0.03..0.28 -> boost cleanly to 0..1 jaw openness!
+        const lvl = Math.min(1, Math.max(0, (rms - 0.014) * 5.2));
+        if (lvl > 0.02) return lvl;
+      } catch {}
+    }
+
+    // Rhythmic multi-harmonic syllable fallback (for browser speechSynthesis or initial audio ramp)
+    const now = performance.now() * 0.001;
+    const syll =
+      0.42 +
+      0.34 * Math.sin(now * 16.5) +
+      0.18 * Math.sin(now * 27.3 + 1.1) +
+      0.12 * Math.cos(now * 9.4);
+    return Math.min(1, Math.max(0.06, syll));
   }
 
   registerCustomProfile(charId, templateId = 'elena', customLabel = '') {
@@ -2436,6 +2493,8 @@ class CharacterVoiceEngine {
       pan = VOICE_PAN_RANGE.CENTER,
       sfxCue = 'center_story',
       allowAutoVary = false,
+      onStatus = null,
+      onDone = null,
       _prefetched = null
     } = {}
   ) {
@@ -2443,7 +2502,7 @@ class CharacterVoiceEngine {
     const finalRawText = allowAutoVary ? freshenOverplayedSpeech(rawText, { charId, allowAutoVary: true }) : rawText;
     const segments = _prefetched?.segments || this.buildSegments(charId, finalRawText, { quotesOnly, emotionOverride, fast });
     if (segments.length === 0) return false;
-    return this._enqueueOrPlay({ dedupKey: String(finalRawText || '').trim(), queueTag, priority, pan, sfxCue, charId, segments });
+    return this._enqueueOrPlay({ dedupKey: String(finalRawText || '').trim(), queueTag, priority, pan, sfxCue, charId, segments, onStatus, onDone });
   }
 
   // Consistent Multilingual Neural Voice Resolver for Velvet Dream Companion Chat (DE & EN!)

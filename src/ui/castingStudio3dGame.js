@@ -1,21 +1,23 @@
-// Velvet & Spotlight — 🎬🛋️ 3D CASTING STUDIO LOUNGE (SFW INTERACTIVE 3-CHARACTER 3D STAGE)
+// Velvet & Spotlight — 🎬🛋️ 3D CASTING STUDIO LOUNGE V3 (INTERACTIVE SFW 3D STAGE)
 // Hardware-accelerated WebGL 3D studio room with ALL 11 AAA visual features:
-//   • Sculpted anatomical 3D human figures for EVERY character in the cast
-//   • 3D sculpted heads with portrait-matched UV-mapped face textures
-//   • 9 true 3D hairstyles + 5 swappable fully clothed SFW studio outfits
-//   • Interactive 3D studio lounge: move 3 characters anywhere on the floor or onto the velvet couch,
-//     direct poses, audition voice lines, swap cast members, orbit/zoom 360° camera!
+//   • Sculpted hourglass feminine & athletic masculine 3D models with ethnic/regional features & personalities
+//   • Realistic openable 3D mouth (upper/lower teeth + pink tongue) with REAL-TIME AUDIO LIP-SYNC!
+//   • 8 live 3D facial emotions (animated 3D eyebrows, eyelids, eye gaze, cheek blush & mouth expressions)
+//   • Articulated 5-fingered hands with manicured fingernails + 10 layered 3D hairstyles + 9 feminine SFW outfits
+//   • Direct 3D Grab-and-Drag posing on Head, Shoulders, Hands/Arms, Legs/Feet & Torso!
+//   • Director Talk & Order Bar (text + mic) so you can chat with characters & order them around with voiced replies!
 
 import { CHARACTERS } from '../data/characters.js';
 import { audio } from '../engine/audio.js';
-import { voice } from '../engine/voice.js';
+import { voice, detectSpokenTextLanguage } from '../engine/voice.js';
+import { isFlirtAllowedForCharacter } from '../engine/partyManager.js';
 import { gamepad } from '../engine/gamepad.js';
 import {
   VelvetWebGL3D,
-  createProceduralMaterialCanvas,
-  hexToRgb
+  createProceduralMaterialCanvas
 } from '../engine/velvetWebGl3d.js';
 import {
+  STUDIO_EMOTIONS,
   STUDIO_HAIRSTYLES,
   STUDIO_SFW_OUTFITS,
   createCharacter3dProfile,
@@ -50,9 +52,31 @@ function normAngle(a) {
   return r;
 }
 
+function makeEmptyDragPose() {
+  return {
+    headYaw: 0,
+    headPitch: 0,
+    torsoPitch: 0,
+    torsoYaw: 0,
+    torsoRoll: 0,
+    armLPitch: 0,
+    armLRoll: 0,
+    elbowL: 0,
+    armRPitch: 0,
+    armRRoll: 0,
+    elbowR: 0,
+    legLPitch: 0,
+    legLRoll: 0,
+    kneeL: 0,
+    legRPitch: 0,
+    legRRoll: 0,
+    kneeR: 0
+  };
+}
+
 const STUDIO_SPOTS = [
   { id: 'couch_l', icon: '🛋️', label: 'Couch Left', x: -1.12, z: -2.02, yaw: 0.08, pose: 'seated' },
-  { id: 'couch_c', icon: '🛋️', label: 'Couch Center', x: 0.0, z: -2.02, yaw: 0.0, pose: 'seated' },
+  { id: 'couch_c', icon: '🛋️', label: 'Couch Center', x: 0.0, z: -2.02, yaw: 0.0, pose: 'couch_lounge' },
   { id: 'couch_r', icon: '🛋️', label: 'Couch Right', x: 1.12, z: -2.02, yaw: -0.08, pose: 'seated' },
   { id: 'spotlight', icon: '🌟', label: 'Spotlight', x: 0.0, z: 0.35, yaw: 0.0, pose: 'spotlight' },
   { id: 'cam_mark', icon: '📸', label: 'Camera Mark', x: -0.95, z: 1.35, yaw: 0.22, pose: 'confident' },
@@ -63,17 +87,34 @@ const STUDIO_SPOTS = [
 const STUDIO_POSES = [
   { id: 'standing', icon: '🧍', label: 'Stand' },
   { id: 'seated', icon: '🛋️', label: 'Sit' },
-  { id: 'spotlight', icon: '🌟', label: 'Spotlight' },
+  { id: 'couch_lounge', icon: '🥂', label: 'Lounge' },
+  { id: 'spotlight', icon: '🌟', label: 'Runway' },
   { id: 'wave', icon: '👋', label: 'Wave' },
+  { id: 'peace', icon: '✌️', label: 'Peace' },
   { id: 'confident', icon: '💃', label: 'Confident' },
-  { id: 'rehearse', icon: '📜', label: 'Rehearse' }
+  { id: 'ballet', icon: '🩰', label: 'Dance' },
+  { id: 'hero', icon: '⚡', label: 'Action' },
+  { id: 'rehearse', icon: '📜', label: 'Rehearse' },
+  { id: 'shy_pose', icon: '🌸', label: 'Shy' },
+  { id: 'bow', icon: '🎭', label: 'Curtsey' }
 ];
 
 const CAMERA_PRESETS = {
   wide: { yaw: 0.0, pitch: 0.21, dist: 4.85, targetX: 0.0, targetY: 1.12, targetZ: -0.95 },
   couch: { yaw: 0.06, pitch: 0.14, dist: 3.35, targetX: 0.0, targetY: 1.04, targetZ: -1.95 },
-  closeup: { yaw: 0.06, pitch: 0.05, dist: 1.42, targetX: 0.0, targetY: 1.48, targetZ: 0.0, followActive: true },
+  closeup: { yaw: 0.06, pitch: 0.05, dist: 1.28, targetX: 0.0, targetY: 1.50, targetZ: 0.0, followActive: true },
   angle: { yaw: 0.56, pitch: 0.20, dist: 4.65, targetX: 0.0, targetY: 1.12, targetZ: -1.05 }
+};
+
+const HANDLE_LABELS = {
+  head: '🗣️ Head',
+  torso: '🧍 Body / Move',
+  shoulderL: '💪 L-Shoulder',
+  shoulderR: '💪 R-Shoulder',
+  handL: '🖐️ L-Hand',
+  handR: '🖐️ R-Hand',
+  footL: '👠 L-Leg',
+  footR: '👠 R-Leg'
 };
 
 function createHardwoodStudioFloorCanvas() {
@@ -92,7 +133,6 @@ function createHardwoodStudioFloorCanvas() {
       const shade = ((row * 7 + col * 13) & 3) * 7;
       g.fillStyle = `rgb(${68 + shade}, ${42 + Math.floor(shade * 0.7)}, ${26 + Math.floor(shade * 0.45)})`;
       g.fillRect(x + 2, y + 2, 252, plankH - 3);
-      // Warm wood grain lines
       g.strokeStyle = 'rgba(20, 10, 5, 0.22)';
       g.lineWidth = 1;
       for (let k = 0; k < 4; k++) {
@@ -113,14 +153,12 @@ function createStudioRugCanvas() {
   const g = c.getContext('2d');
   g.fillStyle = '#2d1428';
   g.fillRect(0, 0, 512, 512);
-  // Gold art-deco border frames
   g.strokeStyle = '#d4a64a';
   g.lineWidth = 14;
   g.strokeRect(22, 22, 468, 468);
   g.strokeStyle = 'rgba(240, 184, 91, 0.55)';
   g.lineWidth = 4;
   g.strokeRect(46, 46, 420, 420);
-  // Subtle diamond lounge weave
   g.strokeStyle = 'rgba(255, 220, 165, 0.10)';
   g.lineWidth = 2;
   for (let i = -512; i < 1024; i += 36) {
@@ -141,14 +179,12 @@ function createStudioWallPanelCanvas() {
   grad.addColorStop(1, '#120d19');
   g.fillStyle = grad;
   g.fillRect(0, 0, 512, 512);
-  // Acoustic slatted wood-and-velvet panels
   for (let x = 0; x < 512; x += 24) {
     g.fillStyle = 'rgba(255, 214, 150, 0.05)';
     g.fillRect(x, 0, 10, 512);
     g.fillStyle = 'rgba(0, 0, 0, 0.35)';
     g.fillRect(x + 12, 0, 4, 512);
   }
-  // Subtle warm brass wainscoting rail
   g.fillStyle = 'rgba(214, 168, 84, 0.35)';
   g.fillRect(0, 392, 512, 8);
   return c;
@@ -159,7 +195,6 @@ function createStudioMarqueeCanvas() {
   c.width = 512;
   c.height = 128;
   const g = c.getContext('2d');
-  // Flip Y so WebGL box front-face UV (v=0 at bottom) reads crisp & right-side up!
   g.save();
   g.translate(0, 128);
   g.scale(1, -1);
@@ -180,17 +215,127 @@ function createStudioMarqueeCanvas() {
   return c;
 }
 
-function buildAuditionLine(charDef, spotLabel = 'Studio Lounge') {
-  const first = String(charDef?.name || 'Star').split(' ')[0];
-  const role = charDef?.role || 'Lead Performer';
-  const lines = [
-    `Hi Director! ${first} here—ready for the ${spotLabel} camera check whenever you call action.`,
-    `Love the lighting in here! Let me hit my mark for the ${role} read.`,
-    `Watch this take—give me a cue and I will nail the scene in one shot!`,
-    `Testing mic check one, two! How does this outfit and pose read on the main lens?`,
-    `I practiced the whole script backstage—want to run lines together right here?`
-  ];
-  return lines[Math.floor(Math.random() * lines.length)];
+// =========================================================================
+// PERSONALITY-DRIVEN DIALOGUE & BILINGUAL DIRECTOR ORDER GENERATOR
+// =========================================================================
+function buildPersonalityLine(actor, kind = 'audition', extra = '', lang = 'en') {
+  const first = String(actor.charDef?.name || 'Star').split(' ')[0];
+  const origin = actor.charDef?.origin || actor.profile?.heritageLabel || 'around the world';
+  const role = actor.charDef?.role || 'Lead Performer';
+  const pid = actor.profile?.personalityId || 'warm_charming';
+  const canFlirt = isFlirtAllowedForCharacter(actor.charDef);
+  const de = lang === 'de';
+
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+
+  if (kind === 'drag') {
+    const partLabel = extra || 'pose';
+    if (de) {
+      if (pid === 'shy_sweet') return `Oh! So hältst du mein ${partLabel}... gefällt dir dieser Winkel, Regisseur?`;
+      if (pid === 'playful_tease' && canFlirt) return `Haha, sehr direkt! Du stellst mein ${partLabel} genau ins beste Licht, oder?`;
+      if (pid === 'confident_diva') return `Perfekte Korrektur! Genau so kommt mein ${partLabel} vor der Hauptkamera richtig zur Geltung!`;
+      return `Verstanden! Ich halte mein ${partLabel} genau so für die Kamera!`;
+    }
+    if (pid === 'shy_sweet') return `Oh! Adjusting my ${partLabel} like that... I hope this angle looks great for you, Director!`;
+    if (pid === 'playful_tease' && canFlirt) return `Ooh, hands-on direction! You really know how to angle my ${partLabel} for the spotlight, don't you?`;
+    if (pid === 'confident_diva') return `Mmm, sharp eye, Director! Positioning my ${partLabel} right here gives us a magazine cover shot!`;
+    if (pid === 'energetic_bubbly') return `Whoa, nice! Holding my ${partLabel} right there feels super dynamic—roll camera!`;
+    if (pid === 'cool_mysterious') return `Interesting choice... holding my ${partLabel} here actually frames the shadow really nicely.`;
+    return `Got it! Holding my ${partLabel} right where you posed me, Director!`;
+  }
+
+  if (kind === 'order_ack') {
+    if (de) {
+      if (pid === 'shy_sweet') return `Sehr gerne, Regisseur! ${extra} — ist es so gut?`;
+      if (pid === 'confident_diva') return `Überlass das mir! ${extra} — die Kamera wird es lieben!`;
+      if (pid === 'playful_tease') return `Dein Wunsch ist mir Befehl! ${extra} — schau genau hin!`;
+      return `Alles klar! ${extra} — bereit für deinen nächsten Einsatz!`;
+    }
+    if (pid === 'shy_sweet') return `Of course, Director! ${extra}—tell me if you want me to adjust anything else!`;
+    if (pid === 'confident_diva') return `Consider it done! ${extra}—now watch how I own this frame!`;
+    if (pid === 'playful_tease') return `Ooh, I love when you take charge! ${extra}—how does that look from your chair?`;
+    if (pid === 'energetic_bubbly') return `Yes!! ${extra}—this audition is already so much fun!`;
+    if (pid === 'cool_mysterious') return `Smooth call. ${extra}—ready whenever you call action.`;
+    if (pid === 'bold_leader') return `On it! ${extra}—give me the next cue and I'll nail it!`;
+    return `You got it, Director! ${extra}—ready for my close-up!`;
+  }
+
+  if (kind === 'intro') {
+    if (de) {
+      return `Hi, ich bin ${first} aus ${origin}! Als ${role} liebe ich echte Emotionen vor der Kamera. Sag mir einfach, welche Pose oder Stimmung du möchtest!`;
+    }
+    return `Hi Director! I'm ${first}, originally from ${origin}. As a ${role}, my style is ${actor.profile?.personality?.label?.toLowerCase() || 'expressive'}—just talk to me or drag my pose into place anytime!`;
+  }
+
+  if (kind === 'compliment') {
+    if (de) {
+      return canFlirt
+        ? `Aw, danke! Jetzt werde ich richtig rot vor der Kamera... du weißt genau, wie man mein bestes Lächeln hervorlockt!`
+        : `Vielen Dank, Regisseur! Dein Lob gibt mir sofort richtig Energie für die nächste Szene!`;
+    }
+    if (pid === 'shy_sweet') return `Aww, thank you so much! You're making me blush under the studio lights—I'll give you my very best performance!`;
+    if (pid === 'playful_tease' && canFlirt) return `Keep complimenting me like that and I might steal the whole show, Director!`;
+    if (pid === 'confident_diva') return `Well, thank you—great casting starts with recognizing star power when you see it!`;
+    return `Thank you! Hearing that from the director makes me shine even brighter on set!`;
+  }
+
+  if (kind === 'emotion') {
+    const emo = extra || actor.emotion;
+    const map = {
+      happy: de ? 'Schau mal—mein strahlendstes Lächeln für dich!' : 'Here comes my brightest, warmest smile just for the main lens!',
+      flirty: canFlirt
+        ? (de ? 'Na, gefällt dir dieser Blick, Regisseur?' : 'Ooh, giving the camera a little playful charm—how is this look?')
+        : (de ? 'Ein charmantes Zwinkern für die Kamera!' : 'Giving the lens a fun, charismatic wink!'),
+      confident: de ? 'Volle Star-Präsenz! Niemand nimmt mir dieses Rampenlicht!' : 'Full star presence—shoulders back, eyes locked on the lens!',
+      surprised: de ? 'Oh! Wahnsinn—was für eine unerwartete Wendung im Drehbuch!' : 'Whoa!! Did you just see that plot twist?! Total genuine shock!',
+      shy: de ? 'Ähm... ich hoffe, ich mache das gut vor so vielen Scheinwerfern...' : 'Um... I get a little shy in close-ups, but I trust your direction!',
+      angry: de ? 'Genug geredet! Jetzt zeige ich dir echtes Drama und Feuer!' : 'Enough games! You want intense fire and fierce emotion? Watch this!',
+      sad: de ? 'Manchmal schmerzt eine echte Szene ganz tief im Herzen...' : 'Sometimes the quietest heartbreak hits the hardest on camera...',
+      neutral: de ? 'Ganz ruhig, fokussiert und bereit für deine nächste Regieanweisung.' : 'Centered, calm, and focused—ready for your next cue, Director.'
+    };
+    return map[emo] || map.happy;
+  }
+
+  // Default audition / free chat reply tailored to personality & heritage
+  if (de) {
+    return pick([
+      `Hi Regisseur, hier ist ${first}! Sag mir einfach, wohin ich gehen, was ich anziehen oder welche Emotion ich spielen soll!`,
+      `Das Licht hier im Velvet Studio ist fantastisch! Soll ich eine dramatische Szene spielen oder auf der Couch entspannen?`,
+      `Ich höre dir genau zu—zieh mich einfach an den Händen oder gib mir eine Anweisung im Chat!`
+    ]);
+  }
+  const byPers = {
+    shy_sweet: [
+      `Hi Director, ${first} here! Tell me softly what pose or emotion you'd like and I'll do my very best.`,
+      `I love rehearsing with you in this lounge—just guide my hands or tell me where to stand!`
+    ],
+    playful_tease: [
+      `Hey Director! ${first} is all yours on set—want a runway pose, a new dress, or some witty banter?`,
+      `I'm already warmed up! Order me onto the couch or into the spotlight and watch me work the camera!`
+    ],
+    confident_diva: [
+      `Lights up on ${first}! Give me a bold cue, a red-carpet look, or a dramatic line and let's make cinema!`,
+      `Every angle in this room is my good side—tell me the scene and I'll deliver it in one take!`
+    ],
+    energetic_bubbly: [
+      `Hey hey!! ${first} reporting for duty! Let's try a dance pose, a peace sign, or a big happy reaction!`,
+      `This 3D studio is SO cool! Drag my arms, switch my outfit, or chat with me anytime!`
+    ],
+    cool_mysterious: [
+      `${first} here. The softbox lighting sets a great mood—tell me what emotion you want me to project.`,
+      `I read the script twice backstage. Give me a subtle cue and watch how it plays on close-up.`
+    ],
+    nerdy_quirky: [
+      `Mic check one-two! ${first} online and ready! Want an action hero stance, a funny line, or a quick chat?`,
+      `Fun fact—I totally practiced my lip-sync and dramatic eyebrow raises just for this casting call!`
+    ]
+  };
+  return pick(
+    byPers[pid] || [
+      `Hi Director! ${first} here from ${origin}—ready for your next cue, pose, or conversation!`,
+      `Love the lighting in here! Talk to me anytime or drag my head, shoulders, or hands to pose me!`
+    ]
+  );
 }
 
 // Compute ray from screen NDC through inverse camera basis & intersect horizontal plane y = planeY!
@@ -199,36 +344,32 @@ function screenToFloorPoint(canvas, clientX, clientY, eye, target, fovDeg, plane
   if (!rect.width || !rect.height) return null;
   const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
   const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
-  const aspect = rect.width / rect.height;
-  const tanHalf = Math.tan(((fovDeg * Math.PI) / 180) * 0.5);
+  const aspect = rect.width / Math.max(1, rect.height);
+  const tanHalf = Math.tan(((fovDeg || 48) * Math.PI) / 360);
 
-  // Camera forward, right, up vectors
   let fx = target[0] - eye[0];
   let fy = target[1] - eye[1];
   let fz = target[2] - eye[2];
-  const fLen = Math.hypot(fx, fy, fz) || 1;
-  fx /= fLen; fy /= fLen; fz /= fLen;
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  fx /= fl; fy /= fl; fz /= fl;
 
-  // right = normalize(cross(forward, worldUp(0,1,0)))
   let rx = -fz;
   let ry = 0;
   let rz = fx;
-  const rLen = Math.hypot(rx, ry, rz) || 1;
-  rx /= rLen; rz /= rLen;
+  const rl = Math.hypot(rx, rz) || 1;
+  rx /= rl; rz /= rl;
 
-  // up = cross(right, forward)
   const ux = ry * fz - rz * fy;
   const uy = rz * fx - rx * fz;
   const uz = rx * fy - ry * fx;
 
-  const dx = fx + rx * (ndcX * aspect * tanHalf) + ux * (ndcY * tanHalf);
-  const dy = fy + ry * (ndcX * aspect * tanHalf) + uy * (ndcY * tanHalf);
-  const dz = fz + rz * (ndcX * aspect * tanHalf) + uz * (ndcY * tanHalf);
-
-  if (Math.abs(dy) < 1e-4) return null;
+  const dx = fx + rx * ndcX * aspect * tanHalf + ux * ndcY * tanHalf;
+  const dy = fy + ry * ndcX * aspect * tanHalf + uy * ndcY * tanHalf;
+  const dz = fz + rz * ndcX * aspect * tanHalf + uz * ndcY * tanHalf;
+  if (Math.abs(dy) < 0.001) return null;
   const t = (planeY - eye[1]) / dy;
-  if (t <= 0.1 || t > 30) return null;
-  return { x: eye[0] + dx * t, z: eye[2] + dz * t };
+  if (t <= 0 || t > 40) return null;
+  return { x: eye[0] + dx * t, y: planeY, z: eye[2] + dz * t };
 }
 
 let activeCleanup = null;
@@ -251,7 +392,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const isPhone = dev.id === 'phone';
   applyGameOrientation('landscape');
 
-  // Filter cast respecting spoken languages (falling back to full CHARACTERS if filter empty)
   const langFiltered = filterCharactersBySpokenLanguages(CHARACTERS);
   const castPool = langFiltered.length >= 3 ? langFiltered : CHARACTERS;
 
@@ -273,7 +413,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   const initialChars = pickInitialThree();
 
-  // State for the 3 live 3D cast members inside the studio lounge!
   const actors = initialChars.map((c, idx) => {
     const startSpot = idx === 0 ? STUDIO_SPOTS[0] : idx === 1 ? STUDIO_SPOTS[3] : STUDIO_SPOTS[2];
     return {
@@ -288,22 +427,30 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       targetYaw: startSpot.yaw,
       pose: startSpot.pose,
       arrivedPose: startSpot.pose,
-      outfitId: 'signature',
+      emotion: 'happy',
+      outfitId: idx === 1 ? 'signature' : idx === 0 ? 'sundress' : 'chic_blazer',
       hairOverride: 'auto',
+      dragPose: makeEmptyDragPose(),
+      lastHandles: null,
       walkPhase: idx * 1.9,
       speedRatio: 0,
       speakingUntil: 0,
+      voiceLive: false,
+      smoothLip: 0,
       lastLine: ''
     };
   });
 
-  let selectedSlot = 1; // Center spotlight star active by default!
+  let selectedSlot = 1;
   let pickerOpenForSlot = null;
   let pickerQuery = '';
   let paused = false;
   let autoOrbit = false;
-  let floorRing = null; // { x, z, life }
-  let subtitleText = '🎬 Click any star to select, click anywhere on the studio floor to move them, or drag to orbit 360°!';
+  let showHandles = true;
+  let hoveredHandle = null; // { actorIdx, part }
+  let floorRing = null;
+  let chatLog = [];
+  let subtitleText = '🎬 Talk to any star below, click emotions/poses, or grab & drag their head, shoulders, hands, legs or body directly in 3D!';
 
   const cam = {
     yaw: CAMERA_PRESETS.wide.yaw,
@@ -321,13 +468,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     followActive: false
   };
 
+  const hasSpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+
   root.innerHTML = `
-    <div class="modal-card stack" data-casting-studio-3d style="max-width:1320px;width:98vw;padding:10px 12px;gap:8px;background:radial-gradient(circle at top,#221230 0%,#0f0918 65%,#07050c 100%);border:2px solid rgba(240,184,91,0.62);">
+    <div class="modal-card stack" data-casting-studio-3d style="max-width:1320px;width:98vw;padding:10px 12px;gap:7px;background:radial-gradient(circle at top,#221230 0%,#0f0918 65%,#07050c 100%);border:2px solid rgba(240,184,91,0.62);">
       <!-- Top Studio Bar -->
       <div class="between" style="gap:6px;flex-wrap:wrap;padding-right:108px;">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
           <span class="tag tag-gold">🎬🛋️ 3D CASTING STUDIO LOUNGE</span>
-          <span class="tag tag-emerald">🧍 3 Live 3D Cast Models · All ${CHARACTERS.length} Stars</span>
+          <span class="tag tag-emerald">🧍 All ${CHARACTERS.length} Stars · Lip-Sync · Grab Limbs</span>
           <span class="tag tag-violet" id="cs3d-cam-pill">🎥 Wide Studio · 360° Orbit</span>
         </div>
         <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
@@ -337,32 +486,55 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       </div>
 
       <!-- Main 3D WebGL Viewport + Floating Overlay HUD -->
-      <div id="cs3d-stage-wrap" style="position:relative;width:100%;aspect-ratio:${isPhone ? '16/10' : '16/9'};max-height:${isPhone ? '54vh' : '64vh'};border-radius:14px;overflow:hidden;background:#090612;border:1.5px solid rgba(240,184,91,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+      <div id="cs3d-stage-wrap" style="position:relative;width:100%;aspect-ratio:${isPhone ? '16/10' : '16/9'};max-height:${isPhone ? '50vh' : '58vh'};border-radius:14px;overflow:hidden;background:#090612;border:1.5px solid rgba(240,184,91,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
         <canvas id="cs3d-gl-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;"></canvas>
         <canvas id="cs3d-hud-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>
 
-        <!-- Quick Floating Camera Presets (Top-Left of Viewport) -->
+        <!-- Quick Floating Camera & Grab Handles Bar (Top-Left of Viewport) -->
         <div style="position:absolute;top:8px;left:8px;display:flex;gap:5px;flex-wrap:wrap;z-index:4;">
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="wide" style="background:rgba(12,8,24,0.78);">🎥 Wide</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="couch" style="background:rgba(12,8,24,0.78);">🛋️ Couch</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.78);">✨ Face Close-Up</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.78);">🎬 Angle</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.78);">🔄 Auto-Orbit</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.78);">🔄 Orbit</button>
+          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" title="Show/hide golden grab points on head, shoulders, hands, legs & torso">✋ Grab Limbs: ON</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.78);" title="Reset custom limb drag offsets">♻️ Reset Limbs</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.78);">➕</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.78);">➖</button>
         </div>
 
         <!-- Live Studio Subtitle / Direction Strip (Bottom of Viewport) -->
         <div id="cs3d-subtitle" style="position:absolute;left:10px;right:10px;bottom:8px;z-index:4;pointer-events:none;text-align:center;">
-          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(10,6,20,0.82);border:1px solid rgba(250,204,21,0.42);color:#fef3c7;font-size:0.74rem;max-width:100%;">${esc(subtitleText)}</span>
+          <span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(10,6,20,0.84);border:1px solid rgba(250,204,21,0.45);color:#fef3c7;font-size:0.74rem;max-width:100%;">${esc(subtitleText)}</span>
         </div>
 
-        <!-- Cast Picker Modal Overlay inside Viewport (hidden until swapping a character) -->
+        <!-- Cast Picker Modal Overlay inside Viewport -->
         <div id="cs3d-picker-overlay" style="display:none;position:absolute;inset:0;z-index:8;background:rgba(10,6,20,0.92);padding:12px;overflow-y:auto;"></div>
       </div>
 
-      <!-- Director Control Deck (3 Character Slots, Room Spots, Poses, Clothed SFW Outfits & Hair!) -->
-      <div id="cs3d-controls-deck" class="stack" style="gap:7px;"></div>
+      <!-- Director Talk & Order Chat Bar (Voice Lip-Sync + Orders!) -->
+      <div class="stack" style="gap:5px;padding:7px 9px;border-radius:10px;background:rgba(24,13,38,0.88);border:1px solid rgba(250,204,21,0.34);">
+        <form id="cs3d-chat-form" class="row" style="gap:6px;align-items:center;flex-wrap:nowrap;">
+          <input type="text" id="cs3d-chat-input" autocomplete="off" placeholder="Talk or give an order (e.g. 'Smile and wave!', 'Sit on the couch', 'Act surprised', 'Try Floral Sundress', 'Tell me about yourself')..." style="flex:1;min-width:140px;padding:6px 10px;border-radius:8px;border:1px solid rgba(250,204,21,0.45);background:#10081c;color:#fff;font-size:0.78rem;" />
+          ${hasSpeechRec ? `<button type="button" class="btn btn-ghost btn-xs" id="cs3d-mic-btn" title="Speak Director Order via Microphone">🎤 Mic</button>` : ''}
+          <button type="submit" class="btn btn-gold btn-xs" id="cs3d-chat-send">🗣️ Talk / Order</button>
+        </form>
+        <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+          <span class="dim" style="font-size:0.65rem;font-weight:800;">⚡ QUICK ORDERS:</span>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Smile brightly and wave at the camera!">👋 Smile & Wave</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Act super surprised and gasp!">😮 Act Surprised</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Strike a graceful ballet dance pose!">🩰 Dance Pose</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Go sit and lounge on the couch!">🛋️ Couch Lounge</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Put on the Floral Sundress!">🌸 Sundress</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Tell me about yourself and where you're from!">💬 Introduce</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="You look amazing today!">💖 Compliment</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Everyone wave and smile!">🌟 Order All 3</button>
+        </div>
+        <div id="cs3d-chat-log" style="display:none;max-height:54px;overflow-y:auto;font-size:0.70rem;line-height:1.35;color:#e9d5ff;padding-top:2px;border-top:1px solid rgba(255,255,255,0.08);"></div>
+      </div>
+
+      <!-- Director Control Deck (3 Star Cards w/ Personality & Heritage, Emotions, Spots, 12 Poses, 9 Feminine Outfits & 10 Hairstyles!) -->
+      <div id="cs3d-controls-deck" class="stack" style="gap:6px;"></div>
     </div>
   `;
 
@@ -373,6 +545,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const pickerOverlay = root.querySelector('#cs3d-picker-overlay');
   const subtitleEl = root.querySelector('#cs3d-subtitle');
   const camPillEl = root.querySelector('#cs3d-cam-pill');
+  const chatForm = root.querySelector('#cs3d-chat-form');
+  const chatInput = root.querySelector('#cs3d-chat-input');
+  const chatLogEl = root.querySelector('#cs3d-chat-log');
+  const handlesBtn = root.querySelector('#cs3d-handles-btn');
 
   let engine;
   try {
@@ -382,7 +558,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     return;
   }
 
-  // Upload rich procedural studio room textures + anatomical meshes!
   ensureCharacter3dMeshes(engine);
   engine.uploadCanvasTexture('cs_floor', createHardwoodStudioFloorCanvas(), { repeat: true });
   engine.uploadCanvasTexture('cs_rug', createStudioRugCanvas(), { repeat: false });
@@ -391,7 +566,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   engine.uploadCanvasTexture('cs_foliage', createProceduralMaterialCanvas('foliage', 128), { repeat: false });
   engine.uploadCanvasTexture('cs_marble', createProceduralMaterialCanvas('marble', 256), { repeat: true });
 
-  // Warm Hollywood 3-point portrait studio lighting environment (indoor room: keep hardwood warm & snow-free!)
   engine.setEnvironment({
     sunDir: [0.34, 0.84, 0.54],
     sunColor: [1.14, 1.04, 0.94],
@@ -403,15 +577,28 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     noSeasonSnow: true
   });
 
-  // Build portrait-matched 3D profiles for the initial 3 stars
+  // Build portrait-matched heritage & personality 3D profiles for the initial 3 stars
   actors.forEach((a) => {
     a.profile = createCharacter3dProfile(engine, a.charDef);
+    a.emotion = a.profile?.personality?.defaultEmotion || 'happy';
   });
 
   function setSubtitle(msg) {
     subtitleText = msg;
     if (subtitleEl) {
-      subtitleEl.innerHTML = `<span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(10,6,20,0.84);border:1px solid rgba(250,204,21,0.45);color:#fef3c7;font-size:0.74rem;">${esc(msg)}</span>`;
+      subtitleEl.innerHTML = `<span style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(10,6,20,0.86);border:1px solid rgba(250,204,21,0.48);color:#fef3c7;font-size:0.74rem;">${esc(msg)}</span>`;
+    }
+  }
+
+  function appendChatLog(speaker, text) {
+    chatLog.push({ speaker, text });
+    if (chatLog.length > 6) chatLog.shift();
+    if (chatLogEl) {
+      chatLogEl.style.display = 'block';
+      chatLogEl.innerHTML = chatLog
+        .map((m) => `<div><strong style="color:#fde047;">${esc(m.speaker)}:</strong> ${esc(m.text)}</div>`)
+        .join('');
+      chatLogEl.scrollTop = chatLogEl.scrollHeight;
     }
   }
 
@@ -429,7 +616,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act) {
         cam.goalTX = act.x;
         cam.goalTZ = act.z;
-        cam.goalTY = act.pose === 'seated' ? 1.14 : 1.48;
+        cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : 1.50;
         cam.goalYaw = act.yaw;
       }
     }
@@ -456,18 +643,179 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     renderControlsDeck();
   }
 
-  function speakAuditionLine(actor) {
+  // Real Neural Voice + Live Waveform 3D Mouth/Teeth/Tongue Lip-Sync!
+  function speakActorLine(actor, customLine = null, emotionId = null) {
     if (!actor) return;
-    const spotMatch = STUDIO_SPOTS.find((s) => Math.hypot(s.x - actor.x, s.z - actor.z) < 0.7);
-    const line = buildAuditionLine(actor.charDef, spotMatch?.label || 'Velvet Studio');
+    const emo = emotionId || actor.emotion || 'happy';
+    const line = customLine || buildPersonalityLine(actor, 'audition');
+    const emoDef = STUDIO_EMOTIONS.find((e) => e.id === emo);
+    const estMs = Math.max(2600, Math.min(8200, line.length * 64));
     actor.lastLine = line;
-    actor.speakingUntil = performance.now() + 4200;
+    actor.speakingUntil = performance.now() + estMs;
     setSubtitle(`🎙️ ${actor.charDef.name}: "${line}"`);
+    appendChatLog(actor.charDef.name.split(' ')[0], line);
+
     if (voice.enabled) {
+      const vCharId = actor.charDef.voiceCharId || actor.charDef.id;
       try {
-        voice.speak(line, actor.charDef.voiceCharId || actor.charDef.id, { interrupt: true });
+        voice.speak(vCharId, line, {
+          force: true,
+          emotionOverride: emoDef?.voiceEmo || actor.profile?.personality?.voiceEmo || 'joyful_excited',
+          onStatus: (active) => {
+            actor.voiceLive = Boolean(active);
+            if (active) actor.speakingUntil = Math.max(actor.speakingUntil, performance.now() + estMs);
+          },
+          onDone: () => {
+            actor.voiceLive = false;
+            actor.speakingUntil = 0;
+          }
+        });
       } catch {}
     }
+  }
+
+  // Natural Language Bilingual (EN + DE) Director Order & Chat Parser!
+  function executeDirectorCommand(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return;
+    appendChatLog('🎬 You', text);
+    const low = text.toLowerCase();
+    const lang = detectSpokenTextLanguage(text, 'en');
+
+    // Determine target actor(s): specific star by first name, "all/everyone", or currently selected star!
+    let targets = [actors[selectedSlot] || actors[0]];
+    if (/\b(all|everyone|everybody|alle|zusammen|all 3|all three)\b/i.test(low)) {
+      targets = [...actors];
+    } else {
+      const named = actors.find((a) => {
+        const first = String(a.charDef?.name || '').split(' ')[0].toLowerCase();
+        return first.length >= 3 && low.includes(first);
+      });
+      if (named) {
+        selectedSlot = named.slotIdx;
+        targets = [named];
+      }
+    }
+
+    const actions = [];
+    let orderedEmotion = null;
+
+    targets.forEach((act) => {
+      // 1. Emotions (support full English & German word stems like surprised/smiling/blushing/flirting!)
+      if (/\b(happy|smil\w*|grin\w*|laugh\w*|joy\w*|cheerful|lächel\w*|lächle|lach\w*|fröhlich|glücklich)\b/i.test(low)) {
+        act.emotion = 'happy'; orderedEmotion = 'happy'; actions.push('smiling brightly');
+      } else if (/\b(flirt\w*|wink\w*|sexy|teas\w*|charm\w*|seduc\w*|zwinker\w*)\b/i.test(low)) {
+        act.emotion = 'flirty'; orderedEmotion = 'flirty'; actions.push('giving a flirty wink');
+      } else if (/\b(surpris\w*|shock\w*|gasp\w*|wow|amaz\w*|überrasch\w*|erschreck\w*)\b/i.test(low)) {
+        act.emotion = 'surprised'; orderedEmotion = 'surprised'; actions.push('acting surprised');
+      } else if (/\b(angr\w*|mad|fierce\w*|glar\w*|furious|drama\w*|wütend|böse|zornig)\b/i.test(low)) {
+        act.emotion = 'angry'; orderedEmotion = 'angry'; actions.push('channeling fierce intensity');
+      } else if (/\b(shy\w*|blush\w*|cute|bashful|schüchtern|rot)\b/i.test(low)) {
+        act.emotion = 'shy'; orderedEmotion = 'shy'; actions.push('blushing shyly');
+      } else if (/\b(sad\w*|cry\w*|heartbreak\w*|melanchol\w*|traurig|wein\w*)\b/i.test(low)) {
+        act.emotion = 'sad'; orderedEmotion = 'sad'; actions.push('getting emotional');
+      } else if (/\b(confident|boss|proud|cool|diva|selbstbewusst|stolz)\b/i.test(low)) {
+        act.emotion = 'confident'; orderedEmotion = 'confident'; actions.push('locking in confident star energy');
+      } else if (/\b(calm\w*|neutral|relax\w*|ruhig|entspann\w*)\b/i.test(low)) {
+        act.emotion = 'neutral'; orderedEmotion = 'neutral'; actions.push('staying calm and poised');
+      }
+
+      // 2. Locations & Movement
+      if (/\b(couch|sofa|sit|setz)\b/i.test(low)) {
+        const seat = /\bleft|links\b/i.test(low) ? STUDIO_SPOTS[0] : /\bright|rechts\b/i.test(low) ? STUDIO_SPOTS[2] : STUDIO_SPOTS[1];
+        sendActorToSpot(act, seat);
+        if (/\blounge|relax|lean\b/i.test(low)) { act.arrivedPose = 'couch_lounge'; act.pose = 'couch_lounge'; }
+        actions.push(`heading to ${seat.label}`);
+      } else if (/\b(spotlight|center|middle|front|come here|komm her|mitte|rampe)\b/i.test(low)) {
+        sendActorToSpot(act, STUDIO_SPOTS[3]);
+        actions.push('stepping into the Spotlight');
+      } else if (/\b(camera|mark|photo|kamera)\b/i.test(low) && !/\bface\b/i.test(low)) {
+        sendActorToSpot(act, STUDIO_SPOTS[4]);
+        actions.push('hitting the Camera Mark');
+      } else if (/\b(script|rehearse mark|drehbuch)\b/i.test(low)) {
+        sendActorToSpot(act, STUDIO_SPOTS[5]);
+        actions.push('moving to the Script Mark');
+      }
+
+      if (/\b(turn around|spin|dreh dich um)\b/i.test(low)) {
+        act.targetYaw = normAngle(act.targetYaw + Math.PI);
+        actions.push('turning around');
+      } else if (/\b(turn left|links dreh)\b/i.test(low)) {
+        act.targetYaw = normAngle(act.targetYaw - 0.85);
+        actions.push('turning left');
+      } else if (/\b(turn right|rechts dreh)\b/i.test(low)) {
+        act.targetYaw = normAngle(act.targetYaw + 0.85);
+        actions.push('turning right');
+      } else if (/\b(face me|look at me|face cam|schau mich an)\b/i.test(low)) {
+        act.targetYaw = cam.yaw;
+        act.dragPose.headYaw = 0;
+        act.dragPose.headPitch = 0;
+        actions.push('facing the camera');
+      }
+
+      // 3. Poses
+      if (/\b(wave|hi|hello|winke|winken)\b/i.test(low)) { act.pose = 'wave'; act.arrivedPose = 'wave'; actions.push('waving hello'); }
+      else if (/\b(peace|victory|v sign)\b/i.test(low)) { act.pose = 'peace'; act.arrivedPose = 'peace'; actions.push('flashing a peace sign'); }
+      else if (/\b(ballet|dance|tanz|grace)\b/i.test(low)) { act.pose = 'ballet'; act.arrivedPose = 'ballet'; actions.push('striking a dance pose'); }
+      else if (/\b(hero|fight|action|combat|power)\b/i.test(low) && !/\bcouture|outfit|wear\b/i.test(low)) { act.pose = 'hero'; act.arrivedPose = 'hero'; actions.push('striking an action stance'); }
+      else if (/\b(bow|curtsey|verbeug)\b/i.test(low)) { act.pose = 'bow'; act.arrivedPose = 'bow'; actions.push('giving a graceful curtsey'); }
+      else if (/\b(runway|model|spotlight pose|hip)\b/i.test(low)) { act.pose = 'spotlight'; act.arrivedPose = 'spotlight'; actions.push('hitting a runway pose'); }
+      else if (/\b(stand|aufsteh)\b/i.test(low)) { act.pose = 'standing'; act.arrivedPose = 'standing'; actions.push('standing tall'); }
+      else if (/\b(rehearse|read lines|proben)\b/i.test(low)) { act.pose = 'rehearse'; act.arrivedPose = 'rehearse'; actions.push('rehearsing lines'); }
+
+      // 4. Direct Limb Commands
+      if (/\b(hands up|arms up|raise.*hand|raise.*arm|hände hoch)\b/i.test(low)) {
+        act.dragPose.armLPitch = -2.2;
+        act.dragPose.armRPitch = -2.2;
+        act.dragPose.armLRoll = -0.35;
+        act.dragPose.armRRoll = 0.35;
+        actions.push('raising both hands');
+      } else if (/\b(reset pose|reset limb|relax arms)\b/i.test(low)) {
+        act.dragPose = makeEmptyDragPose();
+        actions.push('resetting limbs');
+      }
+
+      // 5. Outfits (always SFW clothed!)
+      if (/\b(sundress|floral|summer dress|sommerkleid)\b/i.test(low)) { act.outfitId = 'sundress'; actions.push('wearing the Floral Sundress'); }
+      else if (/\b(blazer|chic|skirt|office|business)\b/i.test(low)) { act.outfitId = 'chic_blazer'; actions.push('wearing Chic Blazer & Skirt'); }
+      else if (/\b(gala|red carpet|evening|gown|abendkleid)\b/i.test(low)) { act.outfitId = 'gala'; actions.push('slipping into the Red Carpet Gala gown'); }
+      else if (/\b(plaid|jeans|denim|flannel|casual)\b/i.test(low)) { act.outfitId = 'street'; actions.push('switching to Plaid & Denim'); }
+      else if (/\b(action couture|tactical|boots|adventure)\b/i.test(low)) { act.outfitId = 'action'; actions.push('suiting up in Action Couture'); }
+      else if (/\b(royal|princess|queen|crown|königlich)\b/i.test(low)) { act.outfitId = 'royal'; actions.push('putting on Royal Couture'); }
+      else if (/\b(athleisure|sport|gym|workout)\b/i.test(low)) { act.outfitId = 'athleisure'; actions.push('switching to Athleisure'); }
+      else if (/\b(sweater|knit|cozy|lounge|pullover)\b/i.test(low)) { act.outfitId = 'lounge'; actions.push('getting cozy in Cable-Knit'); }
+      else if (/\b(signature|stage dress)\b/i.test(low)) { act.outfitId = 'signature'; actions.push('wearing the Signature Dress'); }
+
+      // 6. Hairstyles
+      if (/\b(ponytail|pferdeschwanz)\b/i.test(low)) { act.hairOverride = 'ponytail'; actions.push('styling a ponytail'); }
+      else if (/\b(braid|zöpf)\b/i.test(low)) { act.hairOverride = 'twin_braids'; actions.push('braiding hair'); }
+      else if (/\b(bun|dutt)\b/i.test(low)) { act.hairOverride = 'high_bun'; actions.push('tying a chic high bun'); }
+      else if (/\b(bob)\b/i.test(low)) { act.hairOverride = 'sleek_bob'; actions.push('rocking a sleek bob'); }
+      else if (/\b(long hair|waves|lang.*haar)\b/i.test(low)) { act.hairOverride = 'long_wavy'; actions.push('letting long silky waves down'); }
+      else if (/\b(curl|afro|locken)\b/i.test(low)) { act.hairOverride = 'curly_voluminous'; actions.push('showing natural voluminous curls'); }
+      else if (/\b(puffs)\b/i.test(low)) { act.hairOverride = 'afro_puffs'; actions.push('styling twin curly puffs'); }
+    });
+
+    const lead = targets[0];
+    let reply = '';
+    if (/\b(who are you|introduce|about yourself|where.*from|stell dich vor|erzähl)\b/i.test(low)) {
+      lead.emotion = 'happy';
+      reply = buildPersonalityLine(lead, 'intro', '', lang);
+    } else if (actions.length > 0) {
+      const uniq = Array.from(new Set(actions)).slice(0, 3).join(' & ');
+      reply = orderedEmotion && actions.length === 1
+        ? buildPersonalityLine(lead, 'emotion', orderedEmotion, lang)
+        : buildPersonalityLine(lead, 'order_ack', uniq.charAt(0).toUpperCase() + uniq.slice(1), lang);
+    } else if (/\b(beautiful|gorgeous|pretty|amazing|cute|hot|love you|awesome|great job|hübsch|schön|wunderschön|toll gemacht)\b/i.test(low)) {
+      lead.emotion = lead.profile?.personalityId === 'shy_sweet' ? 'shy' : 'happy';
+      reply = buildPersonalityLine(lead, 'compliment', '', lang);
+    } else {
+      reply = buildPersonalityLine(lead, 'audition', '', lang);
+    }
+
+    audio.playSpark();
+    renderControlsDeck();
+    speakActorLine(lead, reply, lead.emotion);
   }
 
   function swapActorCharacter(slotIdx, newChar) {
@@ -475,13 +823,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!act || !newChar) return;
     act.charDef = newChar;
     act.profile = createCharacter3dProfile(engine, newChar);
+    act.emotion = act.profile?.personality?.defaultEmotion || 'happy';
     act.hairOverride = 'auto';
     act.outfitId = 'signature';
+    act.dragPose = makeEmptyDragPose();
     pickerOpenForSlot = null;
     if (pickerOverlay) pickerOverlay.style.display = 'none';
     audio.playSpark();
-    setSubtitle(`✨ Loaded 3D model for ${newChar.name} (portrait-matched UV face, 3D hair & stage outfit)!`);
     renderControlsDeck();
+    speakActorLine(act, buildPersonalityLine(act, 'intro'), act.emotion);
   }
 
   function renderCastPicker() {
@@ -495,7 +845,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     pickerOverlay.style.display = 'block';
     pickerOverlay.innerHTML = `
       <div class="between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap;">
-        <strong style="color:#fde047;font-size:0.9rem;">🎭 Choose 3D Cast Star for Slot ${pickerOpenForSlot + 1} (${CHARACTERS.length} Total Characters)</strong>
+        <strong style="color:#fde047;font-size:0.9rem;">🎭 Choose 3D Cast Star for Slot ${pickerOpenForSlot + 1} (${CHARACTERS.length} Total Stars)</strong>
         <div class="row" style="gap:6px;">
           <input type="text" id="cs3d-picker-search" value="${esc(pickerQuery)}" placeholder="Search name, country, style..." style="padding:4px 9px;border-radius:8px;border:1px solid rgba(250,204,21,0.5);background:#120a20;color:#fff;font-size:0.78rem;width:210px;" />
           <button type="button" class="btn btn-gold btn-xs" id="cs3d-picker-rand">🎲 Random</button>
@@ -510,7 +860,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
               <img src="${esc(c.portrait || '')}" alt="${esc(c.name)}" style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;background:#1e132d;" onerror="this.style.visibility='hidden'" />
               <div style="min-width:0;flex:1;">
                 <div style="font-size:0.74rem;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.flag || '')} ${esc(c.name)}</div>
-                <div class="dim" style="font-size:0.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.role || c.archetype || '')}</div>
+                <div class="dim" style="font-size:0.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.origin || c.role || '')}</div>
               </div>
             </button>`
           )
@@ -534,46 +884,57 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     const curHair = act.hairOverride === 'auto' ? `Auto (${act.profile?.hairstyle || 'styled'})` : act.hairOverride;
 
     controlsDeck.innerHTML = `
-      <!-- Row 1: 3 Active Cast Member Cards + Swap Character & Random 3 -->
+      <!-- Row 1: 3 Active Cast Member Cards (with Personality, Heritage & Emotion!) -->
       <div class="row" style="gap:7px;flex-wrap:wrap;align-items:stretch;">
         ${actors
           .map((a, i) => {
             const isSel = i === selectedSlot;
+            const pers = a.profile?.personality;
+            const emoObj = STUDIO_EMOTIONS.find((e) => e.id === a.emotion);
             return `
-              <div class="mini-card row" data-cs3d-select-slot="${i}" style="flex:1;min-width:195px;gap:8px;align-items:center;padding:6px 9px;cursor:pointer;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,0.16)'};background:${isSel ? 'rgba(66,32,68,0.88)' : 'rgba(20,12,32,0.78)'};box-shadow:${isSel ? '0 0 14px rgba(250,204,21,0.32)' : 'none'};">
-                <img src="${esc(a.charDef.portrait || '')}" alt="${esc(a.charDef.name)}" style="width:40px;height:40px;border-radius:9px;object-fit:cover;border:1.5px solid ${isSel ? '#fde047' : 'rgba(255,255,255,0.2)'};" onerror="this.style.visibility='hidden'" />
+              <div class="mini-card row" data-cs3d-select-slot="${i}" style="flex:1;min-width:205px;gap:8px;align-items:center;padding:6px 9px;cursor:pointer;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,0.16)'};background:${isSel ? 'rgba(66,32,68,0.88)' : 'rgba(20,12,32,0.78)'};box-shadow:${isSel ? '0 0 14px rgba(250,204,21,0.32)' : 'none'};">
+                <img src="${esc(a.charDef.portrait || '')}" alt="${esc(a.charDef.name)}" style="width:42px;height:42px;border-radius:9px;object-fit:cover;border:1.5px solid ${isSel ? '#fde047' : 'rgba(255,255,255,0.2)'};" onerror="this.style.visibility='hidden'" />
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:0.78rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isSel ? '⭐ ' : ''}${esc(a.charDef.flag || '')} ${esc(a.charDef.name)}</div>
-                  <div class="dim" style="font-size:0.64rem;">Pose: ${esc(a.pose)} · Outfit: ${esc(STUDIO_SFW_OUTFITS.find((o) => o.id === a.outfitId)?.label || a.outfitId)}</div>
+                  <div style="font-size:0.63rem;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pers?.icon || '💫'} ${esc(pers?.label || 'Expressive')} · ${esc(a.profile?.heritageLabel || 'Star')}</div>
+                  <div class="dim" style="font-size:0.61rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${emoObj?.icon || '😊'} ${esc(emoObj?.label || a.emotion)} · ${esc(a.pose)} · ${esc(STUDIO_SFW_OUTFITS.find((o) => o.id === a.outfitId)?.label || a.outfitId)}</div>
                 </div>
                 <button type="button" class="btn btn-ghost btn-xs" data-cs3d-swap-slot="${i}" title="Swap Character Model">🔄 Cast</button>
               </div>`;
           })
           .join('')}
-        <button type="button" class="btn btn-primary btn-xs" id="cs3d-rand-trio" style="min-width:105px;">🎲 Random 3</button>
+        <button type="button" class="btn btn-primary btn-xs" id="cs3d-rand-trio" style="min-width:102px;">🎲 Random 3</button>
       </div>
 
-      <!-- Row 2: Move Selected Star to Room Spots + Turn + Audition Voice -->
+      <!-- Row 2: 8 Live Facial Emotions + Audition Voice Lip-Sync + Room Spots -->
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.80);border:1px solid rgba(255,255,255,0.12);">
+        <span class="dim" style="font-size:0.67rem;font-weight:800;">🎭 EMOTION:</span>
+        ${STUDIO_EMOTIONS.map(
+          (e) => `<button type="button" class="btn ${act.emotion === e.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-emotion="${e.id}">${e.icon} ${esc(e.label)}</button>`
+        ).join('')}
+        <span style="opacity:0.35;">|</span>
+        <button type="button" class="btn btn-primary btn-xs" id="cs3d-audition-line">🎙️ Speak + Lip-Sync [A]</button>
+      </div>
+
+      <!-- Row 3: Move Spots + 12 Studio Poses -->
       <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.78);border:1px solid rgba(255,255,255,0.12);">
-        <span class="dim" style="font-size:0.68rem;font-weight:800;">🚶 MOVE ${esc(act.charDef.name.split(' ')[0].toUpperCase())}:</span>
+        <span class="dim" style="font-size:0.67rem;font-weight:800;">🚶 SPOT:</span>
         ${STUDIO_SPOTS.map(
           (sp) => `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-spot="${sp.id}">${sp.icon} ${esc(sp.label)}</button>`
         ).join('')}
-        <span style="opacity:0.35;">|</span>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="-0.6">↺ Turn L</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="-0.6">↺</button>
         <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="face">👀 Face Cam</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="0.6">↻ Turn R</button>
-        <button type="button" class="btn btn-gold btn-xs" id="cs3d-audition-line">🎙️ Audition Line [A]</button>
-      </div>
-
-      <!-- Row 3: Poses + 5 Clothed SFW Outfits + 3D Hairstyle Selector -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.78);border:1px solid rgba(255,255,255,0.12);">
-        <span class="dim" style="font-size:0.68rem;font-weight:800;">🎭 POSE:</span>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="0.6">↻</button>
+        <span style="opacity:0.35;">|</span>
+        <span class="dim" style="font-size:0.67rem;font-weight:800;">💃 POSE (12):</span>
         ${STUDIO_POSES.map(
           (p) => `<button type="button" class="btn ${act.pose === p.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-pose="${p.id}">${p.icon} ${esc(p.label)}</button>`
         ).join('')}
-        <span style="opacity:0.35;">|</span>
-        <span class="dim" style="font-size:0.68rem;font-weight:800;">👗 OUTFIT:</span>
+      </div>
+
+      <!-- Row 4: 9 Feminine Clothed SFW Outfits + 10 3D Hairstyles -->
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.78);border:1px solid rgba(255,255,255,0.12);">
+        <span class="dim" style="font-size:0.67rem;font-weight:800;">👗 OUTFIT (9):</span>
         ${STUDIO_SFW_OUTFITS.map(
           (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
         ).join('')}
@@ -586,57 +947,180 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   renderControlsDeck();
 
   // =========================================================================
-  // INTERACTIVE 3D VIEWPORT POINTER CONTROLS (ORBIT DRAG + CLICK FLOOR TO MOVE + CLICK STAR TO SELECT)
+  // DIRECT 3D BODY-PART GRAB-AND-DRAG + 360° ORBIT + FLOOR WALK CONTROLS!
   // =========================================================================
   let pointerState = null;
+
+  function findHitBodyHandle(clientX, clientY) {
+    const rect = glCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const px = ((clientX - rect.left) / rect.width) * glCanvas.width;
+    const py = ((clientY - rect.top) / rect.height) * glCanvas.height;
+    const hitR = Math.max(24, (glCanvas.width / 1000) * 30);
+
+    // Check selected actor first so fine-posing their limbs/head/shoulders takes priority!
+    const order = [selectedSlot, ...actors.map((_, i) => i).filter((i) => i !== selectedSlot)];
+    let best = null;
+    let bestD = hitR;
+    const partKeys = ['head', 'handL', 'handR', 'shoulderL', 'shoulderR', 'footL', 'footR', 'torso'];
+
+    for (const idx of order) {
+      const a = actors[idx];
+      if (!a?.lastHandles) continue;
+      for (const pk of partKeys) {
+        const w = a.lastHandles[pk];
+        if (!w) continue;
+        const proj = engine.project(w[0], pk === 'head' ? w[1] + 0.115 : w[1], w[2]);
+        if (!proj) continue;
+        const d = Math.hypot(proj.x - px, proj.y - py);
+        if (d < bestD) {
+          bestD = d;
+          best = { actorIdx: idx, part: pk };
+        }
+      }
+      if (best && idx === selectedSlot) break;
+    }
+    return best;
+  }
 
   const onCanvasDown = (e) => {
     if (pickerOpenForSlot !== null) return;
     e.preventDefault();
-    glCanvas.style.cursor = 'grabbing';
-    pointerState = {
-      id: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      lastX: e.clientX,
-      lastY: e.clientY,
-      moved: false
-    };
+    const hitHandle = showHandles ? findHitBodyHandle(e.clientX, e.clientY) : null;
+    if (hitHandle) {
+      selectedSlot = hitHandle.actorIdx;
+      autoOrbit = false;
+      glCanvas.style.cursor = 'grabbing';
+      pointerState = {
+        id: e.pointerId,
+        mode: 'drag_part',
+        actorIdx: hitHandle.actorIdx,
+        part: hitHandle.part,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false
+      };
+      setSubtitle(`✋ Grabbed ${actors[hitHandle.actorIdx].charDef.name.split(' ')[0]}'s ${HANDLE_LABELS[hitHandle.part] || hitHandle.part} — drag to pose or move!`);
+      renderControlsDeck();
+    } else {
+      glCanvas.style.cursor = 'grabbing';
+      pointerState = {
+        id: e.pointerId,
+        mode: 'orbit',
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false
+      };
+    }
     try { glCanvas.setPointerCapture(e.pointerId); } catch {}
   };
 
   const onCanvasMove = (e) => {
-    if (!pointerState || e.pointerId !== pointerState.id) return;
+    if (!pointerState) {
+      if (showHandles && pickerOpenForSlot === null) {
+        hoveredHandle = findHitBodyHandle(e.clientX, e.clientY);
+        glCanvas.style.cursor = hoveredHandle ? 'pointer' : 'grab';
+      }
+      return;
+    }
+    if (e.pointerId !== pointerState.id) return;
     const dx = e.clientX - pointerState.lastX;
     const dy = e.clientY - pointerState.lastY;
-    if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) > 6) {
+    if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) > 5) {
       pointerState.moved = true;
       autoOrbit = false;
     }
-    if (pointerState.moved) {
+
+    if (pointerState.mode === 'drag_part' && pointerState.moved) {
+      const act = actors[pointerState.actorIdx];
+      const dp = act?.dragPose;
+      const part = pointerState.part;
+      if (act && dp) {
+        if (part === 'torso') {
+          // Drag whole character smoothly across the studio floor or right onto the velvet couch!
+          const eye = getCameraEye();
+          const hit = screenToFloorPoint(glCanvas, e.clientX, e.clientY, eye, [cam.targetX, cam.targetY, cam.targetZ], 48, 0);
+          if (hit) {
+            const nx = clamp(hit.x, -3.5, 3.5);
+            const nz = clamp(hit.z, -2.15, 2.35);
+            act.x = nx;
+            act.z = nz;
+            act.targetX = nx;
+            act.targetZ = nz;
+            if (nz < -1.55 && Math.abs(nx) < 1.85) {
+              act.pose = 'seated';
+              act.arrivedPose = 'seated';
+            } else if (act.pose === 'seated' || act.pose === 'couch_lounge') {
+              act.pose = 'standing';
+              act.arrivedPose = 'standing';
+            }
+          }
+        } else if (part === 'head') {
+          dp.headYaw = clamp(dp.headYaw + dx * 0.011, -1.15, 1.15);
+          dp.headPitch = clamp(dp.headPitch + dy * 0.009, -0.65, 0.72);
+        } else if (part === 'shoulderL' || part === 'shoulderR') {
+          dp.torsoYaw = clamp(dp.torsoYaw + dx * 0.009, -0.85, 0.85);
+          dp.torsoRoll = clamp(dp.torsoRoll + dx * 0.005, -0.45, 0.45);
+          dp.torsoPitch = clamp(dp.torsoPitch + dy * 0.008, -0.45, 0.65);
+        } else if (part === 'handL') {
+          dp.armLPitch = clamp(dp.armLPitch + dy * 0.014, -2.85, 1.35);
+          dp.armLRoll = clamp(dp.armLRoll + dx * 0.012, -1.65, 0.75);
+          dp.elbowL = clamp(dp.elbowL - dy * 0.007, -2.1, 0.3);
+        } else if (part === 'handR') {
+          dp.armRPitch = clamp(dp.armRPitch + dy * 0.014, -2.85, 1.35);
+          dp.armRRoll = clamp(dp.armRRoll + dx * 0.012, -0.75, 1.65);
+          dp.elbowR = clamp(dp.elbowR - dy * 0.007, -2.1, 0.3);
+        } else if (part === 'footL') {
+          dp.legLPitch = clamp(dp.legLPitch + dy * 0.012, -1.65, 1.05);
+          dp.legLRoll = clamp(dp.legLRoll + dx * 0.010, -0.85, 0.45);
+          dp.kneeL = clamp(dp.kneeL - dy * 0.006, 0, 1.85);
+        } else if (part === 'footR') {
+          dp.legRPitch = clamp(dp.legRPitch + dy * 0.012, -1.65, 1.05);
+          dp.legRRoll = clamp(dp.legRRoll + dx * 0.010, -0.45, 0.85);
+          dp.kneeR = clamp(dp.kneeR - dy * 0.006, 0, 1.85);
+        }
+      }
+    } else if (pointerState.mode === 'orbit' && pointerState.moved) {
       cam.goalYaw -= dx * 0.0085;
-      cam.goalPitch = clamp(cam.goalPitch + dy * 0.006, 0.04, 0.85);
+      cam.goalPitch = clamp(cam.goalPitch + dy * 0.006, 0.03, 0.85);
     }
+
     pointerState.lastX = e.clientX;
     pointerState.lastY = e.clientY;
   };
 
   const onCanvasUp = (e) => {
     if (!pointerState || e.pointerId !== pointerState.id) return;
-    const wasTap = !pointerState.moved;
+    const prev = pointerState;
     pointerState = null;
     glCanvas.style.cursor = 'grab';
-    if (!wasTap || paused) return;
+    if (paused) return;
 
-    // 1. Check if the player clicked directly on one of the 3 3D characters!
+    if (prev.mode === 'drag_part' && prev.moved) {
+      const act = actors[prev.actorIdx];
+      if (act) {
+        const cleanPart = (HANDLE_LABELS[prev.part] || prev.part).replace(/^[^\w]+/, '').trim().toLowerCase();
+        speakActorLine(act, buildPersonalityLine(act, 'drag', cleanPart), act.emotion);
+        renderControlsDeck();
+      }
+      return;
+    }
+
+    if (prev.moved) return;
+
+    // Tap on a character selects them!
     const rect = glCanvas.getBoundingClientRect();
     const px = ((e.clientX - rect.left) / Math.max(1, rect.width)) * glCanvas.width;
     const py = ((e.clientY - rect.top) / Math.max(1, rect.height)) * glCanvas.height;
     let pickedActor = -1;
     let bestD = 58;
     actors.forEach((a, i) => {
-      const pTop = engine.project(a.x, a.pose === 'seated' ? 1.15 : 1.55, a.z);
-      const pMid = engine.project(a.x, a.pose === 'seated' ? 0.72 : 0.95, a.z);
+      const pTop = engine.project(a.x, (a.pose === 'seated' || a.pose === 'couch_lounge') ? 1.15 : 1.55, a.z);
+      const pMid = engine.project(a.x, (a.pose === 'seated' || a.pose === 'couch_lounge') ? 0.72 : 0.95, a.z);
       [pTop, pMid].forEach((pt) => {
         if (!pt) return;
         const d = Math.hypot(pt.x - px, pt.y - py);
@@ -650,12 +1134,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       selectedSlot = pickedActor;
       audio.playClick();
       if (cam.followActive) applyCameraPreset('closeup');
-      setSubtitle(`⭐ Selected ${actors[selectedSlot].charDef.name} — click anywhere on the floor or a couch spot to move!`);
+      setSubtitle(`⭐ Selected ${actors[selectedSlot].charDef.name} — grab any golden limb point to pose, or talk to them below!`);
       renderControlsDeck();
       return;
     }
 
-    // 2. Otherwise intersect ray with studio floor y=0 and walk the selected character there!
+    // Tap empty floor to walk selected character there
     const eye = getCameraEye();
     const hit = screenToFloorPoint(glCanvas, e.clientX, e.clientY, eye, [cam.targetX, cam.targetY, cam.targetZ], 48, 0);
     if (hit) {
@@ -663,7 +1147,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const clampedZ = clamp(hit.z, -2.2, 2.3);
       const act = actors[selectedSlot];
       if (act) {
-        // Snap smoothly onto couch seat if clicked right on the sofa zone!
         if (clampedZ < -1.55 && Math.abs(clampedX) < 1.85) {
           const seatSpot = clampedX < -0.5 ? STUDIO_SPOTS[0] : clampedX > 0.5 ? STUDIO_SPOTS[2] : STUDIO_SPOTS[1];
           sendActorToSpot(act, seatSpot);
@@ -684,7 +1167,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   const onWheel = (e) => {
     e.preventDefault();
-    cam.goalDist = clamp(cam.goalDist + Math.sign(e.deltaY) * 0.45, 1.75, 8.8);
+    cam.goalDist = clamp(cam.goalDist + Math.sign(e.deltaY) * 0.45, 1.05, 8.8);
   };
 
   glCanvas.addEventListener('pointerdown', onCanvasDown);
@@ -693,9 +1176,51 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   glCanvas.addEventListener('pointercancel', onCanvasUp);
   glCanvas.addEventListener('wheel', onWheel, { passive: false });
 
+  // Director Chat Form + Optional Microphone Speech Recognition
+  const onChatSubmit = (e) => {
+    e.preventDefault();
+    if (!chatInput) return;
+    const val = chatInput.value.trim();
+    if (!val) return;
+    chatInput.value = '';
+    executeDirectorCommand(val);
+  };
+  chatForm?.addEventListener('submit', onChatSubmit);
+
+  let activeRec = null;
+  const startMicOrder = () => {
+    if (!hasSpeechRec) return;
+    try {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (activeRec) { try { activeRec.stop(); } catch {} activeRec = null; return; }
+      const rec = new SR();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      activeRec = rec;
+      setSubtitle('🎤 Listening for your voice direction...');
+      rec.onresult = (ev) => {
+        const spoken = ev.results?.[0]?.[0]?.transcript || '';
+        if (spoken) executeDirectorCommand(spoken);
+      };
+      rec.onerror = () => { activeRec = null; };
+      rec.onend = () => { activeRec = null; };
+      rec.start();
+    } catch {}
+  };
+
   // Delegated UI clicks inside Studio card
   const onRootClick = (e) => {
     const t = e.target;
+    if (t.closest('#cs3d-mic-btn')) {
+      startMicOrder();
+      return;
+    }
+    const quickBtn = t.closest('[data-cs3d-quick]');
+    if (quickBtn) {
+      executeDirectorCommand(quickBtn.getAttribute('data-cs3d-quick'));
+      return;
+    }
     const camBtn = t.closest('[data-cs3d-cam]');
     if (camBtn) {
       audio.playClick();
@@ -709,12 +1234,31 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       setSubtitle(autoOrbit ? '🔄 Smooth 360° Studio Auto-Orbit ON!' : '🎥 Studio Auto-Orbit paused.');
       return;
     }
+    if (t.closest('#cs3d-handles-btn')) {
+      showHandles = !showHandles;
+      audio.playClick();
+      if (handlesBtn) {
+        handlesBtn.textContent = showHandles ? '✋ Grab Limbs: ON' : '✋ Grab Limbs: OFF';
+        handlesBtn.className = `btn ${showHandles ? 'btn-gold' : 'btn-ghost'} btn-xs`;
+      }
+      setSubtitle(showHandles ? '✋ Grab any glowing limb/head/shoulder/torso point in 3D to pose or drag!' : '🎥 3D Pose Handles hidden — drag anywhere to orbit camera.');
+      return;
+    }
+    if (t.closest('#cs3d-reset-limbs')) {
+      const act = actors[selectedSlot];
+      if (act) {
+        act.dragPose = makeEmptyDragPose();
+        audio.playClick();
+        setSubtitle(`♻️ Reset custom limb offsets for ${act.charDef.name}!`);
+      }
+      return;
+    }
     if (t.closest('#cs3d-zoom-in')) {
-      cam.goalDist = clamp(cam.goalDist - 0.65, 1.75, 8.8);
+      cam.goalDist = clamp(cam.goalDist - 0.55, 1.05, 8.8);
       return;
     }
     if (t.closest('#cs3d-zoom-out')) {
-      cam.goalDist = clamp(cam.goalDist + 0.65, 1.75, 8.8);
+      cam.goalDist = clamp(cam.goalDist + 0.55, 1.05, 8.8);
       return;
     }
     const swapBtn = t.closest('[data-cs3d-swap-slot]');
@@ -757,13 +1301,27 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (actors[idx]) {
           actors[idx].charDef = c;
           actors[idx].profile = createCharacter3dProfile(engine, c);
+          actors[idx].emotion = actors[idx].profile?.personality?.defaultEmotion || 'happy';
           actors[idx].hairOverride = 'auto';
-          actors[idx].outfitId = 'signature';
+          actors[idx].outfitId = idx === 1 ? 'signature' : idx === 0 ? 'sundress' : 'chic_blazer';
+          actors[idx].dragPose = makeEmptyDragPose();
         }
       });
       audio.playSpark();
       setSubtitle(`🎲 Cast refreshed: ${actors.map((a) => a.charDef.name.split(' ')[0]).join(', ')}!`);
       renderControlsDeck();
+      return;
+    }
+    const emoBtn = t.closest('[data-cs3d-emotion]');
+    if (emoBtn) {
+      const act = actors[selectedSlot];
+      const eid = emoBtn.getAttribute('data-cs3d-emotion');
+      if (act && eid) {
+        act.emotion = eid;
+        audio.playClick();
+        renderControlsDeck();
+        speakActorLine(act, buildPersonalityLine(act, 'emotion', eid), eid);
+      }
       return;
     }
     const spotBtn = t.closest('[data-cs3d-spot]');
@@ -779,6 +1337,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act) {
         if (val === 'face') {
           act.targetYaw = cam.yaw;
+          act.dragPose.headYaw = 0;
         } else {
           act.targetYaw = normAngle(act.targetYaw + Number(val));
         }
@@ -787,7 +1346,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       return;
     }
     if (t.closest('#cs3d-audition-line')) {
-      speakAuditionLine(actors[selectedSlot]);
+      speakActorLine(actors[selectedSlot]);
       return;
     }
     const poseBtn = t.closest('[data-cs3d-pose]');
@@ -830,7 +1389,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   };
   root.addEventListener('click', onRootClick);
 
-  // Universal `≡ Menu [Start]` with Voices & Music toggles!
   const unbindQol = bindMgQolToolbar(root, {
     gameId: 'arcade_casting_studio_3d',
     gameTitle: '🎬🛋️ 3D Casting Studio Lounge',
@@ -841,7 +1399,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     onRestart: () => mountCastingStudio3dGame(root, opts)
   });
 
-  // Xbox / PS5 Controller support inside 3D Studio
   gamepad.setMinigameHandler((btn) => {
     if (paused) return;
     if (btn === 'LB') {
@@ -853,7 +1410,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       audio.playClick();
       renderControlsDeck();
     } else if (btn === 'A') {
-      speakAuditionLine(actors[selectedSlot]);
+      speakActorLine(actors[selectedSlot]);
     } else if (btn === 'X') {
       const act = actors[selectedSlot];
       const idx = STUDIO_SFW_OUTFITS.findIndex((o) => o.id === act.outfitId);
@@ -883,7 +1440,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   function drawStudioRoom(t) {
     const M = ensureCharacter3dMeshes(engine);
 
-    // 1. Polished Hardwood Studio Floor with Planar Reflections!
     engine.drawPart('planeHi', 0, 0, 0, 0, 0, 0, 12.5, 1, 10.5, {
       color: [0.96, 0.92, 0.88, 1],
       texKey: 'cs_floor',
@@ -893,7 +1449,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       planarRefl: 0.42
     });
 
-    // 2. Plush Woven Studio Rug with subtle Fractal Displacement Relief
     engine.drawPart('planeHi', 0, 0.012, -0.45, 0, 0, 0, 5.4, 1, 3.8, {
       color: [1, 1, 1, 1],
       texKey: 'cs_rug',
@@ -902,7 +1457,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       displacement: 0.008
     });
 
-    // 3. Back & Side Slatted Acoustic Studio Walls + Ceiling Trim
     engine.drawPart('box', 0, 2.4, -3.55, 0, 0, 0, 11.8, 4.8, 0.25, {
       color: [0.92, 0.88, 0.96, 1],
       texKey: 'cs_wall',
@@ -922,7 +1476,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       roughness: 0.76
     });
 
-    // 4. Backstage Draped Velvet Curtains with subtle Flow Map shimmer
     [-3.85, 3.85].forEach((cx) => {
       engine.drawPart('box', cx, 2.25, -3.32, 0, 0, 0, 2.35, 4.45, 0.22, {
         color: [0.36, 0.07, 0.18, 1],
@@ -932,7 +1485,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       });
     });
 
-    // 5. Glowing Neon Studio Wall Marquee Sign (Emissive + Bloom!)
     engine.drawPart('box', 0, 2.92, -3.36, 0, 0, 0, 3.6, 0.86, 0.12, {
       color: [1, 1, 1, 1],
       texKey: 'cs_marquee',
@@ -940,30 +1492,25 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       roughness: 0.2
     });
 
-    // 6. Iconic 3-Seater Tufted Velvet Studio Sofa (Center Back at z = -2.25)
     const velvetCol = [0.46, 0.08, 0.20, 1];
     const velvetHi = [0.54, 0.11, 0.24, 1];
     const woodDark = [0.18, 0.10, 0.06, 1];
     const brassCol = [0.88, 0.72, 0.34, 1];
 
-    // Sofa frame plinth & tapered legs
     engine.drawPart('box', 0, 0.22, -2.25, 0, 0, 0, 3.65, 0.18, 1.05, { color: woodDark, roughness: 0.45 });
     [[-1.68, -2.65], [1.68, -2.65], [-1.68, -1.85], [1.68, -1.85]].forEach(([lx, lz]) => {
       engine.drawPart('cyl', lx, 0.08, lz, 0, 0, 0, 0.08, 0.16, 0.08, { color: brassCol, roughness: 0.28, metalness: 0.75 });
     });
 
-    // 3 Sculpted Tufted Seat Cushions + 3 Sculpted Backrest Cushions!
     [-1.12, 0.0, 1.12].forEach((sx) => {
       engine.drawPart(M.cushion, sx, 0.42, -2.18, 0, 0, 0, 1.08, 0.86, 1.06, { color: velvetHi, roughness: 0.72 });
       engine.drawPart(M.cushion, sx, 0.88, -2.62, -0.18, 0, 0, 1.08, 1.65, 0.44, { color: velvetCol, roughness: 0.76 });
     });
-    // Rolled Sofa Armrests + Accent Gold Throw Pillows
     [-1.78, 1.78].forEach((ax) => {
       engine.drawPart(M.cushion, ax, 0.62, -2.25, 0, 0, 0, 0.34, 1.45, 1.15, { color: velvetCol, roughness: 0.74 });
       engine.drawPart(M.cushion, ax * 0.82, 0.72, -2.35, 0.15, ax > 0 ? -0.35 : 0.35, 0, 0.42, 0.82, 0.24, { color: [0.88, 0.68, 0.28, 1], roughness: 0.62 });
     });
 
-    // 7. Modern Walnut & Marble Coffee Table + Script Stack
     engine.drawPart('box', 0, 0.44, -0.82, 0, 0, 0, 1.85, 0.07, 0.82, {
       color: [0.95, 0.93, 0.92, 1],
       texKey: 'cs_marble',
@@ -973,20 +1520,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     [[-0.78, -1.12], [0.78, -1.12], [-0.78, -0.52], [0.78, -0.52]].forEach(([tx, tz]) => {
       engine.drawPart('cyl', tx, 0.22, tz, 0, 0, 0, 0.045, 0.44, 0.045, { color: brassCol, roughness: 0.25, metalness: 0.8 });
     });
-    // Casting scripts & clapperboard on table
     engine.drawPart('box', -0.34, 0.49, -0.80, 0, 0.18, 0, 0.32, 0.03, 0.42, { color: [0.96, 0.94, 0.90, 1], roughness: 0.85 });
     engine.drawPart('box', 0.36, 0.50, -0.86, 0, -0.22, 0, 0.28, 0.04, 0.22, { color: [0.10, 0.10, 0.14, 1], roughness: 0.4 });
     engine.drawPart('box', 0.36, 0.53, -0.94, 0, -0.22, 0, 0.28, 0.03, 0.04, { color: [0.96, 0.96, 0.98, 1], roughness: 0.3 });
 
-    // 8. Twin Hollywood Softbox Spotlights on Tripods + Emissive Lamps!
     const metalDark = [0.14, 0.15, 0.19, 1];
     [[-3.6, -1.15, 0.72], [3.6, -1.15, -0.72]].forEach(([sx, sz, sYaw]) => {
-      // Tripod stand pole & 3 legs
       engine.drawPart('cyl', sx, 1.35, sz, 0, 0, 0, 0.05, 2.55, 0.05, { color: metalDark, roughness: 0.32, metalness: 0.78 });
       [0, 2.1, 4.2].forEach((a) => {
         engine.drawPart('cyl', sx + Math.cos(a) * 0.24, 0.38, sz + Math.sin(a) * 0.24, Math.sin(a) * 0.42, 0, -Math.cos(a) * 0.42, 0.035, 0.85, 0.035, { color: metalDark, roughness: 0.35, metalness: 0.75 });
       });
-      // Softbox housing + bright glowing diffuser!
       engine.drawPart('box', sx, 2.58, sz, 0.28, sYaw, 0, 0.76, 0.62, 0.26, { color: metalDark, roughness: 0.45, metalness: 0.5 });
       engine.drawPart('box', sx + Math.sin(sYaw) * 0.14, 2.55, sz + Math.cos(sYaw) * 0.14, 0.28, sYaw, 0, 0.68, 0.54, 0.04, {
         color: [1.0, 0.95, 0.82, 1],
@@ -995,7 +1538,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       });
     });
 
-    // 9. Cinema Camera on Tripod (Front-Right facing Couch) + Glowing REC LED
     const camX = 2.65, camZ = 1.85;
     engine.drawPart('cyl', camX, 0.72, camZ, 0, 0, 0, 0.05, 1.44, 0.05, { color: metalDark, roughness: 0.35, metalness: 0.75 });
     engine.drawPart('box', camX, 1.48, camZ, 0, -0.78, 0, 0.34, 0.26, 0.46, { color: [0.12, 0.13, 0.16, 1], roughness: 0.32, metalness: 0.62 });
@@ -1005,7 +1547,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       emissive: Math.sin(t * 5) > 0 ? 2.1 : 0.4
     });
 
-    // 10. Alpha-Masked Potted Monstera Studio Plant (Back Left Corner)
     const px = -3.15, pz = -2.45;
     engine.drawPart('cyl', px, 0.26, pz, 0, 0, 0, 0.42, 0.52, 0.34, { color: [0.76, 0.66, 0.54, 1], roughness: 0.62 });
     for (let i = 0; i < 6; i++) {
@@ -1019,7 +1560,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       });
     }
 
-    // 11. Animated Floor Destination Marker Ring
     if (floorRing && floorRing.life > 0) {
       const sc = 0.55 + (1 - floorRing.life) * 0.65;
       engine.drawPart('plane', floorRing.x, 0.032, floorRing.z, 0, t * 2.5, 0, sc, 1, sc, {
@@ -1031,7 +1571,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
 
   // =========================================================================
-  // MAIN 60FPS STUDIO LOOP
+  // MAIN 60FPS STUDIO LOOP WITH REAL-TIME LIP-SYNC & 3D POSE HANDLES!
   // =========================================================================
   let rafId = 0;
   let lastTs = performance.now();
@@ -1058,9 +1598,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     resizeCanvases();
 
     const t = ts * 0.001;
+    const nowMs = performance.now();
 
     if (!paused) {
-      // Smooth Xbox Left-Stick movement for active character + Right-Stick orbit!
       const gp = gamepad.getState ? gamepad.getState(0) : null;
       if (gp) {
         const lx = Math.abs(gp.lx || 0) > 0.18 ? gp.lx : 0;
@@ -1081,15 +1621,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (rx || ry) {
           autoOrbit = false;
           cam.goalYaw -= rx * 1.9 * dt;
-          cam.goalPitch = clamp(cam.goalPitch + ry * 1.2 * dt, 0.04, 0.85);
+          cam.goalPitch = clamp(cam.goalPitch + ry * 1.2 * dt, 0.03, 0.85);
         }
       }
 
-      if (autoOrbit) {
-        cam.goalYaw += dt * 0.34;
-      }
+      if (autoOrbit) cam.goalYaw += dt * 0.34;
 
-      // Update all 3 characters (smooth walking + turning + arrival pose!)
       actors.forEach((a) => {
         const dx = a.targetX - a.x;
         const dz = a.targetZ - a.z;
@@ -1113,6 +1650,17 @@ export function mountCastingStudio3dGame(container, opts = {}) {
             renderControlsDeck();
           }
         }
+
+        // Real-time WebAudio voice waveform + smooth syllable lip-sync!
+        const vCharId = a.charDef.voiceCharId || a.charDef.id;
+        const audioLip = voice.getLipSyncLevel ? voice.getLipSyncLevel(vCharId) : 0;
+        const isSpk = a.voiceLive || nowMs < a.speakingUntil || audioLip > 0.02;
+        const targetLip = audioLip > 0.02
+          ? audioLip
+          : isSpk
+            ? Math.max(0.08, Math.min(0.95, 0.42 + 0.34 * Math.sin(t * 16.5 + a.slotIdx) + 0.22 * Math.sin(t * 27.0)))
+            : 0;
+        a.smoothLip += (targetLip - a.smoothLip) * Math.min(1, dt * 20);
       });
 
       if (cam.followActive) {
@@ -1120,7 +1668,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (act) {
           cam.goalTX = act.x;
           cam.goalTZ = act.z;
-          cam.goalTY = act.pose === 'seated' ? 1.14 : 1.48;
+          cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : 1.50;
         }
       }
 
@@ -1137,7 +1685,6 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (floorRing.life <= 0) floorRing = null;
       }
 
-      // Gentle ambient golden spotlight dust motes!
       if (Math.random() < 0.16 && engine.emitParticle) {
         engine.emitParticle({
           x: (Math.random() - 0.5) * 6.5,
@@ -1157,18 +1704,17 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     const eye = getCameraEye();
     engine.beginFrame(eye, [cam.targetX, cam.targetY, cam.targetZ], {
       fovDeg: 48,
-      near: 0.18,
+      near: 0.16,
       far: 60,
       clearRgb: [0.08, 0.05, 0.12]
     });
 
     drawStudioRoom(t);
 
-    // Draw all 3 articulated 3D cast models!
-    const nowMs = performance.now();
     const headMarkers = [];
     actors.forEach((a, idx) => {
       if (!a.profile) return;
+      const isSpk = a.voiceLive || nowMs < a.speakingUntil || a.smoothLip > 0.06;
       const metrics = drawDetailedCharacter3D(engine, a.profile, {
         x: a.x,
         y: 0,
@@ -1178,64 +1724,115 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         walkPhase: a.walkPhase,
         speedRatio: a.speedRatio,
         pose: a.pose,
+        emotion: a.emotion,
+        lipSync: a.smoothLip,
         outfitId: a.outfitId,
         hairOverride: a.hairOverride,
-        speaking: nowMs < a.speakingUntil,
-        selected: idx === selectedSlot
+        speaking: isSpk,
+        selected: idx === selectedSlot,
+        dragPose: a.dragPose
       });
-      headMarkers.push({ actor: a, idx, y: metrics.headWorldY + 0.18 });
+      a.lastHandles = metrics.handles;
+      headMarkers.push({ actor: a, idx, y: metrics.headWorldY + 0.18, isSpk });
     });
 
     engine.endFrame();
 
-    // Crisp 2D projected nameplates above each 3D character (vertically staggered slightly to prevent overlap on sofa!)
+    // 2D Projected Nameplates + Interactive 3D Body Grab Handles!
     hudCtx.clearRect(0, 0, hudCanvas.width, hudCanvas.height);
     const scaleTxt = Math.max(1, hudCanvas.width / 1000);
-    headMarkers.forEach(({ actor, idx, y }) => {
+
+    // Draw sleek golden grab rings on selected character's head, shoulders, hands, torso & feet!
+    if (showHandles) {
+      const selAct = actors[selectedSlot];
+      if (selAct?.lastHandles) {
+        const activePart = pointerState?.mode === 'drag_part' && pointerState.actorIdx === selectedSlot
+          ? pointerState.part
+          : hoveredHandle?.actorIdx === selectedSlot
+            ? hoveredHandle.part
+            : null;
+        Object.entries(selAct.lastHandles).forEach(([pk, pos]) => {
+          // Place the Head grab handle gracefully at the top crown so it never covers eyes/nose/mouth on Face Close-Up!
+          const hy = pk === 'head' ? pos[1] + 0.115 : pos[1];
+          const p = engine.project(pos[0], hy, pos[2]);
+          if (!p) return;
+          const isHot = activePart === pk;
+          const rad = (isHot ? 11 : 6.5) * scaleTxt;
+          hudCtx.beginPath();
+          hudCtx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+          hudCtx.fillStyle = isHot ? 'rgba(250, 204, 21, 0.52)' : 'rgba(250, 204, 21, 0.16)';
+          hudCtx.fill();
+          hudCtx.lineWidth = (isHot ? 2.4 : 1.4) * scaleTxt;
+          hudCtx.strokeStyle = isHot ? '#fef08a' : 'rgba(250, 204, 21, 0.58)';
+          hudCtx.stroke();
+          if (isHot) {
+            const lbl = HANDLE_LABELS[pk] || pk;
+            hudCtx.font = `800 ${Math.round(11 * scaleTxt)}px system-ui, sans-serif`;
+            const tw = hudCtx.measureText(lbl).width + 12 * scaleTxt;
+            const th = 19 * scaleTxt;
+            hudCtx.fillStyle = 'rgba(15, 8, 28, 0.88)';
+            hudCtx.beginPath();
+            hudCtx.roundRect(p.x - tw * 0.5, p.y - rad - th - 4 * scaleTxt, tw, th, 8 * scaleTxt);
+            hudCtx.fill();
+            hudCtx.fillStyle = '#fde047';
+            hudCtx.textAlign = 'center';
+            hudCtx.textBaseline = 'middle';
+            hudCtx.fillText(lbl, p.x, p.y - rad - th * 0.5 - 4 * scaleTxt);
+          }
+        });
+      }
+    }
+
+    headMarkers.forEach(({ actor, idx, y, isSpk }) => {
+      // During Face Close-Up, hide background stars' nameplates so they never overlap the close-up star's face!
+      if (cam.followActive && idx !== selectedSlot) return;
       const p = engine.project(actor.x, y + (idx === 1 ? 0.18 : 0.02), actor.z);
       if (!p) return;
       const isSel = idx === selectedSlot;
-      const isSpk = nowMs < actor.speakingUntil;
-      const label = `${isSel ? '⭐ ' : ''}${actor.charDef.name.split(' ')[0]}${isSpk ? ' 🎙️' : ''}`;
+      const emoObj = STUDIO_EMOTIONS.find((e) => e.id === actor.emotion);
+      const label = `${isSel ? '⭐ ' : ''}${actor.charDef.name.split(' ')[0]} ${emoObj?.icon || ''}${isSpk ? ' 🎙️' : ''}`;
       hudCtx.font = `800 ${Math.round(12 * scaleTxt)}px system-ui, sans-serif`;
-      const tw = hudCtx.measureText(label).width;
-      const padX = 8 * scaleTxt;
-      const boxH = 20 * scaleTxt;
-      const bx = p.x - tw * 0.5 - padX;
-      const by = p.y - boxH;
-      hudCtx.fillStyle = isSel ? 'rgba(62, 26, 58, 0.88)' : 'rgba(14, 10, 26, 0.72)';
-      hudCtx.strokeStyle = isSel ? '#facc15' : 'rgba(255,255,255,0.28)';
+      const tw = hudCtx.measureText(label).width + 16 * scaleTxt;
+      const th = 22 * scaleTxt;
+      const bx = p.x - tw * 0.5;
+      const by = p.y - th * 0.5;
+      hudCtx.fillStyle = isSel ? 'rgba(42, 18, 56, 0.88)' : 'rgba(12, 8, 22, 0.72)';
+      hudCtx.strokeStyle = isSel ? '#facc15' : 'rgba(255, 255, 255, 0.25)';
       hudCtx.lineWidth = 1.5 * scaleTxt;
       hudCtx.beginPath();
-      hudCtx.roundRect(bx, by, tw + padX * 2, boxH, 999);
+      hudCtx.roundRect(bx, by, tw, th, 10 * scaleTxt);
       hudCtx.fill();
       hudCtx.stroke();
-      hudCtx.fillStyle = isSel ? '#fef08a' : '#f1f5f9';
+      hudCtx.fillStyle = isSel ? '#fef08a' : '#f8fafc';
       hudCtx.textAlign = 'center';
       hudCtx.textBaseline = 'middle';
-      hudCtx.fillText(label, p.x, by + boxH * 0.5 + 0.5);
+      hudCtx.fillText(label, p.x, p.y);
     });
   }
 
   rafId = requestAnimationFrame(frame);
 
-  activeCleanup = () => {
+  const cleanup = () => {
+    if (disposed) return;
     disposed = true;
-    if (rafId) cancelAnimationFrame(rafId);
-    gamepad.setMinigameHandler(null);
-    if (typeof unbindQol === 'function') unbindQol();
+    cancelAnimationFrame(rafId);
+    try { activeRec?.stop?.(); } catch {}
     glCanvas.removeEventListener('pointerdown', onCanvasDown);
     glCanvas.removeEventListener('pointermove', onCanvasMove);
     glCanvas.removeEventListener('pointerup', onCanvasUp);
     glCanvas.removeEventListener('pointercancel', onCanvasUp);
     glCanvas.removeEventListener('wheel', onWheel);
+    chatForm?.removeEventListener('submit', onChatSubmit);
     root.removeEventListener('click', onRootClick);
-    try { engine.dispose(); } catch {}
-    releaseGameOrientation({ immediate: true });
+    try { unbindQol?.(); } catch {}
+    gamepad.setMinigameHandler(null);
+    try { engine?.dispose?.(); } catch {}
+    releaseGameOrientation();
+    onFinish({ completed: true });
   };
 
-  root.querySelector('#cs3d-exit-btn')?.addEventListener('click', () => {
-    cleanupCastingStudio3d();
-    onFinish({ completed: true });
-  });
+  activeCleanup = cleanup;
+  const exitBtn = root.querySelector('#cs3d-exit-btn');
+  if (exitBtn) exitBtn.addEventListener('click', cleanup, { once: true });
+  return cleanup;
 }
