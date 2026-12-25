@@ -1652,15 +1652,21 @@ class CharacterVoiceEngine {
 
   // Splits scene prose into alternating Intense American Narrator + Dialect Character Dialogue segments
   // and tags EVERY segment with its detected (or explicitly requested) emotional prosody!
-  buildSegments(charId, rawText, { quotesOnly = false, emotionOverride = null, fast = false } = {}) {
+  buildSegments(charId, rawText, { quotesOnly = false, emotionOverride = null, fast = false, charDef = null } = {}) {
     if (!rawText) return [];
     const cleaned = String(rawText)
       .replace(/\*/g, '')
       .replace(/[—–…]/g, ', ')
       .replace(/\.{2,}/g, ', ');
 
+    const charObj = charDef || (typeof charId === 'object' && charId !== null ? charId : null);
+    const charIdStr = typeof charId === 'object' && charId !== null
+      ? String(charId.voiceCharId || charId.id || 'elena')
+      : String(charId || '');
+    const isExplicitNarrator = !charIdStr || charIdStr.toLowerCase() === 'narrator';
+
     const overrideEmo = emotionOverride && EMOTION_PROSODY[emotionOverride] ? EMOTION_PROSODY[emotionOverride] : null;
-    const baseCharProfile = this.resolveProfile(charId);
+    const baseCharProfile = this.resolveProfile(charObj || charIdStr);
     const segments = [];
     const regex = /["“]([^"”]+)["”]/g;
     let lastIdx = 0;
@@ -1672,15 +1678,15 @@ class CharacterVoiceEngine {
       if (!quotesOnly && this.mode === 'full' && narration) {
         const nEmo = detectSpeechEmotion(narration, { contextText: rawText, role: 'narrator' });
         const nLangProf = ensureVoiceMatchesTextLanguage(NARRATOR_PROFILE, narration, 'narrator');
-        segments.push({ role: 'narrator', charId, text: narration, emotion: nEmo, profile: applyEmotionToProfile(nLangProf, nEmo, { fast }), lang: nLangProf._detectedLang === 'de' ? 'de-DE' : 'en-US', fast });
+        segments.push({ role: 'narrator', charId: charIdStr, text: narration, emotion: nEmo, profile: applyEmotionToProfile(nLangProf, nEmo, { fast }), lang: nLangProf._detectedLang === 'de' ? 'de-DE' : 'en-US', fast });
       }
       if (quote) {
         const rawCEmo = overrideEmo || detectSpeechEmotion(quote, { contextText: narration || rawText, role: 'character' });
-        const cEmo = clampEmotionForFriendMode(baseCharProfile?.isHarley ? EMOTION_PROSODY.harley_manic : rawCEmo, charId);
-        const cLangProf = ensureVoiceMatchesTextLanguage(baseCharProfile, quote, charId);
+        const cEmo = clampEmotionForFriendMode(baseCharProfile?.isHarley ? EMOTION_PROSODY.harley_manic : rawCEmo, charObj || charIdStr);
+        const cLangProf = ensureVoiceMatchesTextLanguage(baseCharProfile, quote, charObj || charIdStr);
         segments.push({
           role: 'character',
-          charId,
+          charId: charIdStr,
           text: quote,
           emotion: cEmo,
           profile: applyEmotionToProfile(cLangProf, cEmo, { fast }),
@@ -1692,27 +1698,25 @@ class CharacterVoiceEngine {
     }
 
     const tail = cleaned.slice(lastIdx).trim();
-    if (!quotesOnly && this.mode === 'full' && tail) {
+    // Only treat unquoted trailing prose as Narrator if the text actually mixed quotes + narration OR caller explicitly asked for narrator!
+    if (!quotesOnly && this.mode === 'full' && tail && (lastIdx > 0 || isExplicitNarrator)) {
       const tEmo = detectSpeechEmotion(tail, { contextText: rawText, role: 'narrator' });
       const tLangProf = ensureVoiceMatchesTextLanguage(NARRATOR_PROFILE, tail, 'narrator');
-      segments.push({ role: 'narrator', charId, text: tail, emotion: tEmo, profile: applyEmotionToProfile(tLangProf, tEmo, { fast }), lang: tLangProf._detectedLang === 'de' ? 'de-DE' : 'en-US', fast });
+      segments.push({ role: 'narrator', charId: charIdStr, text: tail, emotion: tEmo, profile: applyEmotionToProfile(tLangProf, tEmo, { fast }), lang: tLangProf._detectedLang === 'de' ? 'de-DE' : 'en-US', fast });
     }
 
-    // Fallback if a line had no quotation marks at all:
-    // Whenever a character ID was passed (not 'narrator'), speak in THAT CHARACTER'S OWN VOICE
-    // rather than falling back to the deep male narrator!
+    // Plain character dialogue (no quotation marks): ALWAYS speak in THAT CHARACTER'S OWN VOICE (never the deep male narrator)!
     if (segments.length === 0 && cleaned.trim()) {
-      const isExplicitNarrator = !charId || String(charId).toLowerCase() === 'narrator';
       const useChar = !isExplicitNarrator || quotesOnly || this.mode === 'quotes';
       const role = useChar ? 'character' : 'narrator';
       const rawFEmo = (useChar && overrideEmo) || detectSpeechEmotion(cleaned.trim(), { role });
       const fEmo = useChar
-        ? clampEmotionForFriendMode(baseCharProfile?.isHarley ? EMOTION_PROSODY.harley_manic : rawFEmo, charId)
+        ? clampEmotionForFriendMode(baseCharProfile?.isHarley ? EMOTION_PROSODY.harley_manic : rawFEmo, charObj || charIdStr)
         : rawFEmo;
-      const baseP = ensureVoiceMatchesTextLanguage(useChar ? baseCharProfile : NARRATOR_PROFILE, cleaned.trim(), useChar ? charId : 'narrator');
+      const baseP = ensureVoiceMatchesTextLanguage(useChar ? baseCharProfile : NARRATOR_PROFILE, cleaned.trim(), useChar ? (charObj || charIdStr) : 'narrator');
       segments.push({
         role,
-        charId,
+        charId: charIdStr,
         text: cleaned.trim(),
         emotion: fEmo,
         profile: applyEmotionToProfile(baseP, fEmo, { fast }),
@@ -1852,6 +1856,16 @@ class CharacterVoiceEngine {
               chainTail.connect(panner);
               panner.connect(gainNode);
               gainNode.connect(ctx.destination);
+              // Tap live HTML5 audio stream into shared AnalyserNode for real-time 3D lip-sync!
+              try {
+                if (!this.lipAnalyser || this.lipAnalyser.context !== ctx) {
+                  this.lipAnalyser = ctx.createAnalyser();
+                  this.lipAnalyser.fftSize = 256;
+                  this.lipAnalyser.smoothingTimeConstant = 0.48;
+                  this._lipData = new Uint8Array(this.lipAnalyser.fftSize);
+                }
+                gainNode.connect(this.lipAnalyser);
+              } catch {}
               if (channel) {
                 channel.mediaSource = mediaSource;
                 channel.eqNodes = eqNodes;
@@ -2021,8 +2035,8 @@ class CharacterVoiceEngine {
     }
     if (!isSpeaking) return 0;
 
-    // Sample live WebAudio voice waveform amplitude when neural TTS buffer is playing!
-    if (this.lipAnalyser && this._lipData && this.currentSource) {
+    // Sample live WebAudio voice waveform amplitude when neural TTS is playing (HTML5 or WebAudio buffer!)
+    if (this.lipAnalyser && this._lipData && (this.currentSource || this.currentAudioEl)) {
       try {
         this.lipAnalyser.getByteTimeDomainData(this._lipData);
         let sumSq = 0;
@@ -2493,16 +2507,18 @@ class CharacterVoiceEngine {
       pan = VOICE_PAN_RANGE.CENTER,
       sfxCue = 'center_story',
       allowAutoVary = false,
+      charDef = null,
       onStatus = null,
       onDone = null,
       _prefetched = null
     } = {}
   ) {
     if (!this.enabled && !force) return false;
-    const finalRawText = allowAutoVary ? freshenOverplayedSpeech(rawText, { charId, allowAutoVary: true }) : rawText;
-    const segments = _prefetched?.segments || this.buildSegments(charId, finalRawText, { quotesOnly, emotionOverride, fast });
+    const resolvedId = typeof charId === 'object' && charId !== null ? (charId.voiceCharId || charId.id || 'elena') : charId;
+    const finalRawText = allowAutoVary ? freshenOverplayedSpeech(rawText, { charId: resolvedId, allowAutoVary: true }) : rawText;
+    const segments = _prefetched?.segments || this.buildSegments(charDef || charId, finalRawText, { quotesOnly, emotionOverride, fast, charDef });
     if (segments.length === 0) return false;
-    return this._enqueueOrPlay({ dedupKey: String(finalRawText || '').trim(), queueTag, priority, pan, sfxCue, charId, segments, onStatus, onDone });
+    return this._enqueueOrPlay({ dedupKey: String(finalRawText || '').trim(), queueTag, priority, pan, sfxCue, charId: resolvedId, segments, onStatus, onDone });
   }
 
   // Consistent Multilingual Neural Voice Resolver for Velvet Dream Companion Chat (DE & EN!)

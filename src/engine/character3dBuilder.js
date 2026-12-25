@@ -1712,6 +1712,8 @@ export function drawDetailedCharacter3D(engine, profile, {
   speaking = false,
   selected = false,
   dragPose = null,
+  landSquish = 0,
+  effortLevel = 0.65,
   scale = 1.0
 } = {}) {
   const M = ensureCharacter3dMeshes(engine);
@@ -1720,7 +1722,8 @@ export function drawDetailedCharacter3D(engine, profile, {
   const pal = getOutfitPalette(profile, outfitId);
   const hairStyle = hairOverride && hairOverride !== 'auto' ? hairOverride : profile.hairstyle;
   const dp = dragPose || {};
-  const persSway = profile.personality?.idleSway || 1.0;
+  const effortBoost = 0.8 + Math.max(0, Math.min(1, effortLevel)) * 0.45;
+  const persSway = (profile.personality?.idleSway || 1.0) * effortBoost;
   const useCurvy = fem && (profile.curveScale || 1.0) >= 1.08;
 
   const skinCol = [profile.skin[0], profile.skin[1], profile.skin[2], 1];
@@ -1748,12 +1751,40 @@ export function drawDetailedCharacter3D(engine, profile, {
   const stride = Math.sin(walkPhase) * Math.min(1, speedRatio);
   const walkBob = Math.abs(Math.cos(walkPhase)) * Math.min(1, speedRatio) * 0.042;
 
-  // Ground contact shadow + golden selection ring
-  engine.drawPart('plane', x, 0.022, z, 0, 0, 0, 1.05 * s, 1, 1.05 * s, {
-    color: [0.02, 0.015, 0.03, 0.54],
+  // Dynamic Directional Soft Shadows + Altitude-Aware Gravity Shadow & Drop Ring!
+  const alt = Math.max(0, y);
+  const shadowFade = Math.max(0.18, 1.0 - alt * 0.36);
+  const shadowSpread = 1.0 + alt * 0.42;
+  // 1. Primary elongated Hollywood Softbox Directional Shadow (cast opposite sunDir [0.34, 0.84, 0.54])
+  const shOffX = -0.34 - alt * 0.28;
+  const shOffZ = -0.52 - alt * 0.38;
+  const shLen = (isSeated ? 1.05 : 1.68) * s * shadowSpread;
+  const shWid = 0.86 * s * shadowSpread;
+  engine.drawPart('plane', x + shOffX, 0.019, z + shOffZ, 0, 0.56, 0, shWid, 1, shLen, {
+    color: [0.015, 0.01, 0.028, 0.44 * shadowFade],
     roughness: 1.0,
     alphaMask: 1.0
   });
+  // 2. Soft Secondary Rim-Light Fill Shadow (cast opposite second studio softbox)
+  engine.drawPart('plane', x + 0.24 + alt * 0.16, 0.018, z - 0.32 - alt * 0.20, 0, -0.48, 0, 0.72 * s * shadowSpread, 1, 1.15 * s * shadowSpread, {
+    color: [0.02, 0.012, 0.035, 0.24 * shadowFade],
+    roughness: 1.0,
+    alphaMask: 1.0
+  });
+  // 3. Direct Under-Body Ambient Occlusion Contact Shadow
+  engine.drawPart('plane', x, 0.022, z, 0, 0, 0, 1.08 * s * shadowSpread, 1, 1.02 * s * shadowSpread, {
+    color: [0.01, 0.008, 0.02, 0.62 * shadowFade],
+    roughness: 1.0,
+    alphaMask: 1.0
+  });
+  // 4. Airborne Gravity Drop Target Ring when lifted above floor!
+  if (alt > 0.06) {
+    engine.drawPart('plane', x, 0.026, z, 0, time * 2.2, 0, 0.72 * s, 1, 0.72 * s, {
+      color: [0.38, 0.88, 1.0, 0.65],
+      emissive: 1.1,
+      alphaMask: 2.0
+    });
+  }
   if (selected) {
     const pulse = 1.08 + Math.sin(time * 4.5) * 0.07;
     engine.drawPart('plane', x, 0.028, z, 0, time * 0.8, 0, 1.25 * s * pulse, 1, 1.25 * s * pulse, {
@@ -1763,18 +1794,19 @@ export function drawDetailedCharacter3D(engine, profile, {
     });
   }
 
-  let pelvisY = isSeated ? 0.50 : 0.89 + walkBob;
-  let rootPitch = isSeated ? (pose === 'couch_lounge' ? -0.18 : -0.07) : Math.min(1, speedRatio) * 0.06;
-  let hipSway = isSeated
+  const squishDrop = Math.max(0, landSquish) * 0.085;
+  let pelvisY = (isSeated ? 0.50 : 0.89 + walkBob) - squishDrop;
+  let rootPitch = (isSeated ? (pose === 'couch_lounge' ? -0.18 : -0.07) : Math.min(1, speedRatio) * 0.06) + (dp.hipPitch || 0) + squishDrop * 0.8;
+  let hipSway = (isSeated
     ? (pose === 'couch_lounge' ? 0.12 : 0)
     : Math.sin(walkPhase) * Math.min(1, speedRatio) * 0.045 +
       (pose === 'spotlight' ? 0.095 : pose === 'ballet' ? -0.07 : pose === 'shy_pose' ? 0.05 : 0) +
-      Math.sin(time * 1.4) * 0.016 * persSway;
+      Math.sin(time * 1.4) * 0.016 * persSway) + (dp.hipRoll || 0);
   if (pose === 'bow') {
-    pelvisY = 0.82;
-    rootPitch = 0.34;
+    pelvisY = 0.82 - squishDrop;
+    rootPitch = 0.34 + (dp.hipPitch || 0);
   } else if (pose === 'hero') {
-    pelvisY = 0.85;
+    pelvisY = 0.85 - squishDrop;
   }
 
   mat4.fromTRS(_mRoot, x, y + pelvisY, z, rootPitch, yaw, hipSway, s, s, s);
@@ -1795,24 +1827,42 @@ export function drawDetailedCharacter3D(engine, profile, {
     0,
     0.0,
     0,
-    baseTorsoPitch + (dp.torsoPitch || 0),
-    baseTorsoYaw + (dp.torsoYaw || 0),
+    baseTorsoPitch + (dp.torsoPitch || 0) + (dp.chestPitch || 0),
+    baseTorsoYaw + (dp.torsoYaw || 0) + (dp.chestYaw || 0),
     baseTorsoRoll + (dp.torsoRoll || 0),
     1,
     1 + breath,
     1
   );
 
+  // 16 Interactive 3D Touch & Pose Handle Positions (live world XYZ!)
   const handles = {
-    torso: matPos(_mTorso),
+    waist: matPos(_mTorso),
+    chest: [x, y + pelvisY + 0.44 * s, z],
+    hipL: [x - 0.14 * s, y + pelvisY + 0.10 * s, z],
+    hipR: [x + 0.14 * s, y + pelvisY + 0.10 * s, z],
+    neck: [x, y + pelvisY + 0.66 * s, z],
     head: [x, y + pelvisY + 0.78 * s, z],
+    chin: [x, y + pelvisY + 0.72 * s, z],
     shoulderL: [x, y + pelvisY + 0.55 * s, z],
     shoulderR: [x, y + pelvisY + 0.55 * s, z],
-    handL: [x, y + pelvisY + 0.2 * s, z],
-    handR: [x, y + pelvisY + 0.2 * s, z],
+    elbowL: [x, y + pelvisY + 0.35 * s, z],
+    elbowR: [x, y + pelvisY + 0.35 * s, z],
+    handL: [x, y + pelvisY + 0.20 * s, z],
+    handR: [x, y + pelvisY + 0.20 * s, z],
+    kneeL: [x, y + pelvisY - 0.38 * s, z],
+    kneeR: [x, y + pelvisY - 0.38 * s, z],
     footL: [x, y + 0.1, z],
     footR: [x, y + 0.1, z]
   };
+  mulTRS(_mJoint, _mTorso, 0, 0.26, 0.02, 0, 0, 0, 1, 1, 1);
+  handles.waist = matPos(_mJoint);
+  mulTRS(_mJoint, _mTorso, 0, 0.44, 0.09, 0, 0, 0, 1, 1, 1);
+  handles.chest = matPos(_mJoint);
+  mulTRS(_mJoint, _mTorso, -0.155, 0.10, 0.02, 0, 0, 0, 1, 1, 1);
+  handles.hipL = matPos(_mJoint);
+  mulTRS(_mJoint, _mTorso, 0.155, 0.10, 0.02, 0, 0, 0, 1, 1, 1);
+  handles.hipR = matPos(_mJoint);
 
   // 1. HOURGLASS ANATOMICAL TORSO + FEMININE TAILORED CLOTHING (ALWAYS CLOTHED!)
   engine.drawMesh(fem ? (useCurvy ? M.torsoFCurvy : M.torsoF) : M.torsoM, _mTorso, skinMat);
@@ -1933,7 +1983,9 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.drawMesh(thighMesh, _mJoint, legsClothed ? botMat : skinMat);
     engine.drawChild('sphere', _mJoint, 0, -0.415, 0.008, 0, 0, 0, 0.095, 0.094, 0.095, legsClothed ? botMat : skinMat);
 
-    mulTRS(_mJoint2, _mJoint, 0, -0.415, 0, kneePitch, 0, 0, 1, 1, 1);
+    mulTRS(_mJoint2, _mJoint, 0, -0.415, 0, kneePitch + squishDrop * 2.2, 0, 0, 1, 1, 1);
+    if (side < 0) handles.kneeL = matPos(_mJoint2);
+    else handles.kneeR = matPos(_mJoint2);
     engine.drawMesh(calfMesh, _mJoint2, legsClothed ? botMat : skinMat);
 
     if (pal.boots === 'tall' || pal.boots === 'ankle') {
@@ -1955,6 +2007,15 @@ export function drawDetailedCharacter3D(engine, profile, {
       }
       if (side < 0) handles.footL = matPos(_mJoint);
       else handles.footR = matPos(_mJoint);
+    }
+    // Per-foot grounded AO shadow directly underneath each heel/boot!
+    if (!isSeated && alt < 0.85) {
+      const fPos = side < 0 ? handles.footL : handles.footR;
+      engine.drawPart('plane', fPos[0], 0.023, fPos[2], 0, yaw, 0, 0.26 * s, 1, 0.34 * s, {
+        color: [0.01, 0.008, 0.02, 0.48 * shadowFade],
+        roughness: 1.0,
+        alphaMask: 1.0
+      });
     }
   });
 
@@ -2065,6 +2126,8 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.drawChild('sphere', _mJoint, 0, -0.268, 0, 0, 0, 0, fem ? 0.068 : 0.084, fem ? 0.068 : 0.084, fem ? 0.068 : 0.084, fArmMat);
 
     mulTRS(_mJoint2, _mJoint, 0, -0.268, 0, elPitch, 0, 0, 1, 1, 1);
+    if (side < 0) handles.elbowL = matPos(_mJoint2);
+    else handles.elbowR = matPos(_mJoint2);
     engine.drawMesh(fArmMesh, _mJoint2, fArmMat);
 
     if (side < 0) {
@@ -2086,15 +2149,18 @@ export function drawDetailedCharacter3D(engine, profile, {
   });
 
   // 4. NECK + HERITAGE-MORPHED 3D HEAD + 8 EMOTIONS + OPENABLE MOUTH (TEETH & TONGUE!) + LIP-SYNC!
-  mulTRS(_mJoint, _mTorso, 0, 0.705, 0, 0, 0, 0, 1, 1, 1);
+  mulTRS(_mJoint, _mTorso, 0, 0.705, 0, (dp.neckPitch || 0), 0, (dp.neckRoll || 0), 1, 1, 1);
+  handles.neck = matPos(_mJoint);
   engine.drawMesh(M.neck, _mJoint, skinMat);
 
-  const emoHeadTilt = emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0;
+  const emoHeadTilt = (emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0) + (dp.neckRoll || 0);
   const emoHeadPitch = emotion === 'sad' ? 0.14 : emotion === 'shy' ? 0.09 : emotion === 'confident' ? -0.06 : 0;
-  const headNod = (speaking ? Math.sin(time * 9.0) * 0.048 : Math.sin(time * 1.3) * 0.020) + emoHeadPitch + (dp.headPitch || 0);
-  const headTurn = (pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.065 * persSway) + (dp.headYaw || 0);
+  const headNod = (speaking ? Math.sin(time * 9.0) * 0.048 : Math.sin(time * 1.3) * 0.020) + emoHeadPitch + (dp.headPitch || 0) + (dp.chinPitch || 0) + (dp.neckPitch || 0);
+  const headTurn = (pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.065 * persSway) + (dp.headYaw || 0) + (dp.chinYaw || 0);
   mulTRS(_mHead, _mTorso, 0, 0.782, 0.008, headNod, headTurn, emoHeadTilt, 1, 1, 1);
   handles.head = matPos(_mHead);
+  mulTRS(_mJoint, _mHead, 0, -0.072, 0.092, 0, 0, 0, 1, 1, 1);
+  handles.chin = matPos(_mJoint);
 
   const headMesh = getHeritageHeadMesh(engine, M, fem, profile.heritageId, profile.morph);
   engine.drawMesh(headMesh, _mHead, {
