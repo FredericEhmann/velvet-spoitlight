@@ -10961,6 +10961,41 @@ body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas > .mg-qol-wrap {
   margin: 0 !important;
   flex-shrink: 0 !important;
 }
+
+/* StarCraft 2 / Warcraft 3 RTS Shell: full flex-column fill so Topbar, Battlefield AND Bottom Minimap + Command Card are ALWAYS 100% visible! */
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas:has(#zerg-rts-shell) {
+  justify-content: flex-start !important;
+  align-items: stretch !important;
+  padding: 2px 4px !important;
+  gap: 2px !important;
+}
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas > .between:has(#zerg-switch-races-btn) {
+  display: none !important;
+}
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell {
+  width: 100% !important;
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  box-sizing: border-box !important;
+}
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .zerg-topbar {
+  padding-right: 112px !important;
+}
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .zerg-topbar,
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .zerg-cg-strip,
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .zerg-console,
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .rts-action-hud {
+  flex-shrink: 0 !important;
+}
+body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas #zerg-rts-shell .zerg-viewport-wrap {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
 body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas > .mg-qol-wrap .mg-cute-banter-strip,
 body.velvet-game-max-canvas .modal-card.velvet-game-max-canvas > .mg-qol-wrap .mg-online-coop-bar {
   display: none !important;

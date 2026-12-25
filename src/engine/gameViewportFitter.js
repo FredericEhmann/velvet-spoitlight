@@ -145,50 +145,58 @@ function applyFitNow() {
     card.classList.remove('velvet-game-max-dom');
 
     const { target, isWrapper } = resolveStageTarget(card, mainCanvas);
-    const parentBox = target.parentElement || card;
 
-    // Measure FIXED outer interior space (immune to resize feedback loops & works in 90deg virtual-landscape!)
-    const cardCs = getComputedStyle(card);
-    const padX = (parseFloat(cardCs.paddingLeft) || 0) + (parseFloat(cardCs.paddingRight) || 0);
-    const padY = (parseFloat(cardCs.paddingTop) || 0) + (parseFloat(cardCs.paddingBottom) || 0);
-    const gapY = parseFloat(cardCs.rowGap || cardCs.gap) || 0;
+    // Measure FIXED outer interior space by walking EVERY ancestor from `target` up to `card`!
+    // This guarantees nested shells like SC2/WC3 `.zerg-rts-shell` (with `.zerg-topbar`, `.zerg-cg-strip`,
+    // `.zerg-console` Minimap + Command Card, and `.rts-action-hud`) NEVER overflow or clip offscreen!
+    let usedW = 0;
+    let usedH = 0;
+    let cur = target;
+    while (cur && cur !== card) {
+      const parent = cur.parentElement;
+      if (!parent) break;
+      const pCs = getComputedStyle(parent);
+      const isCard = parent === card;
+      const pPadX =
+        (parseFloat(pCs.paddingLeft) || 0) +
+        (parseFloat(pCs.paddingRight) || 0) +
+        (isCard ? 0 : (parseFloat(pCs.borderLeftWidth) || 0) + (parseFloat(pCs.borderRightWidth) || 0));
+      const pPadY =
+        (parseFloat(pCs.paddingTop) || 0) +
+        (parseFloat(pCs.paddingBottom) || 0) +
+        (isCard ? 0 : (parseFloat(pCs.borderTopWidth) || 0) + (parseFloat(pCs.borderBottomWidth) || 0));
+      const pGapY = parseFloat(pCs.rowGap || pCs.gap) || 0;
+      // Never subtract `margin: auto` centering space from `target` (that would shrink the canvas on every re-fit pass!)
+      const curCs = getComputedStyle(cur);
+      const curMY =
+        cur === target
+          ? 0
+          : (parseFloat(curCs.marginTop) || 0) + (parseFloat(curCs.marginBottom) || 0);
+      usedW += pPadX;
+      usedH += pPadY + curMY;
 
-    // Sum exact heights of all visible in-flow siblings of the stage target inside `card`
-    const topContainer = isWrapper ? target : (() => {
-      let c = target;
-      while (c && c.parentElement && c.parentElement !== card) c = c.parentElement;
-      return c || target;
-    })();
-
-    let usedSiblingH = 0;
-    let visibleSiblingCount = 0;
-    for (const child of Array.from(card.children)) {
-      if (child === topContainer) continue;
-      if (!isElementVisible(child)) continue;
-      if (isFloatingOverlay(child)) continue;
-      const chCs = getComputedStyle(child);
-      const mh = (parseFloat(chCs.marginTop) || 0) + (parseFloat(chCs.marginBottom) || 0);
-      usedSiblingH += child.offsetHeight + mh;
-      visibleSiblingCount += 1;
-    }
-    usedSiblingH += visibleSiblingCount * gapY;
-
-    // If canvas is inside a sub-container that also has its own compact sibling bars, subtract those too
-    let innerExtraH = 0;
-    let innerPadX = 0;
-    if (parentBox !== card && !isWrapper) {
-      const pCs = getComputedStyle(parentBox);
-      innerPadX = (parseFloat(pCs.paddingLeft) || 0) + (parseFloat(pCs.paddingRight) || 0);
-      const pPadY = (parseFloat(pCs.paddingTop) || 0) + (parseFloat(pCs.paddingBottom) || 0);
-      innerExtraH += pPadY;
-      for (const sib of Array.from(parentBox.children)) {
-        if (sib === target || !isElementVisible(sib) || isFloatingOverlay(sib)) continue;
-        innerExtraH += sib.offsetHeight + 4;
+      const isRowFlex = pCs.display.includes('flex') && !pCs.flexDirection.startsWith('column');
+      let visSibs = 0;
+      for (const sib of Array.from(parent.children)) {
+        if (sib === cur || !isElementVisible(sib) || isFloatingOverlay(sib)) continue;
+        const sCs = getComputedStyle(sib);
+        if (isRowFlex) {
+          const sMX = (parseFloat(sCs.marginLeft) || 0) + (parseFloat(sCs.marginRight) || 0);
+          usedW += sib.offsetWidth + sMX;
+        } else {
+          const sMY = (parseFloat(sCs.marginTop) || 0) + (parseFloat(sCs.marginBottom) || 0);
+          usedH += sib.offsetHeight + sMY;
+          visSibs += 1;
+        }
       }
+      if (!isRowFlex && visSibs > 0) {
+        usedH += visSibs * pGapY;
+      }
+      cur = parent;
     }
 
-    const availW = Math.max(220, card.clientWidth - padX - innerPadX - 2);
-    const availH = Math.max(160, card.clientHeight - padY - usedSiblingH - innerExtraH - 2);
+    const availW = Math.max(220, card.clientWidth - usedW - 2);
+    const availH = Math.max(150, card.clientHeight - usedH - 2);
 
     const natW = Math.max(1, Number(mainCanvas.width) || 1280);
     const natH = Math.max(1, Number(mainCanvas.height) || 720);

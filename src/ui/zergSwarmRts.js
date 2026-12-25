@@ -988,13 +988,36 @@ function ensureZergStyles() {
       padding: 16px;
     }
     .zerg-end-overlay.show { display: flex; }
-    /* 📱🎮 PHONE & XBOX ACTION COMMANDER MODE (100% Auto-Base + Pure Army & Hero Spell Micro!) */
-    .zerg-rts-shell.action-cmd-mode .zerg-console,
+    /* 📱🎮 PHONE & XBOX ACTION COMMANDER MODE (100% Auto-Base + Pure Army & Hero Spell Micro + Compact Live Minimap!) */
     .zerg-rts-shell.action-cmd-mode .zerg-cg-strip,
+    .zerg-rts-shell.action-cmd-mode .zerg-console > .zerg-sel-panel,
+    .zerg-rts-shell.action-cmd-mode .zerg-console > .zerg-panel:last-child,
     .zerg-rts-shell.action-cmd-mode #zerg-f1-btn,
     .zerg-rts-shell.action-cmd-mode #zerg-hatch-btn,
     .zerg-rts-shell.action-cmd-mode #rts-wc3-hero-dock {
       display: none !important;
+    }
+    .zerg-rts-shell.action-cmd-mode .zerg-console {
+      position: absolute !important;
+      top: 44px;
+      right: 10px;
+      z-index: 8;
+      display: block !important;
+      margin: 0 !important;
+      pointer-events: auto;
+    }
+    .zerg-rts-shell.action-cmd-mode .zerg-minimap-box {
+      padding: 3px !important;
+      background: rgba(12, 6, 22, 0.82) !important;
+      border-color: rgba(168, 85, 247, 0.7) !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .zerg-rts-shell.action-cmd-mode .zerg-minimap-box > div {
+      display: none !important;
+    }
+    .zerg-rts-shell.action-cmd-mode #zerg-minimap-canvas {
+      width: 132px !important;
+      height: 96px !important;
     }
     .rts-action-hud {
       display: none;
@@ -11446,6 +11469,7 @@ function startLiveRtsMatch(container, opts = {}, raceSel = { p1: 'zerg', p2: 'ze
       showBanner('🛠️ Classic SC2/WC3 Full Basebuilding Mode restored!', false, '#67e8f9');
     }
     audio.playSpark();
+    try { window.dispatchEvent(new Event('resize')); } catch {}
   });
 
   // Phone Floating Virtual Stick for 360° Direct Army Steering!
