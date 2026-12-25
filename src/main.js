@@ -127,6 +127,7 @@ import { cleanupHearthstone2v2, mountHearthstone2v2Game } from './ui/hearthstone
 import { cleanupFifa3d, mountFifa3dGame } from './ui/fifa3dGame.js';
 import { cleanupWowDungeons3d, mountWowDungeons3d } from './ui/wowDungeons3d.js';
 import { cleanupSoulCalibur3d, mountSoulCalibur3dGame } from './ui/soulCalibur3dGame.js';
+import { cleanupCastingStudio3d, mountCastingStudio3dGame } from './ui/castingStudio3dGame.js';
 import { cleanupPettyUngodliness, mountPettyUngodlinessGame } from './ui/pettyUngodlinessGame.js';
 import { cleanupCreatureCrushDcg, mountCreatureCrushDcg } from './ui/creatureCrushDcgGame.js';
 import {
@@ -1569,6 +1570,7 @@ function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false }
   cleanupFifa3d();
   cleanupWowDungeons3d();
   cleanupSoulCalibur3d();
+  cleanupCastingStudio3d();
   cleanupPettyUngodliness();
   cleanupCreatureCrushDcg();
   cleanupBrickAndStrategyGames();
@@ -6721,6 +6723,7 @@ document.addEventListener('click', (e) => {
         else if (arcKind === 'arcade_sudoku_2v2') mountSudoku2v2(root, opts);
         else if (arcKind === 'arcade_chore_2v2') mountChoreRush2v2(root, opts);
         else if (arcKind === 'arcade_soulcalibur_3d') mountSoulCalibur3dGame(root, opts);
+        else if (arcKind === 'arcade_casting_studio_3d') mountCastingStudio3dGame(root, opts);
         else if (arcKind === 'arcade_petty_ungodliness') mountPettyUngodlinessGame(root, opts);
         else if (arcKind === 'arcade_creature_crush') mountCreatureCrushDcg(root, opts);
         else if (arcKind === 'fetzer_kart') mountFetzerKart2v2(root, opts);
@@ -6750,8 +6753,9 @@ document.addEventListener('click', (e) => {
 
       // Universal Live AI Ally Flirting & Voiced Opponent Reaction Bridge for ALL other games!
       // (Automatically steps aside if the mounted game started its own dedicated createAllyHypeSession!)
-      const LOBBY_SELF_FLIRT_GAMES = new Set(['arcade_magic_2v2', 'arcade_hearthstone_2v2', 'arcade_moba', 'arcade_mvc2', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_nba_hangtime_2v2', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_wow_3d', 'arcade_soulcalibur_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush']);
+      const LOBBY_SELF_FLIRT_GAMES = new Set(['arcade_magic_2v2', 'arcade_hearthstone_2v2', 'arcade_moba', 'arcade_mvc2', 'arcade_fifa_3d', 'arcade_gt_3d', 'arcade_f1_3d', 'arcade_nba_hangtime_2v2', 'arcade_rocket_league_3d', 'arcade_trackmania_3d', 'arcade_wow_3d', 'arcade_soulcalibur_3d', 'arcade_casting_studio_3d', 'arcade_petty_ungodliness', 'arcade_creature_crush']);
       const COOP_ONLY_NO_OPP_GAMES = new Set([
+        'arcade_casting_studio_3d',
         'arcade_ilonggo_lingo',
         'arcade_pacman_256',
         'arcade_mario_maker',

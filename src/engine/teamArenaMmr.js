@@ -1452,6 +1452,20 @@ export const DEVICE_GAME_CATALOG = [
     }
   },
   {
+    id: 'arcade_casting_studio_3d',
+    name: '3D Casting Studio Lounge (Interactive 3D Models · All Cast!)',
+    icon: '🎬🛋️',
+    category: 'family',
+    modeTag: '3D Cast Models · 360° Orbit · 3 Live Stars · Outfits & Poses',
+    desc: 'Interactive 3D Casting Studio Lounge featuring sculpted anatomical 3D models for EVERY character in the cast! Portrait-matched UV-mapped 3D heads, 9 true 3D hairstyles, 5 swappable clothed studio outfits, tufted velvet sofa, volumetric spotlights & click-to-move room directing for 3 stars at once!',
+    devices: { xbox: 'ideal', xbox2: 'ideal', kbMouse: 'ideal', touch: 'ideal' },
+    controlHint: {
+      xbox: 'L-Stick Walk Star · R-Stick Orbit 360° · [LB/RB] Switch Star · [A] Audition Line · [X] Outfit · [Y] Pose',
+      kbMouse: 'Click Star to Select · Click Studio Floor/Couch to Move · Drag 360° Orbit · Wheel Zoom',
+      touch: 'Tap Star · Tap Floor/Couch to Walk · Drag 360° Orbit · Switch 3D Outfits & Hair!'
+    }
+  },
+  {
     id: 'arcade_soulcalibur_3d',
     name: 'Velvet Calibur 3D (Dreamcast 1v1 & 2v2 · Taki, Cervantes!)',
     icon: '⚔️🔥',

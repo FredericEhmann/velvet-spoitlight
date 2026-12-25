@@ -54,6 +54,7 @@ import { cleanupMatchmakingModal } from './matchmakingModal.js';
 import { cleanupBrickAndStrategyGames } from './brickAndStrategyGames.js';
 import { cleanupChessSudokuChoreGames } from './chessSudokuChoreGames.js';
 import { cleanupSoulCalibur3d } from './soulCalibur3dGame.js';
+import { cleanupCastingStudio3d } from './castingStudio3dGame.js';
 import { cleanupPettyUngodliness } from './pettyUngodlinessGame.js';
 import { cleanupCreatureCrushDcg } from './creatureCrushDcgGame.js';
 import { cleanupBoggle2v2 } from './boggle2v2Game.js';
@@ -114,6 +115,7 @@ export function cleanupArcadeMinigame({ preserveMatch = false } = {}) {
   cleanupBrickAndStrategyGames();
   cleanupChessSudokuChoreGames();
   cleanupSoulCalibur3d();
+  cleanupCastingStudio3d();
   cleanupPettyUngodliness();
   cleanupCreatureCrushDcg();
   cleanupBoggle2v2();

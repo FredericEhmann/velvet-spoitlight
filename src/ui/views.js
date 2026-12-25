@@ -2318,6 +2318,7 @@ export function renderMinigameResultModal({
     arcade_sudoku_2v2: '🔢⚡ 2v2 Speed Sudoku Race',
     arcade_chore_2v2: '🧹✨ 2v2 Chore Rush Co-Op',
     arcade_soulcalibur_3d: '⚔️🔥 Velvet Calibur 3D (Dreamcast 1v1 & 2v2)',
+    arcade_casting_studio_3d: '🎬🛋️ 3D Casting Studio Lounge',
     arcade_petty_ungodliness: '🏛️✨ Petty Ungodliness (1v1 & 2v2)',
     arcade_creature_crush: '🎲💀 Creature Crush DCG (1v1 & 2v2)',
     arcade_vase_smasher: '🏺🌿 Vase Smasher Endless',

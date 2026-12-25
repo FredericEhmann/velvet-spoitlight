@@ -1747,16 +1747,19 @@ export class VelvetWebGL3D {
     groundColor = [0.22, 0.28, 0.22],
     fogColor = [0.16, 0.22, 0.34],
     fogStart = 95,
-    fogEnd = 360
+    fogEnd = 360,
+    noSeasonSnow = false
   } = {}) {
-    this._rawEnv = { sunDir, sunColor, skyColor, groundColor, fogColor, fogStart, fogEnd };
+    this._rawEnv = { sunDir, sunColor, skyColor, groundColor, fogColor, fogStart, fogEnd, noSeasonSnow };
     this._applySeasonEnvUniforms();
   }
 
   _applySeasonEnvUniforms() {
     const gl = this.gl;
     gl.useProgram(this.program);
-    const sEnv = applySeasonToWebGlEnv(this._rawEnv || {});
+    const sEnv = this._rawEnv?.noSeasonSnow
+      ? { ...this._rawEnv, seasonSnow: 0.0 }
+      : applySeasonToWebGlEnv(this._rawEnv || {});
     this.env = sEnv;
     gl.uniform3fv(this.loc.uSunDir, sEnv.sunDir);
     gl.uniform3fv(this.loc.uSunColor, sEnv.sunColor);

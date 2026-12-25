@@ -2,7 +2,7 @@
 // Caches the entire game shell, ES modules, CSS, and cast portraits/backdrops
 // so players can keep playing completely offline and auto-sync once back on the server network!
 
-const CACHE_NAME = 'velvet-spotlight-offline-v62';
+const CACHE_NAME = 'velvet-spotlight-offline-v63';
 
 const CORE_ASSETS = [
   '/',
@@ -108,6 +108,7 @@ const CORE_ASSETS = [
   '/src/engine/velvetAudioStudioEngine.js',
   '/src/engine/velvetVisualFx.js',
   '/src/engine/velvetWebGl3d.js',
+  '/src/engine/character3dBuilder.js',
   '/src/engine/gameViewportFitter.js',
   '/src/engine/hollywoodFx.js',
   '/src/engine/zimmerOrchestra.js',
@@ -144,6 +145,7 @@ const CORE_ASSETS = [
   '/src/ui/chessSudokuChoreGames.js',
   '/src/ui/realLifeTasksViews.js',
   '/src/ui/soulCalibur3dGame.js',
+  '/src/ui/castingStudio3dGame.js',
   '/src/ui/pettyUngodlinessGame.js',
   '/src/ui/creatureCrushDcgGame.js',
   '/src/ui/motorsport3dGame.js',

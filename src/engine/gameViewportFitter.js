@@ -20,7 +20,8 @@ const DYNAMIC_WEBGL_CANVAS_IDS = new Set([
   'rl-gl-canvas',
   'nbah-gl-canvas',
   'sc-gl-canvas',
-  'tm-gl-canvas'
+  'tm-gl-canvas',
+  'cs3d-gl-canvas'
 ]);
 
 const NON_GAME_MODAL_SELECTOR = [
@@ -33,7 +34,8 @@ const NON_GAME_MODAL_SELECTOR = [
   '.mlbb-draft-modal',
   '.hs2-select-root',
   '.mtg2-select-root',
-  '.mvc2-select-card'
+  '.mvc2-select-card',
+  '[data-casting-studio-3d]'
 ].join(',');
 
 function isElementVisible(el) {
