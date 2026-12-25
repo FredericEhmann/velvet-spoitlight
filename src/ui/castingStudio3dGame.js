@@ -106,9 +106,22 @@ function makeEmptyRagdoll() {
     legLPitch: 0, legLPitchV: 0,
     legRPitch: 0, legRPitchV: 0,
     kneeL: 0, kneeLV: 0,
-    kneeR: 0, kneeRV: 0
+    kneeR: 0, kneeRV: 0,
+    hairBackPitch: 0, hairBackPitchV: 0,
+    hairBackRoll: 0, hairBackRollV: 0,
+    hairSideL: 0, hairSideLV: 0,
+    hairSideR: 0, hairSideRV: 0,
+    skirtPitch: 0, skirtPitchV: 0,
+    skirtRoll: 0, skirtRollV: 0
   };
 }
+
+const STUDIO_WIND_MODES = [
+  { id: 'gentle', icon: '🌬️', label: 'Wind: Gentle', strength: 0.28 },
+  { id: 'breeze', icon: '💨', label: 'Wind: Breeze', strength: 0.48 },
+  { id: 'runway', icon: '🌪️', label: 'Wind: Runway Fan', strength: 0.86 },
+  { id: 'off', icon: '🍃', label: 'Wind: Off', strength: 0.0 }
+];
 
 const STUDIO_SPOTS = [
   { id: 'couch_l', icon: '🛋️', label: 'Couch Left', x: -1.12, z: -2.02, yaw: 0.08, pose: 'seated' },
@@ -663,6 +676,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   let autoOrbit = false;
   let showHandles = true;
   let ragdollMode = 'balanced'; // 'balanced' | 'loose'
+  let windModeIdx = 1; // Default: 💨 Wind: Breeze (hair & skirts float gently in the studio!)
   let lightingModeId = 'soft_beauty';
   let hoveredHandle = null;
   let hoveredLeashIdx = -1;
@@ -720,6 +734,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide 18 interactive ragdoll & collar touch handles">✋ Touch: ON</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-mode" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Switch between springy Balanced Ragdoll and ultra-floppy Loose Ragdoll physics!">🤸 Ragdoll: Balanced</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-flop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Give the active star a dramatic ragdoll tumble/flop impulse!">💥 Flop</button>
+          <button type="button" class="btn btn-primary btn-xs" id="cs3d-wind-btn" style="padding:3px 7px;" title="Cycle Studio Runway Wind Fan (floats hair & drapes dresses realistically!)">💨 Wind: Breeze</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-leash-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Attach/remove 3D Collar Chain Leash — drag the 3D leash handle to pull her around!">⛓️ Leash: OFF</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Lift & drop active star with studio gravity!">⬆️ Hop</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Reset custom limb adjustments">♻️</button>
@@ -806,6 +821,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const chatLogEl = root.querySelector('#cs3d-chat-log');
   const handlesBtn = root.querySelector('#cs3d-handles-btn');
   const ragdollModeBtn = root.querySelector('#cs3d-ragdoll-mode');
+  const windBtn = root.querySelector('#cs3d-wind-btn');
   const leashBtn = root.querySelector('#cs3d-leash-btn');
 
   let engine;
@@ -994,6 +1010,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       ragdollModeBtn.className = `btn ${ragdollMode === 'loose' ? 'btn-primary' : 'btn-ghost'} btn-xs`;
       ragdollModeBtn.style.background = ragdollMode === 'loose' ? '' : 'rgba(12,8,24,0.82)';
     }
+    if (windBtn) {
+      const wm = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+      windBtn.textContent = `${wm.icon} ${wm.label}`;
+      windBtn.className = `btn ${wm.strength > 0 ? 'btn-primary' : 'btn-ghost'} btn-xs`;
+      windBtn.style.background = wm.strength > 0 ? '' : 'rgba(12,8,24,0.82)';
+    }
     if (leashBtn) {
       const on = Boolean(act?.leashActive);
       leashBtn.textContent = on ? '⛓️ Leash: ON' : '⛓️ Leash: OFF';
@@ -1071,6 +1093,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     r.legRPitchV -= 5.5;
     r.kneeLV += 7.0;
     r.kneeRV += 7.0;
+    // Dramatic ragdoll whip impulse into hair cascades & flowing skirt cloth!
+    r.hairBackPitchV -= 9.5;
+    r.hairBackRollV += dir * 9.0;
+    r.hairSideLV -= dir * 8.2;
+    r.hairSideRV += dir * 8.2;
+    r.skirtPitchV += 8.4;
+    r.skirtRollV += dir * 8.0;
     audio.playSpark();
     setSubtitle(`💥 ${actor.charDef.name} launched into a full 3D Ragdoll Flop! Grab any limb to yank or catch her!`);
     speakActorLine(actor, buildPersonalityLine(actor, 'ragdoll'), 'surprised');
@@ -1473,6 +1502,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     } else if (/\b(pink studio|pink glam|pink light)\b/i.test(low)) {
       applyStudioLighting('pink_glam');
       actions.push('switching to Pink Glam lighting');
+    }
+    if (/\b(wind off|no wind|stop fan|turn off fan)\b/i.test(low)) {
+      windModeIdx = 3;
+      syncPhysicsToolbarButtons();
+      actions.push('turning off the studio wind fan');
+    } else if (/\b(strong wind|runway fan|full wind|max wind|hair fan)\b/i.test(low)) {
+      windModeIdx = 2;
+      syncPhysicsToolbarButtons();
+      actions.push('cranking up the Runway Wind Fan');
+    } else if (/\b(wind|breeze|fan)\b/i.test(low)) {
+      windModeIdx = 1;
+      syncPhysicsToolbarButtons();
+      actions.push('turning on the Studio Breeze Fan');
     } else if (/\b(golden hour|sunset|warm light)\b/i.test(low)) {
       applyStudioLighting('golden_hour');
       actions.push('switching to Golden Hour lighting');
@@ -2488,6 +2530,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       triggerRagdollFlop(actors[selectedSlot]);
       return;
     }
+    if (t.closest('#cs3d-wind-btn')) {
+      windModeIdx = (windModeIdx + 1) % STUDIO_WIND_MODES.length;
+      const wm = STUDIO_WIND_MODES[windModeIdx];
+      audio.playClick();
+      syncPhysicsToolbarButtons();
+      setSubtitle(`${wm.icon} Studio Fan: ${wm.label} — watch hair & dresses float and bend over studio surfaces!`);
+      return;
+    }
     if (t.closest('#cs3d-leash-btn')) {
       const act = actors[selectedSlot];
       if (act) setActorLeash(act, !act.leashActive, { announce: true });
@@ -2894,6 +2944,31 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     // Smartphone / casting lens holder right in the middle of the Ring-Light!
     engine.drawPart('box', rlX, 1.72, rlZ, 0, rlYaw, 0, 0.09, 0.15, 0.025, { color: [0.10, 0.10, 0.14, 1], roughness: 0.25, metalness: 0.70 });
 
+    // 6B. Sleek 3D Hollywood Runway Studio Wind Fan on Tripod Stand (Left-Front Stage, spinning blades!)
+    const fanX = -2.68, fanZ = 0.12, fanYaw = 1.24;
+    const activeWind = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+    const fanSpin = activeWind.strength > 0 ? t * (5.5 + activeWind.strength * 18.0) : 0.4;
+    engine.drawPart('cyl', fanX, 0.56, fanZ, 0, 0, 0, 0.042, 1.12, 0.042, { color: metalDark, roughness: 0.30, metalness: 0.80 });
+    [0, 2.1, 4.2].forEach((a) => {
+      engine.drawPart('cyl', fanX + Math.cos(a) * 0.22, 0.24, fanZ + Math.sin(a) * 0.22, Math.sin(a) * 0.48, 0, -Math.cos(a) * 0.48, 0.030, 0.62, 0.030, { color: metalDark, roughness: 0.34, metalness: 0.78 });
+    });
+    // Matte-black turbine housing shroud + chrome rim
+    engine.drawPart('cyl', fanX, 1.24, fanZ, 0, fanYaw, Math.PI * 0.5, 0.44, 0.22, 0.44, { color: [0.09, 0.10, 0.13, 1], roughness: 0.26, metalness: 0.72 });
+    engine.drawPart('sphere', fanX, 1.24, fanZ, 0, fanYaw, 0, 0.09, 0.09, 0.14, { color: chromeCol, roughness: 0.16, metalness: 0.92 });
+    for (let fb = 0; fb < 4; fb++) {
+      const ba = fanSpin + (fb * Math.PI * 0.5);
+      engine.drawPart('box', fanX + Math.sin(fanYaw) * 0.04, 1.24 + Math.cos(ba) * 0.11, fanZ + Math.cos(fanYaw) * 0.04 + Math.sin(ba) * 0.05, ba, fanYaw, 0.26, 0.025, 0.34, 0.085, {
+        color: activeWind.strength > 0 ? [0.84, 0.88, 0.96, 1] : [0.46, 0.48, 0.54, 1],
+        roughness: 0.22,
+        metalness: 0.85
+      });
+    }
+    // Subtle glowing fan power LED indicator
+    engine.drawPart('sphere', fanX, 1.48, fanZ, 0, 0, 0, 0.032, 0.032, 0.032, {
+      color: activeWind.strength > 0 ? [0.22, 0.92, 1.0, 1] : [0.35, 0.35, 0.40, 1],
+      emissive: activeWind.strength > 0 ? 1.15 : 0.1
+    });
+
     // 7. Full-Length Illuminated Hollywood Vanity Mirror (Left Side Wall — clean glowing bulbs!)
     const mirX = -4.25, mirZ = -1.65, mirYaw = 0.54;
     engine.drawPart('box', mirX, 1.48, mirZ, 0, mirYaw, 0, 1.18, 2.38, 0.10, { color: [0.96, 0.94, 0.96, 1], roughness: 0.25, metalness: 0.25 });
@@ -3044,6 +3119,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
             r.headPitchV += impact * 1.35;
             r.armLPitchV += impact * 1.4;
             r.armRPitchV += impact * 1.4;
+            r.hairBackPitchV += impact * 2.2;
+            r.hairSideLV -= impact * 1.2;
+            r.hairSideRV += impact * 1.2;
+            r.skirtPitchV -= impact * 1.8;
             if (impact > 2.2) {
               audio.playClick();
               if (a.z < -1.55 && Math.abs(a.x) < 1.85) {
@@ -3092,6 +3171,42 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         stepJoint('legRPitch', 'legRPitchV', 1.15, a.isLifted ? -0.22 : 0);
         stepJoint('kneeL', 'kneeLV', 1.35, a.isLifted ? 0.55 : 0);
         stepJoint('kneeR', 'kneeRV', 1.35, a.isLifted ? 0.38 : 0);
+
+        // Coupled Hair & Skirt Cloth Ragdoll Pendulum Physics (reacts to body/head momentum, turning, flops & studio wind!)
+        const wmNow = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+        const wGust = 0.72 + 0.28 * Math.sin(t * 1.65 + a.slotIdx * 1.3) + 0.16 * Math.cos(t * 3.1 + a.x);
+        const wCurX = wmNow.strength * 0.42 * wGust;
+        const wCurZ = -wmNow.strength * 0.14 * wGust;
+        const cosYaw = Math.cos(a.yaw), sinYaw = Math.sin(a.yaw);
+        const wLocR = wCurX * cosYaw - wCurZ * sinYaw;
+        const wLocF = wCurX * sinYaw + wCurZ * cosYaw;
+
+        // Couple head/torso angular velocity & body linear velocity directly into hair & cloth inertia!
+        r.hairBackPitchV += (-(r.headPitchV || 0) * 0.42 - (r.torsoPitchV || 0) * 0.28 + a.speedRatio * 1.8) * dt * 3.6;
+        r.hairBackRollV += (-(r.headRollV || 0) * 0.48 - (r.torsoYawV || 0) * 0.35) * dt * 3.8;
+        r.hairSideLV += (-(r.headRollV || 0) * 0.42 + (r.headYawV || 0) * 0.26) * dt * 3.8;
+        r.hairSideRV += (-(r.headRollV || 0) * 0.42 - (r.headYawV || 0) * 0.26) * dt * 3.8;
+        r.skirtPitchV += (-(r.torsoPitchV || 0) * 0.35 - (r.rootPitchV || 0) * 0.42 + a.speedRatio * 1.2) * dt * 3.4;
+        r.skirtRollV += (-(r.rootRollV || 0) * 0.48 - (r.torsoYawV || 0) * 0.32) * dt * 3.4;
+
+        const stepSoft = (key, vKey, lim, kS, cD, target) => {
+          const val = r[key] || 0;
+          const vel = r[vKey] || 0;
+          const nv = vel + (-kS * (val - target) - cD * vel) * dt;
+          let nx = val + nv * dt;
+          if (nx > lim) { nx = lim; r[vKey] = -Math.abs(nv) * 0.28; }
+          else if (nx < -lim) { nx = -lim; r[vKey] = Math.abs(nv) * 0.28; }
+          else r[vKey] = nv;
+          r[key] = nx;
+        };
+        const softK = isLoose ? 4.2 : 8.5;
+        const softD = isLoose ? 1.8 : 3.2;
+        stepSoft('hairBackPitch', 'hairBackPitchV', 0.95, softK, softD, -wLocF * 0.55 + (a.isLifted ? 0.32 : 0));
+        stepSoft('hairBackRoll', 'hairBackRollV', 0.85, softK, softD, wLocR * 0.72);
+        stepSoft('hairSideL', 'hairSideLV', 0.75, softK * 1.1, softD, wLocR * 0.65 - 0.04 * wmNow.strength);
+        stepSoft('hairSideR', 'hairSideRV', 0.75, softK * 1.1, softD, wLocR * 0.65 + 0.04 * wmNow.strength);
+        stepSoft('skirtPitch', 'skirtPitchV', 0.72, softK * 1.15, softD * 1.15, -wLocF * 0.42);
+        stepSoft('skirtRoll', 'skirtRollV', 0.68, softK * 1.15, softD * 1.15, wLocR * 0.52);
 
         // Ragdoll horizontal momentum across the studio carpet!
         if (Math.hypot(r.vx, r.vz) > 0.02) {
@@ -3217,17 +3332,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (floorRing.life <= 0) floorRing = null;
       }
 
-      if (Math.random() < 0.06 && engine.emitParticle) {
+      const activeWindObj = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+      if (Math.random() < (0.06 + activeWindObj.strength * 0.16) && engine.emitParticle) {
+        const isWindMote = activeWindObj.strength > 0.05 && Math.random() < 0.75;
         engine.emitParticle({
-          x: (Math.random() - 0.5) * 6.5,
-          y: 0.8 + Math.random() * 2.4,
-          z: -2.4 + Math.random() * 3.4,
-          vx: (Math.random() - 0.5) * 0.08,
-          vy: 0.04 + Math.random() * 0.08,
-          vz: (Math.random() - 0.5) * 0.08,
-          color: [1.0, 0.92, 0.78, 0.22],
-          size: 0.45,
-          life: 2.2,
+          x: isWindMote ? -2.45 + Math.random() * 1.2 : (Math.random() - 0.5) * 6.5,
+          y: isWindMote ? 0.85 + Math.random() * 1.3 : 0.8 + Math.random() * 2.4,
+          z: isWindMote ? -0.9 + Math.random() * 1.8 : -2.4 + Math.random() * 3.4,
+          vx: isWindMote ? (0.85 + activeWindObj.strength * 2.4) : (Math.random() - 0.5) * 0.08,
+          vy: isWindMote ? (0.06 + Math.random() * 0.14) : 0.04 + Math.random() * 0.08,
+          vz: isWindMote ? (-0.28 * activeWindObj.strength + (Math.random() - 0.5) * 0.18) : (Math.random() - 0.5) * 0.08,
+          color: isWindMote ? [0.92, 0.96, 1.0, 0.24] : [1.0, 0.92, 0.78, 0.22],
+          size: isWindMote ? 0.34 : 0.45,
+          life: isWindMote ? 1.8 : 2.2,
           ambient: false
         });
       }
@@ -3243,6 +3360,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     });
 
     drawStudioRoom(t);
+
+    const wmRender = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+    const gustRender = 0.72 + 0.28 * Math.sin(t * 1.65) + 0.16 * Math.cos(t * 3.1);
+    const studioWindVec = {
+      x: wmRender.strength * 0.34 * gustRender,
+      y: wmRender.strength * 0.07 * Math.sin(t * 2.4),
+      z: -wmRender.strength * 0.11 * gustRender,
+      strength: wmRender.strength
+    };
+    const studioSurfBounds = [0.025, 0.505, 0.49, 1.0];
 
     const headMarkers = [];
     actors.forEach((a, idx) => {
@@ -3267,7 +3394,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         dragPose: a.dragPose,
         rag: a.rag,
         landSquish: a.landSquish,
-        effortLevel: (a.effort || 65) / 100
+        effortLevel: (a.effort || 65) / 100,
+        wind: studioWindVec,
+        studioSurf: studioSurfBounds
       });
       a.lastHandles = metrics.handles;
       headMarkers.push({ actor: a, idx, y: metrics.headWorldY + 0.18, isSpk });

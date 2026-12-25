@@ -148,6 +148,10 @@ const VERT_SRC = `
   uniform float uTime;
   uniform float uDisplacement;
   uniform float uFlowStrength;
+  uniform vec4 uSoftWind;    // xyz = world wind + inertia vector, w = gust freq/phase
+  uniform vec4 uSoftFlex;    // x = flexAmp, y = gravitySag, z = mode (0=off, 1=hair, 2=skirt/cloth), w = uvFlip
+  uniform vec4 uBodyCol;     // xyz = character chest/shoulder collider center, w = radius
+  uniform vec4 uStudioSurf;  // x = floorY, y = tableTopY, z = couchTopY, w = activeFlag
 
   varying vec3 vWorldPos;
   varying vec3 vNormal;
@@ -197,6 +201,72 @@ const VERT_SRC = `
       float wave = sin(wp.x * 0.9 + uTime * 2.4) * cos(wp.z * 0.85 - uTime * 1.9) * 0.35 * uFlowStrength;
       dh = (f - 0.5 + wave) * uDisplacement;
       wp.xyz += wNorm * dh;
+    }
+
+    // 1B. REAL-TIME GPU HAIR & CLOTH RAGDOLL, STUDIO WIND FLUTTER & SURFACE-COLLISION BENDING!
+    if (uSoftFlex.z > 0.5) {
+      float flexT = clamp(uSoftFlex.w > 0.5 ? aUv.y : (1.0 - aUv.y), 0.0, 1.0);
+      float bendW = flexT * flexT;
+      float mode = uSoftFlex.z; // 1.0 = hair strand, 2.0 = flowing skirt/dress cloth
+      float gust = sin(uTime * 4.4 + wp.x * 5.2 + wp.z * 4.6 + flexT * 6.2 + uSoftWind.w) * 0.58
+                 + cos(uTime * 7.2 - wp.y * 5.4 + flexT * 8.6) * 0.42;
+      vec3 windVec = uSoftWind.xyz;
+      float wMag = length(windVec);
+      // Float & ripple naturally in studio wind + ragdoll inertia!
+      wp.xyz += windVec * (bendW * uSoftFlex.x);
+      vec3 flutterDir = vec3(windVec.x * 0.42 + 0.018, 0.022 + wMag * 0.08, windVec.z * 0.42 + 0.018);
+      wp.xyz += flutterDir * (gust * bendW * uSoftFlex.x * (mode < 1.5 ? 0.52 : 0.36));
+      // Subtle lift & billow on hair tips / skirt hem when strong studio wind blows!
+      wp.y += wMag * (0.045 * bendW * uSoftFlex.x) * (0.65 + 0.35 * gust);
+      // Real downward gravity droop (pulls hair/skirts naturally toward world floor when bending/reclining/ragdolling!)
+      wp.y -= uSoftFlex.y * bendW;
+
+      // REALISTIC SURFACE-COLLISION BENDING (Hair & Cloth bend along Shoulders, Table, Couch & Floor!)
+      if (uStudioSurf.w > 0.5 && flexT > 0.08) {
+        // A. Character upper-torso / shoulder / chest smooth glide collider (for hair strands!)
+        if (mode < 1.5 && uBodyCol.w > 0.01) {
+          vec3 fromBody = wp.xyz - uBodyCol.xyz;
+          float dBody = length(fromBody);
+          if (dBody < uBodyCol.w && dBody > 0.001) {
+            vec3 pushDir = normalize(fromBody + vec3(0.0, 0.03, 0.02));
+            wp.xyz = uBodyCol.xyz + pushDir * uBodyCol.w;
+            wNorm = normalize(mix(wNorm, pushDir, 0.45));
+          }
+        }
+        // B. Luxury Marble Studio Table (|x| < 1.12, z in [-1.32, -0.32], topY = uStudioSurf.y)
+        if (abs(wp.x) < 1.12 && wp.z > -1.32 && wp.z < -0.32 && wp.y > 0.16 && wp.y < uStudioSurf.y + 0.022) {
+          float penT = (uStudioSurf.y + 0.020) - wp.y;
+          vec2 spreadT = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.4 + 0.02, windVec.z + (wp.z - uBodyCol.z) * 1.4 + 0.05));
+          wp.xz += spreadT * (penT * 0.90);
+          wp.y = uStudioSurf.y + 0.020 + 0.004 * sin(wp.x * 16.0 + wp.z * 16.0);
+          wNorm = normalize(mix(wNorm, vec3(0.0, 1.0, 0.0), clamp(penT * 5.0, 0.0, 0.65)));
+        }
+        // C. Plush Velvet Casting Couch Seat & Backrest (|x| < 1.86, z in [-2.78, -1.66])
+        if (abs(wp.x) < 1.86 && wp.z > -2.78 && wp.z < -1.66) {
+          if (wp.y > 0.22 && wp.y < uStudioSurf.z + 0.022) {
+            float penC = (uStudioSurf.z + 0.020) - wp.y;
+            vec2 spreadC = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.3 + 0.02, windVec.z + 0.35));
+            wp.xz += spreadC * (penC * 0.85);
+            wp.y = uStudioSurf.z + 0.020 + 0.004 * cos(wp.x * 14.0);
+            wNorm = normalize(mix(wNorm, vec3(0.0, 1.0, 0.0), clamp(penC * 5.0, 0.0, 0.60)));
+          }
+          if (wp.z < -2.32 && wp.y > 0.46 && wp.y < 1.42) {
+            float penB = -2.32 - wp.z;
+            wp.z = -2.305;
+            wp.y -= penB * 0.42;
+            wp.x += (wp.x >= uBodyCol.x ? 1.0 : -1.0) * penB * 0.38;
+            wNorm = normalize(mix(wNorm, vec3(0.0, 0.2, 0.98), clamp(penB * 4.0, 0.0, 0.55)));
+          }
+        }
+        // D. Studio Hardwood Floor & Carpet Rug (y = uStudioSurf.x)
+        if (wp.y < uStudioSurf.x + 0.018) {
+          float penF = (uStudioSurf.x + 0.018) - wp.y;
+          vec2 spreadF = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.25 + 0.03, windVec.z + (wp.z - uBodyCol.z) * 1.25 + 0.03));
+          wp.xz += spreadF * (penF * 0.94);
+          wp.y = uStudioSurf.x + 0.018 + 0.003 * sin(wp.x * 18.0 + wp.z * 18.0);
+          wNorm = normalize(mix(wNorm, vec3(0.0, 1.0, 0.0), clamp(penF * 5.5, 0.0, 0.65)));
+        }
+      }
     }
 
     vWorldPos = wp.xyz;
@@ -303,6 +373,7 @@ const FRAG_SRC = `
 
   void main() {
     vec3 N = normalize(vNormal);
+    if (!gl_FrontFacing) N = -N;
     vec3 V = normalize(uCamPos - vWorldPos);
     vec3 L = normalize(uSunDir);
     vec2 wpUV = vWorldPos.xz * 0.45 + vWorldPos.xy * 0.22;
@@ -377,6 +448,18 @@ const FRAG_SRC = `
       poreDetail = strandA * 0.62 + strandB * 0.38;
       base.rgb *= mix(0.84, 1.14, poreDetail);
       N = normalize(N + vec3((strandA - 0.5) * 0.14, 0.0, (strandB - 0.5) * 0.10));
+    } else if (isCharCloth && uAlphaMask < 0.5) {
+      // Distinct woven couture textile micro-grain & silk/velvet drape depth (clearly separates fabric from human skin!)
+      float weaveX = sin(vUv.x * 260.0 + vWorldPos.x * 45.0) * 0.5 + 0.5;
+      float weaveY = sin(vUv.y * 260.0 + vWorldPos.y * 45.0) * 0.5 + 0.5;
+      float clothGrain = mix(weaveX * weaveY, fNoise(vUv * 120.0), 0.45);
+      base.rgb *= mix(0.92, 1.06, clothGrain);
+      N = normalize(N + vec3((weaveX - 0.5) * 0.09, (weaveY - 0.5) * 0.07, 0.0));
+      // Shaded darker tailored inner lining whenever viewing inside necklines or under flared skirts!
+      if (!gl_FrontFacing) {
+        base.rgb *= 0.56;
+      }
+      cavityAO = gl_FrontFacing ? mix(0.90, 1.02, clothGrain) : 0.72;
     }
     if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth) {
       float detailScale = N.y > 0.75 ? 0.55 : 1.15;
@@ -1281,6 +1364,10 @@ export class VelvetWebGL3D {
       uTime: gl.getUniformLocation(this.program, 'uTime'),
       uDisplacement: gl.getUniformLocation(this.program, 'uDisplacement'),
       uFlowStrength: gl.getUniformLocation(this.program, 'uFlowStrength'),
+      uSoftWind: gl.getUniformLocation(this.program, 'uSoftWind'),
+      uSoftFlex: gl.getUniformLocation(this.program, 'uSoftFlex'),
+      uBodyCol: gl.getUniformLocation(this.program, 'uBodyCol'),
+      uStudioSurf: gl.getUniformLocation(this.program, 'uStudioSurf'),
       uColor: gl.getUniformLocation(this.program, 'uColor'),
       uCamPos: gl.getUniformLocation(this.program, 'uCamPos'),
       uSunDir: gl.getUniformLocation(this.program, 'uSunDir'),
@@ -2081,7 +2168,11 @@ export class VelvetWebGL3D {
     alphaMask = 0.0,
     alphaCutout = 0.0,
     procTex = 0.0,
-    planarRefl = 0.0
+    planarRefl = 0.0,
+    softWind = null,
+    softFlex = null,
+    bodyCol = null,
+    studioSurf = null
   } = {}) {
     const gl = this.gl;
     this._bindMesh(mesh);
@@ -2092,6 +2183,16 @@ export class VelvetWebGL3D {
     gl.uniform1f(this.loc.uEmissive, emissive);
     if (this.loc.uDisplacement) gl.uniform1f(this.loc.uDisplacement, displacement);
     if (this.loc.uFlowStrength) gl.uniform1f(this.loc.uFlowStrength, flow);
+    if (this.loc.uSoftFlex) {
+      if (softFlex) {
+        gl.uniform4fv(this.loc.uSoftFlex, softFlex);
+        if (this.loc.uSoftWind) gl.uniform4fv(this.loc.uSoftWind, softWind || [0, 0, 0, 0]);
+        if (this.loc.uBodyCol) gl.uniform4fv(this.loc.uBodyCol, bodyCol || [0, 0, 0, 0]);
+        if (this.loc.uStudioSurf) gl.uniform4fv(this.loc.uStudioSurf, studioSurf || [0.025, 0.505, 0.49, 0]);
+      } else {
+        gl.uniform4f(this.loc.uSoftFlex, 0, 0, 0, 0);
+      }
+    }
     if (this.loc.uAlphaMask) gl.uniform1f(this.loc.uAlphaMask, alphaMask);
     if (this.loc.uAlphaCutout) gl.uniform1f(this.loc.uAlphaCutout, alphaCutout);
     if (this.loc.uProcTex) gl.uniform1f(this.loc.uProcTex, procTex);

@@ -50,7 +50,7 @@ function buildLoftGeom(ringCount, segs, evalRingPoint, { capBottom = true, capTo
       const theta = (u - 0.5) * Math.PI * 2;
       const pt = evalRingPoint(theta, u, v);
       pos.push(pt.x, pt.y, pt.z);
-      uv.push(u, 1 - v);
+      uv.push(u, pt.uvV !== undefined ? pt.uvV : 1 - v);
     }
   }
 
@@ -294,15 +294,50 @@ function evalTorsoSurfacePt(theta, v, {
   }
 
   const fold = clothFolds > 0 ? Math.sin(v * 28 + theta * 2) * clothFolds * (1 - gauss(v, 0.66, 0.15) * 0.72) : 0;
-  const topEdgeTuck = (inflate > 0 && neckline !== 'none' && vRaw > 0.90) ? -inflate * 0.42 * ((vRaw - 0.90) / 0.10) : 0;
+  // Real couture cloth tension bridge: prevents fabric from shrink-wrapping/clipping into the cleavage crease!
+  const clothTensionZ = (inflate >= 0.009 && feminine && cosT > 0)
+    ? (0.0055 * gauss(v, 0.65, 0.14) * Math.pow(cosT, 1.2) + 0.0068 * gauss(Math.abs(sinT), 0.0, 0.22) * gauss(v, 0.64, 0.13) * Math.pow(cosT, 2.2))
+    : 0;
+  // Smooth rounded anatomical lower pelvis & gluteal saddle dome (closes cleanly to 0 at pole — ZERO hole or flat disc!)
+  let pelvicScaleX = 1.0;
+  let pelvicScaleZ = 1.0;
+  if (v < 0.0) {
+    const tUnder = Math.min(1.0, -v / 0.085);
+    const domeCos = Math.max(0.0, Math.cos(tUnder * Math.PI * 0.5));
+    pelvicScaleX = Math.pow(domeCos, 0.78);
+    pelvicScaleZ = Math.pow(domeCos, 0.62);
+    y = -Math.sin(tUnder * Math.PI * 0.5) * 0.048;
+  }
 
-  const rX = Math.max(0.022, rx + inflate + topEdgeTuck + fold);
-  const rZ = Math.max(0.022, rz + inflate + topEdgeTuck + fold);
-  const x = sinT * rX + xLat;
-  let z = cosT * rZ + zShift;
-  if (cosT >= 0) z += frontBump + (inflate > 0 ? Math.max(0, topEdgeTuck * 0.5) : 0);
-  else z -= backBump;
+  const rX = Math.max(0.0, (rx + inflate + fold) * pelvicScaleX);
+  const rZ = Math.max(0.0, (rz + inflate + fold) * pelvicScaleZ);
+  const x = sinT * rX + xLat * pelvicScaleX;
+  let z = cosT * rZ + zShift * pelvicScaleZ;
+  if (cosT >= 0) z += (frontBump + clothTensionZ) * pelvicScaleZ;
+  else z -= backBump * pelvicScaleZ;
   return { x, y, z };
+}
+
+function evalNecklineTopV(theta, vMax, feminine, neckline) {
+  if (!feminine || neckline === 'none') return vMax;
+  const sinT = Math.sin(theta);
+  const cosT = Math.cos(theta);
+  if (neckline === 'corset') {
+    const cupArch = cosT > 0 ? gauss(Math.abs(sinT), 0.43, 0.24) * 0.092 * Math.pow(cosT, 0.7) : 0.0;
+    const centerHeartDip = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.16) * 0.088 * Math.pow(cosT, 2.2) : 0.0;
+    const backDip = cosT < 0 ? (-cosT) * 0.045 : 0.0;
+    return vMax + cupArch - centerHeartDip - backDip;
+  }
+  if (neckline === 'plunge') {
+    const frontV = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.34) * 0.275 * Math.pow(cosT, 1.55) : 0.0;
+    const backScoop = cosT < 0 ? gauss(Math.abs(sinT), 0.0, 0.38) * 0.085 * (-cosT) : 0.0;
+    return vMax - frontV - backScoop;
+  }
+  if (neckline === 'scoop') {
+    const frontScoop = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.44) * 0.165 * Math.pow(cosT, 1.35) : 0.0;
+    return vMax - frontScoop;
+  }
+  return vMax;
 }
 
 function buildAnatomicalTorsoGeom({
@@ -312,63 +347,107 @@ function buildAnatomicalTorsoGeom({
   vMin = 0.0,
   vMax = 1.0,
   neckline = 'none', // 'none' | 'scoop' | 'plunge' | 'corset'
+  thickHem = false,
   curveScale = 1.0,
   bodyMorph = null
 } = {}) {
   const height = 0.65;
-  return buildLoftGeom(52, 52, (theta, _u, vRaw) => {
-    const sinT = Math.sin(theta);
-    const cosT = Math.cos(theta);
+  const isNakedBody = inflate <= 0.0005 && vMin <= 0.01;
+  const useThickHem = Boolean(thickHem && inflate > 0.005 && neckline !== 'none');
+  const rings = useThickHem ? 60 : 56;
+  const segs = useThickHem ? 64 : 56;
 
-    let vTopLocal = vMax;
-    if (feminine && neckline !== 'none') {
-      if (neckline === 'corset') {
-        const cupArch = cosT > 0 ? gauss(Math.abs(sinT), 0.43, 0.24) * 0.088 * Math.pow(cosT, 0.7) : 0.0;
-        const centerHeartDip = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.16) * 0.085 * Math.pow(cosT, 2.2) : 0.0;
-        const backDip = cosT < 0 ? (-cosT) * 0.045 : 0.0;
-        vTopLocal = vMax + cupArch - centerHeartDip - backDip;
-      } else if (neckline === 'plunge') {
-        const frontV = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.34) * 0.275 * Math.pow(cosT, 1.55) : 0.0;
-        const backScoop = cosT < 0 ? gauss(Math.abs(sinT), 0.0, 0.38) * 0.085 * (-cosT) : 0.0;
-        vTopLocal = vMax - frontV - backScoop;
-      } else if (neckline === 'scoop') {
-        const frontScoop = cosT > 0 ? gauss(Math.abs(sinT), 0.0, 0.44) * 0.165 * Math.pow(cosT, 1.35) : 0.0;
-        vTopLocal = vMax - frontScoop;
+  return buildLoftGeom(rings, segs, (theta, _u, vRaw) => {
+    const vTopLocal = evalNecklineTopV(theta, vMax, feminine, neckline);
+    let v;
+    let effInflate = inflate;
+    let uvV = 1 - vRaw;
+
+    if (isNakedBody) {
+      // Extend smoothly underneath the pelvis (-0.085..1.0) so looking up under skirts shows real curved anatomy, NEVER a flat disc!
+      v = -0.085 + (vTopLocal + 0.085) * vRaw;
+      uvV = Math.max(0, Math.min(1, 1 - v));
+    } else if (useThickHem) {
+      // REAL 3D ROLLED COUTURE HEM + INNER FABRIC LINING WALL (zero paper-thin jagged clipping at décolleté!)
+      if (vRaw <= 0.88) {
+        const tOut = vRaw / 0.88;
+        v = vMin + (vTopLocal - vMin) * tOut;
+        uvV = 1 - tOut;
+      } else if (vRaw <= 0.935) {
+        // Rounded 3D rolled satin/velvet hem bead curving cleanly outward & over the neckline edge!
+        const tRoll = (vRaw - 0.88) / 0.055;
+        const ang = tRoll * Math.PI;
+        v = vTopLocal + Math.sin(ang) * 0.007;
+        effInflate = inflate + 0.0028 * Math.sin(ang) - 0.0052 * (1 - Math.cos(ang)) * 0.5;
+        uvV = 0.02;
+      } else {
+        // Tailored inner fabric lining returning cleanly downward inside the garment (still well outside skin!)
+        const tIn = (vRaw - 0.935) / 0.065;
+        v = vTopLocal - tIn * 0.036;
+        effInflate = Math.max(0.0085, inflate - 0.0052);
+        uvV = tIn * 0.08;
       }
+    } else {
+      v = vMin + (vTopLocal - vMin) * vRaw;
     }
 
-    const v = vMin + (vTopLocal - vMin) * vRaw;
-    return evalTorsoSurfacePt(theta, v, { feminine, inflate, clothFolds, neckline, vRaw, curveScale, bodyMorph, height });
-  }, { capBottom: vMin <= 0.01, capTop: vMax >= 0.99 && neckline === 'none' });
+    const pt = evalTorsoSurfacePt(theta, v, { feminine, inflate: effInflate, clothFolds, neckline, vRaw, curveScale, bodyMorph, height });
+    pt.uvV = uvV;
+    return pt;
+  }, { capBottom: isNakedBody, capTop: vMax >= 0.99 && neckline === 'none' });
+}
+
+// CRISP 3D CONTRAST NECKLINE PIPING CORD (RAZOR-SHARP FABRIC-VS-SKIN BOUNDARY ALONG PLUNGE / CORSET / SCOOP!)
+function buildNecklinePipingGeom({ vMax = 0.88, neckline = 'plunge', inflate = 0.016, tubeR = 0.0034, curveScale = 1.0, bodyMorph = null } = {}) {
+  const height = 0.65;
+  return buildLoftGeom(10, 72, (theta, _u, vRaw) => {
+    const phi = vRaw * Math.PI * 2;
+    const vEdge = evalNecklineTopV(theta, vMax, true, neckline);
+    const vLocal = vEdge + Math.sin(phi) * (tubeR / height);
+    const infLocal = inflate + 0.0018 + Math.cos(phi) * tubeR;
+    return evalTorsoSurfacePt(theta, vLocal, {
+      feminine: true,
+      inflate: infLocal,
+      clothFolds: 0,
+      neckline,
+      vRaw: 0.9,
+      curveScale,
+      bodyMorph,
+      height
+    });
+  }, { capBottom: false, capTop: false });
 }
 
 // =========================================================================
-// SCULPTED 3D HIGH-FASHION UNDERWEAR (REAL CURVED HIGH-CUT BRIEFS & UNDERWIRE BALCONETTE BRA!)
-// Replaces the old flat horizontal diaper tube with genuine tailored curved lingerie silhouettes!
+// SCULPTED 3D HIGH-FASHION UNDERWEAR (SEAMLESS FULL-WRAP HIGH-CUT BRIEFS OVER
+// CLOSED ANATOMICAL PELVIC DOME + 3D WAIST/LEG TRIM + UNDERWIRE BALCONETTE BRA!)
 // =========================================================================
-function buildSculptedBriefsGeom({ inflate = 0.0046, curveScale = 1.0, bodyMorph = null } = {}) {
+function buildSculptedBriefsGeom({ inflate = 0.0056, curveScale = 1.0, bodyMorph = null } = {}) {
   const height = 0.65;
-  return buildLoftGeom(24, 48, (theta, _u, vRaw) => {
+  return buildLoftGeom(36, 64, (theta, _u, vRaw) => {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
     const absS = Math.abs(sinT);
-    // Graceful high-cut sculpted V-waist sweeping up over the hip bones (ZERO flat horizontal diaper line!)
-    const hipRise = gauss(absS, 0.88, 0.30) * 0.056;
-    const frontVDip = cosT > 0 ? gauss(absS, 0.0, 0.34) * 0.038 * Math.pow(cosT, 1.4) : 0;
+    // Graceful high-cut sculpted V-waist sweeping up over hip bones (ZERO flat diaper waist!)
+    const hipRise = gauss(absS, 0.88, 0.30) * 0.058;
+    const frontVDip = cosT > 0 ? gauss(absS, 0.0, 0.34) * 0.040 * Math.pow(cosT, 1.4) : 0;
     const backDip = cosT < 0 ? gauss(absS, 0.0, 0.36) * 0.024 * (-cosT) : 0;
-    const vTop = 0.212 + hipRise - frontVDip - backDip;
+    const vTop = 0.218 + hipRise - frontVDip - backDip;
 
-    // Sleek high-cut curved leg arch over outer hips, modest full panel in front & flattering curved cheek fit in back!
-    const sideLegArch = Math.pow(absS, 1.85) * 0.168;
-    const backCheekCurve = cosT < 0 ? gauss(absS, 0.46, 0.28) * 0.044 * Math.pow(-cosT, 0.8) : 0;
-    const vBot = Math.min(vTop - 0.036, 0.006 + sideLegArch + backCheekCurve);
+    // Smooth high-cut leg arch on outer hips while keeping front/back center seamlessly closed down to the rounded pelvic pole (-0.085)!
+    const sArch = Math.max(0, Math.min(1, (absS - 0.26) / 0.74));
+    const smoothArch = sArch * sArch * (3.0 - 2.0 * sArch);
+    const sideLegArch = smoothArch * 0.232;
+    const backCheekCurve = cosT < 0 ? gauss(absS, 0.48, 0.24) * 0.036 * Math.pow(-cosT, 0.75) : 0;
+    const vBot = Math.min(vTop - 0.036, -0.085 + sideLegArch + backCheekCurve);
 
     const v = vBot + (vTop - vBot) * vRaw;
-    // Slight delicate picot-lace edge tuck right at top & leg hems so lingerie sits flush against skin!
-    const edgeTuck = (vRaw > 0.92 || vRaw < 0.08) ? -0.0012 : 0;
-    return evalTorsoSurfacePt(theta, v, {
+    // Crisp sculpted 3D satin-elastic waistband & leg-opening picot trim bead (+2.0mm relief)
+    const waistBead = gauss(vRaw, 0.96, 0.045) * 0.0022;
+    const legBead = sArch > 0.12 ? gauss(vRaw, 0.04, 0.045) * 0.0018 : 0;
+    const pt = evalTorsoSurfacePt(theta, v, {
       feminine: true,
-      inflate: inflate + edgeTuck,
+      inflate: inflate + waistBead + legBead,
       clothFolds: 0.0004,
       neckline: 'none',
       vRaw,
@@ -376,6 +455,9 @@ function buildSculptedBriefsGeom({ inflate = 0.0046, curveScale = 1.0, bodyMorph
       bodyMorph,
       height
     });
+    // Map UV cleanly so lace waistband sits at top (uvV -> 0) and solid satin/lace covers the entire lower gusset (uvV -> 0.55)!
+    pt.uvV = 0.06 + (1 - vRaw) * 0.62;
+    return pt;
   }, { capBottom: false, capTop: false });
 }
 
@@ -744,37 +826,65 @@ function buildTongueGeom() {
   });
 }
 
-function buildSkirtGeom({ length = 0.42, topRx = 0.145, topRz = 0.105, botRx = 0.255, botRz = 0.205, pleats = 16, ruffle = 0.014, hourglassHug = true } = {}) {
-  return buildLoftGeom(20, 38, (theta, _u, v) => {
+// BUTTER-SMOOTH 72-SEGMENT DOUBLE-SIDED LINED SKIRT (ZERO SAWTOOTH PLEATS, ZERO FLAT WAIST CAP,
+// REAL ROLLED HEM + DARKER INNER SILK LINING + SYNCHRONIZED UV FOR GPU WIND/COLLISION BENDING!)
+function buildSkirtGeom({ length = 0.42, topRx = 0.145, topRz = 0.105, botRx = 0.255, botRz = 0.205, pleats = 10, ruffle = 0.012, hourglassHug = true } = {}) {
+  const evalSkirtPt = (theta, tLen, inset = 0.0) => {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
-    const y = -v * length;
-    // Hug the feminine hip curve smoothly near top (v=0..0.32), then flare gracefully into pleats!
-    const hipHug = hourglassHug ? gauss(v, 0.22, 0.16) * 0.028 : 0;
-    const flare = Math.pow(v, 0.80);
-    const pleatWave = pleats > 0 ? Math.sin(theta * pleats) * ruffle * flare : 0;
-    const hemLift = Math.cos(theta * pleats) * ruffle * 0.35 * v * v;
-    const rx = topRx + hipHug + (botRx - topRx) * flare + pleatWave;
-    const rz = topRz + hipHug * 0.85 + (botRz - topRz) * flare + pleatWave;
+    const y = -tLen * length;
+    const hipHug = hourglassHug ? gauss(tLen, 0.22, 0.16) * 0.028 : 0;
+    const flare = Math.pow(tLen, 0.82);
+    // Smooth organic silk/velvet drape folds (6-7 radial segments per wave — ZERO jagged triangular zigzags!)
+    const softWave = pleats > 0
+      ? (Math.sin(theta * pleats) * 0.72 + Math.sin(theta * (pleats * 0.5) + 0.9) * 0.28) * ruffle * flare
+      : 0;
+    const hemLift = pleats > 0 ? Math.cos(theta * pleats) * ruffle * 0.22 * tLen * tLen : 0;
+    const rx = Math.max(0.06, topRx + hipHug + (botRx - topRx) * flare + softWave - inset);
+    const rz = Math.max(0.06, topRz + hipHug * 0.85 + (botRz - topRz) * flare + softWave - inset);
     return { x: sinT * rx, y: y + hemLift, z: cosT * rz };
-  }, { capBottom: false, capTop: true });
+  };
+
+  return buildLoftGeom(32, 72, (theta, _u, vRaw) => {
+    if (vRaw <= 0.70) {
+      const tLen = vRaw / 0.70;
+      const pt = evalSkirtPt(theta, tLen, 0.0);
+      pt.uvV = 1.0 - tLen; // 1.0 at waist -> 0.0 at hem
+      return pt;
+    }
+    if (vRaw <= 0.76) {
+      // Smooth rounded 3D folded bottom couture hem!
+      const tHem = (vRaw - 0.70) / 0.06;
+      const ang = tHem * Math.PI;
+      const pt = evalSkirtPt(theta, 1.0, (1 - Math.cos(ang)) * 0.0032);
+      pt.y -= Math.sin(ang) * 0.0032;
+      pt.uvV = 0.0;
+      return pt;
+    }
+    // Tailored inner silk lining returning from hem up toward waist (OPEN WAIST — never plugs underside!)
+    const tBack = (vRaw - 0.76) / 0.24;
+    const tLen = 1.0 - tBack * 0.94;
+    const pt = evalSkirtPt(theta, tLen, 0.0064);
+    pt.uvV = 1.0 - tLen;
+    return pt;
+  }, { capBottom: false, capTop: false });
 }
 
-// CURVE-HUGGING HOURGLASS BODYCON / PENCIL MINI SKIRT (PARAMETERIZED PER BODY BUILD — ZERO CLIPPING!)
+// CURVE-HUGGING DOUBLE-SIDED HOURGLASS BODYCON / PENCIL MINI SKIRT (REAL ROLLED HEM & INNER LINING — ZERO FLAT LID!)
 function buildBodyconMiniGeom({ length = 0.36, curveScale = 1.0, bodyMorph = null } = {}) {
   const waistY = 0.258;
   const torsoH = 0.65;
-  return buildLoftGeom(32, 46, (theta, _u, v) => {
+  const evalBodyconPt = (theta, tLen, inset = 0.0) => {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
-    const yLocal = -v * length;
+    const yLocal = -tLen * length;
     const yTorso = waistY + yLocal;
-    const ruche = Math.sin(v * Math.PI * 16) * 0.0010;
+    const ruche = Math.sin(tLen * Math.PI * 14) * 0.0009;
     if (yTorso >= 0.0) {
       const vT = Math.min(0.42, yTorso / torsoH);
       const pt = evalTorsoSurfacePt(theta, vT, {
         feminine: true,
-        inflate: 0.021 + ruche,
+        inflate: Math.max(0.012, 0.022 + ruche - inset),
         curveScale,
         bodyMorph,
         height: torsoH
@@ -783,19 +893,41 @@ function buildBodyconMiniGeom({ length = 0.36, curveScale = 1.0, bodyMorph = nul
     }
     const basePt = evalTorsoSurfacePt(theta, 0.0, {
       feminine: true,
-      inflate: 0.021,
+      inflate: Math.max(0.012, 0.022 - inset),
       curveScale,
       bodyMorph,
       height: torsoH
     });
     const drop = Math.min(1.0, (-yTorso) / Math.max(0.08, length - waistY));
-    const taper = 1.0 - 0.06 * drop;
+    const taper = 1.0 - 0.05 * drop;
     return {
       x: basePt.x * taper + sinT * ruche,
       y: yLocal,
-      z: (basePt.z - 0.004) * (1.0 - 0.14 * drop) + cosT * ruche
+      z: (basePt.z - 0.004) * (1.0 - 0.12 * drop) + cosT * ruche
     };
-  }, { capBottom: false, capTop: true });
+  };
+
+  return buildLoftGeom(38, 64, (theta, _u, vRaw) => {
+    if (vRaw <= 0.76) {
+      const tLen = vRaw / 0.76;
+      const pt = evalBodyconPt(theta, tLen, 0.0);
+      pt.uvV = 1.0 - tLen;
+      return pt;
+    }
+    if (vRaw <= 0.82) {
+      const tHem = (vRaw - 0.76) / 0.06;
+      const ang = tHem * Math.PI;
+      const pt = evalBodyconPt(theta, 1.0, (1 - Math.cos(ang)) * 0.0030);
+      pt.y -= Math.sin(ang) * 0.0028;
+      pt.uvV = 0.0;
+      return pt;
+    }
+    const tBack = (vRaw - 0.82) / 0.18;
+    const tLen = 1.0 - tBack * 0.86;
+    const pt = evalBodyconPt(theta, tLen, 0.0060);
+    pt.uvV = 1.0 - tLen;
+    return pt;
+  }, { capBottom: false, capTop: false });
 }
 
 // SMOOTH 3D TORUS RING (FOR STUDIO RING-LIGHT & FLOOR SPOTLIGHT SELECTION RING!)
@@ -1059,11 +1191,11 @@ export function ensureCharacter3dMeshes(engine) {
     thighM: engine.uploadMesh(buildSculptedLimbGeom(0.44, 0.094, 0.079, 0.058, { kneeBulge: 0.011, forwardCurve: 0.010, muscleMode: 'thigh' })),
     calfF: engine.uploadMesh(buildSculptedLimbGeom(0.42, 0.053, 0.054, 0.029, { kneeBulge: 0.011, forwardCurve: -0.011, anklePinch: 0.007, muscleMode: 'calf' })),
     calfM: engine.uploadMesh(buildSculptedLimbGeom(0.43, 0.058, 0.059, 0.037, { kneeBulge: 0.010, forwardCurve: -0.010, anklePinch: 0.005, muscleMode: 'calf' })),
-    skirtMini: engine.uploadMesh(buildSkirtGeom({ length: 0.35, topRx: 0.152, topRz: 0.124, botRx: 0.258, botRz: 0.220, pleats: 18, ruffle: 0.015, hourglassHug: true })),
+    skirtMini: engine.uploadMesh(buildSkirtGeom({ length: 0.35, topRx: 0.152, topRz: 0.124, botRx: 0.258, botRz: 0.220, pleats: 10, ruffle: 0.011, hourglassHug: true })),
     skirtBodycon: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.37, curveScale: 1.0 })),
     skirtPencil: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.49, curveScale: 1.0 })),
-    skirtFlared: engine.uploadMesh(buildSkirtGeom({ length: 0.48, topRx: 0.145, topRz: 0.112, botRx: 0.315, botRz: 0.265, pleats: 22, ruffle: 0.019, hourglassHug: true })),
-    skirtGown: engine.uploadMesh(buildSkirtGeom({ length: 0.84, topRx: 0.145, topRz: 0.112, botRx: 0.35, botRz: 0.29, pleats: 14, ruffle: 0.020, hourglassHug: true })),
+    skirtFlared: engine.uploadMesh(buildSkirtGeom({ length: 0.48, topRx: 0.145, topRz: 0.112, botRx: 0.315, botRz: 0.265, pleats: 12, ruffle: 0.014, hourglassHug: true })),
+    skirtGown: engine.uploadMesh(buildSkirtGeom({ length: 0.84, topRx: 0.145, topRz: 0.112, botRx: 0.35, botRz: 0.29, pleats: 10, ruffle: 0.015, hourglassHug: true })),
     bootTall: engine.uploadMesh(buildSculptedBootGeom({ tall: true, heel: 0.040 })),
     bootAnkle: engine.uploadMesh(buildSculptedBootGeom({ tall: false, heel: 0.028 })),
     shoe: engine.uploadMesh(buildSculptedShoeGeom()),
@@ -1098,13 +1230,16 @@ function getBuildBodyMeshes(engine, M, feminine, buildId) {
     if (feminine) {
       M.buildCache[key] = {
         torso: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0, bodyMorph: bm })),
-        bra: engine.uploadMesh(buildSculptedBraGeom({ inflate: 0.0052, bodyMorph: bm })),
-        briefs: engine.uploadMesh(buildSculptedBriefsGeom({ inflate: 0.0046, bodyMorph: bm })),
-        top: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'scoop', bodyMorph: bm })),
-        topPlunge: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'plunge', bodyMorph: bm })),
-        topCorset: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0015, vMin: 0.14, vMax: 0.72, neckline: 'corset', bodyMorph: bm })),
-        sweater: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.022, clothFolds: 0.0040, vMin: 0.02, vMax: 0.95, bodyMorph: bm })),
-        jacket: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.020, clothFolds: 0.0024, vMin: 0.24, vMax: 0.89, neckline: 'plunge', bodyMorph: bm })),
+        bra: engine.uploadMesh(buildSculptedBraGeom({ inflate: 0.0056, bodyMorph: bm })),
+        briefs: engine.uploadMesh(buildSculptedBriefsGeom({ inflate: 0.0054, bodyMorph: bm })),
+        top: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0155, clothFolds: 0.0020, vMin: 0.06, vMax: 0.88, neckline: 'scoop', thickHem: true, bodyMorph: bm })),
+        topPlunge: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0155, clothFolds: 0.0020, vMin: 0.06, vMax: 0.88, neckline: 'plunge', thickHem: true, bodyMorph: bm })),
+        topCorset: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0155, clothFolds: 0.0018, vMin: 0.14, vMax: 0.72, neckline: 'corset', thickHem: true, bodyMorph: bm })),
+        topScoopTrim: engine.uploadMesh(buildNecklinePipingGeom({ vMax: 0.88, neckline: 'scoop', inflate: 0.0165, tubeR: 0.0034, bodyMorph: bm })),
+        topPlungeTrim: engine.uploadMesh(buildNecklinePipingGeom({ vMax: 0.88, neckline: 'plunge', inflate: 0.0165, tubeR: 0.0036, bodyMorph: bm })),
+        topCorsetTrim: engine.uploadMesh(buildNecklinePipingGeom({ vMax: 0.72, neckline: 'corset', inflate: 0.0165, tubeR: 0.0036, bodyMorph: bm })),
+        sweater: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.024, clothFolds: 0.0040, vMin: 0.02, vMax: 0.95, bodyMorph: bm })),
+        jacket: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.024, clothFolds: 0.0024, vMin: 0.24, vMax: 0.89, neckline: 'plunge', thickHem: true, bodyMorph: bm })),
         skirtBodycon: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.37, bodyMorph: bm })),
         skirtPencil: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.49, bodyMorph: bm }))
       };
@@ -3135,7 +3270,9 @@ export function drawDetailedCharacter3D(engine, profile, {
   rag = null,
   landSquish = 0,
   effortLevel = 0.65,
-  scale = 1.0
+  scale = 1.0,
+  wind = null,
+  studioSurf = null
 } = {}) {
   const M = ensureCharacter3dMeshes(engine);
   const fem = Boolean(profile.isFemale);
@@ -3444,6 +3581,26 @@ export function drawDetailedCharacter3D(engine, profile, {
             ? B.topPlunge
             : B.top;
     engine.drawMesh(garmentTorsoMesh, _mTorso, topMat);
+    // Crisp 3D Sculpted Contrast Neckline Piping Ribbon (razor-sharp fabric-vs-skin boundary at décolleté!)
+    if (fem && !pal.sweater) {
+      const pipingMesh = pal.neckline === 'corset'
+        ? B.topCorsetTrim
+        : pal.neckline === 'plunge'
+          ? B.topPlungeTrim
+          : B.topScoopTrim;
+      if (pipingMesh) {
+        const isLightFab = (pal.top[0] + pal.top[1] + pal.top[2]) > 2.25;
+        const pipeCol = isLightFab
+          ? [pal.trim[0] * 0.92, pal.trim[1] * 0.88, pal.trim[2] * 0.84, 1]
+          : [Math.max(0.05, pal.top[0] * 0.56), Math.max(0.04, pal.top[1] * 0.50), Math.max(0.06, pal.top[2] * 0.58), 1];
+        engine.drawMesh(pipingMesh, _mTorso, {
+          color: pipeCol,
+          roughness: 0.24,
+          metalness: isLightFab ? 0.42 : 0.18,
+          procTex: 6.0
+        });
+      }
+    }
   }
 
   // NECK CHOKERS, DÉCOLLETÉ BODY CHAINS & SEXY ALTERNATIVE / BIMBO MODEL ACCESSORIES!
@@ -3567,7 +3724,19 @@ export function drawDetailedCharacter3D(engine, profile, {
     }
   }
 
-  // Curve-Hugging Bodycon Mini / Pencil Skirt / Flared Mini / Mermaid Gown (uses per-build zero-clipping skirt mesh!)
+  // World-space Studio Wind, Soft-Body Surface Colliders & Ragdoll Cloth/Hair Physics Parameters!
+  const wX = wind?.x || 0;
+  const wY = wind?.y || 0;
+  const wZ = wind?.z || 0;
+  const wStr = wind?.strength ?? 0.35;
+  const effStudioSurf = studioSurf || [0.025, 0.505, 0.49, 1.0];
+  mulTRS(_mJoint, _mTorso, 0, 0.48, 0.02, 0, 0, 0, 1, 1, 1);
+  const bodyCenter = matPos(_mJoint);
+  const bodyCol = [bodyCenter[0], bodyCenter[1], bodyCenter[2], (fem ? 0.165 : 0.195) * s];
+  const torsoWorldPitch = rootPitch + baseTorsoPitch + (dp.torsoPitch || 0) + (dp.chestPitch || 0) + (rg.torsoPitch || 0);
+  const torsoWorldRoll = hipSway + baseTorsoRoll + (dp.torsoRoll || 0) + (rg.torsoRoll || 0);
+
+  // Curve-Hugging Bodycon Mini / Pencil Skirt / Flared Mini / Mermaid Gown with Live Ragdoll Cloth, Gravity Drape, Wind & Surface Collision!
   if (pal.skirt && !pal.lingerieShowcase) {
     const skMesh = pal.skirt === 'gown'
       ? M.skirtGown
@@ -3580,25 +3749,40 @@ export function drawDetailedCharacter3D(engine, profile, {
             : M.skirtMini;
     const isTight = pal.skirt === 'bodycon' || pal.skirt === 'pencil';
     const isUprightSeat = isSeated && pose !== 'couch_recline' && pose !== 'stool_pose';
-    const skPitch = pose === 'stool_pose'
+    // Keep upper skirt smoothly seated over hips/glutes while free lower hem drapes downward with real GPU gravity & wind!
+    const gravCompPitch = isTight ? 0 : (isBendOver || isTableLean ? 0.14 : isCrawling ? 0.12 : (isTableFront ? -0.18 : isTableBack ? 0.22 : 0));
+    const skRagPitch = (rg.skirtPitch || 0) * (isTight ? 0.12 : 0.42);
+    const skRagRoll = (rg.skirtRoll || 0) * (isTight ? 0.12 : 0.42);
+    const skPitch = (pose === 'stool_pose'
       ? -0.82
       : isUprightSeat
         ? (isTight ? -1.36 : -1.16)
         : (isBendOver || isTableLean)
-          ? -0.24
+          ? -0.04
           : isCrawling
-            ? -0.18
+            ? -0.06
             : isKneeling
               ? 0.05
-              : 0;
+              : 0) + gravCompPitch + skRagPitch;
     const skY = pose === 'stool_pose' ? 0.21 : isUprightSeat ? (isTight ? 0.14 : 0.18) : 0.258;
     const skZ = pose === 'stool_pose' ? 0.05 : isUprightSeat ? (isTight ? 0.12 : 0.06) : 0.005;
     const skSy = pose === 'stool_pose' ? 0.80 : isUprightSeat && isTight ? 0.66 : ((isKneeling || isCrawling) && pal.skirt === 'gown' ? 0.56 : 1.0);
     const skSz = pose === 'stool_pose' ? 0.92 : isUprightSeat && isTight ? 0.82 : 1.0;
     const skParent = (isTight && !isSeated) ? _mTorso : _mRoot;
     const skZFinal = (isTight && !isSeated) ? 0.004 : skZ;
-    mulTRS(_mJoint, skParent, 0, skY, skZFinal, skPitch, 0, 0, 1, skSy, skSz);
-    const skMat = pal.sameSkirtTex ? topMat : botMat;
+    mulTRS(_mJoint, skParent, 0, skY, skZFinal, skPitch, 0, skRagRoll, 1, skSy, skSz);
+    const skBaseMat = pal.sameSkirtTex ? topMat : botMat;
+    const skInertX = -(rg.vx || 0) * 0.07 + Math.sin(yaw) * (rg.skirtPitch || 0) * 0.12;
+    const skInertZ = -(rg.vz || 0) * 0.07 + Math.cos(yaw) * (rg.skirtPitch || 0) * 0.12;
+    const skFlexAmp = isTight ? 0.10 : pal.skirt === 'gown' ? 0.42 : 0.30;
+    const skGravSag = isTight ? 0.01 : (isBendOver || isTableLean || isCrawling || isTableSide || isTableFront || isTableBack ? 0.14 : 0.04);
+    const skMat = {
+      ...skBaseMat,
+      softWind: [wX * (isTight ? 0.22 : 0.68) + skInertX, wY * 0.25, wZ * (isTight ? 0.22 : 0.68) + skInertZ, (profile.charId.length || 1) * 0.7],
+      softFlex: [skFlexAmp, skGravSag, 2.0, 0.0],
+      bodyCol,
+      studioSurf: effStudioSurf
+    };
     engine.drawMesh(skMesh, _mJoint, skMat);
   }
 
@@ -4239,8 +4423,31 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.drawChild('box', _mHead, 0, 0.012, 0.110, 0, 0, 0, 0.028, 0.005, 0.005, glFrame);
   }
 
-  // 5. COMPLEX MULTI-LAYERED ANISOTROPIC 3D HAIR (SPIRAL CURLS, TWISTED BUNS, DIMENSIONAL HIGHLIGHTS & FLYAWAYS!)
-  const hairMat = {
+  // 5. COMPLEX MULTI-LAYERED ANISOTROPIC 3D HAIR WITH LIVE RAGDOLL PHYSICS, STUDIO WIND & SURFACE-COLLISION BENDING!
+  const headWorldPitch = torsoWorldPitch + headNod;
+  const headWorldRoll = torsoWorldRoll + emoHeadTilt;
+  // Convert studio wind into head-local pitch/roll swing + GPU per-vertex wind float & surface collision bending!
+  const sinY = Math.sin(yaw + headTurn), cosY = Math.cos(yaw + headTurn);
+  const windLocalFwd = wX * sinY + wZ * cosY;
+  const windLocalRight = wX * cosY - wZ * sinY;
+  const hairInertX = -(rg.vx || 0) * 0.11 + Math.cos(yaw) * (rg.hairBackRoll || 0) * 0.16;
+  const hairInertZ = -(rg.vz || 0) * 0.11 - Math.sin(yaw) * (rg.hairBackRoll || 0) * 0.16;
+  const hairWindVec = [wX * 1.15 + hairInertX, wY * 0.55 + Math.abs(wStr) * 0.06, wZ * 1.15 + hairInertZ, (profile.charId.length || 1) * 1.1];
+  const hairGravSag = 0.055 + Math.min(0.16, Math.abs(headWorldPitch) * 0.10 + Math.abs(headWorldRoll) * 0.08);
+  const hairSoftProps = {
+    softWind: hairWindVec,
+    softFlex: [0.54, hairGravSag, 1.0, 0.0],
+    bodyCol,
+    studioSurf: effStudioSurf
+  };
+  const hairSoftBangProps = {
+    softWind: hairWindVec,
+    softFlex: [0.24, 0.015, 1.0, 0.0],
+    bodyCol: [0, 0, 0, 0],
+    studioSurf: effStudioSurf
+  };
+
+  const hairCapMat = {
     color: [1, 1, 1, 1],
     texKey: profile.hairTexKey,
     uvScale: [2, 2],
@@ -4248,25 +4455,35 @@ export function drawDetailedCharacter3D(engine, profile, {
     metalness: 0.06,
     procTex: 8.0 // UE5 Dual-Band Kajiya-Kay Anisotropic Hair Strand Shader!
   };
+  const hairMat = { ...hairCapMat, ...hairSoftProps };
   const hairHiMat = {
     color: [1, 1, 1, 1],
     texKey: profile.hairHiTexKey || profile.hairTexKey,
     uvScale: [2, 2],
     roughness: 0.26,
     metalness: 0.08,
-    procTex: 8.0
+    procTex: 8.0,
+    ...hairSoftProps
   };
+  const hairBangMat = { ...hairCapMat, ...hairSoftBangProps };
+  const hairBangHiMat = { ...hairHiMat, ...hairSoftBangProps };
   const pearlMat = { color: [0.99, 0.97, 0.94, 1], roughness: 0.10, metalness: 0.22, emissive: 0.08, procTex: 6.0 };
-  const hairSway = Math.sin(time * 2.4 + walkPhase) * (0.04 + speedRatio * 0.12);
 
-  engine.drawMesh(M.hairCap, _mHead, hairMat);
+  // Articulated macro ragdoll + gravity + wind angles for cascading locks (while GPU shader bends colliding tips smoothly!)
+  const hairSway = Math.sin(time * 2.4 + walkPhase) * (0.04 + speedRatio * 0.12) + windLocalRight * 0.28 + (rg.hairBackRoll || 0);
+  const hGravPitch = Math.max(-0.95, Math.min(0.85, -headWorldPitch * 0.58 + (rg.hairBackPitch || 0) - windLocalFwd * 0.24));
+  const hGravRoll = Math.max(-0.75, Math.min(0.75, -headWorldRoll * 0.56 + hairSway));
+  const hSidePitch = Math.max(-0.85, Math.min(0.85, -headWorldPitch * 0.52 + (rg.hairBackPitch || 0) * 0.72 - windLocalFwd * 0.20));
+  const hSideRoll = (sd) => Math.max(-0.75, Math.min(0.75, -headWorldRoll * 0.52 + windLocalRight * 0.26 + (sd < 0 ? (rg.hairSideL || 0) : (rg.hairSideR || 0))));
 
-  // Delicate realistic baby-hair & dimensional highlight flyaway strands breaking up the hairline & temples!
+  engine.drawMesh(M.hairCap, _mHead, hairCapMat);
+
+  // Delicate realistic baby-hair & dimensional highlight flyaway strands floating gently in studio wind!
   if (fem) {
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.082, 0.062, 0.046, -0.06 + hairSway * 0.3, sd * 0.44, -sd * 0.14 + hairSway * 0.4, 0.85, 0.92, 0.85);
+      mulTRS(_mJoint, _mHead, sd * 0.082, 0.062, 0.046, -0.06 + hSidePitch * 0.35, sd * 0.44, -sd * 0.14 + hSideRoll(sd) * 0.65, 0.85, 0.92, 0.85);
       engine.drawMesh(M.hairFlyaway, _mJoint, hairHiMat);
-      mulTRS(_mJoint, _mHead, sd * 0.092, 0.036, 0.018, 0.05, sd * 0.32, sd * 0.18 + hairSway * 0.5, 0.72, 0.82, 0.72);
+      mulTRS(_mJoint, _mHead, sd * 0.092, 0.036, 0.018, 0.05 + hSidePitch * 0.45, sd * 0.32, sd * 0.18 + hSideRoll(sd) * 0.75, 0.72, 0.82, 0.72);
       engine.drawMesh(M.hairFlyaway, _mJoint, hairMat);
     });
   }
@@ -4300,75 +4517,76 @@ export function drawDetailedCharacter3D(engine, profile, {
   }
 
   if (hairStyle === 'y2k_tiara_pony') {
-    // Sculpted Helical Ponytail Crown + Multi-Layer Blowout & 3D Corkscrew Spiral Curls!
+    // Sculpted Helical Ponytail Crown + Multi-Layer Blowout & 3D Corkscrew Spiral Curls (with live ragdoll/wind/collision!)
     mulTRS(_mJoint, _mHead, 0, 0.168, -0.026, -0.18, 0, 0, 0.92, 0.92, 0.92);
-    engine.drawMesh(M.hairTwistedBun, _mJoint, hairMat);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
     engine.drawChild('cyl', _mHead, 0, 0.140, -0.040, -0.45, 0, 0, 0.076, 0.024, 0.076, diamondMat);
     for (let pi = -2; pi <= 2; pi++) {
-      mulTRS(_mJoint, _mHead, pi * 0.036, 0.188, -0.068 - Math.abs(pi) * 0.008, 0.34 + Math.abs(hairSway) * 0.35, pi * 0.28, hairSway + pi * 0.18, 1.08, 1.22, 1.06);
+      mulTRS(_mJoint, _mHead, pi * 0.036, 0.188, -0.068 - Math.abs(pi) * 0.008, 0.34 + hGravPitch * 0.75 + Math.abs(hairSway) * 0.25, pi * 0.28, hGravRoll + pi * 0.18, 1.08, 1.22, 1.06);
       engine.drawMesh(pi % 2 === 0 ? M.hairBlowout : M.hairSpiralLong, _mJoint, pi % 2 === 0 ? hairMat : hairHiMat);
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.118, 0.074, -0.016, 0.08, sd * 0.30, sd * 0.14, 1.02, 1.18, 1.00);
+      mulTRS(_mJoint, _mHead, sd * 0.118, 0.074, -0.016, 0.08 + hSidePitch * 0.7, sd * 0.30, sd * 0.14 + hSideRoll(sd), 1.02, 1.18, 1.00);
       engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.104, 0.062, 0.014, 0.04, sd * 0.40, sd * 0.12, 0.95, 1.06, 0.95);
+      mulTRS(_mJoint, _mHead, sd * 0.104, 0.062, 0.014, 0.04 + hSidePitch * 0.7, sd * 0.40, sd * 0.12 + hSideRoll(sd), 0.95, 1.06, 0.95);
       engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.064, 0.098, 0.056, -0.10, sd * 0.42, sd * 0.34, 0.78, 0.70, 0.72);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'french_twist') {
     // Elegant Parisian Vertical Twisted Chignon Roll + Pearl Hair Comb + Romantic Spiral Cheek Tendrils!
     mulTRS(_mJoint, _mHead, 0, 0.058, -0.108, 0.14, 0, 0, 1.12, 1.08, 1.08);
-    engine.drawMesh(M.hairFrenchTwist, _mJoint, hairMat);
+    engine.drawMesh(M.hairFrenchTwist, _mJoint, hairCapMat);
     mulTRS(_mJoint, _mHead, 0.006, 0.070, -0.114, 0.14, 0.25, 0.10, 0.92, 0.96, 0.92);
-    engine.drawMesh(M.hairFrenchTwist, _mJoint, hairHiMat);
+    engine.drawMesh(M.hairFrenchTwist, _mJoint, { ...hairHiMat, softFlex: null });
     for (let ci = -2; ci <= 2; ci++) {
       engine.drawChild('sphereHi', _mHead, 0.032 + ci * 0.008, 0.086 + ci * 0.014, -0.102, 0, 0, 0, 0.012, 0.012, 0.012, pearlMat);
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.086, 0.050, 0.040, -0.02, sd * 0.40, -sd * 0.08, 0.82, 0.96, 0.82);
+      mulTRS(_mJoint, _mHead, sd * 0.086, 0.050, 0.040, -0.02 + hSidePitch * 0.65, sd * 0.40, -sd * 0.08 + hSideRoll(sd), 0.82, 0.96, 0.82);
       engine.drawMesh(M.hairSpiralShort, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.050, 0.094, 0.062, -0.14, sd * 0.32, sd * 0.26, 0.76, 0.68, 0.72);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'hime_cut') {
     // Classic Japanese / Anime Hime Cut: Sleek Cheek-Length Side Locks + Long Straight Silky Back + Feathered Bangs!
     for (let i = -4; i <= 4; i++) {
       const ang = i * 0.24;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.098, 0.044, -Math.cos(ang) * 0.094 - 0.010, 0.06, ang * 0.85, hairSway * 0.35, 1.04, 1.18, 0.88);
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.098, 0.044, -Math.cos(ang) * 0.094 - 0.010, 0.06 + hGravPitch * 0.78, ang * 0.85, hGravRoll * 0.65, 1.04, 1.18, 0.88);
       engine.drawMesh(M.hairLong, _mJoint, i % 2 === 0 ? hairMat : hairHiMat);
     }
     [-1, 1].forEach((sd) => {
       // Signature sharp cheek-length straight Hime side locks framing jawline!
-      mulTRS(_mJoint, _mHead, sd * 0.088, 0.052, 0.038, 0.0, sd * 0.46, -sd * 0.04, 0.88, 0.76, 0.78);
+      mulTRS(_mJoint, _mHead, sd * 0.088, 0.052, 0.038, hSidePitch * 0.55, sd * 0.46, -sd * 0.04 + hSideRoll(sd) * 0.65, 0.88, 0.76, 0.78);
       engine.drawMesh(M.hairMed, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.096, 0.046, 0.008, 0.04, sd * 0.34, 0, 0.92, 1.10, 0.86);
+      mulTRS(_mJoint, _mHead, sd * 0.096, 0.046, 0.008, 0.04 + hSidePitch * 0.75, sd * 0.34, hSideRoll(sd) * 0.80, 0.92, 1.10, 0.86);
       engine.drawMesh(M.hairFront, _mJoint, hairHiMat);
     });
     // Crisp layered hime forehead fringe sitting cleanly above brows!
     [-0.048, -0.024, 0.0, 0.024, 0.048].forEach((bx, bi) => {
       mulTRS(_mJoint, _mHead, bx, 0.104, 0.076 - Math.abs(bx) * 0.32, -0.30, bx * 3.8, 0, 0.66, 0.66, 0.66);
-      engine.drawMesh(M.hairBang, _mJoint, bi % 2 === 0 ? hairMat : hairHiMat);
+      engine.drawMesh(M.hairBang, _mJoint, bi % 2 === 0 ? hairBangMat : hairBangHiMat);
     });
   } else if (hairStyle === 'wolf_shag') {
     // Edgy Alt / Metal / Cosplay Layered Wolf Cut: Tousled Crown Layers + Feathered Cheek Wisps + Choppy Mullet Ends!
     for (let i = -5; i <= 5; i++) {
       const ang = i * 0.22;
       const lenScale = Math.abs(i) <= 2 ? 1.06 : 0.82;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.104, 0.054 + (i % 2) * 0.014, -Math.cos(ang) * 0.092 - 0.012, 0.18, ang * 0.88, hairSway * 0.45 + Math.sign(i) * 0.14, 0.88, lenScale, 0.88);
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.104, 0.054 + (i % 2) * 0.014, -Math.cos(ang) * 0.092 - 0.012, 0.18 + hGravPitch * 0.72, ang * 0.88, hGravRoll * 0.70 + Math.sign(i) * 0.14, 0.88, lenScale, 0.88);
       engine.drawMesh(i % 2 === 0 ? M.hairFront : M.hairWisp, _mJoint, i % 3 === 0 ? hairHiMat : hairMat);
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.092, 0.060, 0.036, -0.04, sd * 0.42, -sd * 0.14, 0.88, 0.84, 0.82);
+      mulTRS(_mJoint, _mHead, sd * 0.092, 0.060, 0.036, -0.04 + hSidePitch * 0.65, sd * 0.42, -sd * 0.14 + hSideRoll(sd) * 0.80, 0.88, 0.84, 0.82);
       engine.drawMesh(M.hairWisp, _mJoint, hairHiMat);
-      mulTRS(_mJoint, _mHead, sd * 0.096, 0.032, 0.024, 0.06, sd * 0.38, sd * 0.16, 0.80, 0.88, 0.80);
+      mulTRS(_mJoint, _mHead, sd * 0.096, 0.032, 0.024, 0.06 + hSidePitch * 0.68, sd * 0.38, sd * 0.16 + hSideRoll(sd) * 0.82, 0.80, 0.88, 0.80);
       engine.drawMesh(M.hairSpiralShort, _mJoint, hairMat);
       mulTRS(_mJoint, _mHead, sd * 0.046, 0.104, 0.072, -0.24, sd * 0.36, sd * 0.42, 0.88, 0.78, 0.82);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'punk_spikes') {
     // Alt-Rock Dramatic Spiked Punk Crown + Layered Razor Side Strands (inspired by Photo 4!)
     const punkDarkMat = { color: [profile.hair[0] * 0.45, profile.hair[1] * 0.45, profile.hair[2] * 0.50, 1], texKey: profile.hairTexKey, uvScale: [2, 2], roughness: 0.30, metalness: 0.10, procTex: 6.0 };
+    const punkFlowMat = { ...punkDarkMat, ...hairSoftProps };
     const spikeDirs = [
       [0.0, 0.125, 0.020, -0.25, 0.0, 0.0, 1.25],
       [-0.048, 0.118, 0.012, -0.18, 0.0, 0.45, 1.18],
@@ -4388,138 +4606,138 @@ export function drawDetailedCharacter3D(engine, profile, {
     });
     for (let i = -3; i <= 3; i++) {
       const ang = i * 0.28;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.102, 0.048, -Math.cos(ang) * 0.092 - 0.010, 0.18, ang * 0.85, hairSway * 0.45, 0.88, 1.05, 0.88);
-      engine.drawMesh(M.hairLong, _mJoint, punkDarkMat);
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.102, 0.048, -Math.cos(ang) * 0.092 - 0.010, 0.18 + hGravPitch * 0.75, ang * 0.85, hGravRoll * 0.75, 0.88, 1.05, 0.88);
+      engine.drawMesh(M.hairLong, _mJoint, punkFlowMat);
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.096, 0.056, 0.018, 0.02, sd * 0.38, sd * 0.08, 0.80, 0.96, 0.80);
-      engine.drawMesh(M.hairWisp, _mJoint, punkDarkMat);
+      mulTRS(_mJoint, _mHead, sd * 0.096, 0.056, 0.018, 0.02 + hSidePitch * 0.65, sd * 0.38, sd * 0.08 + hSideRoll(sd), 0.80, 0.96, 0.80);
+      engine.drawMesh(M.hairWisp, _mJoint, punkFlowMat);
     });
   } else if (hairStyle === 'glam_blowout') {
-    // Voluminous Hollywood Salon Blowout: Multi-Depth Blowout Waves + 3D Corkscrew Spiral Curls + Highlight Sheen!
+    // Voluminous Hollywood Salon Blowout: Multi-Depth Blowout Waves + 3D Corkscrew Spiral Curls + Live Ragdoll/Wind/Collision!
     for (let i = -5; i <= 5; i++) {
       const ang = i * 0.23;
       const hx = Math.sin(ang) * 0.112;
       const hz = -Math.cos(ang) * 0.100 - 0.014;
-      mulTRS(_mJoint, _mHead, hx, 0.062 - Math.abs(i) * 0.003, hz, 0.14 + Math.abs(hairSway) * 0.32, ang * 0.85, hairSway * 0.45 + Math.sign(i) * 0.10, 1.06, 1.14, 1.04);
+      mulTRS(_mJoint, _mHead, hx, 0.062 - Math.abs(i) * 0.003, hz, 0.14 + hGravPitch * 0.78 + Math.abs(hairSway) * 0.22, ang * 0.85, hGravRoll * 0.72 + Math.sign(i) * 0.10, 1.06, 1.14, 1.04);
       engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
       if (i % 2 === 0) {
-        mulTRS(_mJoint, _mHead, hx * 1.06, 0.056, hz - 0.010, 0.18 + Math.abs(hairSway) * 0.35, ang * 0.90, hairSway * 0.5, 1.05, 1.12, 1.05);
+        mulTRS(_mJoint, _mHead, hx * 1.06, 0.056, hz - 0.010, 0.18 + hGravPitch * 0.82 + Math.abs(hairSway) * 0.24, ang * 0.90, hGravRoll * 0.78, 1.05, 1.12, 1.05);
         engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
       }
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.122, 0.068, -0.012, 0.06, sd * 0.30, sd * 0.16, 1.06, 1.12, 1.04);
+      mulTRS(_mJoint, _mHead, sd * 0.122, 0.068, -0.012, 0.06 + hSidePitch * 0.76, sd * 0.30, sd * 0.16 + hSideRoll(sd), 1.06, 1.12, 1.04);
       engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.102, 0.068, 0.022, 0.02, sd * 0.44, sd * 0.10, 0.96, 1.05, 0.96);
+      mulTRS(_mJoint, _mHead, sd * 0.102, 0.068, 0.022, 0.02 + hSidePitch * 0.78, sd * 0.44, sd * 0.10 + hSideRoll(sd), 0.96, 1.05, 0.96);
       engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.064, 0.098, 0.056, -0.10, sd * 0.42, sd * 0.32, 0.80, 0.72, 0.74);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'long_wavy' || hairStyle === 'goth_bangs') {
     for (let i = -4; i <= 4; i++) {
       const ang = i * 0.24;
       const hx = Math.sin(ang) * 0.098;
       const hz = -Math.cos(ang) * 0.094 - 0.012;
-      mulTRS(_mJoint, _mHead, hx, 0.038 - Math.abs(i) * 0.003, hz, 0.12 + Math.abs(hairSway) * 0.35, ang * 0.85, hairSway * 0.5, 0.98, 1.10, 0.96);
+      mulTRS(_mJoint, _mHead, hx, 0.038 - Math.abs(i) * 0.003, hz, 0.12 + hGravPitch * 0.80 + Math.abs(hairSway) * 0.22, ang * 0.85, hGravRoll * 0.75, 0.98, 1.10, 0.96);
       engine.drawMesh(M.hairLong, _mJoint, hairMat);
       if (Math.abs(i) % 2 === 1) {
-        mulTRS(_mJoint, _mHead, hx * 1.05, 0.036, hz - 0.008, 0.16, ang * 0.88, hairSway * 0.55, 0.96, 1.06, 0.96);
+        mulTRS(_mJoint, _mHead, hx * 1.05, 0.036, hz - 0.008, 0.16 + hGravPitch * 0.82, ang * 0.88, hGravRoll * 0.80, 0.96, 1.06, 0.96);
         engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
       }
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.090, 0.048, 0.024, 0.02, sd * 0.34, -sd * 0.08, 0.92, 1.04, 0.92);
+      mulTRS(_mJoint, _mHead, sd * 0.090, 0.048, 0.024, 0.02 + hSidePitch * 0.75, sd * 0.34, -sd * 0.08 + hSideRoll(sd), 0.92, 1.04, 0.92);
       engine.drawMesh(M.hairFront, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.048, -0.04, sd * 0.42, -sd * 0.12, 0.84, 0.94, 0.84);
+      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.048, -0.04 + hSidePitch * 0.72, sd * 0.42, -sd * 0.12 + hSideRoll(sd), 0.84, 0.94, 0.84);
       engine.drawMesh(M.hairSpiralShort, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.048, 0.106, 0.072, -0.26, sd * 0.34, sd * 0.46, 0.90, hairStyle === 'goth_bangs' ? 0.96 : 0.82, 0.88);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'high_bun') {
-    // True Helical Spiral-Twisted Chignon Bun (ZERO plain spheres!) + Gold Hairpin + Romantic Spiral Tendrils & Flyaways!
+    // True Helical Spiral-Twisted Chignon Bun (ZERO plain spheres!) + Gold Hairpin + Flowing Ragdoll Tendrils & Flyaways!
     mulTRS(_mJoint, _mHead, 0, 0.156, -0.038, 0.12, 0, 0, 1.06, 1.02, 1.06);
-    engine.drawMesh(M.hairTwistedBun, _mJoint, hairMat);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
     mulTRS(_mJoint, _mHead, 0, 0.178, -0.040, 0.12, 0.8, 0, 0.72, 0.72, 0.72);
-    engine.drawMesh(M.hairTwistedBun, _mJoint, hairHiMat);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, { ...hairHiMat, softFlex: null });
     engine.drawChild('cyl', _mHead, 0, 0.118, -0.036, 0.24, 0, 0, 0.114, 0.018, 0.114, goldMat);
     engine.drawChild('cyl', _mHead, 0.042, 0.160, -0.038, 0, 0, 0.65, 0.009, 0.180, 0.009, goldMat);
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.042, -0.02, sd * 0.38, -sd * 0.06, 0.78, 0.92, 0.78);
+      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.042, -0.02 + hSidePitch * 0.70, sd * 0.38, -sd * 0.06 + hSideRoll(sd), 0.78, 0.92, 0.78);
       engine.drawMesh(M.hairSpiralShort, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.052, 0.094, 0.060, -0.14, sd * 0.34, sd * 0.28, 0.74, 0.66, 0.70);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.044, 0.015, -0.094, 0.12, sd * 0.35, sd * 0.14, 0.80, 0.85, 0.80);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
+      mulTRS(_mJoint, _mHead, sd * 0.044, 0.015, -0.094, 0.12 + hGravPitch * 0.65, sd * 0.35, sd * 0.14 + hGravRoll * 0.7, 0.80, 0.85, 0.80);
       engine.drawMesh(M.hairFlyaway, _mJoint, hairMat);
     });
   } else if (hairStyle === 'twin_braids') {
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.088, -0.008, 0.026, -0.08, 0, sd * (0.14 + hairSway * 0.35), 1.08, 1.08, 1.08);
+      mulTRS(_mJoint, _mHead, sd * 0.088, -0.008, 0.026, -0.08 + hSidePitch * 0.78, 0, sd * 0.14 + hSideRoll(sd) * 0.85, 1.08, 1.08, 1.08);
       engine.drawMesh(M.hairBraid, _mJoint, hairMat);
       engine.drawChild('sphere', _mJoint, 0, -0.38, 0, 0, 0, 0, 0.036, 0.026, 0.036, trimMat);
       mulTRS(_mJoint, _mHead, sd * 0.052, 0.104, 0.072, -0.22, sd * 0.32, sd * 0.40, 0.80, 0.80, 0.78);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'ponytail') {
     engine.drawChild('cyl', _mHead, 0, 0.086, -0.104, -0.65, 0, 0, 0.064, 0.026, 0.064, trimMat);
     [-0.026, 0.0, 0.026].forEach((px, pi) => {
-      mulTRS(_mJoint, _mHead, px, 0.082, -0.122, 0.42 + Math.abs(hairSway) * 0.45, (pi - 1) * 0.22, hairSway + (pi - 1) * 0.08, 1.06, 1.14, 1.06);
+      mulTRS(_mJoint, _mHead, px, 0.082, -0.122, 0.42 + hGravPitch * 0.82 + Math.abs(hairSway) * 0.25, (pi - 1) * 0.22, hGravRoll + (pi - 1) * 0.08, 1.06, 1.14, 1.06);
       engine.drawMesh(M.hairLong, _mJoint, hairMat);
     });
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.084, 0.064, 0.044, -0.04, sd * 0.40, -sd * 0.10, 0.76, 0.96, 0.76);
+      mulTRS(_mJoint, _mHead, sd * 0.084, 0.064, 0.044, -0.04 + hSidePitch * 0.70, sd * 0.40, -sd * 0.10 + hSideRoll(sd), 0.76, 0.96, 0.76);
       engine.drawMesh(M.hairWisp, _mJoint, hairMat);
       mulTRS(_mJoint, _mHead, sd * 0.046, 0.104, 0.072, -0.24, sd * 0.32, sd * 0.44, 0.80, 0.78, 0.80);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'twintails') {
     [-1, 1].forEach((sd) => {
       engine.drawChild('sphere', _mHead, sd * 0.108, 0.084, -0.024, 0, 0, 0, 0.046, 0.046, 0.046, trimMat);
-      mulTRS(_mJoint, _mHead, sd * 0.114, 0.076, -0.028, 0.12, sd * 0.2, sd * (0.34 + hairSway * 0.45), 1.06, 1.04, 1.06);
+      mulTRS(_mJoint, _mHead, sd * 0.114, 0.076, -0.028, 0.12 + hGravPitch * 0.78, sd * 0.2, sd * 0.34 + hSideRoll(sd), 1.06, 1.04, 1.06);
       engine.drawMesh(M.hairLong, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.116, 0.068, -0.040, 0.20, sd * 0.32, sd * (0.44 + hairSway * 0.45), 0.84, 0.92, 0.84);
-      engine.drawMesh(M.hairWisp, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.116, 0.068, -0.040, 0.20 + hGravPitch * 0.82, sd * 0.32, sd * 0.44 + hSideRoll(sd), 0.84, 0.92, 0.84);
+      engine.drawMesh(M.hairWisp, _mJoint, hairHiMat);
       mulTRS(_mJoint, _mHead, sd * 0.048, 0.104, 0.072, -0.24, sd * 0.30, sd * 0.42, 0.84, 0.80, 0.82);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'sleek_bob') {
     for (let i = -3; i <= 3; i++) {
       const ang = i * 0.32;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.095, 0.048, -Math.cos(ang) * 0.078 - 0.008, 0.04, ang, 0, 1.02, 0.98, 1.0);
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.095, 0.048, -Math.cos(ang) * 0.078 - 0.008, 0.04 + hGravPitch * 0.48, ang, hGravRoll * 0.45, 1.02, 0.98, 1.0);
       engine.drawMesh(M.hairMed, _mJoint, hairMat);
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.086, 0.056, 0.032, 0.02, sd * 0.42, -sd * 0.08, 0.78, 0.84, 0.78);
+      mulTRS(_mJoint, _mHead, sd * 0.086, 0.056, 0.032, 0.02 + hSidePitch * 0.45, sd * 0.42, -sd * 0.08 + hSideRoll(sd) * 0.55, 0.78, 0.84, 0.78);
       engine.drawMesh(M.hairMed, _mJoint, hairMat);
       mulTRS(_mJoint, _mHead, sd * 0.048, 0.106, 0.072, -0.26, sd * 0.36, sd * 0.46, 0.86, 0.76, 0.82);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   } else if (hairStyle === 'afro_puffs') {
     [-1, 1].forEach((sd) => {
       engine.drawChild('cyl', _mHead, sd * 0.095, 0.118, -0.020, 0, 0, -sd * 0.65, 0.056, 0.018, 0.056, trimMat);
       mulTRS(_mJoint, _mHead, sd * 0.132, 0.148, -0.025, 0.1, sd * 0.4, 0, 1.15, 1.18, 1.15);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, hairMat);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
       mulTRS(_mJoint, _mHead, sd * 0.156, 0.168, -0.012, 0.2, sd * 0.8, 0.4, 0.72, 0.76, 0.72);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, hairHiMat);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, { ...hairHiMat, softFlex: null });
       mulTRS(_mJoint, _mHead, sd * 0.118, 0.178, -0.046, -0.2, 0.3, -0.4, 0.68, 0.72, 0.68);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, hairMat);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
     });
   } else if (hairStyle === 'curly_voluminous') {
     // Rich Layered Natural Curly Halo using helical spiral coils + sculpted curls (ZERO plain smooth balls!)
     for (let i = -5; i <= 5; i++) {
       const ang = i * 0.25;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.114, 0.072 - Math.abs(i) * 0.004, -Math.cos(ang) * 0.098 - 0.012, 0.16, ang * 0.9, Math.sign(i) * 0.16, 1.24, 1.06, 1.24);
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.114, 0.072 - Math.abs(i) * 0.004, -Math.cos(ang) * 0.098 - 0.012, 0.16 + hGravPitch * 0.45, ang * 0.9, Math.sign(i) * 0.16 + hGravRoll * 0.45, 1.24, 1.06, 1.24);
       engine.drawMesh(M.hairSpiralShort, _mJoint, i % 2 === 0 ? hairMat : hairHiMat);
     }
     [[-0.072, 0.132, -0.010], [0.072, 0.132, -0.010], [0.0, 0.146, -0.042], [-0.108, 0.088, 0.018], [0.108, 0.088, 0.018]].forEach(([cx, cy, cz], idx) => {
       mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.4, idx * 0.9, 0, 0.88, 0.84, 0.88);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, idx % 2 === 0 ? hairMat : hairHiMat);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, idx % 2 === 0 ? hairCapMat : { ...hairHiMat, softFlex: null });
     });
   } else {
-    engine.drawChild('sphereHi', _mHead, 0.010, 0.094, 0.022, -0.12, 0.18, -0.08, 0.178, 0.088, 0.190, hairMat);
+    engine.drawChild('sphereHi', _mHead, 0.010, 0.094, 0.022, -0.12, 0.18, -0.08, 0.178, 0.088, 0.190, hairCapMat);
     [-0.038, 0.0, 0.040].forEach((bx, bi) => {
       mulTRS(_mJoint, _mHead, bx, 0.106, 0.072, -0.45, (bi - 1) * 0.25, -0.25, 0.88, 0.52, 0.88);
-      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
   }
 
