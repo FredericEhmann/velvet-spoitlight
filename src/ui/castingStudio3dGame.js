@@ -628,9 +628,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       pose: startSpot.pose,
       arrivedPose: startSpot.pose,
       emotion: idx === 1 ? 'alluring' : 'happy',
-      outfitId: idx === 1 ? 'white_glam' : idx === 0 ? 'pink_velvet' : 'fishnet_studs',
-      hairOverride: idx === 1 ? 'high_bun' : idx === 0 ? 'y2k_tiara_pony' : 'glam_blowout',
-      accessoryOverride: idx === 1 ? 'pearl_gold_glam' : idx === 0 ? 'diamond_collar' : 'heart_choker',
+      outfitId: 'portrait_signature',
+      hairOverride: 'auto',
+      accessoryOverride: 'auto',
       makeupStyle: 'full_glam',
       dragPose: makeEmptyDragPose(),
       rag: makeEmptyRagdoll(),
@@ -847,14 +847,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   actors.forEach((a, idx) => {
     a.profile = createCharacter3dProfile(engine, a.charDef);
-    a.profile.makeupStyle = a.makeupStyle || 'full_glam';
+    a.makeupStyle = a.profile.autoMakeup || 'full_glam';
+    a.profile.makeupStyle = a.makeupStyle;
+    // Honor EVERY cast star's unique 2D portrait, heritage, build & bio-derived wardrobe/hair!
+    a.outfitId = a.profile.autoOutfitId || 'portrait_signature';
+    a.hairOverride = 'auto';
+    a.accessoryOverride = a.profile.autoAccessory || 'auto';
     if (a.emotion !== 'alluring') {
       a.emotion = a.profile?.personality?.defaultEmotion || 'happy';
     }
     if (!a.profile?.isFemale) {
       a.hairOverride = 'auto';
       a.accessoryOverride = 'auto';
-      a.outfitId = idx === 0 ? 'satin_blazer' : 'casting_black';
+      a.outfitId = a.profile.autoOutfitId || 'portrait_signature';
     }
   });
 
@@ -1402,8 +1407,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         actions.push('resetting limbs');
       }
 
-      // 5. High-Fashion Model & Y2K Glam Outfits (always SFW clothed!)
-      if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
+      // 5. High-Fashion Model, Portrait Signature & Sculpted Couture Lingerie Outfits (always SFW!)
+      if (/\b(portrait\s*look|portrait\s*signature|signature\s*outfit|own\s*outfit|original\s*outfit)\b/i.test(low)) { act.outfitId = 'portrait_signature'; actions.push('wearing her signature 2D portrait outfit'); }
+      else if (/\b(lingerie|underwear|bra|briefs|dessous|unterwäsche)\b/i.test(low)) { act.outfitId = 'couture_lingerie'; actions.push('modeling the sculpted French Chantilly couture lingerie set'); }
+      else if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
       else if (/\b(fishnet|studs|studded|punk outfit|goth outfit|netz)\b/i.test(low)) { act.outfitId = 'fishnet_studs'; actions.push('wearing Fishnet & Studs alt couture'); }
       else if (/\b(leather|corset.*black|black corset|glasses|office|pencil)\b/i.test(low)) { act.outfitId = 'leather_corset'; actions.push('wearing the Black Leather Corset'); }
       else if (/\b(sequin|sparkl|ruby|red dress|glitter)\b/i.test(low)) { act.outfitId = 'sequin_mini'; actions.push('shining in the Ruby Sequin Mini'); }
@@ -1417,7 +1424,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(sweater|knit|cozy|lounge|pullover|off-duty)\b/i.test(low)) { act.outfitId = 'lounge'; actions.push('getting cozy in Model Off-Duty'); }
 
       // 6. Hairstyles & Glam Makeup!
-      if (/\b(tiara|high pony|paris hair|y2k hair)\b/i.test(low)) { act.hairOverride = 'y2k_tiara_pony'; actions.push('styling a Y2K Tiara Ponytail'); }
+      if (/\b(hime|anime\s*hair|japanese\s*cut)\b/i.test(low)) { act.hairOverride = 'hime_cut'; actions.push('styling a sleek Hime layered cut'); }
+      else if (/\b(wolf\s*cut|wolf\s*shag|shag)\b/i.test(low)) { act.hairOverride = 'wolf_shag'; actions.push('rocking a feathered Wolf Shag cut'); }
+      else if (/\b(french\s*twist|updo|chignon)\b/i.test(low)) { act.hairOverride = 'french_twist'; actions.push('pinning up a Parisian French Twist'); }
+      else if (/\b(tiara|high pony|paris hair|y2k hair)\b/i.test(low)) { act.hairOverride = 'y2k_tiara_pony'; actions.push('styling a Y2K Tiara Ponytail'); }
       else if (/\b(punk hair|spikes hair|spiky hair|mohawk|punk spikes)\b/i.test(low)) { act.hairOverride = 'punk_spikes'; actions.push('rocking Punk Alt Spikes'); }
       else if (/\b(blowout|big hair|volume|glam hair)\b/i.test(low)) { act.hairOverride = 'glam_blowout'; actions.push('rocking a Big Glam Blowout'); }
       else if (/\b(ponytail|pferdeschwanz)\b/i.test(low)) { act.hairOverride = 'ponytail'; actions.push('styling a ponytail'); }
@@ -1498,12 +1508,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!act || !newChar) return;
     act.charDef = newChar;
     act.profile = createCharacter3dProfile(engine, newChar);
-    act.makeupStyle = 'full_glam';
-    act.profile.makeupStyle = 'full_glam';
+    act.makeupStyle = act.profile.autoMakeup || 'full_glam';
+    act.profile.makeupStyle = act.makeupStyle;
     act.emotion = act.profile?.personality?.defaultEmotion || 'happy';
-    act.hairOverride = act.profile?.isFemale ? (slotIdx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
-    act.accessoryOverride = act.profile?.isFemale && slotIdx === 1 ? 'heart_choker' : 'auto';
-    act.outfitId = act.profile?.isFemale ? (slotIdx === 1 ? 'pink_velvet' : slotIdx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
+    // Honor EVERY star's authentic 2D portrait, hairstyle, accessories & trait-matched wardrobe!
+    act.hairOverride = 'auto';
+    act.accessoryOverride = act.profile.autoAccessory || 'auto';
+    act.outfitId = act.profile.autoOutfitId || 'portrait_signature';
     act.dragPose = makeEmptyDragPose();
     act.rag = makeEmptyRagdoll();
     act.leashActive = false;
@@ -1725,7 +1736,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
                 <img src="${esc(a.charDef.portrait || '')}" alt="${esc(a.charDef.name)}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;border:1.5px solid ${isSel ? '#fde047' : 'rgba(255,255,255,0.2)'};" onerror="this.style.visibility='hidden'" />
                 <div style="flex:1;min-width:0;">
                   <div style="font-size:0.77rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isSel ? '⭐ ' : ''}${esc(a.charDef.flag || '')} ${esc(a.charDef.name)}</div>
-                  <div style="font-size:0.62rem;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pers?.icon || '💫'} ${esc(pers?.label || 'Expressive')} · ${esc(a.profile?.heritageLabel || 'Star')}</div>
+                  <div style="font-size:0.62rem;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pers?.icon || '💫'} ${esc(pers?.label || 'Expressive')} · ${esc(a.profile?.heritageLabel || 'Star')} · ${a.profile?.heightCm || 168}cm ${esc(a.profile?.buildLabel || '')}</div>
                   <div class="dim" style="font-size:0.60rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${emoObj?.icon || '😊'} ${esc(emoObj?.label || a.emotion)} · 🔥 Effort ${a.effort}% · 💖 Conf ${a.confidence}% · <span style="color:#facc15;">${starStr}</span></div>
                 </div>
                 <button type="button" class="btn btn-ghost btn-xs" data-cs3d-swap-slot="${i}" title="Browse ALL ${CHARACTERS.length} Cast Stars">🔄 Cast</button>
@@ -2539,12 +2550,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (actors[idx]) {
           actors[idx].charDef = c;
           actors[idx].profile = createCharacter3dProfile(engine, c);
-          actors[idx].makeupStyle = 'full_glam';
-          actors[idx].profile.makeupStyle = 'full_glam';
+          actors[idx].makeupStyle = actors[idx].profile.autoMakeup || 'full_glam';
+          actors[idx].profile.makeupStyle = actors[idx].makeupStyle;
           actors[idx].emotion = actors[idx].profile?.personality?.defaultEmotion || 'happy';
-          actors[idx].hairOverride = actors[idx].profile?.isFemale ? (idx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
-          actors[idx].accessoryOverride = actors[idx].profile?.isFemale && idx === 1 ? 'heart_choker' : 'auto';
-          actors[idx].outfitId = actors[idx].profile?.isFemale ? (idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
+          actors[idx].hairOverride = 'auto';
+          actors[idx].accessoryOverride = actors[idx].profile.autoAccessory || 'auto';
+          actors[idx].outfitId = actors[idx].profile.autoOutfitId || 'portrait_signature';
           actors[idx].dragPose = makeEmptyDragPose();
           actors[idx].rag = makeEmptyRagdoll();
           actors[idx].leashActive = false;
