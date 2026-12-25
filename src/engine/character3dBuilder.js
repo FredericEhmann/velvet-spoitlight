@@ -1,11 +1,10 @@
-// Velvet & Spotlight — 🧍✨ AAA REALISTIC 3D HIGH-FASHION MODEL & CASTING ENGINE V6
-// High-detail sculpted 3D character generator for ALL cast members:
-//   • 42×46 realistic sculpted anatomical bust, collarbones, décolleté & hourglass torso + low-cut couture necklines
-//   • 52×60 photorealistic heritage-morphed faces: smooth nose bridge, sculpted flesh upper/lower eyelids hugging large soulful irises, proportional satin lips & seamless neck join
-//   • Articulated 5-fingered 3D hands with long salon stiletto/coffin acrylic fingernails
-//   • Openable 3D mouth with pearly upper & lower teeth rows, pink tongue, natural lips & real-time lip-sync!
-//   • 9 Vivid 3D Emotions + Grounded Kneeling & All-Fours Crawl Poses + Full Ragdoll Joint Offsets + Collar O-Ring Leash Anchor!
-//   • 9 Neck Chokers & Alt Accessories (flush chrome cone spikes & chains!) + 12 Couture Outfits (incl. Fishnet & Studs!) + 14 Hairstyles!
+// Velvet & Spotlight — 🧍✨ AAA METAHUMAN / UE5 3D HIGH-FASHION MODEL & CASTING ENGINE V7
+// Photorealistic sculpted 3D character engine for ALL cast members:
+//   • UE5 / MetaHuman Chromatic SSS Skin + Micro-Pore Detail + Dual-Band Kajiya-Kay Anisotropic Hair Strands & Flyaways
+//   • Mathematically Unified Single-Frame Almond 3D Eyes (zero stacked/double eyes!) + Soft Half-Lidded Alluring Gaze
+//   • Voluptuous Hourglass Anatomy + Sculpted Bust/Décolleté + Realistic French Chantilly Lace Underwear Under Clothes
+//   • Openable 3D mouth with pearly teeth, tongue, softly-parted glossy lips & real-time lip-sync
+//   • 10 Emotions (incl. Alluring!) + Bend Over, Over-Shoulder, Glamour Arch, Couch Recline & 4 Studio Table Poses!
 
 import { hexToRgb, mat4 } from './velvetWebGl3d.js';
 
@@ -108,6 +107,34 @@ function buildLoftGeom(ringCount, segs, evalRingPoint, { capBottom = true, capTo
   return { pos, norm, uv, idx };
 }
 
+function buildGridShellGeom(cols, rows, evalPt) {
+  // Clean open parametric surface grid (s: Left->Right 0..1, t: Bottom->Top 0..1 => guaranteed outward +Z CCW winding!)
+  const pos = [];
+  const uv = [];
+  const idx = [];
+  for (let r = 0; r <= rows; r++) {
+    const t = r / rows;
+    for (let c = 0; c <= cols; c++) {
+      const s = c / cols;
+      const pt = evalPt(s, t);
+      pos.push(pt.x, pt.y, pt.z);
+      uv.push(s, 1 - t);
+    }
+  }
+  const stride = cols + 1;
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const a = r * stride + c;
+      const b = a + 1;
+      const cV = (r + 1) * stride + c;
+      const d = cV + 1;
+      idx.push(a, b, cV, b, d, cV);
+    }
+  }
+  const norm = computeSmoothNormals(pos, idx);
+  return { pos, norm, uv, idx };
+}
+
 function gauss(x, mu, sigma) {
   const d = (x - mu) / sigma;
   return Math.exp(-0.5 * d * d);
@@ -131,10 +158,20 @@ function buildAnatomicalTorsoGeom({
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
 
-    // Sculpted real 3D low-cut neckline profile (corset sweetheart cups, plunging V-décolleté, or scoop tank!)
+    // Sculpted real 3D low-cut neckline profile (corset sweetheart cups, plunging V-décolleté, lingerie balconette, or scoop tank!)
     let vTopLocal = vMax;
     if (feminine && neckline !== 'none') {
-      if (neckline === 'corset') {
+      if (neckline === 'lingerie_bra') {
+        // Contoured French balconette lace bra cups hugging the sculpted bust underneath plunging tops!
+        const cupArch = cosT > 0
+          ? gauss(Math.abs(sinT), 0.43, 0.25) * 0.112 * Math.pow(cosT, 0.65)
+          : 0.0;
+        const centerGore = cosT > 0
+          ? gauss(Math.abs(sinT), 0.0, 0.15) * 0.072 * Math.pow(cosT, 2.0)
+          : 0.0;
+        const backBand = cosT < 0 ? (-cosT) * 0.048 : 0.0;
+        vTopLocal = vMax + cupArch - centerGore - backBand;
+      } else if (neckline === 'corset') {
         // Bustier sweetheart cups: rises cleanly over each curve (|sinT|≈0.42), dips in a sexy V at center sternum, smooth across back!
         const cupArch = cosT > 0
           ? gauss(Math.abs(sinT), 0.43, 0.24) * 0.088 * Math.pow(cosT, 0.7)
@@ -165,25 +202,25 @@ function buildAnatomicalTorsoGeom({
 
     let rx, rz, zShift = 0;
     if (feminine) {
-      // Realistic supermodel hourglass figure: sculpted hips, slender pinched waist, graceful ribcage & delicate clavicle shoulders!
+      // Voluptuous MetaHuman hourglass silhouette: fuller sculpted hips, slender cinched waist & graceful clavicle shoulders!
       const cs = curveScale;
       rx =
-        0.122 +
-        0.070 * cs * gauss(v, 0.125, 0.130) - // shapely feminine hip flare
-        0.068 * gauss(v, 0.410, 0.112) +      // slender cinched hourglass waist
-        0.036 * gauss(v, 0.720, 0.138) +      // ribcage
+        0.120 +
+        0.078 * cs * gauss(v, 0.125, 0.132) - // fuller hourglass hip flare
+        0.075 * gauss(v, 0.415, 0.108) +      // sleeker cinched hourglass waist
+        0.038 * gauss(v, 0.720, 0.138) +      // ribcage
         0.024 * gauss(v, 0.875, 0.082) -      // delicate feminine shoulders
         0.100 * gauss(v, 1.0, 0.078);         // slender neck base
 
       rz =
-        0.082 +
-        0.045 * cs * gauss(v, 0.125, 0.130) -
-        0.032 * gauss(v, 0.410, 0.112) +
-        0.026 * gauss(v, 0.700, 0.130) -
+        0.081 +
+        0.050 * cs * gauss(v, 0.125, 0.132) -
+        0.036 * gauss(v, 0.415, 0.108) +
+        0.028 * gauss(v, 0.700, 0.130) -
         0.048 * gauss(v, 1.0, 0.078);
 
-      // Natural poised S-curve spine posture (subtle alluring lumbar arch!)
-      zShift = 0.021 * Math.sin(v * Math.PI * 1.92 - 0.55);
+      // Alluring poised S-curve spine posture (sculpted feminine lumbar arch!)
+      zShift = 0.024 * Math.sin(v * Math.PI * 1.92 - 0.55);
     } else {
       rx =
         0.148 +
@@ -205,35 +242,35 @@ function buildAnatomicalTorsoGeom({
     let frontBump = 0;
     let backBump = 0;
     if (cosT > 0) {
-      // Sculpted anatomical twin teardrop bust curves + realistic sternum cleavage valley + collarbones!
-      const sideTwin = Math.pow(Math.max(0, Math.cos((Math.abs(sinT) - 0.44) * 2.75)), 1.48);
+      // Sculpted voluptuous anatomical teardrop bust curves + realistic sternum cleavage presentation + collarbones!
+      const sideTwin = Math.pow(Math.max(0, Math.cos((Math.abs(sinT) - 0.42) * 2.70)), 1.42);
       if (feminine) {
-        // Natural fuller rounded bust with realistic lower teardrop fullness + smooth upper décolleté slope!
-        const bustFull = gauss(v, 0.648, 0.088);
-        const upperSlope = gauss(v, 0.730, 0.072) * 0.46;
-        const underLift = gauss(v, 0.555, 0.032) * 0.14;
-        frontBump += 0.086 * curveScale * (bustFull + upperSlope) * sideTwin * Math.pow(cosT, 0.70);
-        frontBump -= 0.016 * underLift * Math.pow(cosT, 1.2);
-        // Natural sculpted center cleavage valley right between the twin bust curves!
-        const cleavageValley = gauss(Math.abs(sinT), 0.0, 0.15) * gauss(v, 0.655, 0.092) * Math.pow(cosT, 5.2);
-        frontBump -= 0.015 * curveScale * cleavageValley;
-        // Delicate anatomical collarbones (clavicles) sweeping gracefully from the throat hollow to shoulders!
+        // Fuller natural gravity-draped teardrop bust + smooth luminous upper décolleté slope + crisp inframammary contour!
+        const bustFull = gauss(v, 0.642, 0.092);
+        const upperSlope = gauss(v, 0.732, 0.074) * 0.52;
+        const underLift = gauss(v, 0.548, 0.030) * 0.18;
+        frontBump += 0.098 * curveScale * (bustFull + upperSlope) * sideTwin * Math.pow(cosT, 0.66);
+        frontBump -= 0.019 * underLift * Math.pow(cosT, 1.2);
+        // Distinct anatomical cleavage valley separating the twin curves naturally!
+        const cleavageValley = gauss(Math.abs(sinT), 0.0, 0.145) * gauss(v, 0.652, 0.095) * Math.pow(cosT, 4.8);
+        frontBump -= 0.022 * curveScale * cleavageValley;
+        // Delicate sculpted anatomical collarbones (clavicles) & suprasternal throat hollow
         const clavicle = gauss(v, 0.878, 0.020) * gauss(Math.abs(sinT), 0.42, 0.24) * Math.pow(cosT, 1.6);
         const throatHollow = gauss(v, 0.888, 0.022) * gauss(Math.abs(sinT), 0.0, 0.12) * Math.pow(cosT, 3.0);
-        frontBump += 0.0085 * clavicle - 0.0065 * throatHollow;
+        frontBump += 0.0092 * clavicle - 0.0072 * throatHollow;
         // Soft sculpted lower belly curve
-        frontBump += 0.007 * gauss(v, 0.22, 0.10) * Math.pow(cosT, 1.2);
+        frontBump += 0.006 * gauss(v, 0.22, 0.10) * Math.pow(cosT, 1.2);
       } else {
         frontBump += 0.032 * gauss(v, 0.72, 0.10) * (0.45 + 0.55 * sideTwin) * cosT;
         frontBump += 0.011 * gauss(v, 0.44, 0.16) * cosT;
       }
     } else {
       const backCos = -cosT;
-      const gluteTwin = Math.pow(Math.max(0, Math.cos((Math.abs(sinT) - 0.41) * 2.55)), 1.45);
-      backBump += (feminine ? 0.058 * curveScale : 0.028) * gauss(v, 0.125, 0.112) * (0.34 + 0.66 * gluteTwin) * backCos;
+      const gluteTwin = Math.pow(Math.max(0, Math.cos((Math.abs(sinT) - 0.40) * 2.50)), 1.40);
+      backBump += (feminine ? 0.068 * curveScale : 0.028) * gauss(v, 0.125, 0.116) * (0.34 + 0.66 * gluteTwin) * backCos;
       backBump += 0.014 * gauss(v, 0.77, 0.12) * backCos;
       // Graceful lower-back dimple / hourglass spine hollow
-      backBump -= (feminine ? 0.015 : 0.009) * gauss(v, 0.43, 0.16) * Math.pow(backCos, 3.0);
+      backBump -= (feminine ? 0.018 : 0.009) * gauss(v, 0.43, 0.16) * Math.pow(backCos, 3.0);
     }
 
     const fold = clothFolds > 0 ? Math.sin(v * 28 + theta * 2) * clothFolds * (1 - gauss(v, 0.66, 0.15) * 0.72) : 0;
@@ -366,10 +403,10 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
       rz += brow * (feminine ? 0.0046 : 0.0102);
 
       const tiltedV = v - Math.abs(sinT) * eyeTilt * 0.034;
-      const eyeSocket = gauss(Math.abs(sinT), 0.39, 0.132) * gauss(tiltedV, 0.508, 0.048) * Math.pow(cosT, 2.2);
-      const upperLidFold = gauss(Math.abs(sinT), 0.39, 0.13) * gauss(tiltedV, 0.556, 0.016) * Math.pow(cosT, 2.4);
-      rz -= eyeSocket * 0.0158;
-      rz += upperLidFold * 0.0022;
+      const eyeSocket = gauss(Math.abs(sinT), 0.39, 0.148) * gauss(tiltedV, 0.508, 0.054) * Math.pow(cosT, 2.0);
+      const upperLidFold = gauss(Math.abs(sinT), 0.39, 0.14) * gauss(tiltedV, 0.562, 0.017) * Math.pow(cosT, 2.2);
+      rz -= eyeSocket * 0.0195;
+      rz += upperLidFold * 0.0024;
 
       // SMOOTH REALISTIC 3D NOSE (continuous Gaussian bridge & rounded tip — ZERO polygonal triangle pinch!)
       const nw = Math.max(0.76, noseWidth);
@@ -400,54 +437,73 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
   }, { capBottom: false, capTop: false });
 }
 
-// REAL SCULPTED FLESH-TONED 3D UPPER EYELID HOOD (HUGS TOP 20% OF IRIS NATURALLY — BRIGHT AWAKE SOULFUL EYES!)
+// =========================================================================
+// MATHEMATICALLY UNIFIED SINGLE-FRAME METAHUMAN ALMOND EYE GEOMETRY
+// True anatomical proportions: Eyeball R=0.0136m, Iris ±27.5° (±0.48 rad),
+// Upper lid overlaps top ~25% of iris & lower lid kisses bottom iris edge (ZERO bug-eyed stare!).
+// =========================================================================
+function evalAlmondRimPhi(u, isUpper) {
+  // Sultry supermodel almond eye aperture meeting cleanly at EXACT same inner/outer corner (u = ±1, phi = +0.01)!
+  const arch = Math.cos(u * Math.PI * 0.5);
+  return isUpper ? (0.31 * arch + 0.01) : (-0.33 * arch + 0.01);
+}
+
 function buildUpperLidFleshGeom() {
-  return buildLoftGeom(12, 18, (theta, _u, v) => {
-    const uLat = (theta / Math.PI); // -1..+1 across eye width
-    const phiH = 0.38 + v * 1.02;   // starts cleanly above upper iris rim (+0.38 rad) and wraps smoothly over top of eye!
-    const ang = uLat * Math.PI * 0.50;
-    const rBase = 0.0168 + (1 - v) * 0.0006;
-    const x = Math.sin(ang) * Math.cos(phiH * 0.45) * rBase * 1.18;
-    const y = Math.sin(phiH) * rBase * 0.96 + 0.0014;
-    const z = Math.cos(ang) * Math.cos(phiH) * rBase * 1.05 + 0.0010;
-    return { x, y, z };
-  }, { capBottom: false, capTop: false, autoOutward: true });
+  return buildGridShellGeom(20, 10, (s, t) => {
+    const u = (s - 0.5) * 2.0; // -1..+1 inner->outer corner
+    const angX = u * 0.96;
+    const phiRim = evalAlmondRimPhi(u, true);
+    const phi = phiRim + t * (1.24 - phiRim); // sweeps cleanly upward into orbital brow bone
+    const r = 0.0143 + (1.0 - t) * 0.0005;
+    return {
+      x: Math.sin(angX) * Math.cos(phi) * r * 1.12,
+      y: Math.sin(phi) * r,
+      z: Math.cos(angX) * Math.cos(phi) * r
+    };
+  });
 }
 
-// SCULPTED 3D GLAMOROUS CAT-EYE LASHLINE RIM (SEATS FLUSH ON FRONT MARGIN OF FLESH UPPER EYELID!)
+// UNIFIED LUSH LASHLINE & SLEEK CAT-EYE LINER RIBBON (FUSED DIRECTLY TO UPPER LID RIM — 0.0mm MISMATCH!)
 function buildEyelidArcGeom() {
-  return buildLoftGeom(10, 18, (theta, _u, v) => {
-    const ang = (v - 0.5) * Math.PI * 1.04;
-    const r = 0.0172;
-    const x = Math.sin(ang) * r * 1.20;
-    const wingLift = Math.pow(Math.abs(v - 0.5) * 2, 1.95) * 0.0038;
-    const lashThick = 0.0022 * (0.76 + 0.46 * Math.abs(v - 0.5) * 2);
-    const y = Math.cos(ang) * r * 0.34 + 0.0042 + wingLift + Math.sin(theta) * lashThick;
-    const z = Math.cos(ang) * r * 0.97 + Math.cos(theta) * (lashThick * 0.85);
-    return { x, y, z };
-  }, { autoOutward: false });
+  return buildGridShellGeom(22, 6, (s, t) => {
+    const u = (s - 0.5) * 2.0;
+    const angX = u * 1.01;
+    const phiRim = evalAlmondRimPhi(u, true);
+    const bandW = 0.14 + 0.08 * Math.pow(Math.abs(u), 1.4);
+    const phi = (phiRim - 0.03) + t * bandW;
+    // Delicate curled mascara lash sweep seamlessly hugging upper lid rim
+    const lashCurl = (1.0 - t) * (0.0012 + 0.0011 * Math.pow(Math.abs(u), 1.4));
+    const r = 0.01475 + lashCurl;
+    return {
+      x: Math.sin(angX) * Math.cos(phi) * r * 1.12,
+      y: Math.sin(phi) * r + (1.0 - t) * Math.pow(Math.abs(u), 2.0) * 0.0013,
+      z: Math.cos(angX) * Math.cos(phi) * r
+    };
+  });
 }
 
-// SCULPTED 3D FLESH LOWER EYELID CUSHION (HUGS BOTTOM OF EYEBALL NATURALLY WITH ZERO FLOATING GAP!)
+// UNIFIED LOWER FLESH EYELID CUSHION (MEETS UPPER LID AT EXACT SAME INNER & OUTER CANTHUS CORNERS!)
 function buildLowerEyelidGeom() {
-  return buildLoftGeom(10, 14, (theta, _u, v) => {
-    const ang = (v - 0.5) * Math.PI * 0.96;
-    const r = 0.0168;
-    const x = Math.sin(ang) * r * 1.16;
-    const thick = 0.0021 * (0.68 + 0.36 * Math.cos(ang));
-    const y = -Math.cos(ang) * r * 0.42 - 0.0044 + Math.sin(theta) * thick;
-    const z = Math.cos(ang) * r * 0.96 + Math.cos(theta) * thick;
-    return { x, y, z };
-  }, { autoOutward: false });
+  return buildGridShellGeom(20, 8, (s, t) => {
+    const u = (s - 0.5) * 2.0;
+    const angX = u * 0.96;
+    const phiRim = evalAlmondRimPhi(u, false);
+    const phi = -1.14 + t * (phiRim - (-1.14)); // Bottom->Top for outward +Z normals!
+    const r = 0.0142 + t * 0.00045;
+    return {
+      x: Math.sin(angX) * Math.cos(phi) * r * 1.12,
+      y: Math.sin(phi) * r,
+      z: Math.cos(angX) * Math.cos(phi) * r
+    };
+  });
 }
 
-// 3D CURVED FAUX-MINK WINGED EYELASH FLARE (SYMMETRICALLY ANGLES OUTWARD, UPWARD & FORWARD ON BOTH EYES!)
 function buildMinkLashWingGeom() {
-  return buildLoftGeom(8, 8, (theta, _u, v) => {
-    const taper = Math.max(0.08, 1.0 - Math.pow(v, 1.45));
-    const x = v * 0.0092;
-    const y = Math.pow(v, 1.55) * 0.0062 + Math.sin(theta) * 0.0010 * taper;
-    const z = Math.cos(theta) * 0.0009 * taper;
+  return buildLoftGeom(6, 6, (theta, _u, v) => {
+    const taper = Math.max(0.08, 1.0 - Math.pow(v, 1.5));
+    const x = v * 0.0045;
+    const y = Math.pow(v, 1.5) * 0.0022 + Math.sin(theta) * 0.0005 * taper;
+    const z = Math.cos(theta) * 0.0005 * taper;
     return { x, y, z };
   }, { autoOutward: false });
 }
@@ -718,14 +774,19 @@ export function ensureCharacter3dMeshes(engine) {
   engine.uploadCanvasTexture('c3d_teeth_tex', buildTeethUvCanvas(), { repeat: false });
   const m = {
     torsoF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0, curveScale: 1.0 })),
-    torsoFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0, curveScale: 1.14 })),
+    torsoFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0, curveScale: 1.16 })),
     torsoM: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: false, inflate: 0 })),
-    topF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'scoop' })),
-    topFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'scoop', curveScale: 1.14 })),
-    topPlungeF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'plunge' })),
-    topPlungeFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'plunge', curveScale: 1.14 })),
-    topCorsetF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0015, vMin: 0.14, vMax: 0.72, neckline: 'corset' })),
-    topCorsetFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.010, clothFolds: 0.0015, vMin: 0.14, vMax: 0.72, neckline: 'corset', curveScale: 1.14 })),
+    // Realistic French Chantilly Lace Foundation Underwear (Balconette Bra + High-Cut Lace Briefs) snug underneath garments!
+    lingerieTopF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0045, clothFolds: 0.0005, vMin: 0.55, vMax: 0.68, neckline: 'lingerie_bra', curveScale: 1.0 })),
+    lingerieTopFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0045, clothFolds: 0.0005, vMin: 0.55, vMax: 0.68, neckline: 'lingerie_bra', curveScale: 1.16 })),
+    lingerieBotF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0045, clothFolds: 0.0005, vMin: 0.0, vMax: 0.24, neckline: 'none', curveScale: 1.0 })),
+    lingerieBotFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.0045, clothFolds: 0.0005, vMin: 0.0, vMax: 0.24, neckline: 'none', curveScale: 1.16 })),
+    topF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'scoop' })),
+    topFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'scoop', curveScale: 1.16 })),
+    topPlungeF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'plunge' })),
+    topPlungeFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0018, vMin: 0.06, vMax: 0.88, neckline: 'plunge', curveScale: 1.16 })),
+    topCorsetF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0015, vMin: 0.14, vMax: 0.72, neckline: 'corset' })),
+    topCorsetFCurvy: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.011, clothFolds: 0.0015, vMin: 0.14, vMax: 0.72, neckline: 'corset', curveScale: 1.16 })),
     topM: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: false, inflate: 0.016, clothFolds: 0.0026, vMin: 0.05, vMax: 0.92 })),
     sweaterF: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: true, inflate: 0.022, clothFolds: 0.0040, vMin: 0.02, vMax: 0.95, curveScale: 1.10 })),
     sweaterM: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: false, inflate: 0.030, clothFolds: 0.0048, vMin: 0.02, vMax: 0.96 })),
@@ -771,6 +832,7 @@ export function ensureCharacter3dMeshes(engine) {
     hairBlowout: engine.uploadMesh(buildHairStrandGeom({ length: 0.52, width: 0.080, thickness: 0.029, waveAmp: 0.038, waveFreq: 9.6, curveBack: -0.026, curlTip: 0.028 })),
     hairFront: engine.uploadMesh(buildHairStrandGeom({ length: 0.40, width: 0.046, thickness: 0.018, waveAmp: 0.022, waveFreq: 7.6, curveBack: 0.018, curlTip: 0.016 })),
     hairWisp: engine.uploadMesh(buildHairStrandGeom({ length: 0.30, width: 0.034, thickness: 0.014, waveAmp: 0.018, waveFreq: 7.0, curveBack: -0.012, curlTip: 0.012 })),
+    hairFlyaway: engine.uploadMesh(buildHairStrandGeom({ length: 0.22, width: 0.014, thickness: 0.005, waveAmp: 0.024, waveFreq: 10.5, curveBack: 0.012, curlTip: 0.018 })),
     hairMed: engine.uploadMesh(buildHairStrandGeom({ length: 0.24, width: 0.056, thickness: 0.019, waveAmp: 0.014, waveFreq: 6.0, curveBack: -0.018, curlTip: 0.012 })),
     hairBang: engine.uploadMesh(buildHairStrandGeom({ length: 0.094, width: 0.040, thickness: 0.012, waveAmp: 0.010, waveFreq: 4.5, curveBack: 0.012, curlTip: 0.006 })),
     hairBraid: engine.uploadMesh(buildBraidGeom(0.42)),
@@ -792,6 +854,7 @@ function getHeritageHeadMesh(engine, M, feminine, heritageId, morph) {
 // 3. EMOTIONS, PERSONALITIES, ETHNIC/REGIONAL FEATURES, OUTFITS & HAIRSTYLES
 // =========================================================================
 export const STUDIO_EMOTIONS = [
+  { id: 'alluring', icon: '✨', label: 'Alluring', voiceEmo: 'mysterious_sultry' },
   { id: 'happy', icon: '😊', label: 'Happy', voiceEmo: 'joyful_excited' },
   { id: 'flirty', icon: '😏', label: 'Flirty', voiceEmo: 'playful_tease' },
   { id: 'submissive', icon: '🎀', label: 'Submissive', voiceEmo: 'pleading_vulnerable' },
@@ -805,6 +868,7 @@ export const STUDIO_EMOTIONS = [
 
 export const STUDIO_ACCESSORIES = [
   { id: 'auto', icon: '✨', label: 'Outfit Match', desc: 'Signature jewelry matched to the active couture look' },
+  { id: 'pearl_gold_glam', icon: '🤍', label: 'Pearl Headband & Gold Choker', desc: 'Luminous pearl headband, sculpted 18K gold choker & gold hoops (UE5 luxury portrait look!)' },
   { id: 'heart_choker', icon: '💖', label: 'Heart O-Ring Choker', desc: 'Glossy leather collar choker with silver O-ring, heart charm, décolleté chain, hoops & garter' },
   { id: 'studded_choker', icon: '⛓️', label: 'Spiked Alt Collar', desc: 'Alt-glam black leather collar with sharp chrome cone spikes, O-ring, silver curb chain, cuffs & garter' },
   { id: 'chain_collar', icon: '🖤', label: 'Chains & Face Veil', desc: 'Alt couture O-ring collar with flush spikes, layered silver curb chains & editorial cheek chains' },
@@ -1259,137 +1323,153 @@ function buildEyeballUvCanvas(eyeRgb) {
   g.save();
   g.translate(256, 256);
   g.scale(0.5, 1.0);
-  // Larger soulful human iris proportion (limbal r=140, iris r=128, pupil r=48) — zero bug-eyed sclera stare!
-  g.fillStyle = rgbArrToCss([eyeRgb[0] * 0.16, eyeRgb[1] * 0.16, eyeRgb[2] * 0.18]);
-  g.beginPath(); g.arc(0, 0, 140, 0, Math.PI * 2); g.fill();
-  const ig = g.createRadialGradient(0, 18, 16, 0, 0, 128);
-  ig.addColorStop(0.0, rgbArrToCss([Math.min(1, eyeRgb[0] * 1.48), Math.min(1, eyeRgb[1] * 1.40), Math.min(1, eyeRgb[2] * 1.34)]));
-  ig.addColorStop(0.45, rgbArrToCss([Math.min(1, eyeRgb[0] * 1.12), Math.min(1, eyeRgb[1] * 1.08), Math.min(1, eyeRgb[2] * 1.08)]));
-  ig.addColorStop(0.78, rgbArrToCss(eyeRgb));
-  ig.addColorStop(1.0, rgbArrToCss([eyeRgb[0] * 0.24, eyeRgb[1] * 0.24, eyeRgb[2] * 0.26]));
+  // True anatomical human iris proportion (limbal r=88px ±31°, iris r=80px ±28°, pupil r=36px ±12.6°)!
+  // Crisp white sclera frames left & right corners while rich saturated iris + dark limbal ring stays deep & lifelike!
+  const richIris = [
+    Math.min(0.88, eyeRgb[0] * 1.06 + 0.02),
+    Math.min(0.84, eyeRgb[1] * 1.04 + 0.01),
+    Math.min(0.88, eyeRgb[2] * 1.06 + 0.01)
+  ];
+  // Deep espresso-charcoal limbal ring for instant photoreal depth
+  g.fillStyle = rgbArrToCss([richIris[0] * 0.14, richIris[1] * 0.14, richIris[2] * 0.18]);
+  g.beginPath(); g.arc(0, 0, 88, 0, Math.PI * 2); g.fill();
+  const ig = g.createRadialGradient(0, 14, 14, 0, 0, 80);
+  ig.addColorStop(0.0, rgbArrToCss([Math.min(0.95, richIris[0] * 1.32), Math.min(0.90, richIris[1] * 1.24), Math.min(0.92, richIris[2] * 1.22)]));
+  ig.addColorStop(0.52, rgbArrToCss(richIris));
+  ig.addColorStop(0.84, rgbArrToCss([richIris[0] * 0.56, richIris[1] * 0.52, richIris[2] * 0.58]));
+  ig.addColorStop(1.0, rgbArrToCss([richIris[0] * 0.18, richIris[1] * 0.16, richIris[2] * 0.22]));
   g.fillStyle = ig;
-  g.beginPath(); g.arc(0, 0, 128, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0, 0, 80, 0, Math.PI * 2); g.fill();
 
-  // 108 ultra-fine radial iris stroma fibers & golden inner collarette!
-  for (let i = 0; i < 108; i++) {
-    const a = (i / 108) * Math.PI * 2;
-    const jitter = ((i * 37) % 10) * 1.4;
-    g.strokeStyle = i % 3 === 0 ? 'rgba(255,244,218,0.24)' : i % 2 === 0 ? 'rgba(255,255,255,0.16)' : 'rgba(8,6,12,0.28)';
-    g.lineWidth = i % 3 === 0 ? 2.4 : 1.5;
+  // 96 ultra-fine radial iris stroma fibers & delicate inner golden collarette
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    const jitter = ((i * 37) % 8) * 1.1;
+    g.strokeStyle = i % 3 === 0 ? 'rgba(255,236,204,0.22)' : i % 2 === 0 ? 'rgba(255,255,255,0.14)' : 'rgba(6,4,10,0.34)';
+    g.lineWidth = i % 3 === 0 ? 1.8 : 1.1;
     g.beginPath();
-    g.moveTo(Math.cos(a) * (44 + jitter * 0.5), Math.sin(a) * (44 + jitter * 0.5));
-    g.lineTo(Math.cos(a) * (122 - jitter * 0.35), Math.sin(a) * (122 - jitter * 0.35));
+    g.moveTo(Math.cos(a) * (34 + jitter * 0.4), Math.sin(a) * (34 + jitter * 0.4));
+    g.lineTo(Math.cos(a) * (76 - jitter * 0.3), Math.sin(a) * (76 - jitter * 0.3));
     g.stroke();
   }
-  const colG = g.createRadialGradient(0, 0, 42, 0, 0, 76);
-  colG.addColorStop(0.0, 'rgba(255,204,116,0.36)');
-  colG.addColorStop(1.0, 'rgba(255,204,116,0.0)');
+  const colG = g.createRadialGradient(0, 0, 32, 0, 0, 52);
+  colG.addColorStop(0.0, 'rgba(248,196,104,0.28)');
+  colG.addColorStop(1.0, 'rgba(248,196,104,0.0)');
   g.fillStyle = colG;
-  g.beginPath(); g.arc(0, 0, 76, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0, 0, 52, 0, Math.PI * 2); g.fill();
 
-  // Deep glossy pupil
-  g.fillStyle = '#040508';
-  g.beginPath(); g.arc(0, 0, 48, 0, Math.PI * 2); g.fill();
+  // Deep glossy jet-black human pupil (45% of iris width — natural magnetic gaze!)
+  g.fillStyle = '#030407';
+  g.beginPath(); g.arc(0, 0, 36, 0, Math.PI * 2); g.fill();
 
-  // Soft realistic upper-eyelid ambient shadow cast across top 34% of eyeball & iris!
-  const lidSh = g.createLinearGradient(0, -148, 0, 8);
-  lidSh.addColorStop(0.0, 'rgba(12,6,16,0.62)');
-  lidSh.addColorStop(0.55, 'rgba(12,6,16,0.22)');
-  lidSh.addColorStop(1.0, 'rgba(12,6,16,0.0)');
+  // Realistic soft upper-eyelid cast shadow across top 35% of eyeball & iris (creates MetaHuman depth!)
+  const lidSh = g.createLinearGradient(0, -110, 0, 4);
+  lidSh.addColorStop(0.0, 'rgba(10,6,14,0.52)');
+  lidSh.addColorStop(0.55, 'rgba(10,6,14,0.18)');
+  lidSh.addColorStop(1.0, 'rgba(10,6,14,0.0)');
   g.fillStyle = lidSh;
-  g.beginPath(); g.arc(0, 0, 148, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.arc(0, 0, 118, 0, Math.PI * 2); g.fill();
 
-  // Luminous Studio Ring-Light Catchlight Halo + crisp primary softbox sparkle!
-  g.strokeStyle = 'rgba(255,255,255,0.44)';
-  g.lineWidth = 5.0;
-  g.beginPath(); g.arc(0, 0, 68, -Math.PI * 0.82, Math.PI * 0.14); g.stroke();
+  // Crisp Studio Beauty-Dish Catchlights (top-left primary reflection + tiny lower-right rim reflection!)
   g.fillStyle = '#ffffff';
-  g.beginPath(); g.ellipse(-34, -32, 24, 16, -0.42, 0, Math.PI * 2); g.fill();
-  g.fillStyle = 'rgba(255,252,248,0.85)';
-  g.beginPath(); g.arc(34, 30, 10.5, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(-20, -20, 15, 11, -0.35, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,252,248,0.88)';
+  g.beginPath(); g.arc(21, 18, 6.5, 0, Math.PI * 2); g.fill();
   g.restore();
   return c;
 }
 
 // =========================================================================
-// 512×512 DEWY SKIN, COLLARBONES & SCULPTED DÉCOLLETÉ BODY TEXTURE
+// 1024×1024 METAHUMAN SKIN PORES, COLLARBONES & SCULPTED DÉCOLLETÉ BODY TEXTURE
 // =========================================================================
 function buildBodySkinUvCanvas(profile) {
-  const S = 512;
+  const S = 1024;
   const c = document.createElement('canvas');
   c.width = S;
   c.height = S;
   const g = c.getContext('2d');
   const sk = profile.skin;
   const skWarm = profile.isFemale
-    ? [Math.min(1, sk[0] * 1.03), Math.min(1, sk[1] * 0.985), Math.min(1, sk[2] * 0.94)]
+    ? [Math.min(1, sk[0] * 1.025), Math.min(1, sk[1] * 0.98), Math.min(1, sk[2] * 0.935)]
     : sk;
-  const skShade = [skWarm[0] * 0.76, skWarm[1] * 0.67, skWarm[2] * 0.62];
+  const skShade = [skWarm[0] * 0.72, skWarm[1] * 0.62, skWarm[2] * 0.56];
 
   const baseG = g.createLinearGradient(0, 0, 0, S);
   baseG.addColorStop(0.0, rgbArrToCss(skWarm));
   baseG.addColorStop(0.55, rgbArrToCss(skWarm));
-  baseG.addColorStop(1.0, rgbArrToCss([skWarm[0] * 0.94, skWarm[1] * 0.92, skWarm[2] * 0.90]));
+  baseG.addColorStop(1.0, rgbArrToCss([skWarm[0] * 0.93, skWarm[1] * 0.90, skWarm[2] * 0.88]));
   g.fillStyle = baseG;
   g.fillRect(0, 0, S, S);
+
+  // Subtle realistic skin pores & micro-imperfections (eliminates flat plastic CGI skin!)
+  for (let i = 0; i < 6500; i++) {
+    const px = (i * 197 + ((i >> 6) * 53)) % S;
+    const py = (i * 359 + ((i >> 5) * 41)) % S;
+    g.fillStyle = i % 3 === 0 ? 'rgba(255,246,238,0.022)' : 'rgba(72,34,24,0.020)';
+    g.fillRect(px, py, 2, 2);
+  }
 
   if (!profile.isFemale) return c;
 
   const softRad = (cx, cy, r, col) => {
-    const rg = g.createRadialGradient(cx, cy, 2, cx, cy, r);
+    const rg = g.createRadialGradient(cx, cy, 4, cx, cy, r);
     rg.addColorStop(0, col);
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = rg;
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
   };
 
-  // Suprasternal throat hollow shadow & gleaming collarbone highlight ridges (v ≈ 0.88 -> y ≈ 62px)
-  softRad(256, 56, 26, rgbArrToCss(skShade, 0.42));
+  // Suprasternal throat hollow depth & sculpted collarbone highlight/shadow ridges (v ≈ 0.88 -> y ≈ 124px)
+  softRad(512, 112, 54, rgbArrToCss(skShade, 0.48));
   g.save();
   g.strokeStyle = 'rgba(255,244,232,0.44)';
-  g.lineWidth = 7;
+  g.lineWidth = 13;
   g.lineCap = 'round';
   g.beginPath();
-  g.moveTo(234, 62); g.quadraticCurveTo(200, 58, 166, 68);
-  g.moveTo(278, 62); g.quadraticCurveTo(312, 58, 346, 68);
+  g.moveTo(468, 124); g.quadraticCurveTo(400, 116, 332, 136);
+  g.moveTo(556, 124); g.quadraticCurveTo(624, 116, 692, 136);
   g.stroke();
-  g.strokeStyle = rgbArrToCss(skShade, 0.28);
-  g.lineWidth = 5;
+  g.strokeStyle = rgbArrToCss(skShade, 0.34);
+  g.lineWidth = 10;
   g.beginPath();
-  g.moveTo(234, 70); g.quadraticCurveTo(200, 67, 168, 76);
-  g.moveTo(278, 70); g.quadraticCurveTo(312, 67, 344, 76);
+  g.moveTo(468, 140); g.quadraticCurveTo(400, 134, 336, 152);
+  g.moveTo(556, 140); g.quadraticCurveTo(624, 134, 688, 152);
   g.stroke();
 
-  // Sculpted warm décolleté cleavage valley contour + radiant champagne upper-bust body shimmer!
-  // (Center front u=0.5 -> x=256px; bust v=0.65 -> y=178px; upper décolleté v=0.74 -> y=134px)
-  const cleavG = g.createLinearGradient(256, 128, 256, 212);
+  // Photoreal sculpted décolleté & cleavage valley depth + soft studio beauty-dish upper-bust glow!
+  const cleavG = g.createLinearGradient(512, 240, 512, 438);
   cleavG.addColorStop(0.0, 'rgba(0,0,0,0)');
-  cleavG.addColorStop(0.45, rgbArrToCss(skShade, 0.56));
-  cleavG.addColorStop(0.82, rgbArrToCss(skShade, 0.48));
+  cleavG.addColorStop(0.42, rgbArrToCss(skShade, 0.68));
+  cleavG.addColorStop(0.80, rgbArrToCss(skShade, 0.62));
   cleavG.addColorStop(1.0, 'rgba(0,0,0,0)');
   g.fillStyle = cleavG;
   g.beginPath();
-  g.ellipse(256, 174, 15, 42, 0, 0, Math.PI * 2);
+  g.ellipse(512, 352, 26, 92, 0, 0, Math.PI * 2);
   g.fill();
 
-  // Soft curved inner-bust depth shadow defining the rounded upper décolleté mounds!
-  g.strokeStyle = rgbArrToCss(skShade, 0.34);
-  g.lineWidth = 8;
+  // Warm soft inner-bust curved depth shading defining the fuller rounded décolleté mounds naturally!
+  g.strokeStyle = rgbArrToCss(skShade, 0.44);
+  g.lineWidth = 18;
   g.beginPath();
-  g.arc(218, 174, 34, -0.55, 0.85);
+  g.arc(432, 352, 72, -0.58, 0.92);
   g.stroke();
   g.beginPath();
-  g.arc(294, 174, 34, Math.PI - 0.85, Math.PI + 0.55);
+  g.arc(592, 352, 72, Math.PI - 0.92, Math.PI + 0.58);
   g.stroke();
 
-  // Radiant dewy champagne highlighter gleam across upper décolleté & shoulder tops!
-  softRad(214, 146, 34, 'rgba(255,244,230,0.40)');
-  softRad(298, 146, 34, 'rgba(255,244,230,0.40)');
-  softRad(160, 74, 28, 'rgba(255,244,230,0.32)');
-  softRad(352, 74, 28, 'rgba(255,244,230,0.32)');
-  // Subtle hourglass waist-side contour shading
-  softRad(172, 304, 40, rgbArrToCss(skShade, 0.22));
-  softRad(340, 304, 40, rgbArrToCss(skShade, 0.22));
+  // Soft inframammary under-bust contour shadow
+  softRad(436, 446, 66, rgbArrToCss(skShade, 0.32));
+  softRad(588, 446, 66, rgbArrToCss(skShade, 0.32));
+
+  // Soft golden beauty-dish highlight across upper bust curves & delicate shoulders!
+  softRad(428, 290, 74, 'rgba(255,244,230,0.38)');
+  softRad(596, 290, 74, 'rgba(255,244,230,0.38)');
+  softRad(320, 148, 56, 'rgba(255,244,230,0.28)');
+  softRad(704, 148, 56, 'rgba(255,244,230,0.28)');
+  // Slender hourglass waist-side contour & subtle navel indentation
+  softRad(344, 608, 82, rgbArrToCss(skShade, 0.24));
+  softRad(680, 608, 82, rgbArrToCss(skShade, 0.24));
+  softRad(512, 686, 14, rgbArrToCss(skShade, 0.34));
   g.restore();
 
   return c;
@@ -1428,12 +1508,19 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
   g.fillStyle = baseGrad;
   g.fillRect(0, 0, W, H);
 
-  // Airbrushed editorial skin micro-luminance (ultra-smooth dewy glow!)
-  for (let i = 0; i < 3200; i++) {
-    const px = ((i * 137) % W);
+  // MetaHuman Photoreal Skin Micro-Pores & Subtle Organic Imperfections (kills plastic/toon look!)
+  for (let i = 0; i < 7200; i++) {
+    const px = ((i * 137 + ((i >> 6) * 31)) % W);
     const py = ((i * 293 + ((i >> 5) * 47)) % H);
-    g.fillStyle = i % 2 === 0 ? 'rgba(255,248,242,0.022)' : 'rgba(78,38,24,0.016)';
+    g.fillStyle = i % 3 === 0 ? 'rgba(255,248,242,0.025)' : 'rgba(78,38,24,0.022)';
     g.fillRect(px, py, 2, 2);
+  }
+  // Ultra-subtle natural skin micro-freckles across bridge of nose & upper cheeks
+  for (let fi = 0; fi < 28; fi++) {
+    const fx = 420 + ((fi * 71) % 184);
+    const fy = 532 + ((fi * 43) % 52);
+    g.fillStyle = 'rgba(116, 62, 42, 0.08)';
+    g.beginPath(); g.arc(fx, fy, 1.5 + (fi % 2) * 0.7, 0, Math.PI * 2); g.fill();
   }
 
   const drawSoftRadial = (cx, cy, r, col) => {
@@ -1503,28 +1590,22 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
   // while keeping the 1024px face UV 100% pure airbrushed editorial anatomy (ZERO 2D portrait seam or forehead/nose triangles!)
 
   g.save();
-  // Soft Photorealistic Orbital Shadow, Seamless Smoked Eyeshadow, Natural Feathered Brows & Soft Cat-Eye Wing!
-  // (3D sculpted flesh eyelids + black 3D lash rims sit cleanly in front — zero painted double-outline behind eyeballs!)
-  const tiltPx = (profile.morph?.eyeTilt || 0) * 18;
+  // PURE SOFT VELVETY ORBITAL SHADING & FEATHERED BROWS ONLY — ZERO PAINTED EYE OUTLINES OR COMPETING BLACK LINES!
+  // (Our unified single-frame 3D almond eyelids & lashline ribbon handle 100% of eye contour cleanly with zero double-eye stacking!)
   [444, 580].forEach((ex, idx) => {
     const dir = idx === 0 ? -1 : 1;
-    // Soft luminous under-eye editorial concealer glow
+    // Soft luminous under-eye editorial beauty-dish glow
     if (profile.isFemale) {
-      drawSoftRadial(ex - dir * 6, 536, 40, isGlam ? 'rgba(255,244,234,0.22)' : 'rgba(255,244,234,0.14)');
+      drawSoftRadial(ex - dir * 6, 540, 42, isGlam ? 'rgba(255,244,234,0.20)' : 'rgba(255,244,234,0.12)');
     }
-    // Soft natural orbital depth around 3D eye socket
-    drawSoftRadial(ex, 502, 42, isGlam ? 'rgba(68, 24, 40, 0.30)' : 'rgba(64, 34, 34, 0.22)');
-    // Delicate cut-crease lid shadow above 3D flesh upper lid
-    g.strokeStyle = isGlam ? 'rgba(62, 22, 36, 0.36)' : 'rgba(58, 28, 30, 0.24)';
-    g.lineWidth = isGlam ? 3.8 : 2.6;
-    g.beginPath();
-    g.moveTo(ex - dir * 28, 480);
-    g.quadraticCurveTo(ex, 460 - tiltPx * 0.2, ex + dir * 36, 474 - tiltPx * 0.45);
-    g.stroke();
+    // Ultra-soft seamless orbital recess shading right behind the 3D almond eye
+    drawSoftRadial(ex, 504, 44, isGlam ? 'rgba(64, 24, 38, 0.28)' : 'rgba(62, 34, 34, 0.20)');
+    // Subtle inner tear-duct highlight
+    drawSoftRadial(ex - dir * 28, 506, 9, isGlam ? 'rgba(255, 246, 236, 0.34)' : 'rgba(205, 130, 134, 0.22)');
 
-    // Soft feathered individual hair-stroke eyebrow backing aligned directly with lowered natural brow bone!
-    g.strokeStyle = rgbArrToCss([profile.hair[0] * 0.48, profile.hair[1] * 0.48, profile.hair[2] * 0.48], 0.46);
-    g.lineWidth = 1.8;
+    // Soft feathered individual hair-stroke eyebrow backing aligned directly beneath 3D brow arch!
+    g.strokeStyle = rgbArrToCss([profile.hair[0] * 0.48, profile.hair[1] * 0.48, profile.hair[2] * 0.48], 0.44);
+    g.lineWidth = 1.7;
     for (let bi = -7; bi <= 7; bi++) {
       const bx = ex + bi * 5.0;
       const archY = 456 - Math.cos((bi / 7) * Math.PI * 0.5) * 9.5 + (bi * dir > 3 ? (bi * dir - 3) * 2.0 : 0);
@@ -1533,23 +1614,6 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
       g.lineTo(bx + dir * 3.5, archY - 5);
       g.stroke();
     }
-
-    // Sleek soft-blended outer cat-eye wing & subtle inner tear-duct highlight (NO hard painted circle competing with 3D eyelids!)
-    if (profile.isFemale && (isGlam || isEdit)) {
-      g.strokeStyle = isGlam ? 'rgba(18, 6, 12, 0.72)' : 'rgba(24, 10, 14, 0.58)';
-      g.lineWidth = isGlam ? 6.4 : 4.8;
-      g.lineCap = 'round';
-      g.beginPath();
-      g.moveTo(ex + dir * 26, 496 - tiltPx * 0.4);
-      g.lineTo(ex + dir * (isGlam ? 50 : 44), (isGlam ? 478 : 483) - tiltPx * 0.75);
-      g.stroke();
-      drawSoftRadial(ex - dir * 30, 505, 9, 'rgba(255, 248, 240, 0.42)');
-    } else {
-      drawSoftRadial(ex - dir * 28, 505, 8, 'rgba(196, 118, 124, 0.34)');
-    }
-
-    // Soft smoked lower lash shadow (no harsh spiky drawn lines!)
-    drawSoftRadial(ex + dir * 8, 520, 26, isGlam ? 'rgba(54, 18, 30, 0.24)' : 'rgba(68, 34, 38, 0.16)');
   });
 
   // Soft realistic nose bridge highlight, gentle alar contour & natural shadowed nostrils!
@@ -1662,6 +1726,68 @@ function buildFishnetTextureCanvas(skinRgb) {
     g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke();
     g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke();
   }
+  return c;
+}
+
+// 512×512 REALISTIC FRENCH CHANTILLY SCALLOPED LACE & SATIN TRIM FOUNDATION UNDERWEAR TEXTURE!
+function buildLaceLingerieCanvas(skinRgb, style = 'black') {
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const g = c.getContext('2d');
+  const isBlk = style === 'black';
+  const isIvory = style === 'ivory';
+  // Semi-sheer skin-toned lining underneath delicate lace embroidery!
+  const baseCol = isBlk
+    ? [skinRgb[0] * 0.24, skinRgb[1] * 0.18, skinRgb[2] * 0.20]
+    : isIvory
+      ? [0.97, 0.94, 0.91]
+      : [0.95, 0.62, 0.76];
+  const laceStroke = isBlk
+    ? 'rgba(12, 10, 18, 0.92)'
+    : isIvory
+      ? 'rgba(255, 253, 250, 0.95)'
+      : 'rgba(255, 224, 238, 0.92)';
+  const trimCol = isBlk ? '#16141e' : isIvory ? '#ffffff' : '#f472b6';
+
+  g.fillStyle = rgbArrToCss(baseCol);
+  g.fillRect(0, 0, S, S);
+
+  // Fine hexagonal Chantilly tulle mesh
+  g.strokeStyle = isBlk ? 'rgba(8,6,12,0.42)' : 'rgba(255,255,255,0.45)';
+  g.lineWidth = 1.2;
+  for (let i = -S; i < S * 2; i += 12) {
+    g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S, S); g.stroke();
+    g.beginPath(); g.moveTo(i, S); g.lineTo(i + S, 0); g.stroke();
+  }
+  // Delicate repeating floral lace medallions
+  g.strokeStyle = laceStroke;
+  g.lineWidth = 2.0;
+  for (let y = 24; y < S; y += 44) {
+    const off = ((y / 44) % 2) * 22;
+    for (let x = off; x < S; x += 44) {
+      g.beginPath(); g.arc(x, y, 12, 0, Math.PI * 2); g.stroke();
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2;
+        g.beginPath(); g.arc(x + Math.cos(a) * 10, y + Math.sin(a) * 10, 4.5, 0, Math.PI * 2); g.stroke();
+      }
+    }
+  }
+  // Scalloped satin elastic waistband & picot lace edge along top/bottom!
+  g.fillStyle = trimCol;
+  g.fillRect(0, 0, S, 24);
+  g.fillRect(0, S - 20, S, 20);
+  g.fillStyle = isBlk ? 'rgba(255,255,255,0.22)' : 'rgba(218,175,92,0.45)';
+  for (let x = 10; x < S; x += 18) {
+    g.beginPath(); g.arc(x, 26, 7, 0, Math.PI); g.fill();
+  }
+  // Tiny delicate center satin bow at front center (x=256, y=30)
+  g.fillStyle = isBlk ? '#f43f5e' : isIvory ? '#f5d0fe' : '#ffffff';
+  g.beginPath();
+  g.ellipse(244, 30, 10, 6, -0.25, 0, Math.PI * 2);
+  g.ellipse(268, 30, 10, 6, 0.25, 0, Math.PI * 2);
+  g.fill();
   return c;
 }
 
@@ -2001,6 +2127,9 @@ export function createCharacter3dProfile(engine, charDef) {
     hairTexKey: `${keyBase}_hair`,
     denimTexKey: `${keyBase}_denim`,
     fishnetTexKey: `${keyBase}_fishnet`,
+    laceBlackTexKey: `${keyBase}_lace_blk`,
+    laceIvoryTexKey: `${keyBase}_lace_iv`,
+    laceRoseTexKey: `${keyBase}_lace_rose`,
     fabricTexKeys: {},
     portraitLoaded: false
   };
@@ -2015,6 +2144,9 @@ export function createCharacter3dProfile(engine, charDef) {
       engine.uploadCanvasTexture(profile.hairTexKey, buildHairStrandTextureCanvas(profile.hair), { repeat: true });
       engine.uploadCanvasTexture(profile.denimTexKey, buildDenimPantsCanvas([0.19, 0.34, 0.56]), { repeat: true });
       engine.uploadCanvasTexture(profile.fishnetTexKey, buildFishnetTextureCanvas(profile.skin), { repeat: true });
+      engine.uploadCanvasTexture(profile.laceBlackTexKey, buildLaceLingerieCanvas(profile.skin, 'black'), { repeat: true });
+      engine.uploadCanvasTexture(profile.laceIvoryTexKey, buildLaceLingerieCanvas(profile.skin, 'ivory'), { repeat: true });
+      engine.uploadCanvasTexture(profile.laceRoseTexKey, buildLaceLingerieCanvas(profile.skin, 'rose'), { repeat: true });
       STUDIO_SFW_OUTFITS.forEach((o) => {
         const colors = getOutfitPalette(profile, o.id);
         const fKey = `${keyBase}_fab_${o.id}`;
@@ -2145,27 +2277,25 @@ function getOutfitPalette(profile, outfitId = 'pink_velvet') {
       : { top: [0.58, 0.08, 0.16], bottom: [0.10, 0.10, 0.14], jacket: [0.12, 0.10, 0.14], shoes: [0.08, 0.08, 0.10], trim: [0.94, 0.84, 0.50], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.36 };
   }
 
-  // 4. Photo 3: Icy White Couture Sweetheart Bodycon Mini + Fluffy White Faux-Fur Arm Cuffs + Silver Waist Chain + Hoops + White Stilettos!
+  // 4. Form-Fitting White Deep-Plunging Couture Dress + Pearl Headband & 18K Gold Choker + White Stilettos!
   if (oid === 'white_glam') {
     return profile.isFemale
       ? {
-          top: [0.98, 0.98, 1.0],
-          bottom: [0.98, 0.98, 1.0],
+          top: [0.98, 0.97, 0.96],
+          bottom: [0.98, 0.97, 0.96],
           jacket: null,
-          shoes: [0.98, 0.98, 1.0],
-          trim: [0.90, 0.95, 1.0],
-          neckline: 'corset',
-          straps: true,
+          shoes: [0.98, 0.97, 0.96],
+          trim: [0.96, 0.82, 0.42],
+          neckline: 'plunge',
           skirt: 'bodycon',
           sameSkirtTex: true,
           boots: 'stiletto',
           sleeveless: true,
-          furCuffs: true,
-          rhinestoneChoker: true,
+          pearlGoldDefault: true,
           hoops: true,
-          procTex: 7.0,
-          roughness: 0.28,
-          metalness: 0.12
+          procTex: 6.0,
+          roughness: 0.24,
+          metalness: 0.10
         }
       : { top: [0.96, 0.96, 0.98], bottom: [0.92, 0.93, 0.96], jacket: [0.96, 0.96, 0.98], shoes: [0.94, 0.94, 0.96], trim: [0.88, 0.90, 0.96], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.38 };
   }
@@ -2441,9 +2571,15 @@ export function drawDetailedCharacter3D(engine, profile, {
         ? { color: [pal.top[0] * 0.92, pal.top[1] * 0.85, pal.top[2] * 0.92, 1], roughness: 0.22, metalness: 0.18, procTex: 6.0 }
         : null;
 
-  const isSeated = (pose === 'seated' || pose === 'couch_lounge') && speedRatio < 0.08;
+  const isSeated = (pose === 'seated' || pose === 'couch_lounge' || pose === 'couch_recline') && speedRatio < 0.08;
   const isCrawling = pose === 'crawl' && !isSeated;
   const isKneeling = pose === 'kneel' && speedRatio < 0.08;
+  const isBendOver = pose === 'bend_over' && speedRatio < 0.08;
+  const isTableLean = pose === 'table_lean' && speedRatio < 0.08;
+  const isTableBack = pose === 'table_back' && speedRatio < 0.08;
+  const isTableFront = pose === 'table_front' && speedRatio < 0.08;
+  const isTableSide = pose === 'table_side' && speedRatio < 0.08;
+  const isOnTable = isTableBack || isTableFront || isTableSide;
   const breath = Math.sin(time * 2.1 + (profile.charId.length || 1)) * 0.008;
   const stride = Math.sin(walkPhase) * Math.min(1, speedRatio);
   const crawlStep = isCrawling ? Math.sin(walkPhase * 0.92) * Math.min(1, speedRatio) : 0;
@@ -2493,32 +2629,62 @@ export function drawDetailedCharacter3D(engine, profile, {
   }
 
   const squishDrop = Math.max(0, landSquish) * 0.085;
-  // Auto-ground pelvis when kneeling, crawling on all fours, OR when user manually bends BOTH knees downward via 3D touch handles (ZERO floating!)
-  const bothKneesBent = (!isSeated && !isKneeling && !isCrawling) ? Math.min(Math.max(0, dp.kneeL || 0), Math.max(0, dp.kneeR || 0)) : 0;
+  // Auto-ground pelvis across Standing, Seated, Kneeling, Crawl, Bend Over & ALL 4 Studio Table Poses!
+  const bothKneesBent = (!isSeated && !isKneeling && !isCrawling && !isOnTable && !isBendOver && !isTableLean) ? Math.min(Math.max(0, dp.kneeL || 0), Math.max(0, dp.kneeR || 0)) : 0;
   const manualKneelDrop = bothKneesBent > 0.22 ? Math.min(0.47 * s, (bothKneesBent - 0.22) * 0.34 * s) : 0;
-  let pelvisY = (isSeated
-    ? 0.50
-    : isCrawling
-      ? (0.036 + 0.402 * s + walkBob * 0.6) // Grounded all-fours crawl: BOTH knees AND palms rest cleanly on the rug!
-      : isKneeling
-        ? (0.015 + 0.412 * s) // Exact knee-to-floor geometry contact: knees sit flush on the studio rug/floor!
-        : 0.89 + walkBob - manualKneelDrop) - squishDrop;
-  let rootPitch = (isSeated
-    ? (pose === 'couch_lounge' ? -0.18 : -0.07)
-    : isCrawling
-      ? 1.32
-      : isKneeling
-        ? 0.05
-        : Math.min(1, speedRatio) * 0.06) + (dp.hipPitch || 0) + (rg.rootPitch || 0) + squishDrop * 0.8;
-  let hipSway = (isSeated
-    ? (pose === 'couch_lounge' ? 0.12 : 0)
-    : isCrawling
-      ? crawlStep * 0.065 + Math.sin(time * 1.4) * 0.012
-      : isKneeling
-        ? Math.sin(time * 1.2) * 0.014 * persSway
-        : Math.sin(walkPhase) * Math.min(1, speedRatio) * 0.045 +
-          (pose === 'spotlight' ? 0.095 : pose === 'ballet' ? -0.07 : pose === 'shy_pose' ? 0.05 : 0) +
-          Math.sin(time * 1.4) * 0.016 * persSway) + (dp.hipRoll || 0) + (rg.rootRoll || 0);
+  let pelvisY = (isTableBack || isTableFront
+    ? 0.615
+    : isTableSide
+      ? 0.632
+      : pose === 'couch_recline'
+        ? 0.565
+        : isSeated
+          ? 0.50
+          : isCrawling
+            ? (0.036 + 0.402 * s + walkBob * 0.6)
+            : isKneeling
+              ? (0.015 + 0.412 * s)
+              : isTableLean
+                ? 0.78
+                : isBendOver
+                  ? 0.81
+                  : pose === 'glamour_arch'
+                    ? 0.87
+                    : 0.89 + walkBob - manualKneelDrop) - squishDrop;
+  let rootPitch = (isTableBack
+    ? -Math.PI * 0.5
+    : isTableFront
+      ? Math.PI * 0.5
+      : isTableSide
+        ? 0.0
+        : isTableLean
+          ? 1.18
+          : isBendOver
+            ? 1.08
+            : isSeated
+              ? (pose === 'couch_lounge' ? -0.18 : pose === 'couch_recline' ? 0.04 : -0.07)
+              : isCrawling
+                ? 1.32
+                : isKneeling
+                  ? 0.05
+                  : pose === 'glamour_arch'
+                    ? -0.06
+                    : Math.min(1, speedRatio) * 0.06) + (dp.hipPitch || 0) + (rg.rootPitch || 0) + squishDrop * 0.8;
+  let hipSway = (isTableSide
+    ? 1.46
+    : pose === 'couch_recline'
+      ? 1.24
+      : isTableBack || isTableFront
+        ? 0.0
+        : isSeated
+          ? (pose === 'couch_lounge' ? 0.12 : 0)
+          : isCrawling
+            ? crawlStep * 0.065 + Math.sin(time * 1.4) * 0.012
+            : isKneeling || isBendOver || isTableLean
+              ? Math.sin(time * 1.2) * 0.014 * persSway
+              : Math.sin(walkPhase) * Math.min(1, speedRatio) * 0.045 +
+                (pose === 'spotlight' ? 0.095 : pose === 'over_shoulder' ? 0.12 : pose === 'glamour_arch' ? -0.11 : pose === 'ballet' ? -0.07 : pose === 'shy_pose' ? 0.05 : 0) +
+                Math.sin(time * 1.4) * 0.016 * persSway) + (dp.hipRoll || 0) + (rg.rootRoll || 0);
   if (pose === 'bow') {
     pelvisY = 0.82 - squishDrop;
     rootPitch = 0.34 + (dp.hipPitch || 0) + (rg.rootPitch || 0);
@@ -2531,14 +2697,27 @@ export function drawDetailedCharacter3D(engine, profile, {
   const baseTorsoPitch =
     (pose === 'rehearse' ? Math.sin(time * 3.1) * 0.04 : 0) +
     (pose === 'bow' ? 0.24 : 0) +
+    (isBendOver ? -0.18 : 0) +
+    (isTableLean ? 0.06 : 0) +
+    (isTableFront ? -0.44 : 0) +
+    (isTableBack ? 0.08 : 0) +
+    (pose === 'glamour_arch' ? -0.12 : 0) +
     (pose === 'couch_lounge' ? -0.12 : 0) +
     (isCrawling ? 0.06 : isKneeling ? -0.06 : 0) +
-    (emotion === 'submissive' ? 0.07 : emotion === 'sad' ? 0.08 : emotion === 'confident' ? -0.05 : 0);
+    (emotion === 'submissive' ? 0.07 : emotion === 'sad' ? 0.08 : emotion === 'confident' || emotion === 'alluring' ? -0.05 : 0);
   const baseTorsoYaw =
-    (pose === 'spotlight' ? 0.18 : pose === 'hero' ? -0.22 : pose === 'ballet' ? 0.14 : 0) +
+    (pose === 'spotlight' ? 0.18 : pose === 'over_shoulder' ? -0.56 : pose === 'hero' ? -0.22 : pose === 'ballet' ? 0.14 : 0) +
     (isCrawling ? -crawlStep * 0.09 : 0) +
     Math.sin(time * 0.9) * 0.035 * persSway;
-  const baseTorsoRoll = pose === 'couch_lounge' ? -0.14 : pose === 'shy_pose' ? 0.06 : 0;
+  const baseTorsoRoll = isTableSide
+    ? -0.36
+    : pose === 'couch_recline'
+      ? -0.32
+      : pose === 'couch_lounge'
+        ? -0.14
+        : pose === 'shy_pose'
+          ? 0.06
+          : 0;
 
   mulTRS(
     _mTorso,
@@ -2586,8 +2765,21 @@ export function drawDetailedCharacter3D(engine, profile, {
   mulTRS(_mJoint, _mTorso, 0.155, 0.10, 0.02, 0, 0, 0, 1, 1, 1);
   handles.hipR = matPos(_mJoint);
 
-  // 1. REALISTIC SCULPTED BUST & DÉCOLLETÉ TORSO + LOW-CUT COUTURE NECKLINES (ALWAYS STYLISHLY CLOTHED!)
+  // 1. REALISTIC SCULPTED BUST & DÉCOLLETÉ TORSO + FRENCH CHANTILLY LACE FOUNDATION UNDERWEAR + COUTURE GARMENT!
   engine.drawMesh(fem ? (useCurvy ? M.torsoFCurvy : M.torsoF) : M.torsoM, _mTorso, torsoSkinMat);
+  if (fem) {
+    // Realistic French Chantilly Lace Underwear (high-cut lace briefs + scalloped balconette bra) snug under every dress/top!
+    const laceTex = (effOutfitId === 'white_glam' || effOutfitId === 'satin_blazer')
+      ? profile.laceIvoryTexKey
+      : (effOutfitId === 'pink_velvet' || effOutfitId === 'sundress')
+        ? profile.laceRoseTexKey
+        : profile.laceBlackTexKey;
+    const laceMat = { color: [1, 1, 1, 1], texKey: laceTex, uvScale: [1, 1], roughness: 0.44, metalness: 0.04, procTex: 6.0 };
+    engine.drawMesh(useCurvy ? M.lingerieBotFCurvy : M.lingerieBotF, _mTorso, laceMat);
+    if (pal.neckline !== 'plunge') {
+      engine.drawMesh(useCurvy ? M.lingerieTopFCurvy : M.lingerieTopF, _mTorso, laceMat);
+    }
+  }
   const garmentTorsoMesh = pal.sweater
     ? (fem ? M.sweaterF : M.sweaterM)
     : !fem
@@ -2599,11 +2791,9 @@ export function drawDetailedCharacter3D(engine, profile, {
           : (useCurvy ? M.topFCurvy : M.topF);
   engine.drawMesh(garmentTorsoMesh, _mTorso, topMat);
 
-  // Sleek sculpted strapless sweetheart couture bustier edge (clean unbroken dewy collarbones & shoulders!)
-
   // NECK CHOKERS, DÉCOLLETÉ BODY CHAINS & SEXY ALTERNATIVE / BIMBO MODEL ACCESSORIES!
   const effectiveAcc = accId === 'auto'
-    ? (pal.rhinestoneChoker ? 'diamond_collar' : pal.glassesStyle === 'aviator' ? 'gold_goddess' : 'auto')
+    ? (pal.pearlGoldDefault ? 'pearl_gold_glam' : pal.rhinestoneChoker ? 'diamond_collar' : pal.glassesStyle === 'aviator' ? 'gold_goddess' : 'auto')
     : accId;
   const showWaistChain = fem && (effectiveAcc === 'diamond_collar' || effectiveAcc === 'gold_goddess' || effectiveAcc === 'lace_choker' || effectiveAcc === 'heart_choker' || pal.furCuffs);
   const showGarter = fem && Boolean(pal.skirt) && !pal.denimOverJeans && (effectiveAcc === 'heart_choker' || effectiveAcc === 'studded_choker' || effectiveAcc === 'lace_choker');
@@ -2611,7 +2801,12 @@ export function drawDetailedCharacter3D(engine, profile, {
   if (pal.sweater) {
     engine.drawChild('cyl', _mTorso, 0, 0.655, 0.002, 0, 0, 0, 0.128, 0.105, 0.128, topMat);
   } else if (fem && effectiveAcc !== 'minimal') {
-    if (effectiveAcc === 'heart_choker') {
+    if (effectiveAcc === 'pearl_gold_glam') {
+      // Iconic Luxury 18K Sculpted Gold Collar Choker + Delicate Pearl Drop (paired with Luminous Pearl Headband!)
+      engine.drawChild('cyl', _mTorso, 0, 0.644, 0.005, 0, 0, 0, 0.102, 0.022, 0.102, goldMat);
+      engine.drawChild('sphere', _mTorso, 0, 0.630, 0.058, 0, 0, 0, 0.015, 0.018, 0.012, goldMat);
+      engine.drawChild('sphere', _mTorso, 0, 0.608, 0.062, 0, 0, 0, 0.012, 0.014, 0.012, { color: [0.99, 0.98, 0.95, 1], roughness: 0.08, metalness: 0.22, procTex: 6.0 });
+    } else if (effectiveAcc === 'heart_choker') {
       // Glossy Leather Collar Choker + Metallic Silver O-Ring + Heart Charm + Delicate Décolleté Chain!
       const colBand = effOutfitId === 'pink_velvet' || effOutfitId === 'sundress' ? pinkGlamMat : leatherBlkMat;
       engine.drawChild('cyl', _mTorso, 0, 0.646, 0.005, 0, 0, 0, 0.104, 0.032, 0.104, colBand);
@@ -2729,11 +2924,12 @@ export function drawDetailedCharacter3D(engine, profile, {
             ? M.skirtFlared
             : M.skirtMini;
     const isTight = pal.skirt === 'bodycon' || pal.skirt === 'pencil';
-    const skPitch = isSeated ? (isTight ? -1.36 : -1.16) : isCrawling ? -0.18 : isKneeling ? 0.05 : 0;
-    const skY = isSeated ? (isTight ? 0.14 : 0.18) : 0.258;
-    const skZ = isSeated ? (isTight ? 0.12 : 0.06) : 0.005;
-    const skSy = isSeated && isTight ? 0.66 : ((isKneeling || isCrawling) && pal.skirt === 'gown' ? 0.56 : 1.0);
-    const skSz = isSeated && isTight ? 0.82 : 1.0;
+    const isUprightSeat = isSeated && pose !== 'couch_recline';
+    const skPitch = isUprightSeat ? (isTight ? -1.36 : -1.16) : (isBendOver || isTableLean) ? -0.24 : isCrawling ? -0.18 : isKneeling ? 0.05 : 0;
+    const skY = isUprightSeat ? (isTight ? 0.14 : 0.18) : 0.258;
+    const skZ = isUprightSeat ? (isTight ? 0.12 : 0.06) : 0.005;
+    const skSy = isUprightSeat && isTight ? 0.66 : ((isKneeling || isCrawling) && pal.skirt === 'gown' ? 0.56 : 1.0);
+    const skSz = isUprightSeat && isTight ? 0.82 : 1.0;
     mulTRS(_mJoint, _mRoot, 0, skY, skZ, skPitch, 0, 0, 1, skSy, skSz);
     const skMat = pal.sameSkirtTex ? topMat : botMat;
     engine.drawMesh(skMesh, _mJoint, skMat);
@@ -2751,7 +2947,27 @@ export function drawDetailedCharacter3D(engine, profile, {
     let kneePitch = side < 0 ? Math.max(0, -stride * 0.52) : Math.max(0, stride * 0.52);
     let hipRoll = 0;
 
-    if (isSeated) {
+    if (isTableBack) {
+      // Lying on her back across the marble table: one leg sleekly extended, other knee alluringly bent upward!
+      thighPitch = side > 0 ? -0.82 : -0.06;
+      kneePitch = side > 0 ? 1.52 : 0.12;
+      hipRoll = side * 0.05;
+    } else if (isTableFront) {
+      // Lying on her stomach/front lengthwise on the table: playful raised calves & crossed ankles behind her!
+      thighPitch = side > 0 ? -0.08 : -0.04;
+      kneePitch = side > 0 ? 1.24 : 0.86;
+      hipRoll = side * 0.04;
+    } else if (isTableSide || pose === 'couch_recline') {
+      // Reclining sideways propped on elbow: lower leg extended, upper knee bent alluringly forward!
+      thighPitch = side > 0 ? -0.66 : -0.08;
+      kneePitch = side > 0 ? 0.96 : 0.22;
+      hipRoll = side > 0 ? 0.14 : 0.04;
+    } else if (isTableLean || isBendOver) {
+      // Forward hip-hinge bend over / leaning over table: heels grounded flat on floor with sleek knee micro-bend!
+      thighPitch = isTableLean ? -1.16 : -1.04;
+      kneePitch = 0.22;
+      hipRoll = side * 0.06;
+    } else if (isSeated) {
       thighPitch = pose === 'couch_lounge' ? (side > 0 ? -1.28 : -1.52) : -1.48;
       kneePitch = pose === 'couch_lounge' ? (side > 0 ? 1.12 : 1.48) : 1.44;
       hipRoll = side * (pose === 'couch_lounge' ? 0.02 : fem ? 0.025 : 0.085);
@@ -2765,9 +2981,9 @@ export function drawDetailedCharacter3D(engine, profile, {
       thighPitch = 0.08;
       kneePitch = 1.48;
       hipRoll = side * (fem ? 0.025 : 0.055);
-    } else if (pose === 'spotlight' && side > 0) {
-      thighPitch = -0.16;
-      kneePitch = 0.22;
+    } else if ((pose === 'spotlight' || pose === 'glamour_arch' || pose === 'over_shoulder') && side > 0) {
+      thighPitch = pose === 'glamour_arch' ? -0.24 : -0.16;
+      kneePitch = pose === 'glamour_arch' ? 0.34 : 0.22;
       hipRoll = 0.085;
     } else if (pose === 'ballet' && side > 0) {
       thighPitch = -0.34;
@@ -2880,7 +3096,49 @@ export function drawDetailedCharacter3D(engine, profile, {
     let handSplay = 0.08;
     let peaceSign = false;
 
-    if (isSeated) {
+    if (isTableBack) {
+      // Lying on back on table: left arm draped seductively above/behind head, right hand resting near curved waist!
+      shPitch = side < 0 ? -2.42 : 0.12;
+      shRoll = side < 0 ? -0.36 : 0.30;
+      elPitch = side < 0 ? -0.92 : -0.45;
+      handCurl = 0.14;
+    } else if (isTableFront) {
+      // Lying on stomach/front on table: propped gracefully on both elbows/forearms framing décolleté!
+      shPitch = -0.96;
+      shRoll = side * 0.18;
+      elPitch = -1.22;
+      handCurl = 0.16;
+    } else if (isTableSide || pose === 'couch_recline') {
+      // Sideways recline: lower arm propped smoothly on elbow, upper hand resting alluringly along hip!
+      shPitch = side < 0 ? -0.24 : -0.14;
+      shRoll = side < 0 ? -0.86 : 0.32;
+      elPitch = side < 0 ? -1.32 : -0.72;
+      handCurl = 0.16;
+    } else if (isTableLean) {
+      // Leaning forward over marble studio table: both elbows/forearms planted comfortably across tabletop!
+      shPitch = -1.26;
+      shRoll = side * 0.20;
+      elPitch = -0.72;
+      handCurl = 0.12;
+    } else if (isBendOver) {
+      // Classic bend-over glamour pose: hands resting softly along knees/thighs!
+      shPitch = -0.98;
+      shRoll = side * 0.10;
+      elPitch = -0.24;
+      handCurl = 0.14;
+    } else if (pose === 'glamour_arch') {
+      // Magazine cover S-curve: right hand poised softly behind hair/crown, left hand on slender waist!
+      shPitch = side > 0 ? -2.18 : -0.22;
+      shRoll = side > 0 ? 0.72 : -0.54;
+      elPitch = side > 0 ? -1.62 : -1.16;
+      handCurl = 0.16;
+    } else if (pose === 'over_shoulder') {
+      // Iconic editorial over-the-shoulder glance: left hand on hip, right arm gracefully trailing!
+      shPitch = side < 0 ? -0.22 : 0.12;
+      shRoll = side < 0 ? -0.56 : 0.22;
+      elPitch = side < 0 ? -1.18 : -0.28;
+      handCurl = 0.18;
+    } else if (isSeated) {
       if (pose === 'couch_lounge') {
         shPitch = side < 0 ? -0.30 : -0.62;
         shRoll = side < 0 ? -0.45 : 0.22;
@@ -3026,19 +3284,27 @@ export function drawDetailedCharacter3D(engine, profile, {
   handles.neck = matPos(_mJoint);
   engine.drawMesh(M.neck, _mJoint, skinMat);
 
-  const emoHeadTilt = (emotion === 'submissive' ? 0.16 : emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0) + (dp.neckRoll || 0) + (rg.headRoll || 0);
+  const emoHeadTilt = (isTableSide ? -0.92 : pose === 'couch_recline' ? -0.78 : emotion === 'submissive' ? 0.16 : emotion === 'alluring' ? -0.11 : emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0) + (dp.neckRoll || 0) + (rg.headRoll || 0);
   const emoHeadPitch = isCrawling
     ? -1.42
-    : (emotion === 'submissive' ? 0.14 : emotion === 'sad' ? 0.12 : emotion === 'shy' ? 0.08 : emotion === 'confident' ? -0.06 : (isKneeling ? -0.14 : 0));
+    : isTableLean
+      ? -1.18
+      : isBendOver
+        ? -0.96
+        : isTableFront
+          ? -0.98
+          : isTableBack
+            ? 0.20
+            : (emotion === 'submissive' ? 0.14 : emotion === 'alluring' ? 0.08 : emotion === 'sad' ? 0.12 : emotion === 'shy' ? 0.08 : emotion === 'confident' ? -0.06 : (isKneeling ? -0.14 : 0));
   const headNod = (speaking ? Math.sin(time * 9.0) * 0.044 : Math.sin(time * 1.3) * 0.018) + emoHeadPitch + (dp.headPitch || 0) + (dp.chinPitch || 0) + (dp.neckPitch || 0) + (rg.headPitch || 0);
-  const headTurn = (pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.060 * persSway) + (dp.headYaw || 0) + (dp.chinYaw || 0) + (rg.headYaw || 0);
+  const headTurn = (pose === 'over_shoulder' ? 0.64 : isTableBack ? -0.46 : isTableFront ? -0.42 : pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.060 * persSway) + (dp.headYaw || 0) + (dp.chinYaw || 0) + (rg.headYaw || 0);
   mulTRS(_mHead, _mTorso, 0, 0.780, 0.008, headNod, headTurn, emoHeadTilt, 1, 1, 1);
   handles.head = matPos(_mHead);
   mulTRS(_mJoint, _mHead, 0, -0.072, 0.092, 0, 0, 0, 1, 1, 1);
   handles.chin = matPos(_mJoint);
 
   const headMesh = getHeritageHeadMesh(engine, M, fem, profile.heritageId, profile.morph);
-  const headRough = !fem ? 0.48 : makeupMode === 'full_glam' ? 0.34 : makeupMode === 'editorial' ? 0.38 : 0.44;
+  const headRough = !fem ? 0.56 : makeupMode === 'full_glam' ? 0.44 : makeupMode === 'editorial' ? 0.48 : 0.54;
   engine.drawMesh(headMesh, _mHead, {
     color: [1, 1, 1, 1],
     texKey: profile.faceTexKey,
@@ -3048,74 +3314,71 @@ export function drawDetailedCharacter3D(engine, profile, {
     procTex: 5.0
   });
 
-  // 4A. PHOTOREALISTIC RECESSED 3D EYEBALLS + SCULPTED FLESH UPPER & LOWER EYELIDS + LASHES + LOWERED NATURAL BROWS!
-  const eyeX = fem ? 0.0352 : 0.037;
+  // 4A. MATHEMATICALLY UNIFIED SINGLE-FRAME METAHUMAN ALMOND EYES (ZERO STACKED/DOUBLE EYES!)
+  // Eyeball (R=0.0136), Flesh Upper Lid (R=0.0143), Unified Lashline Ribbon (R=0.01475) & Flesh Lower Lid (R=0.0142)
+  // share the EXACT SAME center pivot & corner vertices, seated naturally inside sculpted orbital sockets!
+  const eyeX = fem ? 0.0344 : 0.0365;
   const eyeY = 0.004;
-  const eyeZ = fem ? 0.0772 : 0.0818;
-  const blinkPhase = (time + (profile.charId.length || 1) * 0.7) % 4.3;
-  const isBlinking = blinkPhase > 4.16;
+  const eyeZ = fem ? 0.0758 : 0.0804;
+  const blinkPhase = (time + (profile.charId.length || 1) * 0.7) % 4.6;
+  const isBlinking = blinkPhase > 4.48;
   const isWinking = emotion === 'flirty' && ((time + (profile.charId.length || 0)) % 6.2 > 5.75);
-  const eyeMat = { color: [1, 1, 1, 1], texKey: profile.eyeTexKey, uvScale: [1, 1], roughness: 0.03, metalness: 0.08, procTex: 6.0 };
+  const eyeMat = { color: [1, 1, 1, 1], texKey: profile.eyeTexKey, uvScale: [1, 1], roughness: 0.03, metalness: 0.06, emissive: 0.01, procTex: 6.0 };
   const lashMat = { color: [0.04, 0.02, 0.04, 1], roughness: 0.34, procTex: 6.0 };
-  // Sculpted flesh upper eyelid tinted softly with matching glam/editorial eyeshadow!
+  // Velvety eyeshadow-blended flesh upper lid matching head skin shader (procTex: 5.0)
   const lidTint = !fem
     ? [profile.skin[0] * 0.90, profile.skin[1] * 0.85, profile.skin[2] * 0.82, 1]
     : makeupMode === 'full_glam'
-      ? [profile.skin[0] * 0.84, profile.skin[1] * 0.66, profile.skin[2] * 0.68, 1]
+      ? [profile.skin[0] * 0.84, profile.skin[1] * 0.68, profile.skin[2] * 0.69, 1]
       : makeupMode === 'editorial'
-        ? [profile.skin[0] * 0.86, profile.skin[1] * 0.72, profile.skin[2] * 0.66, 1]
-        : [profile.skin[0] * 0.92, profile.skin[1] * 0.86, profile.skin[2] * 0.83, 1];
-  const upperLidFleshMat = { color: lidTint, roughness: 0.38, procTex: 5.0 };
-  const lowerLidMat = { color: [profile.skin[0] * 0.88, profile.skin[1] * 0.79, profile.skin[2] * 0.75, 1], roughness: 0.40, procTex: 5.0 };
-  const browMat = { color: [profile.hair[0] * 0.56, profile.hair[1] * 0.56, profile.hair[2] * 0.56, 1], roughness: 0.52, procTex: 6.0 };
+        ? [profile.skin[0] * 0.88, profile.skin[1] * 0.76, profile.skin[2] * 0.70, 1]
+        : [profile.skin[0] * 0.93, profile.skin[1] * 0.87, profile.skin[2] * 0.84, 1];
+  const upperLidFleshMat = { color: lidTint, roughness: 0.48, procTex: 5.0 };
+  const lowerLidMat = { color: [profile.skin[0] * 0.92, profile.skin[1] * 0.84, profile.skin[2] * 0.80, 1], roughness: 0.48, procTex: 5.0 };
+  const browMat = { color: [profile.hair[0] * 0.54, profile.hair[1] * 0.54, profile.hair[2] * 0.54, 1], roughness: 0.52, procTex: 8.0 };
 
-  const eyeOpenScale = emotion === 'surprised' ? 1.08 : emotion === 'submissive' ? 1.05 : emotion === 'flirty' ? 0.92 : emotion === 'happy' ? 0.98 : emotion === 'angry' ? 0.92 : 1.0;
-  // Bright awake expressive upper lid framing ONLY the top ~20% of the glowing iris (zero sleepy closed-eye droop!)
-  const lidPitchBase = emotion === 'surprised' ? -0.22 : emotion === 'submissive' ? -0.06 : emotion === 'happy' ? -0.04 : emotion === 'flirty' ? 0.12 : emotion === 'sad' ? 0.06 : emotion === 'angry' ? 0.12 : -0.02;
-  const gazeYaw = Math.sin(time * 0.7) * 0.05;
-  const gazePitch = (emotion === 'submissive' || isCrawling) ? -0.20 : (isKneeling ? -0.14 : 0.0);
+  // Sultry half-lidded alluring gaze vs bright awake happy / surprised / fierce expressions — single coherent lid pivot!
+  const lidPitchBase =
+    emotion === 'surprised' ? -0.14 :
+    emotion === 'alluring' ? 0.11 :
+    emotion === 'flirty' ? 0.12 :
+    emotion === 'submissive' ? 0.03 :
+    emotion === 'happy' ? -0.01 :
+    emotion === 'sad' ? 0.08 :
+    emotion === 'angry' ? 0.13 : 0.03;
+  const gazeYaw = Math.sin(time * 0.7) * 0.035;
+  const gazePitch = (emotion === 'submissive' || emotion === 'alluring' || isCrawling || isTableLean) ? -0.06 : (isKneeling ? -0.05 : 0.0);
 
   [-1, 1].forEach((sd) => {
     const shut = isBlinking || (isWinking && sd > 0);
-    const tiltZ = sd * (profile.eyeTiltRad || 0.02);
-    // 3D Glossy Eyeball seated snugly inside the sculpted orbital socket
-    engine.drawChild('sphereHi', _mHead, sd * eyeX, eyeY, eyeZ, gazePitch, Math.PI * 0.5 + gazeYaw, 0, 0.0318, shut ? 0.005 : 0.0318 * eyeOpenScale, 0.0318, eyeMat);
-
+    const tiltZ = sd * (profile.eyeTiltRad || 0.025);
+    const eyeYaw = sd * 0.12;
     const lidPitch = shut ? 0.58 : lidPitchBase;
-    const lidRoll = -sd * 0.04 + tiltZ + (emotion === 'angry' ? -sd * 0.12 : (emotion === 'sad' || emotion === 'submissive') ? sd * 0.12 : 0);
+    const lidRoll = -sd * 0.02 + tiltZ + (emotion === 'angry' ? -sd * 0.10 : (emotion === 'sad' || emotion === 'submissive') ? sd * 0.10 : 0);
 
-    // 3D Sculpted Flesh Upper Eyelid Hood wrapping cleanly over top ~20% of eyeball!
-    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY + (shut ? -0.002 : 0.0014), eyeZ + 0.0005, lidPitch, sd * 0.14, lidRoll, 1.0, 1.0, 1.0);
+    // 1. Single recessed spherical 3D eyeball (exact radius 0.0136m, iris rotated cleanly toward +Z via ry=+PI/2!)
+    // Note: in Y*X*Z Euler order with iris on local -X, gaze vertical pitch is local Z rotation (rz = -gazePitch)!
+    engine.drawChild('sphereHi', _mHead, sd * eyeX, eyeY, eyeZ, 0, Math.PI * 0.5 + gazeYaw, -gazePitch, 0.0272, shut ? 0.004 : 0.0272, 0.0272, eyeMat);
+
+    // 2. Single unified flesh upper eyelid + seamlessly fused lashline ribbon sharing EXACT same pivot!
+    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY, eyeZ, lidPitch, eyeYaw, lidRoll, 1.0, 1.0, 1.0);
     engine.drawMesh(M.upperLidFlesh, _mJoint, upperLidFleshMat);
-
-    // 3D Black Cat-Eye Lashline Rim seated directly along the lower front margin of the flesh upper eyelid!
-    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY + (shut ? -0.002 : 0.0016), eyeZ + 0.0008, lidPitch, sd * 0.14, lidRoll, 1.0, 1.0, 1.0);
     engine.drawMesh(M.eyelid, _mJoint, lashMat);
 
-    // 3D Sculpted Flesh Lower Eyelid Cushion hugging cleanly underneath the eyeball!
-    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY + 0.0004, eyeZ + 0.0006, 0.0, sd * 0.14, tiltZ * 0.6, 1.0, 1.0, 1.0);
+    // 3. Single unified flesh lower eyelid cushion meeting upper lid cleanly at inner & outer corners!
+    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY, eyeZ, 0.0, eyeYaw, tiltZ * 0.85, 1.0, 1.0, 1.0);
     engine.drawMesh(M.eyelidLower, _mJoint, lowerLidMat);
 
-    // 3D Fanned Faux-Mink Winged Eyelash Clusters curving out from outer lash corners!
-    if (fem && !shut) {
-      const lScale = makeupMode === 'full_glam' ? 1.12 : makeupMode === 'editorial' ? 0.96 : 0.68;
-      [0, 1, 2].forEach((wi) => {
-        const wYaw = sd > 0 ? (-0.36 + wi * 0.11) : (Math.PI + 0.36 - wi * 0.11);
-        const wPitch = -0.14 + wi * 0.08;
-        mulTRS(_mJoint, _mHead, sd * (eyeX + 0.0150 - wi * 0.0026), eyeY + 0.0036 + wi * 0.0012, eyeZ + 0.0128 + wi * 0.0010, wPitch, wYaw, 0, lScale, lScale, lScale);
-        engine.drawMesh(M.lashWing, _mJoint, lashMat);
-      });
-    }
-
-    // 3D Sculpted Animated Eyebrow positioned cleanly along the natural brow ridge (never floating near hairline!)
-    let browY = 0.0242;
+    // 4. Sculpted Animated Eyebrow positioned cleanly along the natural orbital brow ridge
+    let browY = 0.0205;
     let browRoll = tiltZ * 0.6;
-    if (emotion === 'surprised') browY = 0.0305;
-    else if (emotion === 'submissive') { browY = 0.0282; browRoll = sd * 0.24; }
-    else if (emotion === 'happy') browY = 0.0265;
-    else if (emotion === 'angry') { browY = 0.0205; browRoll = -sd * 0.22; }
-    else if (emotion === 'sad' || emotion === 'shy') { browY = 0.0262; browRoll = sd * 0.18; }
-    else if (emotion === 'flirty' || emotion === 'confident') { browY = sd > 0 ? 0.0285 : 0.0240; browRoll = sd > 0 ? 0.09 : -0.05; }
+    if (emotion === 'surprised') browY = 0.0265;
+    else if (emotion === 'alluring') { browY = 0.0216; browRoll = sd * 0.04; }
+    else if (emotion === 'submissive') { browY = 0.0242; browRoll = sd * 0.24; }
+    else if (emotion === 'happy') browY = 0.0226;
+    else if (emotion === 'angry') { browY = 0.0172; browRoll = -sd * 0.22; }
+    else if (emotion === 'sad' || emotion === 'shy') { browY = 0.0224; browRoll = sd * 0.18; }
+    else if (emotion === 'flirty' || emotion === 'confident') { browY = sd > 0 ? 0.0246 : 0.0202; browRoll = sd > 0 ? 0.09 : -0.05; }
 
     mulTRS(_mJoint, _mHead, sd * (eyeX + 0.001), browY, eyeZ + 0.014, 0, sd * 0.24, browRoll, 1.0, fem ? 0.85 : 1.32, 1.0);
     engine.drawMesh(M.brow, _mJoint, browMat);
@@ -3149,13 +3412,15 @@ export function drawDetailedCharacter3D(engine, profile, {
   const emoMouthOpen =
     emotion === 'surprised' ? 0.56 :
     emotion === 'angry' ? 0.28 :
+    emotion === 'alluring' ? 0.09 :
     emotion === 'happy' ? 0.07 :
     emotion === 'submissive' ? 0.06 :
-    emotion === 'flirty' ? 0.04 : 0.0;
+    emotion === 'flirty' ? 0.05 : 0.0;
   const liveLip = Math.max(0, Math.min(1, lipSync || (speaking ? (0.35 + 0.35 * Math.sin(time * 16.5) + 0.2 * Math.sin(time * 25.0)) : 0)));
   const mouthOpen = Math.min(1.0, Math.max(emoMouthOpen, liveLip * 0.95));
   const mouthSmile =
     emotion === 'happy' ? 0.24 :
+    emotion === 'alluring' ? 0.14 :
     emotion === 'flirty' ? 0.18 :
     emotion === 'submissive' ? 0.10 :
     emotion === 'confident' ? 0.12 :
@@ -3276,21 +3541,41 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.drawChild('box', _mHead, 0, 0.012, 0.110, 0, 0, 0, 0.028, 0.005, 0.005, glFrame);
   }
 
-  // 5. ULTRA-VOLUMINOUS SALON BLOWOUT & Y2K TIARA 3D HAIR + TIARA / Y2K PINK BOW HEADBAND!
+  // 5. METAHUMAN ANISOTROPIC 3D HAIR STRANDS, WISPY FLYAWAYS & LUMINOUS PEARL HEADBAND / CRYSTAL TIARA!
   const hairMat = {
     color: [1, 1, 1, 1],
     texKey: profile.hairTexKey,
     uvScale: [2, 2],
-    roughness: 0.24,
-    metalness: 0.12,
-    procTex: 6.0
+    roughness: 0.30,
+    metalness: 0.06,
+    procTex: 8.0 // UE5 Dual-Band Kajiya-Kay Anisotropic Hair Strand Shader!
   };
+  const pearlMat = { color: [0.99, 0.97, 0.94, 1], roughness: 0.10, metalness: 0.22, emissive: 0.08, procTex: 6.0 };
   const hairSway = Math.sin(time * 2.4 + walkPhase) * (0.04 + speedRatio * 0.12);
 
   engine.drawMesh(M.hairCap, _mHead, hairMat);
 
-  // Sparkling Y2K Diamond Crystal Tiara Headband OR Cute Y2K Satin Pink Bow Headband!
-  if (fem && effectiveAcc === 'y2k_bunny') {
+  // Delicate realistic baby-hair & wispy flyaway strands breaking up the hairline & temples on female hairstyles!
+  if (fem) {
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.082, 0.062, 0.046, -0.06 + hairSway * 0.3, sd * 0.44, -sd * 0.14 + hairSway * 0.4, 0.85, 0.92, 0.85);
+      engine.drawMesh(M.hairFlyaway, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.092, 0.036, 0.018, 0.05, sd * 0.32, sd * 0.18 + hairSway * 0.5, 0.72, 0.82, 0.72);
+      engine.drawMesh(M.hairFlyaway, _mJoint, hairMat);
+    });
+  }
+
+  // Luminous Pearl Headband (UE5 Luxury High-Bun + Pearl Headband Look!), Sparkling Crystal Tiara, OR Y2K Satin Pink Bow!
+  if (fem && (effectiveAcc === 'pearl_gold_glam' || (hairStyle === 'high_bun' && effectiveAcc !== 'minimal' && effectiveAcc !== 'y2k_bunny'))) {
+    for (let pi = -6; pi <= 6; pi++) {
+      const pa = pi * 0.21;
+      const px = Math.sin(pa) * 0.098;
+      const py = 0.094 + Math.cos(pa) * 0.024;
+      const pz = 0.036 + Math.cos(pa) * 0.048;
+      const pSize = pi === 0 ? 0.016 : Math.abs(pi) <= 2 ? 0.014 : 0.011;
+      engine.drawChild('sphereHi', _mHead, px, py, pz, 0, 0, 0, pSize, pSize, pSize, pearlMat);
+    }
+  } else if (fem && effectiveAcc === 'y2k_bunny') {
     engine.drawChild('cyl', _mHead, 0, 0.088, 0.025, 0.35, 0, 0, 0.195, 0.016, 0.195, pinkGlamMat);
     // Cute oversized glossy pink satin Y2K hair bow perched on crown!
     engine.drawChild('sphere', _mHead, -0.042, 0.122, 0.056, 0, 0.25, 0.35, 0.068, 0.042, 0.026, pinkGlamMat);
@@ -3394,15 +3679,20 @@ export function drawDetailedCharacter3D(engine, profile, {
       engine.drawMesh(M.hairBang, _mJoint, hairMat);
     });
   } else if (hairStyle === 'high_bun') {
-    engine.drawChild('sphereHi', _mHead, 0, 0.156, -0.042, 0, 0, 0, 0.136, 0.118, 0.136, hairMat);
-    engine.drawChild('cyl', _mHead, 0, 0.118, -0.036, 0.24, 0, 0, 0.114, 0.020, 0.114, trimMat);
-    engine.drawChild('cyl', _mHead, 0.042, 0.160, -0.038, 0, 0, 0.65, 0.010, 0.185, 0.010, trimMat);
-    // Soft romantic face-framing temple tendrils & parted sweep!
+    // Realistic Multi-Layered Textured High Bun + Gold Hairpin + Romantic Face-Framing Strands & Flyaways!
+    engine.drawChild('sphereHi', _mHead, 0, 0.156, -0.040, 0, 0, 0, 0.132, 0.112, 0.132, hairMat);
+    engine.drawChild('sphereHi', _mHead, -0.026, 0.168, -0.036, 0, 0, 0.25, 0.082, 0.072, 0.082, hairMat);
+    engine.drawChild('sphereHi', _mHead, 0.026, 0.168, -0.036, 0, 0, -0.25, 0.082, 0.072, 0.082, hairMat);
+    engine.drawChild('cyl', _mHead, 0, 0.118, -0.036, 0.24, 0, 0, 0.114, 0.018, 0.114, goldMat);
+    engine.drawChild('cyl', _mHead, 0.042, 0.160, -0.038, 0, 0, 0.65, 0.009, 0.180, 0.009, goldMat);
+    // Soft romantic face-framing temple tendrils, nape wisps & parted hairline sweep!
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.084, 0.056, 0.042, -0.04, sd * 0.38, -sd * 0.10, 0.68, 0.88, 0.68);
+      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.042, -0.02, sd * 0.38, -sd * 0.06, 0.72, 0.94, 0.72);
       engine.drawMesh(M.hairWisp, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.046, 0.104, 0.072, -0.24, sd * 0.32, sd * 0.44, 0.82, 0.78, 0.80);
+      mulTRS(_mJoint, _mHead, sd * 0.052, 0.094, 0.060, -0.14, sd * 0.34, sd * 0.28, 0.74, 0.66, 0.70);
       engine.drawMesh(M.hairBang, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.044, 0.015, -0.094, 0.12, sd * 0.35, sd * 0.14, 0.80, 0.85, 0.80);
+      engine.drawMesh(M.hairFlyaway, _mJoint, hairMat);
     });
   } else if (hairStyle === 'twin_braids') {
     [-1, 1].forEach((sd) => {

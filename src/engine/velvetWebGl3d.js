@@ -347,12 +347,37 @@ const FRAG_SRC = `
     }
 
     // 2 + 4. PROCEDURAL TEXTURES & FRACTAL MICRO-RELIEF DISPLACEMENT NORMAL PERTURBATION
-    // Modes 5 (dewy glam skin SSS), 6 (tailored fabric/vinyl/hair) & 7 (crushed velvet & sequin couture) stay silky-clean!
+    // Modes: 5=MetaHuman UE5 SSS skin + pore detail, 6=tailored fabric/vinyl, 7=crushed velvet/sequin, 8=anisotropic real hair strands!
     float fracVal = 0.5;
     float cavityAO = 1.0;
+    float poreDetail = 0.5;
     bool isCharSkin = (uProcTex > 4.5 && uProcTex < 5.5);
-    bool isCharGlam = (uProcTex > 6.5);
+    bool isCharHair = (uProcTex > 7.5);
+    bool isCharGlam = (uProcTex > 6.5 && uProcTex <= 7.5);
     bool isCharCloth = (uProcTex >= 5.5);
+    if (isCharSkin && uAlphaMask < 0.5) {
+      // MetaHuman / UE5 Micro-Pore Detail & Natural Organic Skin Micro-Variation (kills plastic/toon look!)
+      vec2 poreUv = vUv * 240.0 + vWorldPos.xy * 85.0;
+      float p0 = fNoise(poreUv);
+      float px = fNoise(poreUv + vec2(0.85, 0.0));
+      float py = fNoise(poreUv + vec2(0.0, 0.85));
+      float microGrain = fNoise(vUv * 520.0 + vWorldPos.zy * 140.0);
+      poreDetail = p0 * 0.65 + microGrain * 0.35;
+      // Subtle micro-pore normal bump breaks specular into authentic velvety human skin texture!
+      vec3 poreN = vec3((p0 - px) * 0.068, (p0 - py) * 0.068, 0.0);
+      N = normalize(N + poreN);
+      // Organic skin vitality (ultra-subtle melanin & warm capillary variation — zero flat plastic!)
+      float toneVar = fNoise(vUv * 28.0 + vec2(2.3, 7.1)) - 0.5;
+      base.rgb *= vec3(1.0 + toneVar * 0.032, 1.0 + toneVar * 0.018, 1.0 - toneVar * 0.014);
+      base.rgb *= mix(0.975, 1.018, poreDetail);
+    } else if (isCharHair && uAlphaMask < 0.5) {
+      // Anisotropic multi-strand hair micro-fiber variation (breaks solid mass into fine silky strands!)
+      float strandA = fNoise(vec2(vUv.x * 160.0, vUv.y * 14.0));
+      float strandB = fNoise(vec2(vUv.x * 340.0 + 7.2, vUv.y * 24.0));
+      poreDetail = strandA * 0.62 + strandB * 0.38;
+      base.rgb *= mix(0.84, 1.14, poreDetail);
+      N = normalize(N + vec3((strandA - 0.5) * 0.14, 0.0, (strandB - 0.5) * 0.10));
+    }
     if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth) {
       float detailScale = N.y > 0.75 ? 0.55 : 1.15;
       vec2 pCoord = vWorldPos.xz * detailScale + vec2(vWorldPos.y * 0.65);
@@ -456,30 +481,59 @@ const FRAG_SRC = `
     float totalAO = contactAO * cavityAO * casterAO;
     vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness)) * totalAO;
 
-    // Direct primary key light (modulated by Soft Shadow!) + studio fill + Human Skin SSS wrap lighting!
+    // Direct primary key light (modulated by Soft Shadow!) + studio beauty fill + Chromatic UE5 Skin SSS!
     float rawNdl = dot(N, L);
     float ndl = max(rawNdl, 0.0);
-    float wrapDiff = max((rawNdl + (isCharSkin ? 0.44 : 0.25)) / (isCharSkin ? 1.44 : 1.25), 0.0);
-    vec3 Lfill = normalize(vec3(-L.x * 0.9, 0.55, max(0.35, L.z * 0.6)));
+    vec3 Lfill = normalize(vec3(-L.x * 0.85, 0.48, max(0.45, L.z * 0.72)));
     float ndFill = max(dot(N, Lfill), 0.0);
-    vec3 sssTerm = isCharSkin
-      ? vec3(1.0, 0.34, 0.22) * pow(clamp(1.0 - abs(rawNdl), 0.0, 1.0), 2.0) * wrapDiff * 0.26
-      : vec3(0.0);
-    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, isCharSkin ? 0.68 : 0.24) * softShadow
-      + uSkyColor * ndFill * (isCharSkin ? 0.34 : 0.24) * totalAO
-      + sssTerm) * (1.0 - 0.55 * uMetalness);
+    vec3 diffuse;
+    if (isCharSkin) {
+      // Pre-Integrated Chromatic Subsurface Scattering (Red scatters deepest through skin tissue across shadow terminator!)
+      float wrapR = clamp((rawNdl + 0.58) / 1.58, 0.0, 1.0);
+      float wrapG = clamp((rawNdl + 0.36) / 1.36, 0.0, 1.0);
+      float wrapB = clamp((rawNdl + 0.22) / 1.22, 0.0, 1.0);
+      vec3 skinWrap = vec3(wrapR, wrapG, wrapB);
+      // Warm translucent dermal blood-scatter peak right along the light-shadow boundary
+      float termPeak = exp(-pow((rawNdl + 0.10) * 2.5, 2.0));
+      vec3 sssGlow = vec3(0.96, 0.28, 0.18) * termPeak * 0.24 * (0.45 + 0.55 * totalAO);
+      // Soft front beauty-dish fill eliminates harsh dark under-chin/nose shadows!
+      float beautyFill = max(dot(N, normalize(vec3(0.0, 0.22, 0.97))), 0.0);
+      diffuse = uSunColor * mix(vec3(ndl), skinWrap, 0.76) * softShadow
+        + uSkyColor * (ndFill * 0.30 + beautyFill * 0.18) * totalAO
+        + sssGlow;
+    } else {
+      float wrapDiff = max((rawNdl + 0.25) / 1.25, 0.0);
+      diffuse = (uSunColor * mix(ndl, wrapDiff, 0.24) * softShadow
+        + uSkyColor * ndFill * 0.24 * totalAO) * (1.0 - 0.55 * uMetalness);
+    }
 
-    // Dual-lobe glossy specular (dewy champagne skin highlight; liquid vinyl/clearcoat & crushed velvet/sequin sparkle!)
+    // Dual-lobe PBR specular: velvety pore-modulated skin sheen (zero plastic!), Kajiya-Kay hair sheen, or couture vinyl/velvet!
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
     float effRough = clamp(uRoughness - snowFactor * 0.12, 0.04, 1.0);
-    float shininess = mix(135.0, 10.0, effRough);
-    float specPow = pow(ndh, shininess);
-    float coatPow = pow(ndh, isCharSkin ? 88.0 : 185.0) * (1.0 - effRough * 0.72) * (isCharSkin ? 0.28 : 1.08);
-    vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
-    vec3 skinDewTint = isCharSkin ? vec3(1.0, 0.94, 0.86) : vec3(1.0, 0.99, 0.96);
-    vec3 spec = (uSunColor * specTint * specPow * mix(0.28, isCharSkin ? 0.56 : 1.68, 1.0 - effRough)
-              + uSunColor * skinDewTint * coatPow * (isCharSkin ? 0.45 : 0.78)) * softShadow;
+    vec3 spec;
+    if (isCharSkin) {
+      // Soft velvety UE5 dual-lobe skin specular (broad natural lipid sheen + subtle pore micro-glint — ZERO plastic lacquer!)
+      float broadSkin = pow(ndh, mix(26.0, 10.0, effRough)) * (0.20 * (1.0 - effRough * 0.45));
+      float poreMicro = pow(ndh, 64.0) * (0.18 * (1.0 - effRough * 0.55)) * (0.55 + 0.45 * poreDetail);
+      vec3 beautyTint = mix(vec3(1.0, 0.95, 0.90), uSunColor, 0.45);
+      spec = beautyTint * (broadSkin + poreMicro) * softShadow;
+    } else if (isCharHair) {
+      // Dual-band Kajiya-Kay Anisotropic Hair Sheen (primary silky ribbon + warm shifted strand gleam!)
+      vec3 Hshift1 = normalize(L + V + vec3(0.0, 0.24, 0.0));
+      vec3 Hshift2 = normalize(L + V + vec3(0.0, -0.20, 0.0));
+      float k1 = pow(clamp(1.0 - abs(dot(N, Hshift1) - 0.58), 0.0, 1.0), 16.0);
+      float k2 = pow(clamp(1.0 - abs(dot(N, Hshift2) - 0.48), 0.0, 1.0), 9.0);
+      float strandMask = 0.52 + 0.48 * poreDetail;
+      spec = (vec3(1.0, 0.97, 0.94) * k1 * 0.34 + mix(base.rgb * 1.4, vec3(1.0, 0.88, 0.78), 0.45) * k2 * 0.28) * strandMask * (0.35 + 0.65 * ndl) * softShadow;
+    } else {
+      float shininess = mix(135.0, 10.0, effRough);
+      float specPow = pow(ndh, shininess);
+      float coatPow = pow(ndh, 185.0) * (1.0 - effRough * 0.72) * 1.08;
+      vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
+      spec = (uSunColor * specTint * specPow * mix(0.28, 1.68, 1.0 - effRough)
+                + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.78) * softShadow;
+    }
     if (isCharGlam) {
       // Crushed velvet grazing sheen (low metalness) OR ultra-fine pinpoint micro-sequin sparkle (metalness > 0.25)!
       if (uMetalness > 0.25) {
@@ -534,11 +588,13 @@ const FRAG_SRC = `
     }
 
     vec3 rimCol = isCharSkin
-      ? mix(uSunColor, vec3(1.0, 0.90, 0.80), 0.58)
-      : isCharGlam
-        ? mix(base.rgb * 1.45, vec3(1.0, 0.84, 0.96), 0.45)
-        : envRefl;
-    vec3 rim = rimCol * fresnel * (isCharSkin ? 0.30 : isCharGlam ? 0.54 : isCharCloth ? 0.30 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
+      ? mix(uSunColor, vec3(1.0, 0.86, 0.78), 0.62)
+      : isCharHair
+        ? mix(base.rgb * 1.55, vec3(1.0, 0.92, 0.84), 0.52)
+        : isCharGlam
+          ? mix(base.rgb * 1.45, vec3(1.0, 0.84, 0.96), 0.45)
+          : envRefl;
+    vec3 rim = rimCol * pow(1.0 - ndv, isCharSkin ? 2.6 : 3.1) * (isCharSkin ? 0.34 * (0.45 + 0.55 * hemi) : isCharHair ? 0.36 : isCharGlam ? 0.54 : isCharCloth ? 0.30 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
 
     // 11. EMISSIVE BOOST (preserved in HDR for Bloom extraction!)
     vec3 emissiveTerm = base.rgb * uEmissive * 1.38;
