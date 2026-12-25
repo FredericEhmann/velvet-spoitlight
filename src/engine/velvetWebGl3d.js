@@ -150,7 +150,8 @@ const VERT_SRC = `
   uniform float uFlowStrength;
   uniform vec4 uSoftWind;    // xyz = world wind + inertia vector, w = gust freq/phase
   uniform vec4 uSoftFlex;    // x = flexAmp, y = gravitySag, z = mode (0=off, 1=hair, 2=skirt/cloth), w = uvFlip
-  uniform vec4 uBodyCol;     // xyz = character chest/shoulder collider center, w = radius
+  uniform vec4 uBodyCol;     // xyz = character torso/shoulder capsule center, w = radius
+  uniform vec4 uBustCol;     // xyz = character clothed bust front shield center, w = radius
   uniform vec4 uStudioSurf;  // x = floorY, y = tableTopY, z = couchTopY, w = activeFlag
 
   varying vec3 vWorldPos;
@@ -221,18 +222,31 @@ const VERT_SRC = `
       // Real downward gravity droop (pulls hair/skirts naturally toward world floor when bending/reclining/ragdolling!)
       wp.y -= uSoftFlex.y * bendW;
 
-      // REALISTIC SURFACE-COLLISION BENDING (Hair & Cloth bend along Shoulders, Table, Couch & Floor!)
-      if (uStudioSurf.w > 0.5 && flexT > 0.08) {
-        // A. Wide-shoulder ellipsoidal upper-torso / chest / back smooth glide collider (prevents hair clipping shoulders & chest!)
+      // REALISTIC SURFACE-COLLISION BENDING (Hair & Cloth bend cleanly OVER Clothes, Bust, Shoulders, Table, Couch & Floor!)
+      if (uStudioSurf.w > 0.5 && flexT > 0.04) {
+        // A1. Full vertical Torso / Shoulder / Waist capsule shield (keeps back & side hair 100% outside clothes!)
         if (mode < 1.5 && uBodyCol.w > 0.01) {
-          vec3 fromBody = wp.xyz - uBodyCol.xyz;
-          vec3 ellip = vec3(fromBody.x * 0.72, fromBody.y * 0.90, fromBody.z * 1.06);
+          float capY = clamp(wp.y, uBodyCol.y - 0.34, uBodyCol.y + 0.13);
+          vec3 fromCap = wp.xyz - vec3(uBodyCol.x, capY, uBodyCol.z);
+          vec3 ellip = vec3(fromCap.x * 0.72, fromCap.y * 0.92, fromCap.z * 0.96);
           float dBody = length(ellip);
           if (dBody < uBodyCol.w && dBody > 0.001) {
-            vec3 pushDir = normalize(vec3(ellip.x * 1.15, ellip.y + 0.03, ellip.z + 0.02));
-            float pushOut = (uBodyCol.w - dBody) * 1.05;
+            vec3 pushDir = normalize(vec3(ellip.x * 1.15, ellip.y * 0.45 + 0.02, ellip.z * 1.10));
+            float pushOut = (uBodyCol.w - dBody) * 1.16;
             wp.xyz += pushDir * pushOut;
             wNorm = normalize(mix(wNorm, pushDir, 0.45));
+          }
+        }
+        // A2. Dedicated Clothed Bust & Upper-Chest Front Shield (guarantees front/wind hair NEVER disappears under the dress!)
+        if (mode < 1.5 && uBustCol.w > 0.01) {
+          vec3 fromBust = wp.xyz - uBustCol.xyz;
+          vec3 bEllip = vec3(fromBust.x * 0.76, fromBust.y * 0.96, fromBust.z * 0.86);
+          float dBust = length(bEllip);
+          if (dBust < uBustCol.w && dBust > 0.001) {
+            vec3 bDir = normalize(vec3(bEllip.x * 0.95, bEllip.y * 0.35 + 0.02, bEllip.z * 1.35 + 0.18));
+            float bPush = (uBustCol.w - dBust) * 1.24;
+            wp.xyz += bDir * bPush;
+            wNorm = normalize(mix(wNorm, bDir, 0.50));
           }
         }
         // B. Luxury Marble Studio Table (|x| < 1.12, z in [-1.32, -0.32], topY = uStudioSurf.y)
@@ -1369,6 +1383,7 @@ export class VelvetWebGL3D {
       uSoftWind: gl.getUniformLocation(this.program, 'uSoftWind'),
       uSoftFlex: gl.getUniformLocation(this.program, 'uSoftFlex'),
       uBodyCol: gl.getUniformLocation(this.program, 'uBodyCol'),
+      uBustCol: gl.getUniformLocation(this.program, 'uBustCol'),
       uStudioSurf: gl.getUniformLocation(this.program, 'uStudioSurf'),
       uColor: gl.getUniformLocation(this.program, 'uColor'),
       uCamPos: gl.getUniformLocation(this.program, 'uCamPos'),
@@ -2174,6 +2189,7 @@ export class VelvetWebGL3D {
     softWind = null,
     softFlex = null,
     bodyCol = null,
+    bustCol = null,
     studioSurf = null
   } = {}) {
     const gl = this.gl;
@@ -2190,7 +2206,8 @@ export class VelvetWebGL3D {
         gl.uniform4fv(this.loc.uSoftFlex, softFlex);
         if (this.loc.uSoftWind) gl.uniform4fv(this.loc.uSoftWind, softWind || [0, 0, 0, 0]);
         if (this.loc.uBodyCol) gl.uniform4fv(this.loc.uBodyCol, bodyCol || [0, 0, 0, 0]);
-        if (this.loc.uStudioSurf) gl.uniform4fv(this.loc.uStudioSurf, studioSurf || [0.025, 0.505, 0.49, 0]);
+        if (this.loc.uBustCol) gl.uniform4fv(this.loc.uBustCol, bustCol || [0, 0, 0, 0]);
+        if (this.loc.uStudioSurf) gl.uniform4fv(this.loc.uStudioSurf, studioSurf || [0.025, 0.505, 0.568, 0]);
       } else {
         gl.uniform4f(this.loc.uSoftFlex, 0, 0, 0, 0);
       }
