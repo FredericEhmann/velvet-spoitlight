@@ -632,10 +632,15 @@ const WEAPONS = [
     reserve: 90,
     fireRate: 0.105,
     reloadTime: 1.55,
-    dmg: 32,
-    headMult: 2.65,
-    recoil: 0.042,
-    spread: 0.014,
+    dmg: 30,
+    headMult: 2.75,
+    recoil: 0.048,
+    spread: 0.007,
+    moveSpread: 0.074,
+    sprayClimb: 0.095,
+    spraySway: 0.036,
+    camKick: 0.0095,
+    bloomStep: 0.028,
     auto: true,
     scopeZoom: 1.32,
     sniperScope: false,
@@ -649,10 +654,15 @@ const WEAPONS = [
     reserve: 90,
     fireRate: 0.125,
     reloadTime: 1.7,
-    dmg: 42,
-    headMult: 2.85,
-    recoil: 0.068,
-    spread: 0.019,
+    dmg: 38,
+    headMult: 2.95,
+    recoil: 0.078,
+    spread: 0.009,
+    moveSpread: 0.098,
+    sprayClimb: 0.145,
+    spraySway: 0.058,
+    camKick: 0.0155,
+    bloomStep: 0.042,
     auto: true,
     scopeZoom: 1.3,
     sniperScope: false,
@@ -664,12 +674,18 @@ const WEAPONS = [
     short: 'AWP',
     mag: 10,
     reserve: 30,
-    fireRate: 1.08,
+    fireRate: 1.12,
     reloadTime: 2.05,
-    dmg: 145,
-    headMult: 1.95,
-    recoil: 0.145,
-    spread: 0.004,
+    dmg: 138,
+    headMult: 2.1,
+    recoil: 0.16,
+    spread: 0.0025,
+    moveSpread: 0.165,
+    unscopedSpread: 0.135,
+    sprayClimb: 0.045,
+    spraySway: 0.012,
+    camKick: 0.042,
+    bloomStep: 0.095,
     auto: false,
     scopeZoom: 2.45,
     sniperScope: true,
@@ -681,12 +697,17 @@ const WEAPONS = [
     short: 'DEAG',
     mag: 7,
     reserve: 35,
-    fireRate: 0.27,
+    fireRate: 0.28,
     reloadTime: 1.4,
-    dmg: 56,
-    headMult: 2.55,
-    recoil: 0.095,
-    spread: 0.012,
+    dmg: 52,
+    headMult: 2.75,
+    recoil: 0.115,
+    spread: 0.010,
+    moveSpread: 0.092,
+    sprayClimb: 0.115,
+    spraySway: 0.044,
+    camKick: 0.026,
+    bloomStep: 0.068,
     auto: false,
     scopeZoom: 1.36,
     sniperScope: false,
@@ -1651,6 +1672,7 @@ export function mountDust2Arena3d(container, opts = {}) {
       reloadT: 0,
       recoil: 0,
       bloom: 0,
+      sprayCount: 0,
       muzzleT: 0,
       scoped: false,
       heCount: 2,
@@ -1855,6 +1877,7 @@ export function mountDust2Arena3d(container, opts = {}) {
     op.reloadT = 0;
     op.recoil = 0;
     op.bloom = 0;
+    op.sprayCount = 0;
     op.muzzleT = 0;
     op.scoped = false;
     op.heCount = 2;
@@ -2420,6 +2443,25 @@ export function mountDust2Arena3d(container, opts = {}) {
     }
   }
 
+  function computeOperativeInaccuracy(op, wep) {
+    const scopedFactor = op.scoped ? (wep.sniperScope ? 0.22 : 0.62) : 1.0;
+    // Authentic CS counter-strafing: standing still (<0.45 speed) is crisp; running adds major spread!
+    const moveRatio = op.speedMag > 0.45 ? clamp((op.speedMag - 0.35) / 3.85, 0, 1.25) : 0;
+    const movePenalty = (wep.moveSpread || 0.08) * moveRatio * moveRatio;
+    const airPenalty = op.jumpZ > 0.03 ? 0.145 : 0;
+    const unscopedPenalty = wep.sniperScope && !op.scoped ? (wep.unscopedSpread || 0.135) : 0;
+    const bloomSpread = (op.bloom || 0) * 0.56;
+    const base = wep.spread * scopedFactor;
+    return {
+      total: base + bloomSpread + movePenalty + airPenalty + unscopedPenalty,
+      movePenalty,
+      airPenalty,
+      unscopedPenalty,
+      bloomSpread,
+      scopedFactor
+    };
+  }
+
   function fireWeapon(op, aimSpreadMult = 1.0) {
     if (!op.alive || roundPhase !== 'live' || op.fireCd > 0 || op.reloadT > 0) return false;
     const wep = WEAPONS[op.weaponIdx];
@@ -2429,11 +2471,37 @@ export function mountDust2Arena3d(container, opts = {}) {
       return false;
     }
 
+    const isHumanShooter = op.id === 'p1' || (op.id === 'p2' && p2IsHumanActive);
+    const isLocalShooter = op.id === 'p1' || (op.id === 'p2' && (p2IsHumanActive || !p1.alive));
+    const sprayIdx = op.sprayCount || 0;
+
+    // Sample authentic CS inaccuracy BEFORE advancing recoil/bloom so Bullet #1 standing still is razor-crisp!
+    const inacc = computeOperativeInaccuracy(op, wep);
+    const totalSpread = isHumanShooter
+      ? inacc.total * aimSpreadMult
+      : (wep.spread * inacc.scopedFactor + (op.bloom || 0) * 0.34 + inacc.movePenalty * 0.32) * aimSpreadMult;
+
+    // Authentic CS Spray Pattern: bullets 2+ climb vertically & pull horizontally in a T/7 sweep!
+    const sprayProg = clamp(sprayIdx / 9, 0, 1);
+    const sprayPitchOff = isHumanShooter && sprayIdx >= 1
+      ? (wep.sprayClimb || 0.09) * Math.pow(sprayProg, 0.85) * (op.scoped ? 0.58 : 1.0)
+      : 0;
+    const sprayYawOff = isHumanShooter && sprayIdx >= 3
+      ? Math.sin((sprayIdx - 2) * 0.58) * (wep.spraySway || 0.04) * sprayProg * (op.scoped ? 0.65 : 1.0)
+      : 0;
+
+    // Box-Muller-like peaked bell random distribution (average of 2 uniforms) so center shots feel natural, not flat uniform!
+    const rndYaw = ((Math.random() + Math.random()) * 0.5 - 0.5) * 2;
+    const rndPitch = ((Math.random() + Math.random()) * 0.5 - 0.5) * 2;
+    const shotAng = op.angle + sprayYawOff + rndYaw * totalSpread;
+    const shotPitch = clamp(op.pitch + sprayPitchOff + rndPitch * totalSpread * 0.82, -0.45, 0.48);
+
     st.ammo -= 1;
     op.fireCd = wep.fireRate;
     op.muzzleT = 0.08;
-    op.recoil = Math.min(1, op.recoil + 0.55 + wep.recoil * 3.8);
-    op.bloom = Math.min(0.14, op.bloom + wep.recoil * 0.55);
+    op.recoil = Math.min(1, op.recoil + 0.52 + wep.recoil * 4.2);
+    op.bloom = Math.min(0.24, (op.bloom || 0) + (wep.bloomStep || wep.recoil * 0.65));
+    op.sprayCount = Math.min(25, sprayIdx + 1);
     op.lastSpottedT = animT;
     op.lastSpottedX = op.x;
     op.lastSpottedY = op.y;
@@ -2441,11 +2509,12 @@ export function mountDust2Arena3d(container, opts = {}) {
     op.defusing = false;
     op.planting = false;
 
-    const scopedFactor = op.scoped ? 0.22 : 1.0;
-    const jitter = (Math.random() - 0.5) * 2 * (wep.spread + op.bloom * 0.25) * scopedFactor * aimSpreadMult;
-    const shotAng = op.angle + jitter;
+    // Real subtle camera recoil kick for human shooters (pull slightly down to tame long sprays!)
+    if (isHumanShooter) {
+      const kickMult = op.scoped ? 0.55 : 1.0;
+      op.pitch = clamp(op.pitch + (wep.camKick || 0.012) * kickMult, -0.36, 0.36);
+    }
 
-    const isLocalShooter = op.id === 'p1' || (op.id === 'p2' && (p2IsHumanActive || !p1.alive));
     playWeaponSound(wep.id, isLocalShooter);
     if (isLocalShooter) {
       gamepad.rumble(wep.id === 'awp' ? 'big' : 'tap');
@@ -2456,9 +2525,21 @@ export function mountDust2Arena3d(container, opts = {}) {
     let bestDist = wallHit.dist;
     let bestTarget = null;
     let bestPerp = 99;
+    let bestHitZone = 'body'; // 'head' | 'body' | 'legs'
 
     const dx = Math.cos(shotAng);
     const dy = Math.sin(shotAng);
+    const shooterEyeBaseZ = (typeof op.z === 'number' ? op.z : getElevationAt(op.x, op.y)) + op.jumpZ * 0.52;
+    const zoom = op.scoped ? wep.scopeZoom : 1.0;
+    const wallScaleRatio = 0.59 / Math.tan((Math.PI / 6) / zoom);
+
+    // Match hitboxes tightly to the actual rendered 3D operative silhouette (slightly softer on thumb/gamepad only!)
+    const isTouchOrPadAim = isHumanShooter && (
+      (op.id === 'p1' && (isTouchDevice || Boolean(gamepad.getLivePad(0)?.connected))) ||
+      (op.id === 'p2' && Boolean(gamepad.getLivePad(1)?.connected))
+    );
+    const bodyRadius = isHumanShooter ? (isTouchOrPadAim ? 0.255 : 0.215) : 0.24;
+    const headRadius = isHumanShooter ? (isTouchOrPadAim ? 0.145 : 0.12) : 0.13;
 
     for (let i = 0; i < operatives.length; i++) {
       const foe = operatives[i];
@@ -2468,20 +2549,38 @@ export function mountDust2Arena3d(container, opts = {}) {
       const along = rx * dx + ry * dy;
       if (along <= 0.15 || along >= bestDist) continue;
       const perp = Math.abs(rx * -dy + ry * dx);
-      const hitRadius = op.squad === 'you' ? 0.46 : 0.36;
-      if (perp <= hitRadius) {
-        bestDist = along;
-        bestTarget = foe;
-        bestPerp = perp;
+      if (perp > bodyRadius) continue;
+
+      // TRUE 3D VERTICAL HIT CHECK matching the exact raycaster projectY geometry!
+      // bodyFrac: 0.00 = boots, 0.24..0.67 = torso/chest, 0.67..0.97 = head/helmet!
+      const foeZ = (typeof foe.z === 'number' ? foe.z : getElevationAt(foe.x, foe.y)) + foe.jumpZ * 0.52;
+      const bodyFrac = (0.5 - (foeZ - shooterEyeBaseZ) * 0.92 + (shotPitch * 0.65 * along) / wallScaleRatio) / 0.86;
+      if (bodyFrac < 0.01 || bodyFrac > 0.99) continue;
+
+      let zone = null;
+      if (bodyFrac >= 0.67) {
+        // Head region is strictly narrower than shoulders — shots beside the ear miss cleanly!
+        if (perp <= headRadius) zone = 'head';
+      } else if (bodyFrac >= 0.24) {
+        zone = 'body';
+      } else if (perp <= bodyRadius * 0.82) {
+        zone = 'legs';
       }
+      if (!zone) continue;
+
+      bestDist = along;
+      bestTarget = foe;
+      bestPerp = perp;
+      bestHitZone = zone;
     }
 
     const endX = op.x + dx * bestDist;
     const endY = op.y + dy * bestDist;
-    const shooterEyeBaseZ = (typeof op.z === 'number' ? op.z : getElevationAt(op.x, op.y)) + op.jumpZ * 0.52;
     const endZ = bestTarget
-      ? (typeof bestTarget.z === 'number' ? bestTarget.z : getElevationAt(bestTarget.x, bestTarget.y)) + 0.46
-      : getElevationAt(endX, endY) + clamp(0.45 + op.pitch * bestDist * 0.45, 0.12, 1.05);
+      ? (typeof bestTarget.z === 'number' ? bestTarget.z : getElevationAt(bestTarget.x, bestTarget.y)) +
+        bestTarget.jumpZ * 0.52 +
+        (bestHitZone === 'head' ? 0.72 : bestHitZone === 'legs' ? 0.18 : 0.46)
+      : clamp(shooterEyeBaseZ + 0.48 + (shotPitch * 0.65 * bestDist) / wallScaleRatio, 0.06, 2.2);
     tracers.push({
       x0: op.x + dx * 0.35,
       y0: op.y + dy * 0.35,
@@ -2494,15 +2593,12 @@ export function mountDust2Arena3d(container, opts = {}) {
     });
 
     if (bestTarget) {
-      const foeZ = (typeof bestTarget.z === 'number' ? bestTarget.z : getElevationAt(bestTarget.x, bestTarget.y)) + bestTarget.jumpZ * 0.52;
-      const idealHeadPitch = clamp(((foeZ + 0.62 - shooterEyeBaseZ) * 0.92 - 0.5) * (1.55 / Math.max(1.2, bestDist)), -0.34, 0.34);
-      const pitchErr = Math.abs(op.pitch - idealHeadPitch);
-      const isHeadshot =
-        op.squad === 'you'
-          ? (bestPerp < 0.18 && pitchErr < 0.12) || (bestPerp < 0.26 && pitchErr < 0.065)
-          : Math.random() < 0.12 * aiProf.skill;
+      const isHeadshot = isHumanShooter
+        ? bestHitZone === 'head'
+        : bestHitZone === 'head' && Math.random() < (0.35 + aiProf.skill * 0.45);
       const baseDmg = op.squad === 'you' ? wep.dmg : Math.round(wep.dmg * (0.34 + aiProf.skill * 0.24));
-      const finalDmg = isHeadshot ? Math.round(baseDmg * wep.headMult) : baseDmg;
+      const zoneMult = isHeadshot ? wep.headMult : bestHitZone === 'legs' ? 0.78 : 1.0;
+      const finalDmg = Math.max(8, Math.round(baseDmg * zoneMult));
       damageOperative(bestTarget, finalDmg, op, { weaponShort: wep.short, headshot: isHeadshot });
     }
 
@@ -2588,7 +2684,7 @@ export function mountDust2Arena3d(container, opts = {}) {
 
     op.strafeTimer -= dt;
     if (op.strafeTimer <= 0) {
-      op.strafeTimer = (isFriendly ? 0.55 : 0.65) + Math.random() * 0.7;
+      op.strafeTimer = (isFriendly ? 0.48 : 0.44) + Math.random() * 0.56;
       op.strafeDir *= -1;
     }
     let strafeAng = aimAng + Math.PI * 0.5 * op.strafeDir;
@@ -2597,8 +2693,9 @@ export function mountDust2Arena3d(container, opts = {}) {
       strafeAng = aimAng + Math.PI * 0.5 * op.strafeDir;
     }
     const approach = foeDist > 8.5 ? 0.42 : foeDist < 3.2 ? -0.32 : 0.06;
-    const vx = Math.cos(strafeAng) * moveSpd * 0.62 + Math.cos(aimAng) * moveSpd * approach;
-    const vy = Math.sin(strafeAng) * moveSpd * 0.62 + Math.sin(aimAng) * moveSpd * approach;
+    const strafeScale = isFriendly ? 0.66 : 0.74;
+    const vx = Math.cos(strafeAng) * moveSpd * strafeScale + Math.cos(aimAng) * moveSpd * approach;
+    const vy = Math.sin(strafeAng) * moveSpd * strafeScale + Math.sin(aimAng) * moveSpd * approach;
     tryMoveOperative(op, vx, vy, dt);
     op.speedMag = Math.hypot(vx, vy);
 
@@ -4872,12 +4969,20 @@ export function mountDust2Arena3d(container, opts = {}) {
       ctx.restore();
     }
 
-    // 8. CLASSIC CS 1.6 DYNAMIC GREEN CROSSHAIR + HITMARKER
+    // 8. CLASSIC CS 1.6 DYNAMIC GREEN CROSSHAIR + REAL SPREAD FEEDBACK + HITMARKER
     if (!(camOp.scoped && wep.sniperScope)) {
-      const gap = (isSplit ? 4 : 6) + camOp.bloom * 120 + camOp.speedMag * 1.4;
+      const liveInacc = computeOperativeInaccuracy(camOp, wep);
+      // Reflect exact live bullet spread (counter-strafed = razor tight; running/jumping/spraying/AWP hipfire = wide bloom!)
+      const gap = clamp(
+        (isSplit ? 3 : 4.5) + liveInacc.total * (isSplit ? 170 : 250),
+        isSplit ? 3 : 4.5,
+        isSplit ? 36 : 56
+      );
       const len = isSplit ? 7 : 10;
+      const isWildSpread = liveInacc.total > 0.075;
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)';
+      ctx.globalAlpha = wep.sniperScope && !camOp.scoped ? 0.46 : 0.94;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
       ctx.lineWidth = 3.6;
       ctx.beginPath();
       ctx.moveTo(cx - gap - len, cy);
@@ -4890,7 +4995,7 @@ export function mountDust2Arena3d(container, opts = {}) {
       ctx.lineTo(cx, cy + gap + len);
       ctx.stroke();
 
-      ctx.strokeStyle = camOp.scoped ? '#fef08a' : '#4ade80';
+      ctx.strokeStyle = camOp.scoped ? '#fef08a' : isWildSpread ? '#fbbf24' : '#4ade80';
       ctx.lineWidth = 2;
       ctx.stroke();
 
@@ -5918,7 +6023,10 @@ export function mountDust2Arena3d(container, opts = {}) {
             if (op.muzzleT > 0) op.muzzleT = Math.max(0, op.muzzleT - dt);
             if (op.hurtT > 0) op.hurtT = Math.max(0, op.hurtT - dt);
             op.recoil = Math.max(0, op.recoil - dt * 5.2);
-            op.bloom = Math.max(0, op.bloom - dt * 0.32);
+            op.bloom = Math.max(0, op.bloom - dt * 0.24);
+            if (animT - op.lastFiredT > 0.21 && op.sprayCount > 0) {
+              op.sprayCount = Math.max(0, op.sprayCount - dt * 16);
+            }
             if (op.speedMag > 0.15) op.bobPhase += dt * (1 + op.speedMag * 0.2);
 
             if (op.jumpZ > 0 || op.jumpVz > 0) {
