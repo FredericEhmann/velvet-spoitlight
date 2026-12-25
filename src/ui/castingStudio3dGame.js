@@ -72,7 +72,7 @@ const STUDIO_POSES = [
 const CAMERA_PRESETS = {
   wide: { yaw: 0.0, pitch: 0.21, dist: 4.85, targetX: 0.0, targetY: 1.12, targetZ: -0.95 },
   couch: { yaw: 0.06, pitch: 0.14, dist: 3.35, targetX: 0.0, targetY: 1.04, targetZ: -1.95 },
-  closeup: { yaw: 0.05, pitch: 0.06, dist: 1.85, targetX: 0.0, targetY: 1.52, targetZ: 0.0, followActive: true },
+  closeup: { yaw: 0.06, pitch: 0.05, dist: 1.42, targetX: 0.0, targetY: 1.48, targetZ: 0.0, followActive: true },
   angle: { yaw: 0.56, pitch: 0.20, dist: 4.65, targetX: 0.0, targetY: 1.12, targetZ: -1.05 }
 };
 
@@ -391,12 +391,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   engine.uploadCanvasTexture('cs_foliage', createProceduralMaterialCanvas('foliage', 128), { repeat: false });
   engine.uploadCanvasTexture('cs_marble', createProceduralMaterialCanvas('marble', 256), { repeat: true });
 
-  // Warm Hollywood indoor studio lighting environment (indoor room: keep hardwood warm & snow-free!)
+  // Warm Hollywood 3-point portrait studio lighting environment (indoor room: keep hardwood warm & snow-free!)
   engine.setEnvironment({
-    sunDir: [0.35, 0.88, 0.45],
-    sunColor: [1.08, 0.96, 0.84],
-    skyColor: [0.46, 0.38, 0.56],
-    groundColor: [0.24, 0.16, 0.14],
+    sunDir: [0.34, 0.84, 0.54],
+    sunColor: [1.14, 1.04, 0.94],
+    skyColor: [0.54, 0.46, 0.64],
+    groundColor: [0.28, 0.20, 0.18],
     fogColor: [0.09, 0.06, 0.13],
     fogStart: 16,
     fogEnd: 46,
@@ -429,7 +429,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act) {
         cam.goalTX = act.x;
         cam.goalTZ = act.z;
-        cam.goalTY = act.pose === 'seated' ? 1.18 : 1.56;
+        cam.goalTY = act.pose === 'seated' ? 1.14 : 1.48;
         cam.goalYaw = act.yaw;
       }
     }
@@ -1120,7 +1120,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (act) {
           cam.goalTX = act.x;
           cam.goalTZ = act.z;
-          cam.goalTY = act.pose === 'seated' ? 1.18 : 1.56;
+          cam.goalTY = act.pose === 'seated' ? 1.14 : 1.48;
         }
       }
 

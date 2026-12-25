@@ -238,7 +238,7 @@ const FRAG_SRC = `
   uniform float uFlowStrength;
   uniform float uAlphaMask;     // 0=none, 1=soft radial shadow/disc, 2=hex energy net/grate, 3=fractal foliage/portal cutout
   uniform float uAlphaCutout;   // >0 discards fragments below threshold
-  uniform float uProcTex;       // 0=auto, 1=turf/organic, 2=brushed metal/carbon, 3=marble/stone, 4=water/energy
+  uniform float uProcTex;       // 0=auto, 1=turf/organic, 2=brushed metal/carbon, 3=marble/stone, 4=water/energy, 5=human skin SSS, 6=clean fabric/hair
   uniform float uPlanarRefl;    // >0 floor planar mirror reflection strength
   uniform float uFxLevel;       // 0=off, 0.5=lite, 0.85=high, 1.0=ultra
 
@@ -347,9 +347,12 @@ const FRAG_SRC = `
     }
 
     // 2 + 4. PROCEDURAL TEXTURES & FRACTAL MICRO-RELIEF DISPLACEMENT NORMAL PERTURBATION
+    // Modes 5 (human skin SSS) & 6 (tailored fabric/hair) stay silky-clean without world-space stone noise!
     float fracVal = 0.5;
     float cavityAO = 1.0;
-    if (uFxLevel > 0.2 && uAlphaMask < 0.5) {
+    bool isCharSkin = (uProcTex > 4.5 && uProcTex < 5.5);
+    bool isCharCloth = (uProcTex >= 5.5);
+    if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth) {
       float detailScale = N.y > 0.75 ? 0.55 : 1.15;
       vec2 pCoord = vWorldPos.xz * detailScale + vec2(vWorldPos.y * 0.65);
       float f0 = uFlowStrength > 0.05
@@ -452,22 +455,28 @@ const FRAG_SRC = `
     float totalAO = contactAO * cavityAO * casterAO;
     vec3 ambient = mix(uGroundColor, uSkyColor, hemi) * (0.48 + 0.16 * (1.0 - uMetalness)) * totalAO;
 
-    // Direct primary sunlight (modulated by Soft Shadow!) + cool opposing rim fill
-    float ndl = max(dot(N, L), 0.0);
-    float wrapDiff = max((dot(N, L) + 0.25) / 1.25, 0.0);
-    vec3 Lfill = normalize(vec3(-L.x, 0.72, -L.z));
+    // Direct primary key light (modulated by Soft Shadow!) + studio fill + Human Skin SSS wrap lighting!
+    float rawNdl = dot(N, L);
+    float ndl = max(rawNdl, 0.0);
+    float wrapDiff = max((rawNdl + (isCharSkin ? 0.44 : 0.25)) / (isCharSkin ? 1.44 : 1.25), 0.0);
+    vec3 Lfill = normalize(vec3(-L.x * 0.9, 0.55, max(0.35, L.z * 0.6)));
     float ndFill = max(dot(N, Lfill), 0.0);
-    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, 0.24) * softShadow + uSkyColor * ndFill * 0.24 * totalAO) * (1.0 - 0.55 * uMetalness);
+    vec3 sssTerm = isCharSkin
+      ? vec3(1.0, 0.34, 0.22) * pow(clamp(1.0 - abs(rawNdl), 0.0, 1.0), 2.0) * wrapDiff * 0.26
+      : vec3(0.0);
+    vec3 diffuse = (uSunColor * mix(ndl, wrapDiff, isCharSkin ? 0.68 : 0.24) * softShadow
+      + uSkyColor * ndFill * (isCharSkin ? 0.34 : 0.24) * totalAO
+      + sssTerm) * (1.0 - 0.55 * uMetalness);
 
-    // Dual-lobe glossy specular + crisp automotive/stadium clearcoat gleam!
+    // Dual-lobe glossy specular (soft velvety oil sheen on skin; crisp clearcoat on eyes/metal/armor!)
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
     float effRough = clamp(uRoughness - snowFactor * 0.12, 0.04, 1.0);
     float shininess = mix(120.0, 10.0, effRough);
     float specPow = pow(ndh, shininess);
-    float coatPow = pow(ndh, 175.0) * (1.0 - effRough * 0.78);
+    float coatPow = pow(ndh, 175.0) * (1.0 - effRough * 0.78) * (isCharSkin ? 0.14 : 1.0);
     vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
-    vec3 spec = (uSunColor * specTint * specPow * mix(0.32, 1.52, 1.0 - effRough)
+    vec3 spec = (uSunColor * specTint * specPow * mix(0.28, isCharSkin ? 0.42 : 1.52, 1.0 - effRough)
               + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.65) * softShadow;
 
     // 7. PLANAR REFLECTION + FRESNEL SKY/FLOODLIGHT MIRROR REFLECTION!
@@ -512,7 +521,8 @@ const FRAG_SRC = `
       planarContrib *= floorReflAmt * (0.28 + 0.72 * fresnel) * softShadow;
     }
 
-    vec3 rim = envRefl * fresnel * mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0));
+    vec3 rimCol = isCharSkin ? mix(uSunColor, vec3(1.0, 0.88, 0.80), 0.5) : envRefl;
+    vec3 rim = rimCol * fresnel * (isCharSkin ? 0.24 : isCharCloth ? 0.28 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
 
     // 11. EMISSIVE BOOST (preserved in HDR for Bloom extraction!)
     vec3 emissiveTerm = base.rgb * uEmissive * 1.38;
