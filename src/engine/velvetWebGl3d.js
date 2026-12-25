@@ -223,13 +223,15 @@ const VERT_SRC = `
 
       // REALISTIC SURFACE-COLLISION BENDING (Hair & Cloth bend along Shoulders, Table, Couch & Floor!)
       if (uStudioSurf.w > 0.5 && flexT > 0.08) {
-        // A. Character upper-torso / shoulder / chest smooth glide collider (for hair strands!)
+        // A. Wide-shoulder ellipsoidal upper-torso / chest / back smooth glide collider (prevents hair clipping shoulders & chest!)
         if (mode < 1.5 && uBodyCol.w > 0.01) {
           vec3 fromBody = wp.xyz - uBodyCol.xyz;
-          float dBody = length(fromBody);
+          vec3 ellip = vec3(fromBody.x * 0.72, fromBody.y * 0.90, fromBody.z * 1.06);
+          float dBody = length(ellip);
           if (dBody < uBodyCol.w && dBody > 0.001) {
-            vec3 pushDir = normalize(fromBody + vec3(0.0, 0.03, 0.02));
-            wp.xyz = uBodyCol.xyz + pushDir * uBodyCol.w;
+            vec3 pushDir = normalize(vec3(ellip.x * 1.15, ellip.y + 0.03, ellip.z + 0.02));
+            float pushOut = (uBodyCol.w - dBody) * 1.05;
+            wp.xyz += pushDir * pushOut;
             wNorm = normalize(mix(wNorm, pushDir, 0.45));
           }
         }

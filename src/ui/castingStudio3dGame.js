@@ -3369,7 +3369,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       z: -wmRender.strength * 0.11 * gustRender,
       strength: wmRender.strength
     };
-    const studioSurfBounds = [0.025, 0.505, 0.49, 1.0];
+    const studioSurfBounds = [0.025, 0.505, 0.568, 1.0];
 
     const headMarkers = [];
     actors.forEach((a, idx) => {
