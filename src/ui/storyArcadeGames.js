@@ -2735,7 +2735,7 @@ export function mountCoopBejeweledMinigame(container, opts) {
         <div class="metric-pill">🔥 Best Chain: <strong id="jew-chain">×1</strong></div>
       </div>
 
-      <canvas id="jewels-canvas" class="mg-canvas" width="${W}" height="${H}" style="border-color:rgba(255,126,182,0.62);background:#16071c;cursor:pointer;"></canvas>
+      <canvas id="jewels-canvas" class="mg-canvas" width="${W}" height="${H}" style="border-color:rgba(255,126,182,0.62);background:#16071c;cursor:pointer;touch-action:none;"></canvas>
 
       <div class="between" style="margin-top:6px;gap:6px;flex-wrap:wrap;align-items:center;">
         <div class="row" style="gap:6px;flex-wrap:wrap;">
@@ -3139,8 +3139,29 @@ export function mountCoopBejeweledMinigame(container, opts) {
     return true;
   }
 
-  // Pure Touchscreen Bejeweled: Swipe/Flick ANY gem directly in 4 directions OR Tap-to-Swap / Double-Tap Stars!
+  // Pure Touchscreen Bejeweled: Drag/Swipe ANY gem directly in 4 directions (ALWAYS moves the dragged gem, never an earlier selection!) OR Tap-to-Swap / Double-Tap Stars!
   let swipeDrag = null;
+  const DRAG_SWAP_THRESH = Math.max(12, Math.round(CELL * 0.24));
+
+  const tryFinishDragSwap = (drag, curX, curY) => {
+    if (!drag || drag.swapped) return false;
+    const dx = curX - drag.startX;
+    const dy = curY - drag.startY;
+    if (Math.hypot(dx, dy) < DRAG_SWAP_THRESH) return false;
+    let nr = drag.r;
+    let nc = drag.c;
+    if (Math.abs(dx) >= Math.abs(dy)) nc += dx > 0 ? 1 : -1;
+    else nr += dy > 0 ? 1 : -1;
+    drag.dragged = true;
+    drag.swapped = true;
+    selected = null;
+    p1Cur = { r: drag.r, c: drag.c };
+    if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
+      attemptSwapBlue({ r: drag.r, c: drag.c }, { r: nr, c: nc }, 'p1');
+    }
+    return true;
+  };
+
   canvas.addEventListener('pointerdown', (e) => {
     if (finished || paused) return;
     e.preventDefault();
@@ -3149,52 +3170,61 @@ export function mountCoopBejeweledMinigame(container, opts) {
     const r = Math.floor((my - BY) / CELL);
     if (r < 0 || r >= N || c < 0 || c >= N) return;
     p1Cur = { r, c };
-    swipeDrag = { ptrId: e.pointerId, r, c, startX: mx, startY: my, swapped: false };
+    // Defer tap-swap until pointerup so dragging ANY gem (even next to a previously selected gem) ALWAYS drags the touched gem!
+    swipeDrag = {
+      ptrId: e.pointerId,
+      r,
+      c,
+      startX: mx,
+      startY: my,
+      dragged: false,
+      swapped: false,
+      prevSelected: selected ? { r: selected.r, c: selected.c } : null
+    };
     try { canvas.setPointerCapture(e.pointerId); } catch {}
+  });
 
-    if (!selected) {
+  canvas.addEventListener('pointermove', (e) => {
+    if (!swipeDrag || swipeDrag.swapped || e.pointerId !== swipeDrag.ptrId || finished || paused) return;
+    const { x: mx, y: my } = mapClientToCanvas(canvas, e.clientX, e.clientY, W, H);
+    tryFinishDragSwap(swipeDrag, mx, my);
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (!swipeDrag || e.pointerId !== swipeDrag.ptrId) return;
+    const drag = swipeDrag;
+    swipeDrag = null;
+    if (finished || paused || drag.swapped) return;
+
+    // Also catch ultra-fast 1-frame phone flicks where pointerup lands >= threshold without pointermove!
+    const { x: mx, y: my } = mapClientToCanvas(canvas, e.clientX, e.clientY, W, H);
+    if (tryFinishDragSwap(drag, mx, my)) return;
+
+    // Clean Tap (no drag): handle Select / Double-Tap Star / Tap-Swap with previous selection!
+    const { r, c, prevSelected } = drag;
+    if (!prevSelected) {
       selected = { r, c };
       audio.playArcadeFoley('move');
-    } else if (selected.r === r && selected.c === c) {
-      // Double-tapping a Glowing Star or Rainbow Prism Star detonates it right in place!
+    } else if (prevSelected.r === r && prevSelected.c === c) {
       if (getGemSpecial(blueGrid[r]?.[c])) {
         selected = null;
-        swipeDrag.swapped = true;
         lastActionAt = performance.now();
         resolveCascadesOn('blue', 'p1', { keys: [`${r},${c}`], zapColor: null, doubleStar: false });
       } else {
         selected = null;
       }
-    } else if (Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1) {
-      swipeDrag.swapped = true;
-      attemptSwapBlue(selected, { r, c }, 'p1');
+    } else if (Math.abs(prevSelected.r - r) + Math.abs(prevSelected.c - c) === 1) {
+      const ok = attemptSwapBlue(prevSelected, { r, c }, 'p1');
+      if (!ok) selected = null;
     } else {
       selected = { r, c };
       audio.playArcadeFoley('move');
     }
   });
 
-  canvas.addEventListener('pointermove', (e) => {
-    if (!swipeDrag || swipeDrag.swapped || e.pointerId !== swipeDrag.ptrId || finished || paused) return;
-    const { x: mx, y: my } = mapClientToCanvas(canvas, e.clientX, e.clientY, W, H);
-    const dx = mx - swipeDrag.startX;
-    const dy = my - swipeDrag.startY;
-    if (Math.hypot(dx, dy) < 16) return;
-    let nr = swipeDrag.r;
-    let nc = swipeDrag.c;
-    if (Math.abs(dx) >= Math.abs(dy)) nc += dx > 0 ? 1 : -1;
-    else nr += dy > 0 ? 1 : -1;
-    swipeDrag.swapped = true;
-    if (nr >= 0 && nr < N && nc >= 0 && nc < N) {
-      attemptSwapBlue({ r: swipeDrag.r, c: swipeDrag.c }, { r: nr, c: nc }, 'p1');
-    }
-  });
-
-  const endSwipe = (e) => {
+  canvas.addEventListener('pointercancel', (e) => {
     if (swipeDrag && e.pointerId === swipeDrag.ptrId) swipeDrag = null;
-  };
-  canvas.addEventListener('pointerup', endSwipe);
-  canvas.addEventListener('pointercancel', endSwipe);
+  });
 
   document.getElementById('jew-hint-btn')?.addEventListener('click', () => {
     hintPair = findBestMoveOn(blueGrid, 0.9);
