@@ -17,6 +17,7 @@
 //   • 4 Iconic 3D Dreamcast Stages with REAL RING-OUT Ledges & WebGL Splitscreen for 2 Controllers!
 
 import { audio } from '../engine/audio.js';
+import { renderGameAudioToggleButtonsHtml } from '../engine/minigameAssists.js';
 import { gamepad } from '../engine/gamepad.js';
 import { VelvetWebGL3D, hexToRgb, mat4 } from '../engine/velvetWebGl3d.js';
 import { applyGameOrientation, releaseGameOrientation } from '../engine/screenOrientation.js';
@@ -818,7 +819,10 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
               True 8-Way Run 3D arena, Guard Impacts (→+${esc(g0.a)}), Signature Soul Arts (${esc(g0.rb)}), Weapon Throws (${esc(g0.rt)}) &amp; Ring-Outs!
             </p>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" id="sc-exit-btn">✕ Exit</button>
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            ${renderGameAudioToggleButtonsHtml({ size: 'sm' })}
+            <button type="button" class="btn btn-ghost btn-sm" id="sc-exit-btn">✕ Exit</button>
+          </div>
         </div>
 
         <!-- Mode & Stage Selector Strip -->
@@ -1091,7 +1095,8 @@ export function mountSoulCalibur3dGame(root, opts = {}) {
             <span class="tag tag-emerald">🏅 ${teamMmr} vs ${enemyMmr} MMR</span>
             ${is2v2 ? `<button type="button" class="btn btn-ghost btn-xs" id="sc-split-btn">${esc(getXboxSplitscreenBadgeText())}</button>` : ''}
           </div>
-          <div class="row" style="gap:6px;">
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            ${renderGameAudioToggleButtonsHtml({ size: 'xs' })}
             <button type="button" class="btn btn-ghost btn-xs" id="sc-back-lobby">🥋 Roster</button>
             <button type="button" class="btn btn-ghost btn-xs" id="sc-quit-btn">✕ Exit</button>
           </div>

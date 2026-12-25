@@ -38,6 +38,9 @@ import {
   getSpireRelicPotencyMult,
   getSpireRelicRev
 } from '../engine/autoBalanceTelemetry.js';
+import { audio } from '../engine/audio.js';
+import { voice } from '../engine/voice.js';
+import { zimmerOrchestra } from '../engine/zimmerOrchestra.js';
 
 let _spireSvgSeq = 1;
 let _lastAnimRunId = null;
@@ -576,6 +579,8 @@ function getSpireCardEffectChips(def, inst = {}, combat = null, run = null) {
 
   if (def.vuln) chips.push({ cls: 'deb', text: `💥 VULN ${def.vuln}` });
   if (def.weak) chips.push({ cls: 'deb', text: `🌀 WEAK ${def.weak}` });
+  const doomChipAmt = upg && def.upgDoom ? def.upgDoom : def.doom || 0;
+  if (doomChipAmt > 0) chips.push({ cls: 'doom', text: `💀 +${doomChipAmt} DOOM` });
 
   if (def.maxEnergy) chips.push({ cls: 'nrg', text: `🌱 +${def.maxEnergy} MAX` });
   const eGainChip = upg && def.upgEnergy ? def.upgEnergy : def.energy || 0;
@@ -943,6 +948,149 @@ function renderCuteSpireEnemySvg(foe, dead = false) {
     </svg>`;
 }
 
+// =========================================================================
+// 💬 SLAY THE SPIRE 2 INTERACTIVE STATUS / RELIC / INTENT TOOLTIP ENGINE
+// Hover (Desktop) OR Click/Tap (Phone/Touch/Xbox) shows dark-slate StS2 card!
+// =========================================================================
+function renderStatusPipHtml({ cls = '', icon = '✨', label = '', title = '', desc = '', tone = 'gold' } = {}) {
+  return `<span class="sts2-stat-pip ${cls} is-tip-trigger" tabindex="0" role="button" data-sts2-tip-title="${esc(title)}" data-sts2-tip-icon="${esc(icon)}" data-sts2-tip-desc="${esc(desc)}" data-sts2-tip-tone="${esc(tone)}">${icon}${label ? `<span>${esc(label)}</span>` : ''}</span>`;
+}
+
+function formatSts2TooltipDesc(raw = '') {
+  return esc(raw).replace(/\[\[([^\]]+)\]\]/g, '<strong class="sts2-tip-num">$1</strong>');
+}
+
+function ensureSts2TooltipEl() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  let el = document.getElementById('sts2-status-tooltip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'sts2-status-tooltip';
+    el.className = 'sts2-status-tooltip hidden';
+    el.setAttribute('role', 'tooltip');
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+let _pinnedTipTrigger = null;
+
+export function hideSpireStatusTooltip() {
+  _pinnedTipTrigger = null;
+  if (typeof document === 'undefined') return;
+  const el = document.getElementById('sts2-status-tooltip');
+  if (el) {
+    el.classList.add('hidden');
+    el.classList.remove('is-pinned');
+  }
+}
+
+function showSpireStatusTooltipFor(triggerEl, { pinned = false } = {}) {
+  if (!triggerEl) return;
+  const tip = ensureSts2TooltipEl();
+  if (!tip) return;
+  const title = triggerEl.getAttribute('data-sts2-tip-title') || '';
+  const icon = triggerEl.getAttribute('data-sts2-tip-icon') || '';
+  const desc = triggerEl.getAttribute('data-sts2-tip-desc') || '';
+  const tone = triggerEl.getAttribute('data-sts2-tip-tone') || 'gold';
+  if (!title && !desc) return;
+  tip.setAttribute('data-tone', tone);
+  tip.innerHTML = `
+    <div class="sts2-tip-head">
+      <span class="sts2-tip-title">${esc(title)}</span>
+      ${icon ? `<span class="sts2-tip-ico">${esc(icon)}</span>` : ''}
+    </div>
+    <div class="sts2-tip-body">${formatSts2TooltipDesc(desc)}</div>
+  `;
+  tip.classList.remove('hidden');
+  tip.classList.toggle('is-pinned', Boolean(pinned));
+  if (pinned) _pinnedTipTrigger = triggerEl;
+
+  // Position smoothly beside trigger, clamped inside viewport!
+  const tr = triggerEl.getBoundingClientRect();
+  const tw = tip.offsetWidth || 240;
+  const th = tip.offsetHeight || 74;
+  const vw = window.innerWidth || 1200;
+  const vh = window.innerHeight || 760;
+  let left = tr.left - tw - 12;
+  if (left < 10) {
+    left = tr.right + 12;
+    if (left + tw > vw - 10) {
+      left = Math.max(10, Math.min(vw - tw - 10, tr.left + tr.width * 0.5 - tw * 0.5));
+    }
+  }
+  let top = tr.top + tr.height * 0.5 - th * 0.5;
+  if (top < 10) top = 10;
+  if (top + th > vh - 10) top = Math.max(10, vh - th - 10);
+  tip.style.left = `${Math.round(left)}px`;
+  tip.style.top = `${Math.round(top)}px`;
+}
+
+let _spireTipBoundRoot = null;
+let _spireTipCleanup = null;
+
+export function bindSpireStatusTooltips(container) {
+  if (!container || typeof document === 'undefined') return;
+  if (_spireTipBoundRoot === container && _spireTipCleanup) return;
+  if (_spireTipCleanup) {
+    _spireTipCleanup();
+    _spireTipCleanup = null;
+  }
+  const onOver = (e) => {
+    const trig = e.target?.closest?.('[data-sts2-tip-title]');
+    if (!trig || !container.contains(trig)) return;
+    if (_pinnedTipTrigger && _pinnedTipTrigger !== trig) return;
+    showSpireStatusTooltipFor(trig, { pinned: false });
+  };
+  const onOut = (e) => {
+    const trig = e.target?.closest?.('[data-sts2-tip-title]');
+    if (!trig) return;
+    if (_pinnedTipTrigger) return;
+    const rel = e.relatedTarget?.closest?.('[data-sts2-tip-title]');
+    if (rel && container.contains(rel)) return;
+    hideSpireStatusTooltip();
+  };
+  const onClick = (e) => {
+    const trig = e.target?.closest?.('[data-sts2-tip-title]');
+    if (trig && container.contains(trig)) {
+      // Allow actual actionable buttons (like Potions) to still click normally; status pips & relics toggle tooltip without triggering parent target clicks!
+      if (!trig.hasAttribute('data-spire-use-potion')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      if (_pinnedTipTrigger === trig) {
+        hideSpireStatusTooltip();
+      } else {
+        showSpireStatusTooltipFor(trig, { pinned: true });
+      }
+      return;
+    }
+    if (_pinnedTipTrigger) hideSpireStatusTooltip();
+  };
+  const onDocPointer = (e) => {
+    if (!_pinnedTipTrigger) return;
+    if (e.target?.closest?.('[data-sts2-tip-title]') || e.target?.closest?.('#sts2-status-tooltip')) return;
+    hideSpireStatusTooltip();
+  };
+  container.addEventListener('mouseover', onOver);
+  container.addEventListener('mouseout', onOut);
+  container.addEventListener('focusin', onOver);
+  container.addEventListener('focusout', onOut);
+  container.addEventListener('click', onClick, true);
+  document.addEventListener('pointerdown', onDocPointer);
+  _spireTipBoundRoot = container;
+  _spireTipCleanup = () => {
+    container.removeEventListener('mouseover', onOver);
+    container.removeEventListener('mouseout', onOut);
+    container.removeEventListener('focusin', onOver);
+    container.removeEventListener('focusout', onOut);
+    container.removeEventListener('click', onClick, true);
+    document.removeEventListener('pointerdown', onDocPointer);
+    _spireTipBoundRoot = null;
+    hideSpireStatusTooltip();
+  };
+}
+
 function renderRunTopHud(run) {
   const partyHp = run.partyHp ?? run.hp ?? 0;
   const partyMaxHp = run.partyMaxHp ?? run.maxHp ?? 1;
@@ -966,39 +1114,52 @@ function renderRunTopHud(run) {
       const rRev = getSpireRelicRev(rid, run.balanceSnapshot);
       const rMult = getSpireRelicPotencyMult(rid, run.balanceSnapshot);
       const balHint = rRev > 0 ? ` [⚖️ v${rRev}: ${Math.round(rMult * 100)}% potency]` : '';
-      return `<span class="sts2-relic-pip" title="${esc(r.name)}${stackTag}: ${esc(r.desc)}${balHint}">${r.icon}${count > 1 ? `<sup style="font-size:0.62rem;font-weight:900;color:#fde047;margin-left:1px;">×${count}</sup>` : ''}</span>`;
+      return `<span class="sts2-relic-pip is-tip-trigger" tabindex="0" role="button" data-sts2-tip-title="${esc(r.name + stackTag)}" data-sts2-tip-icon="${esc(r.icon)}" data-sts2-tip-desc="${esc(r.desc + balHint)}" data-sts2-tip-tone="gold">${r.icon}${count > 1 ? `<sup style="font-size:0.62rem;font-weight:900;color:#fde047;margin-left:1px;">×${count}</sup>` : ''}</span>`;
     })
     .join('');
 
   const potions = Array.isArray(run.potions) ? run.potions : [];
   const inCombat = run.status === 'combat';
-  const potionsHtml = [0, 1, 2]
-    .map((i) => {
-      const pid = potions[i];
-      if (!pid) return `<span class="sts2-potion-slot is-empty" title="Empty Potion Slot">◌</span>`;
-      const p = getSpirePotionDef(pid);
-      return `<button type="button" class="sts2-potion-slot is-full" ${inCombat ? `data-spire-use-potion="${i}"` : 'disabled'} title="${esc(p.name)}: ${esc(p.desc)}">${p.icon}</button>`;
-    })
-    .join('');
+  const potionsHtml = potions.length
+    ? potions
+        .map((pid, i) => {
+          const p = getSpirePotionDef(pid);
+          return `<button type="button" class="sts2-potion-slot is-full is-tip-trigger" ${inCombat ? `data-spire-use-potion="${i}"` : 'disabled'} data-sts2-tip-title="${esc(p.name)}" data-sts2-tip-icon="${esc(p.icon)}" data-sts2-tip-desc="${esc(p.desc)}" data-sts2-tip-tone="emerald">${p.icon}</button>`;
+        })
+        .join('')
+    : `<span class="sts2-potion-slot is-empty" title="Unlimited Potion Belt — Earn or Buy Potions!">◌</span>`;
 
   const activeFloorIdx = Math.min(Math.max(0, (run.floor || 0)), Math.max(0, (run.map?.length || 1) - 1));
   const curActNum = run.combat?.act || run.map?.[activeFloorIdx]?.act || Math.min(4, Math.floor((run.floor || 0) / 5) + 1);
   const actMeta = getSpireActMeta(curActNum);
+  const voicesOn = Boolean(voice.enabled);
+  const musicOn = Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
 
   return `
-    <div class="sts2-top-bar">
-      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-        <span class="tag tag-gold" style="font-size:0.7rem;" title="${esc(actMeta.name)}">🗼 Act ${actMeta.roman} · F${run.floor}/${run.maxFloors}</span>
-        <span class="tag ${hpPct <= 30 ? 'tag-crimson' : 'tag-emerald'}" style="font-size:0.7rem;" title="Unified Shared Party HP">💖 Party HP <strong>${partyHp}/${partyMaxHp}</strong></span>
-        ${inCombat ? `<span class="tag spire-hud-block-tag ${partyBlock > 0 ? 'has-block' : ''}" style="font-size:0.7rem;" title="Unified Shared Party Block">🛡️ <strong>${partyBlock}</strong> BLK</span>` : ''}
-        <span class="tag tag-gold" style="font-size:0.7rem;">💰 <strong>$${run.gold}</strong></span>
-        ${inCombat ? '' : `<div class="sts2-potion-belt" title="Slay the Spire 2 Potion Belt">${potionsHtml}</div>`}
+    <div class="sts2-hud-stack">
+      <div class="sts2-top-bar">
+        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="tag tag-gold" style="font-size:0.7rem;" title="${esc(actMeta.name)}">🗼 Act ${actMeta.roman} · F${run.floor}/${run.maxFloors}</span>
+          <span class="tag ${hpPct <= 30 ? 'tag-crimson' : 'tag-emerald'}" style="font-size:0.7rem;" title="Unified Shared Party HP">❤️ <strong>${partyHp}/${partyMaxHp}</strong></span>
+          ${inCombat ? `<span class="tag spire-hud-block-tag ${partyBlock > 0 ? 'has-block' : ''}" style="font-size:0.7rem;" title="Unified Shared Party Block">🛡️ <strong>${partyBlock}</strong></span>` : ''}
+          <span class="tag tag-gold" style="font-size:0.7rem;">💰 <strong>${run.gold}</strong></span>
+          ${inCombat ? '' : `<div class="sts2-potion-belt" title="Unlimited Potion Belt (${potions.length} carried)">${potionsHtml}<span class="sts2-inf-chip">∞</span></div>`}
+        </div>
+        <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding-right:108px;">
+          <button type="button" class="btn ${voicesOn ? 'btn-gold' : 'btn-ghost'} btn-xs" data-spire-toggle-voices title="Toggle Character Voices">${voicesOn ? '🔊 Voices' : '🔇 Voices'}</button>
+          <button type="button" class="btn ${musicOn ? 'btn-gold' : 'btn-ghost'} btn-xs" data-spire-toggle-music title="Toggle Music & Soundtrack">${musicOn ? '🎻 Music' : '🎵 Off'}</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-open-balance-lab="spire" title="Open Versioned Stats & Auto-Balance Lab (Locked to Patch v${run.balanceSnapshot?.patchVersion || 0} for this run!)">📊 v${run.balanceSnapshot?.patchVersion || 0}</button>
+          <button class="btn btn-ghost btn-xs" data-close-modal style="display:none;" aria-hidden="true">✕</button>
+        </div>
       </div>
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding-right:108px;">
-        <div class="sts2-relic-tray">${relicsHtml}</div>
-        <button type="button" class="btn btn-ghost btn-xs" data-open-balance-lab="spire" title="Open Versioned Stats & Auto-Balance Lab (Locked to Patch v${run.balanceSnapshot?.patchVersion || 0} for this run!)">📊 Balance v${run.balanceSnapshot?.patchVersion || 0}</button>
-        <button class="btn btn-ghost btn-xs" data-close-modal style="display:none;" aria-hidden="true">✕</button>
-      </div>
+      ${
+        relicCounts.length
+          ? `<div class="sts2-relic-strip">
+              <div class="sts2-relic-tray">${relicsHtml}</div>
+              <span class="sts2-relic-count-pill" title="Unlimited Relics — stack as many relics as you collect!">✦ ${run.relics.length} Relics ∞</span>
+            </div>`
+          : ''
+      }
     </div>
   `;
 }
@@ -1732,10 +1893,24 @@ function renderSpireCombatView(run, dev = { id: 'desktop' }) {
               ${
                 c.str > 0 || c.weak > 0 || (c.orbs?.length || 0) > 0 || (c.summons?.length || 0) > 0
                   ? `<div class="spire-party-buffs-row">
-                      ${c.str > 0 ? `<span class="sts2-stat-pip str">🔥 +${c.str} STR</span>` : ''}
-                      ${c.weak > 0 ? `<span class="sts2-stat-pip deb">🌀 WEAK ${c.weak}</span>` : ''}
-                      ${(c.orbs || []).map((o) => `<span class="sts2-stat-pip blk">${o === 'frost' ? '❄️ Frost' : '⚡ Lightning'}</span>`).join('')}
-                      ${(c.summons || []).map((s) => `<span class="sts2-stat-pip psn">${esc(s)}</span>`).join('')}
+                      ${c.str > 0 ? renderStatusPipHtml({ cls: 'str', icon: '⚔️', label: `+${c.str}`, title: 'Party Strength', desc: `Increases all party attack damage by [[${c.str}]] per hit.`, tone: 'crimson' }) : ''}
+                      ${c.weak > 0 ? renderStatusPipHtml({ cls: 'deb', icon: '🌀', label: `W${c.weak}`, title: 'Weakened', desc: `Party attacks deal [[25%]] less damage for [[${c.weak}]] turn(s).`, tone: 'violet' }) : ''}
+                      ${(c.orbs || []).map((o) => renderStatusPipHtml({
+                        cls: 'blk',
+                        icon: o === 'frost' ? '❄️' : '⚡',
+                        label: o === 'frost' ? 'Frost' : 'Lightning',
+                        title: o === 'frost' ? 'Frost Orb' : 'Lightning',
+                        desc: o === 'frost' ? 'Grants [[+6]] Shared Party Block automatically at end of turn.' : 'Strikes a living enemy for [[7]] damage automatically at end of turn.',
+                        tone: 'sky'
+                      })).join('')}
+                      ${(c.summons || []).map((s) => renderStatusPipHtml({
+                        cls: 'psn',
+                        icon: '🐾',
+                        label: s,
+                        title: s,
+                        desc: `Allied summon! Automatically strikes enemies at end of turn${/Ancient Treant/i.test(s) ? ' for [[12]] dmg & [[+4]] Block' : /Blight Titan/i.test(s) ? ' for [[12]] dmg & [[+4]] Poison' : ''}.`,
+                        tone: 'emerald'
+                      })).join('')}
                     </div>`
                   : ''
               }
@@ -1773,24 +1948,39 @@ function renderSpireCombatView(run, dev = { id: 'desktop' }) {
               const rawAtk = it.val || it.dmg || 0;
               const hits = Math.max(1, it.hits || 1);
               const perHit = rawAtk > 0 ? Math.round((rawAtk + foe.str) * (foe.weak > 0 ? 0.75 : 1)) : 0;
-              const hpPct = Math.round((foe.hp / Math.max(1, foe.maxHp)) * 100);
+              const hpPct = Math.max(0, Math.min(100, (foe.hp / Math.max(1, foe.maxHp)) * 100));
+              const hasBlock = (foe.block || 0) > 0;
+              const poisonVal = Math.max(0, foe.poison || 0);
+              const doomVal = Math.max(0, foe.doom || 0);
+              const poisonDmg = Math.min(foe.hp, poisonVal);
+              const safeAfterPoisonPct = Math.max(0, ((foe.hp - poisonDmg) / Math.max(1, foe.maxHp)) * 100);
+              const poisonSlicePct = Math.max(0, hpPct - safeAfterPoisonPct);
+              const doomBarPct = Math.min(100, (doomVal / Math.max(1, foe.maxHp)) * 100);
+              const isPoisonLethal = !dead && poisonVal > 0 && poisonVal >= foe.hp;
+              const isDoomLethal = !dead && doomVal > 0 && doomVal >= Math.max(0, foe.hp - poisonDmg);
+
               let intentHead = '✨ BUFF';
+              let intentTipDesc = `${foe.name} prepares ${it.label}.`;
               if (perHit > 0) {
                 const ico = it.lifesteal ? '🩸' : '⚔️';
                 intentHead = hits > 1 ? `${ico} ${perHit}×${hits}` : `${ico} ${perHit}`;
+                intentTipDesc = `Intends to attack for [[${perHit}]] damage${hits > 1 ? ` [[${hits}]] times ([[${perHit * hits}]] total)` : ''}${it.lifesteal ? ' and lifesteal HP dealt' : ''}.`;
               } else if (it.heal) {
                 intentHead = `💚 +${it.heal}${it.healAllies ? ' ALL' : ''}`;
+                intentTipDesc = `Intends to heal ${it.healAllies ? 'all enemies' : 'itself'} for [[${it.heal}]] HP.`;
               } else if (it.thorns) {
                 intentHead = `🌵 +${it.thorns} THORNS`;
+                intentTipDesc = `Intends to gain [[${it.thorns}]] Thorns (reflects damage when attacked).`;
               } else if (it.block) {
                 intentHead = `🛡️ +${it.block}${it.buffAllies ? ' ALL' : ''}`;
+                intentTipDesc = `Intends to gain [[${it.block}]] Block${it.buffAllies ? ' for all enemies' : ''}.`;
               }
               return `
-                <button type="button" class="sts2-enemy-card ${targeted ? 'is-targeted' : ''} ${dead ? 'is-dead' : ''} ${c.enemies.length >= 3 ? 'is-compact' : ''}" data-spire-target="${idx}">
+                <button type="button" class="sts2-enemy-card ${targeted ? 'is-targeted' : ''} ${dead ? 'is-dead' : ''} ${hasBlock ? 'has-enemy-block' : ''} ${isDoomLethal ? 'is-doom-lethal' : ''} ${c.enemies.length >= 3 ? 'is-compact' : ''}" data-spire-target="${idx}">
                   ${
                     dead
                       ? `<span class="sts2-intent-float is-dead">✓ KO</span>`
-                      : `<span class="sts2-intent-float ${perHit > 0 ? 'is-atk' : 'is-buff'}">${intentHead} <small>${esc(it.label)}</small></span>`
+                      : `<span class="sts2-intent-float is-tip-trigger ${perHit > 0 ? 'is-atk' : 'is-buff'}" data-sts2-tip-title="${esc(it.label || 'Enemy Intent')}" data-sts2-tip-icon="${perHit > 0 ? '⚔️' : '✨'}" data-sts2-tip-desc="${esc(intentTipDesc)}" data-sts2-tip-tone="${perHit > 0 ? 'crimson' : 'sky'}">${intentHead} <small>${esc(it.label)}</small></span>`
                   }
                   <div class="row" style="gap:8px;align-items:center;width:100%;">
                     ${
@@ -1802,20 +1992,46 @@ function renderSpireCombatView(run, dev = { id: 'desktop' }) {
                         : renderCuteSpireEnemySvg(foe, dead)
                     }
                     <div style="flex:1;min-width:0;text-align:left;">
-                      <strong style="font-size:0.84rem;color:#fff7fb;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(foe.rivalFlag ? `${foe.rivalFlag} ` : '')}${esc(foe.name)} ${targeted ? '🎯' : ''}</strong>
-                      <div class="row" style="gap:4px;flex-wrap:wrap;margin:3px 0;">
-                        ${foe.block > 0 ? `<span class="sts2-stat-pip blk">🛡️${foe.block}</span>` : ''}
-                        ${foe.thorns > 0 ? `<span class="sts2-stat-pip thn">🌵${foe.thorns}</span>` : ''}
-                        ${foe.poison > 0 ? `<span class="sts2-stat-pip psn">☠️${foe.poison}</span>` : ''}
-                        ${foe.str > 0 ? `<span class="sts2-stat-pip str">🔥+${foe.str}</span>` : ''}
-                        ${foe.vuln > 0 ? `<span class="sts2-stat-pip vln">💥V${foe.vuln}</span>` : ''}
-                        ${foe.weak > 0 ? `<span class="sts2-stat-pip deb">🌀W${foe.weak}</span>` : ''}
-                        ${foe.balanceRev > 0 ? `<span class="sts2-stat-pip blk" title="Auto-Balanced Enemy (${esc(foe.balanceNote || '')})">⚖️v${foe.balanceRev}</span>` : ''}
+                      <strong style="font-size:0.84rem;color:#fff7fb;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:4px;">${esc(foe.rivalFlag ? `${foe.rivalFlag} ` : '')}${esc(foe.name)} ${targeted ? '🎯' : ''}</strong>
+
+                      <!-- SLAY THE SPIRE 2 HEALTH BAR (BLUE WHEN BLOCKED · LIME POISON · VIOLET DOOM INSIDE BAR!) -->
+                      <div class="sts2-enemy-hp-row ${hasBlock ? 'has-block' : ''} ${isDoomLethal ? 'is-doom-lethal' : ''}">
+                        ${
+                          hasBlock
+                            ? `<span class="sts2-hp-block-shield is-tip-trigger" tabindex="0" role="button" data-sts2-tip-title="Block" data-sts2-tip-icon="🛡️" data-sts2-tip-desc="Absorbs the next [[${foe.block}]] incoming damage until enemy's next turn. Enemy HP bar glows blue while Block is active." data-sts2-tip-tone="sky"><span>${foe.block}</span></span>`
+                            : ''
+                        }
+                        <div class="sts2-enemy-hp-bar ${hasBlock ? 'has-block' : ''} ${isPoisonLethal ? 'is-poison-lethal' : ''} ${isDoomLethal ? 'is-doom-lethal' : ''}">
+                          <div class="sts2-ehp-fill ${hasBlock ? 'is-blocked' : ''}" style="width:${hpPct.toFixed(2)}%;"></div>
+                          ${
+                            poisonSlicePct > 0
+                              ? `<div class="sts2-ehp-poison" style="left:${safeAfterPoisonPct.toFixed(2)}%;width:${poisonSlicePct.toFixed(2)}%;" title="Poison will deal ${poisonVal} HP at end of turn"></div>`
+                              : ''
+                          }
+                          ${
+                            doomVal > 0
+                              ? `<div class="sts2-ehp-doom ${isDoomLethal ? 'is-lethal' : ''}" style="width:${doomBarPct.toFixed(2)}%;" title="Doom threshold: executes if Doom (${doomVal}) ≥ HP (${foe.hp})"></div>`
+                              : ''
+                          }
+                          <div class="sts2-ehp-overlay">
+                            <span class="sts2-ehp-nums">${foe.hp}/${foe.maxHp}</span>
+                            ${poisonVal > 0 ? `<span class="sts2-ehp-tag is-psn">☠️${poisonVal}</span>` : ''}
+                            ${doomVal > 0 ? `<span class="sts2-ehp-tag is-doom">${isDoomLethal ? '💀LETHAL' : `💀${doomVal}`}</span>` : ''}
+                          </div>
+                        </div>
                       </div>
-                      <div class="bar-track" style="height:10px;">
-                        <div class="bar-fill" style="width:${hpPct}%;background:linear-gradient(90deg,#e11d48,#fb923c);"></div>
+
+                      <!-- INTERACTIVE STATUS ICONS DIRECTLY BELOW HP BAR (HOVER OR CLICK FOR STS2 TOOLTIP!) -->
+                      <div class="sts2-status-strip">
+                        ${hasBlock ? renderStatusPipHtml({ cls: 'blk', icon: '🛡️', label: `${foe.block}`, title: 'Block', desc: `Absorbs [[${foe.block}]] incoming damage until next turn.`, tone: 'sky' }) : ''}
+                        ${poisonVal > 0 ? renderStatusPipHtml({ cls: 'psn', icon: '☠️', label: `${poisonVal}`, title: 'Poison', desc: `Loses [[${poisonVal}]] HP at end of turn (shown in green inside the HP bar), then decreases by [[1]].${isPoisonLethal ? ' Lethal this turn!' : ''}`, tone: 'emerald' }) : ''}
+                        ${doomVal > 0 ? renderStatusPipHtml({ cls: 'doom', icon: '💀', label: `${doomVal}`, title: 'Doom', desc: `Instantly executes enemy at end of turn once Doom ([[${doomVal}]]) ≥ remaining HP ([[${foe.hp}]]). Shown in purple inside the HP bar.${isDoomLethal ? ' LETHAL EXECUTE THIS TURN!' : ''}`, tone: 'violet' }) : ''}
+                        ${foe.str > 0 ? renderStatusPipHtml({ cls: 'str', icon: '⚔️', label: `${foe.str}`, title: 'Strength', desc: `Increases attack damage by [[${foe.str}]] per hit.`, tone: 'crimson' }) : ''}
+                        ${foe.vuln > 0 ? renderStatusPipHtml({ cls: 'vln', icon: '💥', label: `${foe.vuln}`, title: 'Vulnerable', desc: `Takes [[50%]] more damage from attacks for [[${foe.vuln}]] turn(s).`, tone: 'gold' }) : ''}
+                        ${foe.weak > 0 ? renderStatusPipHtml({ cls: 'deb', icon: '🌀', label: `${foe.weak}`, title: 'Weak', desc: `Deals [[25%]] less attack damage for [[${foe.weak}]] turn(s).`, tone: 'violet' }) : ''}
+                        ${foe.thorns > 0 ? renderStatusPipHtml({ cls: 'thn', icon: '🌵', label: `${foe.thorns}`, title: 'Thorns', desc: `Deals [[${foe.thorns}]] damage back to your party whenever hit by an attack.`, tone: 'emerald' }) : ''}
+                        ${foe.balanceRev > 0 ? renderStatusPipHtml({ cls: 'blk', icon: '⚖️', label: `v${foe.balanceRev}`, title: 'Auto-Balance Patch', desc: `Enemy tuned in Patch [[v${foe.balanceRev}]]: ${foe.balanceNote || 'Micro-tuned stats.'}`, tone: 'sky' }) : ''}
                       </div>
-                      <div style="font-size:0.7rem;color:#fde68a;margin-top:2px;font-weight:800;">${foe.hp} / ${foe.maxHp} HP</div>
                     </div>
                   </div>
                 </button>`;
@@ -1838,22 +2054,22 @@ function renderSpireCombatView(run, dev = { id: 'desktop' }) {
         ${hands.map((sh, seatIdx) => renderSeatHandPanel(sh, seatIdx)).join('')}
       </div>
 
-      <!-- 🧪 CENTERED POTION BELT DIRECTLY UNDER PLAYABLE CARDS IN THE MIDDLE OF THE SCREEN! -->
-      <div class="sts2-center-potion-dock" style="display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin:6px auto 2px;padding:6px 12px;border-radius:999px;background:rgba(20,12,34,0.88);border:1px solid rgba(250,204,21,0.38);width:fit-content;max-width:100%;">
-        <span style="font-size:0.7rem;font-weight:800;color:#fde68a;letter-spacing:0.04em;text-transform:uppercase;">🧪 Potions:</span>
-        ${[0, 1, 2]
-          .map((pi) => {
-            const pid = (run.potions || [])[pi];
-            if (!pid) {
-              return `<span class="sts2-potion-slot is-empty" style="padding:4px 10px;border-radius:999px;font-size:0.7rem;opacity:0.45;border:1px dashed rgba(255,255,255,0.22);" title="Empty Potion Slot">◌ Empty</span>`;
-            }
-            const p = getSpirePotionDef(pid);
-            return `<button type="button" class="btn btn-gold btn-xs sts2-potion-slot is-full" data-spire-use-potion="${pi}" title="${esc(p.name)}: ${esc(p.desc)}" style="display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:0.72rem;font-weight:800;">
-              <span>${p.icon}</span>
-              <span>${esc(p.name)}</span>
-            </button>`;
-          })
-          .join('')}
+      <!-- 🧪 UNLIMITED CENTERED POTION BELT DIRECTLY UNDER PLAYABLE CARDS! -->
+      <div class="sts2-center-potion-dock" style="display:flex;justify-content:center;align-items:center;gap:7px;flex-wrap:wrap;margin:6px auto 2px;padding:6px 14px;border-radius:18px;background:rgba(16,22,36,0.92);border:1.5px solid rgba(114,148,176,0.55);width:fit-content;max-width:100%;">
+        <span style="font-size:0.7rem;font-weight:900;color:#fde68a;letter-spacing:0.04em;text-transform:uppercase;">🧪 Potions (${(run.potions || []).length} · ∞):</span>
+        ${
+          (run.potions || []).length === 0
+            ? `<span class="sts2-potion-slot is-empty" style="padding:4px 12px;border-radius:999px;font-size:0.7rem;opacity:0.55;border:1px dashed rgba(255,255,255,0.25);width:auto;height:auto;" title="Unlimited Potion Belt — win fights or visit Merchant for more!">◌ Empty (Unlimited ∞)</span>`
+            : (run.potions || [])
+                .map((pid, pi) => {
+                  const p = getSpirePotionDef(pid);
+                  return `<button type="button" class="btn btn-gold btn-xs sts2-potion-slot is-full is-tip-trigger" data-spire-use-potion="${pi}" data-sts2-tip-title="${esc(p.name)}" data-sts2-tip-icon="${esc(p.icon)}" data-sts2-tip-desc="${esc(p.desc)}" data-sts2-tip-tone="emerald" style="display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:0.72rem;font-weight:800;width:auto;height:auto;">
+                    <span>${p.icon}</span>
+                    <span>${esc(p.name)}</span>
+                  </button>`;
+                })
+                .join('')
+        }
       </div>
 
       <div class="sts2-control-hint">${controlTip}</div>
@@ -2052,6 +2268,30 @@ function renderSpireShopView(run) {
         )
         .join('')}
 
+      ${
+        Array.isArray(shop.potions) && shop.potions.length
+          ? `<div class="mini-card stack" style="gap:7px;border-color:#38bdf8;background:rgba(14,22,38,0.78);">
+              <strong style="font-size:0.84rem;color:#7dd3fc;">🧪 Unlimited Potion Apothecary (Carried: ${(run.potions || []).length} · ∞ Capacity!)</strong>
+              <div class="grid-3" style="gap:8px;">
+                ${shop.potions
+                  .map((ps, pi) => {
+                    const p = getSpirePotionDef(ps.potId);
+                    const canBuyP = !ps.bought && run.gold >= ps.price;
+                    return `
+                      <div class="mini-card stack" style="gap:5px;padding:8px;border-color:rgba(56,189,248,0.45);opacity:${ps.bought ? '0.45' : '1'};">
+                        <strong style="font-size:0.78rem;color:#e0f2fe;">${p.icon} ${esc(p.name)}</strong>
+                        <div class="dim" style="font-size:0.68rem;">${esc(p.desc)}</div>
+                        <button class="btn btn-gold btn-xs" data-spire-shop-buy="potion:${pi}" ${canBuyP ? '' : 'disabled'} style="margin-top:auto;">
+                          ${ps.bought ? '✓ Bought' : `Buy · $${ps.price}`}
+                        </button>
+                      </div>`;
+                  })
+                  .join('')}
+              </div>
+            </div>`
+          : ''
+      }
+
       <div class="grid-3" style="gap:9px;">
         ${
           relic
@@ -2083,21 +2323,182 @@ function renderSpireShopView(run) {
   `;
 }
 
+function renderSpireEventChoiceArtSvg(artKey = 'golden_enchant', { large = false } = {}) {
+  const w = large ? 176 : 92;
+  const h = large ? 124 : 74;
+  const themes = {
+    angel_return: {
+      bg1: '#0c2a3a', bg2: '#1e3a5f', glow: '#38bdf8',
+      body: `<circle cx="46" cy="36" r="24" fill="#38bdf8" opacity="0.22" class="sts2-ev-pulse"/>
+        <path d="M22 44 Q34 22 46 34 Q58 22 70 44 Q58 40 46 46 Q34 40 22 44 Z" fill="#f8fafc" stroke="#bae6fd" stroke-width="1.6"/>
+        <rect x="36" y="42" width="20" height="14" rx="3" fill="#f59e0b" stroke="#fef08a" stroke-width="1.4"/>
+        <circle cx="46" cy="22" r="5" fill="#fde047" class="sts2-ev-float"/>`
+    },
+    shadow_cash: {
+      bg1: '#1b0b28', bg2: '#3b0764', glow: '#c084fc',
+      body: `<rect x="20" y="28" width="52" height="32" rx="6" fill="#27133a" stroke="#c084fc" stroke-width="1.8"/>
+        <rect x="35" y="21" width="22" height="8" rx="3" fill="none" stroke="#e9d5ff" stroke-width="2"/>
+        <rect x="29" y="36" width="34" height="14" rx="2" fill="#22c55e" stroke="#bbf7d0" stroke-width="1.2"/>
+        <text x="46" y="47" text-anchor="middle" font-size="11" font-weight="900" fill="#052e16">$$$</text>
+        <circle cx="24" cy="22" r="2.5" fill="#f472b6" class="sts2-ev-spark"/><circle cx="72" cy="20" r="2.5" fill="#fde047" class="sts2-ev-spark"/>`
+    },
+    balanced_relic: {
+      bg1: '#2a1c0c', bg2: '#5c3610', glow: '#f59e0b',
+      body: `<line x1="46" y1="16" x2="46" y2="58" stroke="#fde047" stroke-width="2.5"/>
+        <line x1="22" y1="26" x2="70" y2="26" stroke="#fbbf24" stroke-width="2.5"/>
+        <path d="M18 42 Q26 52 34 42 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/>
+        <path d="M58 42 Q66 52 74 42 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/>
+        <polygon points="46,10 51,19 46,24 41,19" fill="#fef08a" class="sts2-ev-float"/>`
+    },
+    refuse_sabotage: {
+      bg1: '#0a2e26', bg2: '#115e59', glow: '#34d399',
+      body: `<polygon points="46,12 72,26 72,48 46,62 20,48 20,26" fill="#0f766e" stroke="#5eead4" stroke-width="2"/>
+        <path d="M35 37 L43 46 L59 27" fill="none" stroke="#fef08a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="46" cy="37" r="22" fill="none" stroke="#a7f3d0" stroke-width="1.2" stroke-dasharray="4 4" class="sts2-ev-spin"/>`
+    },
+    sabotage_relic: {
+      bg1: '#350817', bg2: '#6b0f26', glow: '#fb7185',
+      body: `<rect x="18" y="34" width="56" height="24" rx="4" fill="#1e1b2e" stroke="#fb7185" stroke-width="1.8"/>
+        <circle cx="30" cy="46" r="4" fill="#f43f5e"/><circle cx="46" cy="46" r="4" fill="#fbbf24"/><circle cx="62" cy="46" r="4" fill="#f43f5e"/>
+        <path d="M44 12 L34 32 L46 32 L38 50 L60 26 L48 26 Z" fill="#fde047" stroke="#f97316" stroke-width="1.4" class="sts2-ev-pulse"/>`
+    },
+    rehearse_vitality: {
+      bg1: '#092c20', bg2: '#14532d', glow: '#4ade80',
+      body: `<path d="M46 58 C24 44 20 26 32 19 C39 15 44 21 46 25 C48 21 53 15 60 19 C72 26 68 44 46 58 Z" fill="#22c55e" stroke="#bbf7d0" stroke-width="2" class="sts2-ev-pulse"/>
+        <path d="M46 27 L46 47 M36 37 L56 37" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>`
+    },
+    golden_enchant: {
+      bg1: '#231246', bg2: '#4c1d95', glow: '#e879f9',
+      body: `<rect x="30" y="16" width="32" height="44" rx="5" fill="#1e1b4b" stroke="#fde047" stroke-width="2.2"/>
+        <polygon points="46,24 51,35 62,38 51,41 46,52 41,41 30,38 41,35" fill="#fde047" class="sts2-ev-pulse"/>
+        <circle cx="22" cy="22" r="3" fill="#e879f9" class="sts2-ev-spark"/><circle cx="71" cy="26" r="3" fill="#38bdf8" class="sts2-ev-spark"/>`
+    },
+    blood_pact: {
+      bg1: '#2d0611', bg2: '#5f0921', glow: '#f43f5e',
+      body: `<rect x="26" y="14" width="40" height="48" rx="4" fill="#fef2f2" stroke="#b91c1c" stroke-width="2"/>
+        <line x1="33" y1="26" x2="59" y2="26" stroke="#991b1b" stroke-width="2"/><line x1="33" y1="35" x2="56" y2="35" stroke="#991b1b" stroke-width="2"/>
+        <path d="M46 39 C46 39 55 48 55 53 C55 58 51 61 46 61 C41 61 37 58 37 53 C37 48 46 39 46 39 Z" fill="#e11d48" stroke="#fda4af" stroke-width="1.3" class="sts2-ev-pulse"/>`
+    },
+    warm_huddle: {
+      bg1: '#2e160d', bg2: '#6b2714', glow: '#fb923c',
+      body: `<circle cx="33" cy="36" r="10" fill="#fde68a" stroke="#f59e0b" stroke-width="1.6"/>
+        <circle cx="59" cy="36" r="10" fill="#fbcfe8" stroke="#ec4899" stroke-width="1.6"/>
+        <path d="M46 28 C41 21 34 25 38 33 L46 42 L54 33 C58 25 51 21 46 28 Z" fill="#f43f5e" class="sts2-ev-float"/>
+        <ellipse cx="46" cy="56" rx="28" ry="8" fill="#f97316" opacity="0.35"/>`
+    },
+    mystery_crate: {
+      bg1: '#2b1b09', bg2: '#63390e', glow: '#facc15',
+      body: `<rect x="21" y="28" width="50" height="32" rx="5" fill="#92400e" stroke="#fde047" stroke-width="2"/>
+        <path d="M19 30 L46 16 L73 30 Z" fill="#b45309" stroke="#fef08a" stroke-width="1.8"/>
+        <rect x="41" y="34" width="10" height="14" rx="2" fill="#fde047"/>
+        <circle cx="46" cy="14" r="5" fill="#fef08a" opacity="0.85" class="sts2-ev-pulse"/>`
+    },
+    nurse_clinic: {
+      bg1: '#0a2a30', bg2: '#134e4a', glow: '#2dd4bf',
+      body: `<rect x="22" y="20" width="48" height="38" rx="9" fill="#f8fafc" stroke="#2dd4bf" stroke-width="2.2"/>
+        <path d="M46 28 L46 50 M35 39 L57 39" stroke="#e11d48" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="72" cy="18" r="4" fill="#5eead4" class="sts2-ev-float"/>`
+    },
+    rigged_bet: {
+      bg1: '#23160a', bg2: '#4d2b0c', glow: '#f59e0b',
+      body: `<rect x="20" y="22" width="26" height="26" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="2" transform="rotate(-10 33 35)"/>
+        <rect x="46" y="26" width="26" height="26" rx="5" fill="#fde68a" stroke="#92400e" stroke-width="2" transform="rotate(12 59 39)"/>
+        <circle cx="33" cy="35" r="2.6" fill="#991b1b"/><circle cx="59" cy="39" r="2.6" fill="#991b1b"/>
+        <circle cx="53" cy="33" r="2.2" fill="#991b1b"/><circle cx="65" cy="45" r="2.2" fill="#991b1b"/>`
+    },
+    astral_forge: {
+      bg1: '#121036', bg2: '#312e81', glow: '#818cf8',
+      body: `<path d="M22 52 L70 52 L62 40 L30 40 Z" fill="#475569" stroke="#c7d2fe" stroke-width="1.6"/>
+        <polygon points="46,12 52,27 68,29 55,38 59,52 46,43 33,52 37,38 24,29 40,27" fill="#fde047" opacity="0.92" class="sts2-ev-pulse"/>`
+    },
+    heart_bond: {
+      bg1: '#2e0f2d', bg2: '#6b1a52', glow: '#f472b6',
+      body: `<path d="M36 52 C20 41 18 27 28 22 C33 19 37 24 38 27 C39 24 43 19 48 22 C58 27 56 41 36 52 Z" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.6"/>
+        <path d="M56 54 C40 43 38 29 48 24 C53 21 57 26 58 29 C59 26 63 21 68 24 C78 29 76 43 56 54 Z" fill="#fbbf24" opacity="0.88" stroke="#fef08a" stroke-width="1.6" class="sts2-ev-float"/>`
+    },
+    gilded_mirror: {
+      bg1: '#1a1a3a', bg2: '#3b3670', glow: '#facc15',
+      body: `<ellipse cx="46" cy="37" rx="22" ry="27" fill="#38bdf8" stroke="#facc15" stroke-width="3.5"/>
+        <ellipse cx="46" cy="37" rx="15" ry="20" fill="#bae6fd" opacity="0.5"/>
+        <line x1="36" y1="22" x2="54" y2="50" stroke="#ffffff" stroke-width="3" opacity="0.65" class="sts2-ev-pulse"/>`
+    },
+    batchoy_feast: {
+      bg1: '#2d1409', bg2: '#5c260f', glow: '#fb923c',
+      body: `<path d="M20 38 C20 56 32 60 46 60 C60 60 72 56 72 38 Z" fill="#dc2626" stroke="#fde047" stroke-width="2"/>
+        <ellipse cx="46" cy="38" rx="26" ry="7" fill="#fef08a" stroke="#f59e0b" stroke-width="1.5"/>
+        <path d="M34 26 Q38 18 34 12 M46 24 Q50 16 46 10 M58 26 Q62 18 58 12" fill="none" stroke="#fff7ed" stroke-width="2.2" stroke-linecap="round" class="sts2-ev-float"/>`
+    },
+    halo_sugar: {
+      bg1: '#25103d', bg2: '#5b21b6', glow: '#d8b4fe',
+      body: `<path d="M30 34 L36 60 L56 60 L62 34 Z" fill="#e9d5ff" stroke="#f472b6" stroke-width="1.8"/>
+        <circle cx="46" cy="28" r="14" fill="#a855f7" stroke="#f5d0fe" stroke-width="1.6"/>
+        <circle cx="40" cy="22" r="5" fill="#fde047"/><circle cx="53" cy="24" r="4" fill="#fb7185"/>
+        <circle cx="24" cy="18" r="2.5" fill="#fde047" class="sts2-ev-spark"/><circle cx="68" cy="20" r="2.5" fill="#5eead4" class="sts2-ev-spark"/>`
+    },
+    lucky_charm: {
+      bg1: '#291224', bg2: '#5c1846', glow: '#f472b6',
+      body: `<circle cx="46" cy="25" r="10" fill="#fb7185"/><circle cx="57" cy="34" r="10" fill="#f472b6"/>
+        <circle cx="52" cy="48" r="10" fill="#fb7185"/><circle cx="40" cy="48" r="10" fill="#f472b6"/>
+        <circle cx="35" cy="34" r="10" fill="#fb7185"/>
+        <circle cx="46" cy="37" r="7" fill="#fde047" class="sts2-ev-pulse"/>`
+    }
+  };
+  const t = themes[artKey] || themes.golden_enchant;
+  const gId = `evg_${_spireSvgSeq++}`;
+  return `
+    <svg class="sts2-ev-art-svg ${large ? 'is-large' : ''}" viewBox="0 0 92 74" width="${w}" height="${h}" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="${t.bg1}"/>
+          <stop offset="100%" stop-color="${t.bg2}"/>
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="90" height="72" rx="11" fill="url(#${gId})" stroke="${t.glow}" stroke-opacity="0.7" stroke-width="1.6"/>
+      ${t.body}
+    </svg>`;
+}
+
 function renderSpireEventView(run) {
   const ev = run.activeEvent;
+  if (ev?.resolvedChoice) {
+    const rc = ev.resolvedChoice;
+    const animCls = `is-anim-${esc(rc.anim || 'radiant')}`;
+    const chips = Array.isArray(rc.parts) && rc.parts.length ? rc.parts : [rc.summary || 'Resolved!'];
+    return `
+      <div class="sts2-event-outcome-stage ${animCls}">
+        <div class="sts2-event-outcome-burst" aria-hidden="true"></div>
+        <div class="sts2-event-outcome-art">
+          ${renderSpireEventChoiceArtSvg(rc.art || 'golden_enchant', { large: true })}
+        </div>
+        <div class="sts2-event-outcome-badge">✨ STORY CHOICE RESOLVED</div>
+        <h3 class="sts2-event-outcome-title">${esc(rc.label || ev.title)}</h3>
+        <div class="row" style="justify-content:center;gap:6px;flex-wrap:wrap;margin:6px 0 12px;">
+          ${chips.map((p) => `<span class="tag tag-gold" style="font-size:0.78rem;font-weight:800;">${esc(p)}</span>`).join('')}
+        </div>
+        <button type="button" class="btn btn-gold" data-spire-finish-event style="min-width:220px;font-size:0.92rem;font-weight:900;">
+          📜 Continue to Act Map →
+        </button>
+      </div>
+    `;
+  }
   return `
     <div class="stack" style="gap:12px;">
-      <div class="mini-card" style="border-color:var(--gold);background:rgba(42,14,40,0.88);">
-        <div style="font-size:1.1rem;font-weight:700;color:var(--gold-soft);margin-bottom:6px;">${ev.icon} ${esc(ev.title)}</div>
-        <p style="font-size:0.9rem;color:#fff0f6;line-height:1.5;">${esc(ev.desc)}</p>
+      <div class="mini-card sts2-event-hero-banner">
+        <div style="font-size:1.15rem;font-weight:800;color:var(--gold-soft);margin-bottom:6px;">${ev.icon} ${esc(ev.title)}</div>
+        <p style="font-size:0.9rem;color:#fff0f6;line-height:1.5;margin:0;">${esc(ev.desc)}</p>
       </div>
-      <div class="stack" style="gap:9px;">
+      <div class="stack" style="gap:10px;">
         ${ev.choices
           .map(
             (ch, idx) => `
-            <button class="choice-btn" data-spire-event-choice="${idx}">
-              <span class="choice-style">${esc(ch.tag)}</span>
-              <div style="font-size:0.9rem;font-weight:600;">${esc(ch.label)}</div>
+            <button type="button" class="choice-btn sts2-event-choice-card is-anim-${esc(ch.anim || 'radiant')}" data-spire-event-choice="${idx}">
+              <div class="sts2-event-choice-art">
+                ${renderSpireEventChoiceArtSvg(ch.art || 'golden_enchant')}
+              </div>
+              <div class="sts2-event-choice-copy">
+                <span class="choice-style">${esc(ch.tag)}</span>
+                <div style="font-size:0.92rem;font-weight:700;color:#fff7fb;margin-top:3px;">${esc(ch.label)}</div>
+              </div>
             </button>`
           )
           .join('')}

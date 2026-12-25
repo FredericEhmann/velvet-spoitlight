@@ -24,6 +24,7 @@ import {
   getPuCompanion
 } from '../data/pettyUngodlinessCards.js';
 import { audio } from '../engine/audio.js';
+import { renderGameAudioToggleButtonsHtml } from '../engine/minigameAssists.js';
 import { gamepad } from '../engine/gamepad.js';
 import { createAllyHypeSession, announceOpponentReaction, showAllyFlirtToast } from '../engine/allyHypeAnnouncer.js';
 import { renderTopComboMmrSidebarHtml } from './topComboMmrPanel.js';
@@ -1011,7 +1012,10 @@ export function mountPettyUngodlinessGame(root, opts = {}) {
               Apathy drained the world to gray and forced Olympus into retail jobs! Fight across 3 shifting <strong>Places of Power</strong>, awaken <strong>Hollow</strong> cards, trigger <strong>Central Rune</strong> mid-battle drafts &amp; <strong>⚡ SNAP</strong> for double stakes!
             </p>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" data-pu-exit>✕ Exit</button>
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            ${renderGameAudioToggleButtonsHtml({ size: 'sm' })}
+            <button type="button" class="btn btn-ghost btn-sm" data-pu-exit>✕ Exit</button>
+          </div>
         </div>
 
         <!-- 4 Mode Selector Strip (1v1 & 2v2 Roguelike Run + Snap Duel!) -->
@@ -1117,8 +1121,9 @@ export function mountPettyUngodlinessGame(root, opts = {}) {
             <span class="tag" style="background:rgba(244,114,182,0.22);border-color:#f472b6;color:#fbcfe8;">🌈 Color ${runState.worldColorPct}%</span>
             ${battle.snapLevel > 1 ? `<span class="tag tag-gold" style="font-weight:900;">⚡ SNAPPED ×${battle.snapLevel}!</span>` : ''}
           </div>
-          <div class="row" style="gap:6px;flex-wrap:wrap;">
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
             ${!battle.playerSnapped ? `<button type="button" class="btn btn-gold btn-xs" data-pu-snap>⚡ SNAP! (×2 Stakes) [${esc(g0.x)}]</button>` : ''}
+            ${renderGameAudioToggleButtonsHtml({ size: 'xs' })}
             <button type="button" class="btn btn-ghost btn-xs" data-pu-back-lobby>🏛️ Lobby</button>
             <button type="button" class="btn btn-ghost btn-xs" data-pu-exit>✕ Exit</button>
           </div>

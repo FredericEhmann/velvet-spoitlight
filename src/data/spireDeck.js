@@ -17,7 +17,8 @@ export const SPIRE_POTIONS = [
   { id: 'pot_block', icon: '🛡️', name: 'Aegis Potion', desc: 'Gain +22 Shared Party Block instantly!' },
   { id: 'pot_heal', icon: '💚', name: 'Fairy Dew', desc: 'Restore +28 Shared Party HP!' },
   { id: 'pot_poison', icon: '☠️', name: 'Venom Flask', desc: 'Apply +12 Poison to targeted enemy!' },
-  { id: 'pot_energy', icon: '⚡', name: 'Starlight Elixir', desc: 'Gain +2 Energy & Draw 1 card per Hero!' }
+  { id: 'pot_doom', icon: '💀', name: 'Doom Vial', desc: 'Apply +18 Doom to targeted enemy (executes at end of turn when Doom ≥ HP)!' },
+  { id: 'pot_energy', icon: '⚡', name: 'Starlight Elixir', desc: 'Gain +3 Shared Mana & Draw 1 card per Hero!' }
 ];
 
 export const SPIRE_ENCHANTMENTS = [
@@ -364,6 +365,33 @@ export const SPIRE_CARDS = [
     conscienceDelta: -3,
     heatDelta: 3,
     desc: 'Deal {dmg} dmg & Draw 2 — costs -3 Conscience & +3 Legal Heat.'
+  },
+  {
+    id: 'velvet_doom_mark',
+    name: 'Omen of Doom',
+    type: 'shadow',
+    rarity: 'uncommon',
+    cost: 1,
+    icon: '💀',
+    dmg: 8,
+    upgDmg: 12,
+    doom: 18,
+    upgDoom: 26,
+    desc: 'Deal {dmg} dmg & apply {doom} Doom (executes enemy at end of turn once Doom ≥ HP!).'
+  },
+  {
+    id: 'reapers_curtain',
+    name: 'Curtain of Finality',
+    type: 'shadow',
+    rarity: 'rare',
+    cost: 2,
+    icon: '⏳',
+    block: 14,
+    upgBlock: 20,
+    doom: 22,
+    upgDoom: 32,
+    aoe: true,
+    desc: 'Gain {block} Party Block & inflict {doom} Doom on ALL enemies!'
   }
 ];
 
@@ -1423,16 +1451,22 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'Between Spire floors, your squad discovers an unguarded cash briefcase dropped by a shady syndicate promoter — alongside a frantic rookie singer who had her tour deposit stolen.',
     choices: [
       {
+        art: 'angel_return',
+        anim: 'radiant',
         label: '🕊️ Return the deposit directly to the rookie artist (Clean Conscience!)',
         tag: 'LEGAL · +10 Conscience · -8 Heat · +28 Shared Party HP · Free Virtue Card',
         effects: { conscience: 10, heat: -8, heal: 28, addCard: 'radical_honesty', futureKind: 'clean_ally' }
       },
       {
+        art: 'shadow_cash',
+        anim: 'shadow',
         label: '🕶️ Pocket the unmarked syndicate cash & slip into the shadows (Illegal!)',
         tag: 'ILLEGAL · +$180 Run Gold · +$650 Studio Cash · -12 Conscience · +14 Heat · Shadow Card',
         effects: { conscience: -12, heat: 14, runGold: 180, studioCash: 650, addCard: 'back_alley_bribe', futureKind: 'syndicate_trace' }
       },
       {
+        art: 'balanced_relic',
+        anim: 'gold',
         label: '⚖️ Split it fairly—return her exact deposit and tip the stage crew the rest',
         tag: 'BALANCED · +5 Conscience · +$60 Gold · Random Relic!',
         effects: { conscience: 5, runGold: 60, grantRelic: true }
@@ -1446,16 +1480,22 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'A powerful producer offers your squad an instant Relic and fast-track sponsorship if you quietly sabotage a rival indie troupe\'s soundboard before the next Act.',
     choices: [
       {
+        art: 'refuse_sabotage',
+        anim: 'radiant',
         label: '🕊️ Refuse flatly & tip off the indie troupe so everyone competes fairly',
         tag: 'LEGAL · +12 Conscience · -6 Heat · Upgrade a Card + Heal 24 Party HP',
         effects: { conscience: 12, heat: -6, heal: 24, upgradeRandom: true, futureKind: 'indie_gratitude' }
       },
       {
+        art: 'sabotage_relic',
+        anim: 'crimson',
         label: '🕶️ Sabotage their sound cues quietly for the Relic & payoff (Illegal!)',
         tag: 'ILLEGAL · Free Relic · +$150 Gold · -14 Conscience · +16 Heat · Shadow Card',
         effects: { conscience: -14, heat: 16, runGold: 150, grantRelic: true, addCard: 'leaked_scandal', futureKind: 'sabotage_rumor' }
       },
       {
+        art: 'rehearse_vitality',
+        anim: 'emerald',
         label: '✨ Walk past cleanly & rehearse your own squad instead (+16 Max Party HP)',
         tag: 'NEUTRAL · +16 Max Shared Party HP & +16 Heal',
         effects: { maxHp: 16, heal: 16 }
@@ -1469,16 +1509,22 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'An ancient backstage chandelier hums with golden energy — offering to enchant a card in your deck, or trade your moral peace for forbidden Syndicate power.',
     choices: [
       {
+        art: 'golden_enchant',
+        anim: 'arcane',
         label: '✦ Enchant a random card in your deck with Golden Stage Magic',
         tag: 'ST-SPIRE 2 ENCHANT · Free Card Enchantment + Heal 18 Party HP',
         effects: { enchantRandom: true, heal: 18, conscience: 3 }
       },
       {
+        art: 'blood_pact',
+        anim: 'crimson',
         label: '🩸 Sign the Forbidden Syndicate Pact (Massive Power, Heavy Guilt!)',
         tag: 'FORBIDDEN · Gain Syndicate Pact + Relic · -15 Conscience · +15 Heat',
         effects: { addCard: 'blood_contract', grantRelic: true, conscience: -15, heat: 15, futureKind: 'syndicate_debt' }
       },
       {
+        art: 'warm_huddle',
+        anim: 'emerald',
         label: '🥂 Host a warm squad huddle & restore 42 Shared Party HP',
         tag: 'CO-OP WARMTH · +42 Shared Party HP & +4 Conscience',
         effects: { heal: 42, conscience: 4 }
@@ -1492,16 +1538,22 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'A flashy wrestling promoter in velvet sunglasses waves a shiny belt: "Double your fame! Take my mystery Relic crate or step into my charity clinic booth!"',
     choices: [
       {
+        art: 'mystery_crate',
+        anim: 'gold',
         label: '🎁 Crack open the Mystery Relic Crate (+Free Relic & +12 Max Party HP!)',
         tag: 'TREASURE · Free Relic · +12 Max Shared Party HP',
         effects: { grantRelic: true, maxHp: 12, heal: 12 }
       },
       {
+        art: 'nurse_clinic',
+        anim: 'emerald',
         label: '🩺 Volunteer at the Backstage Nurse Station (Warm Ilonggo Care!)',
         tag: 'CLEAN · Full +50 Shared Party HP · Upgrade a Card · +8 Conscience',
         effects: { heal: 50, upgradeRandom: true, conscience: 8, heat: -5 }
       },
       {
+        art: 'rigged_bet',
+        anim: 'shadow',
         label: '💰 Rig the Colosseum Betting Sheet for a fast windfall',
         tag: 'RISKY · +$220 Run Gold · +$700 Cash · -10 Conscience · +12 Heat',
         effects: { runGold: 220, studioCash: 700, conscience: -10, heat: 12 }
@@ -1515,16 +1567,22 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'High in the Spire clouds, a floating celestial mirror reflects your duo\'s strongest memories — offering cosmic power before the summit!',
     choices: [
       {
+        art: 'astral_forge',
+        anim: 'arcane',
         label: '✨ Upgrade AND Enchant cards in your deck (+20 Party HP)',
         tag: 'ASTRAL FORGE · Upgrade Random Card · Enchant Random Card · +20 HP',
         effects: { upgradeRandom: true, enchantRandom: true, heal: 20 }
       },
       {
+        art: 'heart_bond',
+        anim: 'radiant',
         label: '💖 Deepen Your Co-Op Bond (+24 Max Shared Party HP & +35 Heal!)',
         tag: 'HEART BOND · +24 Max Shared Party HP · +35 Heal · +6 Conscience',
         effects: { maxHp: 24, heal: 35, conscience: 6 }
       },
       {
+        art: 'gilded_mirror',
+        anim: 'gold',
         label: '💎 Claim the Mirror\'s Gilded Treasure (+$160 Gold & Free Relic)',
         tag: 'FORTUNE · Free Relic · +$160 Run Gold',
         effects: { grantRelic: true, runGold: 160 }
@@ -1538,19 +1596,25 @@ export const SPIRE_MORAL_EVENTS = [
     desc: 'Somehow, halfway up a gothic Spire, a cheerful Iloilo auntie is serving steaming bowls of La Paz Batchoy and icy Ube Halo-Halo with fairy lights!',
     choices: [
       {
+        art: 'batchoy_feast',
+        anim: 'emerald',
         label: '🍜 Share a steaming bowl of Special Batchoy (+48 Party HP & +14 Max HP!)',
         tag: 'NAMIT GID! · +14 Max Party HP · +48 Heal · +5 Conscience',
         effects: { maxHp: 14, heal: 48, conscience: 5 }
       },
       {
+        art: 'halo_sugar',
+        anim: 'arcane',
         label: '🍧 Grab Ube Halo-Halo & upgrade a card from pure sugar energy!',
         tag: 'SWEET BOOST · Upgrade Random Card · +$90 Gold · +24 Heal',
         effects: { upgradeRandom: true, runGold: 90, heal: 24, conscience: 3 }
       },
       {
-        label: '🌺 Leave a generous tip for the cart & receive her Lucky Charm Relic!',
-        tag: 'BLESSING · Free Relic · +8 Conscience',
-        effects: { grantRelic: true, conscience: 8, heat: -4 }
+        art: 'lucky_charm',
+        anim: 'gold',
+        label: '🌺 Leave a generous tip for the cart & receive her Lucky Charm Relic + Potion!',
+        tag: 'BLESSING · Free Relic · Free Potion · +8 Conscience',
+        effects: { grantRelic: true, grantPotion: true, conscience: 8, heat: -4 }
       }
     ]
   }
@@ -1591,6 +1655,7 @@ export function formatCardDesc(cardInst, balanceSnapshot = null) {
   const strength = upg && def.upgStrength ? def.upgStrength : def.strength || 0;
   const draw = upg && def.upgDraw ? def.upgDraw : def.draw || 0;
   const poison = upg && def.upgPoison ? def.upgPoison : def.poison || 0;
+  const doom = upg && def.upgDoom ? def.upgDoom : def.doom || 0;
   const energy = upg && def.upgEnergy ? def.upgEnergy : def.energy || 0;
   const vuln = upg && def.upgVuln ? def.upgVuln : def.vuln || 0;
   let txt = (def.desc || '')
@@ -1600,6 +1665,7 @@ export function formatCardDesc(cardInst, balanceSnapshot = null) {
     .replace('{strength}', String(strength))
     .replace('{draw}', String(draw))
     .replace('{poison}', String(poison))
+    .replace('{doom}', String(doom))
     .replace('{energy}', String(energy))
     .replace('{vuln}', String(vuln));
   const balNote = upg ? def._balanceNotesUpg : def._balanceNotesBase;

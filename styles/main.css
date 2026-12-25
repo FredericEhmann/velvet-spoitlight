@@ -4472,16 +4472,49 @@ body.velvet-virtual-landscape #mlbb-hero-btn {
   flex-direction: column;
   gap: 8px;
 }
+.sts2-hud-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
 .sts2-top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 6px 11px;
   border-radius: 12px;
-  background: rgba(10, 8, 20, 0.92);
-  border: 1.5px solid rgba(212, 180, 106, 0.5);
+  background: linear-gradient(180deg, rgba(24, 34, 48, 0.96), rgba(14, 20, 30, 0.96));
+  border: 1.5px solid rgba(114, 148, 176, 0.58);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+.sts2-relic-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: rgba(12, 18, 28, 0.78);
+  border: 1px solid rgba(114, 148, 176, 0.35);
+}
+.sts2-relic-count-pill {
+  font-size: 0.65rem;
+  font-weight: 900;
+  color: #fde68a;
+  background: rgba(250, 204, 21, 0.14);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.sts2-inf-chip {
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #7dd3fc;
+  padding: 0 4px;
 }
 .sts2-potion-belt {
   display: inline-flex;
@@ -4718,17 +4751,300 @@ body.velvet-virtual-landscape #mlbb-hero-btn {
 .sts2-intent-float.is-dead { background: #065f46; border: 1.5px solid #6ee7b7; color: #d1fae5; }
 .sts2-intent-float small { font-size: 0.62rem; font-weight: 700; opacity: 0.9; }
 .sts2-stat-pip {
-  font-size: 0.62rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.66rem;
   font-weight: 900;
-  padding: 1px 6px;
+  padding: 2px 7px;
   border-radius: 99px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.sts2-stat-pip.blk { background: #1d4ed8; color: #dbeafe; }
-.sts2-stat-pip.thn { background: #0f766e; color: #ccfbf1; }
-.sts2-stat-pip.psn { background: #15803d; color: #bbf7d0; }
-.sts2-stat-pip.str { background: #b91c1c; color: #fee2e2; }
-.sts2-stat-pip.vln { background: #b45309; color: #fef3c7; }
-.sts2-stat-pip.deb { background: #6b21a8; color: #f3e8ff; }
+.sts2-stat-pip.is-tip-trigger {
+  cursor: help;
+}
+.sts2-stat-pip.is-tip-trigger:hover,
+.sts2-stat-pip.is-tip-trigger:focus-visible {
+  transform: scale(1.1);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.65);
+  outline: none;
+}
+.sts2-stat-pip.blk { background: #1d4ed8; color: #dbeafe; border: 1px solid rgba(125, 211, 252, 0.65); }
+.sts2-stat-pip.thn { background: #0f766e; color: #ccfbf1; border: 1px solid rgba(94, 234, 212, 0.55); }
+.sts2-stat-pip.psn { background: #15803d; color: #dcfce7; border: 1px solid rgba(163, 230, 53, 0.75); }
+.sts2-stat-pip.doom { background: #6b21a8; color: #f3e8ff; border: 1px solid rgba(216, 180, 254, 0.85); box-shadow: 0 0 10px rgba(168, 85, 247, 0.45); }
+.sts2-stat-pip.str { background: #b91c1c; color: #fee2e2; border: 1px solid rgba(252, 165, 165, 0.65); }
+.sts2-stat-pip.vln { background: #b45309; color: #fef3c7; border: 1px solid rgba(253, 224, 71, 0.65); }
+.sts2-stat-pip.deb { background: #581c87; color: #f3e8ff; border: 1px solid rgba(192, 132, 252, 0.55); }
+.sts2-status-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+  min-height: 18px;
+}
+
+/* SLAY THE SPIRE 2 ENEMY HEALTH BAR (BLUE WHEN BLOCKED · LIME POISON · VIOLET DOOM!) */
+.sts2-enemy-card.has-enemy-block {
+  border-color: rgba(56, 189, 248, 0.82);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+}
+.sts2-enemy-card.is-doom-lethal {
+  border-color: #c084fc;
+  box-shadow: 0 0 22px rgba(168, 85, 247, 0.55);
+}
+.sts2-enemy-hp-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+}
+.sts2-hp-block-shield {
+  position: relative;
+  z-index: 4;
+  margin-right: -8px;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, #7dd3fc 0%, #0284c7 55%, #1e3a8a 100%);
+  border: 2px solid #e0f2fe;
+  border-radius: 6px 6px 14px 14px;
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 950;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+  cursor: help;
+}
+.sts2-enemy-hp-bar {
+  position: relative;
+  flex: 1;
+  height: 20px;
+  border-radius: 999px;
+  background: rgba(10, 14, 22, 0.92);
+  border: 2px solid rgba(71, 85, 105, 0.75);
+  overflow: hidden;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+.sts2-enemy-hp-bar.has-block {
+  border-color: #7dd3fc;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.65), inset 0 2px 6px rgba(2, 132, 199, 0.45);
+}
+.sts2-ehp-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, #b91c1c 0%, #ef4444 65%, #fb7185 100%);
+  transition: width 0.25s ease, background 0.2s ease;
+}
+.sts2-ehp-fill.is-blocked {
+  background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 52%, #7dd3fc 100%) !important;
+}
+.sts2-ehp-poison {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, #65a30d 0%, #a3e635 55%, #d9f99d 100%);
+  box-shadow: inset 0 0 8px rgba(21, 128, 61, 0.6);
+  z-index: 2;
+  transition: left 0.25s ease, width 0.25s ease;
+}
+.sts2-ehp-doom {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, rgba(107, 33, 168, 0.88), rgba(168, 85, 247, 0.85) 75%, rgba(233, 213, 255, 0.92));
+  border-right: 2px solid #f5d0fe;
+  z-index: 3;
+  transition: width 0.25s ease;
+}
+@keyframes sts2DoomPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.38); }
+}
+.sts2-ehp-doom.is-lethal {
+  animation: sts2DoomPulse 0.9s ease-in-out infinite;
+}
+.sts2-ehp-overlay {
+  position: relative;
+  z-index: 4;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 8px;
+  pointer-events: none;
+}
+.sts2-ehp-nums {
+  font-size: 0.74rem;
+  font-weight: 950;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000, 1px 0 2px #000, -1px 0 2px #000;
+}
+.sts2-ehp-tag {
+  font-size: 0.62rem;
+  font-weight: 950;
+  padding: 0 5px;
+  border-radius: 999px;
+  line-height: 1.25;
+  text-shadow: 0 1px 2px #000;
+}
+.sts2-ehp-tag.is-psn { background: rgba(20, 83, 45, 0.9); color: #bef264; border: 1px solid #a3e635; }
+.sts2-ehp-tag.is-doom { background: rgba(88, 28, 135, 0.92); color: #f5d0fe; border: 1px solid #d8b4fe; }
+.spire-eff-chip.is-doom { background: rgba(107, 33, 168, 0.55); border-color: #d8b4fe; color: #f5d0fe; }
+
+/* SLAY THE SPIRE 2 FLOATING STATUS / RELIC / INTENT TOOLTIP CARD (SCREENSHOT #1 MATCH!) */
+.sts2-status-tooltip {
+  position: fixed;
+  z-index: 99999;
+  min-width: 195px;
+  max-width: 285px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b2838 0%, #111926 100%);
+  border: 2.5px solid #5e7894;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+  pointer-events: none;
+}
+.sts2-status-tooltip.is-pinned { pointer-events: auto; }
+.sts2-status-tooltip.hidden { display: none !important; }
+.sts2-status-tooltip[data-tone="crimson"] { border-color: #e11d48; }
+.sts2-status-tooltip[data-tone="emerald"] { border-color: #22c55e; }
+.sts2-status-tooltip[data-tone="violet"] { border-color: #c084fc; }
+.sts2-status-tooltip[data-tone="sky"] { border-color: #38bdf8; }
+.sts2-tip-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.sts2-tip-title {
+  font-size: 0.96rem;
+  font-weight: 900;
+  color: #f4d160;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+.sts2-tip-ico { font-size: 1rem; line-height: 1; }
+.sts2-tip-body {
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #e2e8f0;
+}
+.sts2-tip-num {
+  color: #7dd3fc;
+  font-weight: 900;
+}
+
+/* SLAY THE SPIRE 2 STORY EVENTS — ILLUSTRATED ANIMATED CHOICES & OUTCOME STAGE! */
+.sts2-event-hero-banner {
+  border-color: rgba(244, 209, 96, 0.78);
+  background: linear-gradient(150deg, rgba(30, 38, 56, 0.94), rgba(16, 18, 30, 0.96));
+}
+.sts2-event-choice-card {
+  display: flex !important;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px !important;
+  text-align: left;
+  border-radius: 14px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.sts2-event-choice-card:hover {
+  transform: translateY(-2px) scale(1.01);
+  box-shadow: 0 8px 22px rgba(244, 209, 96, 0.25);
+}
+.sts2-event-choice-art {
+  flex-shrink: 0;
+  border-radius: 11px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.48);
+}
+.sts2-event-choice-copy {
+  flex: 1;
+  min-width: 0;
+}
+.sts2-ev-art-svg { display: block; }
+@keyframes sts2EvPulse { 0%, 100% { opacity: 0.85; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+@keyframes sts2EvFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes sts2EvSpark { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
+@keyframes sts2EvSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.sts2-ev-pulse { transform-box: fill-box; transform-origin: center; animation: sts2EvPulse 2s ease-in-out infinite; }
+.sts2-ev-float { transform-box: fill-box; transform-origin: center; animation: sts2EvFloat 2.4s ease-in-out infinite; }
+.sts2-ev-spark { animation: sts2EvSpark 1.5s ease-in-out infinite; }
+.sts2-ev-spin { transform-box: fill-box; transform-origin: center; animation: sts2EvSpin 9s linear infinite; }
+
+@keyframes sts2OutcomeReveal {
+  0% { opacity: 0.2; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes sts2BurstRing {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.85; }
+  100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
+}
+.sts2-event-outcome-stage {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 24px 18px;
+  border-radius: 16px;
+  border: 2px solid #f4d160;
+  background: radial-gradient(circle at 50% 28%, rgba(56, 189, 248, 0.22), rgba(16, 20, 34, 0.96) 68%);
+  animation: sts2OutcomeReveal 0.32s ease-out;
+}
+.sts2-event-outcome-stage.is-anim-gold { border-color: #facc15; background: radial-gradient(circle at 50% 28%, rgba(250, 204, 21, 0.28), rgba(28, 18, 10, 0.96) 68%); }
+.sts2-event-outcome-stage.is-anim-crimson { border-color: #fb7185; background: radial-gradient(circle at 50% 28%, rgba(244, 63, 94, 0.3), rgba(28, 8, 18, 0.96) 68%); }
+.sts2-event-outcome-stage.is-anim-emerald { border-color: #4ade80; background: radial-gradient(circle at 50% 28%, rgba(52, 211, 153, 0.28), rgba(8, 26, 20, 0.96) 68%); }
+.sts2-event-outcome-stage.is-anim-arcane { border-color: #c084fc; background: radial-gradient(circle at 50% 28%, rgba(192, 132, 252, 0.3), rgba(20, 12, 38, 0.96) 68%); }
+.sts2-event-outcome-stage.is-anim-shadow { border-color: #a855f7; background: radial-gradient(circle at 50% 28%, rgba(126, 34, 206, 0.32), rgba(14, 8, 26, 0.97) 68%); }
+.sts2-event-outcome-burst {
+  position: absolute;
+  left: 50%;
+  top: 34%;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 4px solid rgba(253, 224, 71, 0.72);
+  pointer-events: none;
+  animation: sts2BurstRing 1.15s ease-out forwards;
+}
+.sts2-event-outcome-art {
+  position: relative;
+  z-index: 2;
+  filter: drop-shadow(0 8px 24px rgba(0, 0, 0, 0.65));
+}
+.sts2-event-outcome-badge {
+  position: relative;
+  z-index: 2;
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #fde047;
+}
+.sts2-event-outcome-title {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font-size: 1.05rem;
+  color: #ffffff;
+}
+
+/* Disable black-flash modalIn animation during smooth in-place Spire updates! */
+.modal-card.no-modal-in {
+  animation: none !important;
+}
 .sts2-enemies-side.is-pack { gap: 10px; }
 .sts2-enemy-card.is-compact { padding: 7px 9px 6px; }
 .sts2-enemy-card.is-compact .spire-kawaii-svg { width: 44px; height: 44px; }
@@ -4924,11 +5240,12 @@ body.velvet-virtual-landscape #mlbb-hero-btn {
   position: relative;
   width: 100%;
   background:
-    radial-gradient(ellipse at 50% 20%, rgba(255, 249, 230, 0.55), transparent 62%),
-    radial-gradient(ellipse at 18% 76%, rgba(180, 134, 72, 0.25), transparent 55%),
-    radial-gradient(ellipse at 84% 48%, rgba(164, 114, 58, 0.22), transparent 52%),
-    linear-gradient(180deg, #e5d2ab 0%, #d8be8f 48%, #cdb07d 100%);
-  box-shadow: inset 0 0 54px rgba(78, 46, 18, 0.45);
+    radial-gradient(ellipse at 50% 20%, rgba(255, 249, 230, 0.62), transparent 62%),
+    radial-gradient(ellipse at 18% 76%, rgba(168, 122, 62, 0.28), transparent 55%),
+    radial-gradient(ellipse at 84% 48%, rgba(154, 108, 52, 0.26), transparent 52%),
+    linear-gradient(90deg, rgba(64, 42, 20, 0.42) 0%, transparent 6%, transparent 94%, rgba(64, 42, 20, 0.42) 100%),
+    linear-gradient(180deg, #ead8b3 0%, #dcc393 48%, #cfb27e 100%);
+  box-shadow: inset 0 0 60px rgba(62, 36, 14, 0.52);
   overflow: hidden;
 }
 .sts2-map-banner-top {
@@ -5121,10 +5438,11 @@ body.velvet-virtual-landscape #mlbb-hero-btn {
 }
 .sts2-node-ink-circle {
   position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 3.5px solid #991b1b;
-  transform: rotate(-12deg);
+  inset: -7px;
+  border-radius: 52% 48% 55% 45% / 47% 53% 47% 53%;
+  border: 4px solid #2b2118;
+  box-shadow: 0 0 0 1.5px rgba(139, 30, 45, 0.55);
+  transform: rotate(-10deg);
   pointer-events: none;
 }
 .sts2-map-node.is-skipped {

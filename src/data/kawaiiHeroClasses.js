@@ -237,7 +237,7 @@ export const KAWAII_HERO_CLASSES = [
     relic: { id: 'kh_spriest_eye', icon: '👁️', name: 'Void Prism', desc: 'Every Shadow card played drains +3 HP (stacks per copy!).' },
     aiAction: { kind: 'drain', dmg: 8, heal: 4, label: 'Mind Flay' },
     spireCards: [
-      { id: 'kh_spriest_flay', name: 'Mind Flay', type: 'shadow', cost: 1, icon: '🔮', dmg: 6, upgDmg: 9, weak: 1, isStarter: true, desc: 'Deal {dmg} psychic dmg & apply 1 Weak.' },
+      { id: 'kh_spriest_flay', name: 'Mind Flay', type: 'shadow', cost: 1, icon: '🔮', dmg: 6, upgDmg: 9, weak: 1, doom: 5, upgDoom: 8, isStarter: true, desc: 'Deal {dmg} psychic dmg, 1 Weak & {doom} Doom.' },
       { id: 'kh_spriest_drain', name: 'Shadow Sip', type: 'shadow', cost: 1, icon: '💜', dmg: 5, upgDmg: 8, heal: 4, upgHeal: 6, isStarter: true, desc: 'Deal {dmg} dmg & Drain {heal} HP.' },
       { id: 'kh_spriest_veil', name: 'Shadow Veil', type: 'defense', cost: 1, icon: '🌑', block: 6, upgBlock: 9, isStarter: true, desc: 'Gain {block} shadow Block.' }
     ],
@@ -245,7 +245,7 @@ export const KAWAII_HERO_CLASSES = [
       { id: 'kh_spriest_scream', name: 'Psychic Scream', type: 'shadow', rarity: 'uncommon', cost: 2, icon: '👁️', dmg: 22, upgDmg: 32, vuln: 3, weak: 2, aoe: true, desc: 'Terrify ALL foes: {dmg} AoE dmg, 3 Vuln & 2 Weak!' },
       { id: 'kh_spriest_devour', name: 'Devouring Plague', type: 'shadow', rarity: 'uncommon', cost: 1, icon: '💜', dmg: 16, upgDmg: 24, heal: 14, upgHeal: 20, poison: 8, desc: 'Drain {dmg} dmg, Heal {heal} HP & +8 Shadow Burn!' },
       { id: 'kh_spriest_form', name: 'Voidform Ascension', type: 'power', rarity: 'rare', cost: 1, icon: '🌌', strength: 5, upgStrength: 8, energy: 2, draw: 2, desc: '+{strength} Str, +2 Shared Mana & Draw 2!' },
-      { id: 'kh_spriest_eclipse', name: 'Abyssal Mind-Melt', type: 'shadow', rarity: 'rare', cost: 2, icon: '🔮', dmg: 38, upgDmg: 52, aoe: true, heal: 18, upgHeal: 26, vuln: 2, desc: 'OVERPOWERED! {dmg} AoE dmg ALL foes, +{heal} HP & 2 Vuln!' }
+      { id: 'kh_spriest_eclipse', name: 'Abyssal Mind-Melt', type: 'shadow', rarity: 'rare', cost: 2, icon: '🔮', dmg: 38, upgDmg: 52, aoe: true, heal: 18, upgHeal: 26, vuln: 2, doom: 16, upgDoom: 24, desc: 'OVERPOWERED! {dmg} AoE dmg ALL foes, +{heal} HP, 2 Vuln & {doom} Doom!' }
     ],
     mobaKit: {
       speed: 208, range: 280, aaDmg: 24, aaCd: 0.43,
@@ -312,7 +312,7 @@ export const KAWAII_HERO_CLASSES = [
     spireRewardCards: [
       { id: 'kh_dk_abyss', name: 'Abyssal Obliterate', type: 'shadow', rarity: 'uncommon', cost: 2, icon: '⚔️', dmg: 30, upgDmg: 42, aoe: true, vuln: 2, selfDmg: 3, desc: 'Pay 3 HP: Hit ALL foes for {dmg} dmg & 2 Vuln!' },
       { id: 'kh_dk_pact', name: 'Crimson Bloodlust', type: 'power', rarity: 'uncommon', cost: 0, icon: '🩸', selfDmg: 3, strength: 6, upgStrength: 9, energy: 2, draw: 2, desc: '0 Energy! Pay 3 HP: +{strength} Str, +2 Mana & Draw 2!' },
-      { id: 'kh_dk_reaper', name: 'Runeblade Execution', type: 'shadow', rarity: 'rare', cost: 2, icon: '💀', dmg: 36, upgDmg: 50, heal: 18, upgHeal: 25, desc: 'BRUTAL! Deal {dmg} dmg & lifesteal +{heal} HP!' },
+      { id: 'kh_dk_reaper', name: 'Runeblade Execution', type: 'shadow', rarity: 'rare', cost: 2, icon: '💀', dmg: 36, upgDmg: 50, heal: 18, upgHeal: 25, doom: 14, upgDoom: 22, desc: 'BRUTAL! Deal {dmg} dmg, lifesteal +{heal} HP & inflict {doom} Doom!' },
       { id: 'kh_dk_cataclysm', name: 'Bloodmoon Cataclysm', type: 'shadow', rarity: 'rare', cost: 3, icon: '🌑', dmg: 44, upgDmg: 60, aoe: true, heal: 20, selfDmg: 4, desc: 'Pay 4 HP: {dmg} AoE dmg ALL foes & Heal +20 HP!' }
     ],
     mobaKit: {
@@ -375,12 +375,12 @@ export const KAWAII_HERO_CLASSES = [
     spireCards: [
       { id: 'kh_necro_raise', name: 'Raise Skelly', type: 'skill', cost: 1, icon: '💀', summon: '💀 Skelly', block: 3, upgBlock: 6, isStarter: true, desc: 'Summon 💀 Skelly & +{block} Block.' },
       { id: 'kh_necro_bone', name: 'Bone Shield', type: 'defense', cost: 1, icon: '🦴', block: 7, upgBlock: 10, isStarter: true, desc: 'Gain {block} Bone Block.' },
-      { id: 'kh_necro_bolt', name: 'Necro Dart', type: 'shadow', cost: 1, icon: '💚', dmg: 7, upgDmg: 10, isStarter: true, desc: 'Deal {dmg} necrotic damage.' }
+      { id: 'kh_necro_bolt', name: 'Necro Dart', type: 'shadow', cost: 1, icon: '💀', dmg: 6, upgDmg: 9, doom: 6, upgDoom: 10, isStarter: true, desc: 'Deal {dmg} necrotic dmg & apply {doom} Doom.' }
     ],
     spireRewardCards: [
-      { id: 'kh_necro_pop', name: 'Corpse Detonation', type: 'shadow', rarity: 'uncommon', cost: 2, icon: '💥', dmg: 30, upgDmg: 42, aoe: true, poison: 8, desc: 'Explode necrotic energy for {dmg} AoE dmg & 8 Poison ALL!' },
+      { id: 'kh_necro_pop', name: 'Corpse Detonation', type: 'shadow', rarity: 'uncommon', cost: 2, icon: '💥', dmg: 28, upgDmg: 40, aoe: true, poison: 8, doom: 14, upgDoom: 22, desc: 'Explode necrotic energy: {dmg} AoE dmg, 8 Poison & {doom} Doom ALL!' },
       { id: 'kh_necro_army', name: 'Army of the Dead', type: 'coop', rarity: 'rare', cost: 2, icon: '💀', summon: '💀 Skelly', summonCount: 3, block: 18, upgBlock: 26, desc: 'Summon THREE 💀 Skellies at once & gain +{block} Block!' },
-      { id: 'kh_necro_lich', name: 'Lich Sovereign Decree', type: 'power', rarity: 'rare', cost: 2, icon: '👑', strength: 5, upgStrength: 8, summon: '💀 Bone Titan', heal: 14, desc: 'Summon 💀 Bone Titan, +{strength} Str & +14 HP!' },
+      { id: 'kh_necro_lich', name: 'Lich Sovereign Decree', type: 'power', rarity: 'rare', cost: 2, icon: '👑', strength: 5, upgStrength: 8, summon: '💀 Bone Titan', doom: 20, upgDoom: 30, aoe: true, heal: 14, desc: 'Summon 💀 Bone Titan, +{strength} Str, +14 HP & {doom} Doom ALL!' },
       { id: 'kh_necro_fort', name: 'Cathedral of Bones', type: 'defense', rarity: 'uncommon', cost: 1, icon: '🦴', block: 20, upgBlock: 28, draw: 2, desc: '+{block} Bone Block & Draw 2 cards!' }
     ],
     mobaKit: {

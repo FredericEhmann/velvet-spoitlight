@@ -840,6 +840,7 @@ function buildEnemyInstance(tpl, partySize, trialId, { startOffset = 0, hpJitter
     vuln: 0,
     weak: 0,
     poison: 0,
+    doom: 0,
     intentIdx: Math.abs(Math.floor(startOffset)) % intentList.length,
     intents: intentList.map((it) => ({
       ...it,
@@ -886,7 +887,8 @@ export function enterSpireNode(state, choiceId) {
     const goldWon = 65 + run.floor * 8;
     run.gold += goldWon;
     const owned = new Set(run.relics);
-    const pool = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const unownedPool = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const pool = unownedPool.length ? unownedPool : SPIRE_RELICS;
     let relicAwarded = null;
     if (pool.length) {
       relicAwarded = pool[Math.floor(Math.random() * pool.length)];
@@ -1058,7 +1060,7 @@ export function enterSpireNode(state, choiceId) {
         cardsPlayedThisTurn: 0
       };
       const startDraw =
-        (seatCount >= 2 ? 4 : 5) +
+        5 +
         countRelic(run, 'conductor_baton') +
         countRelic(run, 'chrono_metronome') +
         (sIdx === 0 ? countRelic(run, 'kh_ninja_ring') * 2 : 0) +
@@ -1192,7 +1194,12 @@ export function enterSpireNode(state, choiceId) {
       });
     });
     const ownedRelics = new Set(run.relics);
-    const relicPick = shuffle(SPIRE_RELICS.filter((r) => !ownedRelics.has(r.id)))[0] || null;
+    const unownedRelics = SPIRE_RELICS.filter((r) => !ownedRelics.has(r.id));
+    const relicPool = unownedRelics.length ? unownedRelics : SPIRE_RELICS;
+    const relicPick = shuffle(relicPool)[0] || null;
+    const shopPotions = shuffle(SPIRE_POTIONS)
+      .slice(0, 3)
+      .map((p) => ({ potId: p.id, price: p.id === 'pot_energy' || p.id === 'pot_doom' ? 45 : 35, bought: false }));
     // Track shop card & relic offers for pick-rate telemetry!
     shopCards.forEach((sc) => {
       trackSpireCardEvent(run, { cardId: sc.cardId, upgraded: false }, getRunCardDef(sc.cardId, run), 'offered');
@@ -1200,6 +1207,7 @@ export function enterSpireNode(state, choiceId) {
     if (relicPick) trackSpireRelicEvent(run, relicPick, 'offered', 1);
     run.shopStock = {
       cards: shopCards,
+      potions: shopPotions,
       relic: relicPick ? { relicId: relicPick.id, price: 115, bought: false } : null,
       enchantPrice: 60,
       enchantUsed: false,
@@ -1491,6 +1499,7 @@ export function playSpireCard(state, cardUid, { playedBy = null, seatIdx = null,
   let totalBlockGained = 0;
   let totalHealGained = 0;
   let totalPoisonApplied = 0;
+  let totalDoomApplied = 0;
   let totalStrGained = 0;
 
   // Special Titanos INFINITY SNAP: slices 35% of EVERY living enemy HP!
@@ -1776,6 +1785,17 @@ export function playSpireCard(state, cardUid, { playedBy = null, seatIdx = null,
     notes.push(`☠️ +${totalPsn} Poison`);
   }
 
+  // Slay the Spire 2 Doom stacks (executes enemy at end of turn once Doom >= HP!)
+  const doomAmt = upg && def.upgDoom ? def.upgDoom : def.doom || 0;
+  if (doomAmt > 0) {
+    const targets = def.aoe ? c.enemies.filter((e) => e.hp > 0) : [getLivingTarget(c)].filter(Boolean);
+    targets.forEach((foe) => {
+      foe.doom = (foe.doom || 0) + doomAmt;
+    });
+    totalDoomApplied += doomAmt;
+    notes.push(`💀 +${doomAmt} Doom`);
+  }
+
   // Defect / Thornir / Valen Elemental Lightning & Frost!
   if (def.orb) {
     if (!Array.isArray(c.orbs)) c.orbs = [];
@@ -1858,10 +1878,11 @@ export function playSpireCard(state, cardUid, { playedBy = null, seatIdx = null,
   if (totalBlockGained > 0) animChips.push({ kind: 'block', text: `🛡️ +${totalBlockGained} BLK` });
   if (totalHealGained > 0) animChips.push({ kind: 'heal', text: `💖 +${totalHealGained} HP` });
   if (totalPoisonApplied > 0) animChips.push({ kind: 'poison', text: `☠️ +${totalPoisonApplied} PSN` });
+  if (totalDoomApplied > 0) animChips.push({ kind: 'doom', text: `💀 +${totalDoomApplied} DOOM` });
   if (totalStrGained > 0) animChips.push({ kind: 'power', text: `🔥 +${totalStrGained} STR` });
 
   const targetKind =
-    totalDmgDealt > 0 || totalPoisonApplied > 0 || def.vuln || def.weak
+    totalDmgDealt > 0 || totalPoisonApplied > 0 || totalDoomApplied > 0 || def.vuln || def.weak
       ? (def.aoe ? 'all_enemies' : 'enemy')
       : 'party';
 
@@ -1886,6 +1907,7 @@ export function playSpireCard(state, cardUid, { playedBy = null, seatIdx = null,
     blockGained: totalBlockGained,
     healGained: totalHealGained,
     poisonApplied: totalPoisonApplied,
+    doomApplied: totalDoomApplied,
     strGained: totalStrGained,
     chips: animChips.slice(0, 3),
     staggerIdx: Number(staggerIdx) || 0
@@ -2054,6 +2076,12 @@ export function useSpirePotion(state, potIdx = 0) {
     targetKind = 'enemy';
     chips.push({ kind: 'poison', text: `☠️ +${psnVal} PSN` });
     c.log.unshift(`☠️ Threw Venom Flask (+${psnVal} Poison on ${tgt.name})!`);
+  } else if (potId === 'pot_doom' && tgt) {
+    const doomVal = Math.max(8, 18 + potDelta);
+    tgt.doom = (tgt.doom || 0) + doomVal;
+    targetKind = 'enemy';
+    chips.push({ kind: 'doom', text: `💀 +${doomVal} DOOM` });
+    c.log.unshift(`💀 Threw Doom Vial (+${doomVal} Doom on ${tgt.name} — executes at ≥ HP)!`);
   } else if (potId === 'pot_energy') {
     const hands = ensureCombatHands(run);
     c.partyEnergy = (c.partyEnergy ?? c.energy ?? 0) + 3;
@@ -2338,12 +2366,17 @@ export function endSpireTurn(state, { seatIdx = null, p2IsHumanActive = false, f
     healParty(run, 4 * wolvCount);
   }
 
-  // 1C. Tick Poison on every enemy!
+  // 1C. Tick Poison on every enemy, then check Doom execution!
   c.enemies.forEach((foe) => {
     if (foe.hp > 0 && foe.poison > 0) {
       foe.hp = Math.max(0, foe.hp - foe.poison);
       c.log.unshift(`☠️ ${foe.name} suffers ${foe.poison} Poison damage!`);
       foe.poison = Math.max(0, foe.poison - 1);
+    }
+    if (foe.hp > 0 && (foe.doom || 0) > 0 && foe.doom >= foe.hp) {
+      const doomedHp = foe.hp;
+      foe.hp = 0;
+      c.log.unshift(`💀 DOOM EXECUTED ${foe.name}! (${foe.doom} Doom ≥ ${doomedHp} HP)`);
     }
   });
 
@@ -2510,7 +2543,7 @@ export function endSpireTurn(state, { seatIdx = null, p2IsHumanActive = false, f
     } catch {}
   }
   const perTurnDraw =
-    (hands.length >= 2 ? 4 : 5) +
+    5 +
     countRelic(run, 'kh_coder_coffee') +
     (c.turn === 2 ? countRelic(run, 'kh_time_watch') : 0);
   c.partyEnergy = (c.partyMaxEnergy ?? c.maxEnergy ?? 6) + (c.turn === 2 ? countRelic(run, 'kh_time_watch') : 0);
@@ -2555,8 +2588,9 @@ function handleCombatVictory(state) {
   if (hasRelic(run, 'kh_dict_medal')) {
     run.gold += scaleRelic(run, 'kh_dict_medal', 20 * countRelic(run, 'kh_dict_medal'));
   }
-  // Restock 1 random Potion if belt has space!
-  if (Array.isArray(run.potions) && run.potions.length < 3 && Math.random() < 0.65) {
+  // Unlimited Potion Belt! Drop a fresh Potion after battle wins (always on Elite/Boss, 72% on normal fights)
+  if (!Array.isArray(run.potions)) run.potions = [];
+  if (c.nodeType === 'elite' || c.nodeType === 'boss' || Math.random() < 0.72) {
     run.potions.push(SPIRE_POTIONS[Math.floor(Math.random() * SPIRE_POTIONS.length)].id);
   }
   if (hasRelic(run, 'clean_seal')) {
@@ -2583,11 +2617,12 @@ function handleCombatVictory(state) {
     actHeal = healParty(run, Math.round(run.partyMaxHp * 0.5));
   }
 
-  // Grant Relic on Elite or Act Boss!
+  // Grant Relic on Elite or Act Boss (Unlimited Relics — stacks if all base relics owned!)
   let relicAwarded = null;
   if (c.nodeType === 'elite' || c.nodeType === 'boss') {
     const owned = new Set(run.relics);
-    const pool = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const unowned = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const pool = unowned.length ? unowned : SPIRE_RELICS;
     if (pool.length) {
       relicAwarded = pool[Math.floor(Math.random() * pool.length)];
       run.relics.push(relicAwarded.id);
@@ -2709,6 +2744,18 @@ export function buySpireShopItem(state, itemType, idOrIdx) {
     const seatMember = run.party[ownerSeat];
     return { msg: `Purchased ${getRunCardDef(slot.cardId, run).name} for ${seatMember?.short || `P${ownerSeat + 1}`}!`, run };
   }
+  if (itemType === 'potion') {
+    const slot = (shop.potions || [])[Number(idOrIdx)];
+    if (!slot || slot.bought) return { error: 'Potion sold out.' };
+    if (run.gold < slot.price) return { error: `Need $${slot.price} Run Gold!` };
+    run.gold -= slot.price;
+    slot.bought = true;
+    if (!Array.isArray(run.potions)) run.potions = [];
+    run.potions.push(slot.potId);
+    const pDef = getSpirePotionDef(slot.potId);
+    saveState(state);
+    return { msg: `Bought ${pDef.icon} ${pDef.name} (Unlimited Belt: ${run.potions.length} carried)!`, run };
+  }
   if (itemType === 'relic') {
     if (!shop.relic || shop.relic.bought) return { error: 'Relic sold out.' };
     if (run.gold < shop.relic.price) return { error: `Need $${shop.relic.price} Run Gold!` };
@@ -2802,12 +2849,19 @@ export function resolveSpireEventChoice(state, choiceIdx) {
   }
   if (eff.grantRelic) {
     const owned = new Set(run.relics);
-    const pool = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const unowned = SPIRE_RELICS.filter((r) => !owned.has(r.id));
+    const pool = unowned.length ? unowned : SPIRE_RELICS;
     if (pool.length) {
       const r = pool[Math.floor(Math.random() * pool.length)];
       run.relics.push(r.id);
       parts.push(`Relic: ${r.icon} ${r.name}`);
     }
+  }
+  if (eff.grantPotion) {
+    if (!Array.isArray(run.potions)) run.potions = [];
+    const p = SPIRE_POTIONS[Math.floor(Math.random() * SPIRE_POTIONS.length)];
+    run.potions.push(p.id);
+    parts.push(`Potion: ${p.icon} ${p.name}`);
   }
   if (eff.conscience || eff.heat) {
     run.conscienceNet += eff.conscience || 0;
@@ -2825,10 +2879,29 @@ export function resolveSpireEventChoice(state, choiceIdx) {
     parts.push('⏳ Future Consequence Scheduled!');
   }
 
+  const summary = parts.join(' · ') || 'Choice resolved!';
+  run.activeEvent = {
+    ...ev,
+    resolvedChoice: {
+      idx: choiceIdx,
+      label: choice.label,
+      art: choice.art || 'golden_enchant',
+      anim: choice.anim || 'radiant',
+      summary,
+      parts
+    }
+  };
+  saveState(state);
+  return { ok: true, summary, choice, anim: choice.anim || 'radiant', art: choice.art || 'golden_enchant', parts, run };
+}
+
+export function finishSpireEvent(state) {
+  const run = state.spireRun;
+  if (!run || run.status !== 'event') return { ok: false };
   run.activeEvent = null;
   run.status = 'map';
   saveState(state);
-  return { ok: true, summary: parts.join(' · '), run };
+  return { ok: true, run };
 }
 
 // Instant Sim Node (rebalanced for 3× Enemy HP & Unified Shared Party HP!)

@@ -21,6 +21,7 @@ import {
   endSpireTurn,
   enterSpireNode,
   fillSquadPreset,
+  finishSpireEvent,
   hasAnyPlayableSpireCard,
   leaveSpireShop,
   pickSpireHeroClass,
@@ -106,7 +107,7 @@ import {
   resolveFutureRippleChoice,
   runRedemptionCleanup
 } from './engine/conscienceEngine.js';
-import { renderSpireModal } from './ui/spireViews.js';
+import { bindSpireStatusTooltips, hideSpireStatusTooltip, renderSpireModal } from './ui/spireViews.js';
 import { openBalanceLabOverlay } from './ui/balanceLabViews.js';
 import { renderConscienceHubModal, renderFutureRippleModal } from './ui/conscienceViews.js';
 import {
@@ -252,7 +253,7 @@ import {
   updateCustomAutoTime
 } from './engine/autoTime.js';
 import { renderAutoTimeModal } from './ui/autoTimeViews.js';
-import { bindMgQolToolbar, getMinigameAssists, updateMinigameAssists } from './engine/minigameAssists.js';
+import { bindMgQolToolbar, getMinigameAssists, syncAllGameAudioButtons, updateMinigameAssists } from './engine/minigameAssists.js';
 import {
   getOnlineCoopContext,
   renderActiveOnlineCoopBannerHtml,
@@ -1589,13 +1590,16 @@ function cleanupAllModalRuntimes({ preserveVoice = false, preserveQuiz = false }
   if (!preserveVoice) voice.stop();
 }
 
-function openModal(html, { preserveVoice = false, preserveQuiz = false } = {}) {
+function openModal(html, { preserveVoice = false, preserveQuiz = false, skipAnimation = false } = {}) {
   // Always tear down any active minigame RAF loop, window listeners, or 90ms arena poller before replacing #modal-root!
   cleanupAllModalRuntimes({ preserveVoice, preserveQuiz });
   offlineSyncModalOpen = false;
   const root = document.getElementById('modal-root');
   root.innerHTML = html;
   const card = root.querySelector('.modal-card');
+  if (card && skipAnimation) {
+    card.classList.add('no-modal-in');
+  }
   if (card && !card.querySelector('.petite-modal-close-bar')) {
     const thumbBar = document.createElement('div');
     thumbBar.className = 'petite-modal-close-bar';
@@ -2851,6 +2855,7 @@ function bindSpireCombatControls() {
 }
 
 function closeModal() {
+  hideSpireStatusTooltip();
   unbindSpireCombatControls();
   unbindSpireQol();
   worldLobbyOpen = false;
@@ -4191,11 +4196,27 @@ document.addEventListener('click', (e) => {
     return;
   }
 
-  // Voice TTS Toggle
-  if (target.id === 'btn-voice') {
+  // Voice TTS Toggle (Studio HUD or Any In-Game Menu)
+  if (target.id === 'btn-voice' || target.hasAttribute('data-game-toggle-voices')) {
     const enabled = voice.toggleEnabled();
+    audio.playClick();
+    syncAllGameAudioButtons();
     autoPushBucketIfAllowed(state, 'audio_ui', { playerKey: getActivePlayerKey(state), audioUiPrefs: getAudioUiPrefsSnapshot() });
-    toast(enabled ? '🎙 Character voices enabled' : '🎙 Character voices muted');
+    toast(enabled ? '🔊 Character voices enabled' : '🔇 Character voices muted');
+    return;
+  }
+
+  // Music & Soundtrack Toggle (Any In-Game Menu)
+  if (target.hasAttribute('data-game-toggle-music')) {
+    const nextMusicOn = !Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
+    zimmerOrchestra.setEnabled(nextMusicOn);
+    if (!nextMusicOn && audio.ambienceOn) {
+      audio.toggleAmbience();
+    }
+    audio.playClick();
+    syncAllGameAudioButtons();
+    autoPushBucketIfAllowed(state, 'audio_ui', { playerKey: getActivePlayerKey(state), audioUiPrefs: getAudioUiPrefsSnapshot() });
+    toast(nextMusicOn ? '🎻 Music & Orchestra: ON' : '🎵 Music: OFF');
     return;
   }
 
@@ -6927,10 +6948,73 @@ document.addEventListener('click', (e) => {
   // 🃏 VELVET SPIRE (SLAY THE SPIRE 2 CO-OP · 29 KAWAII HEROES · XBOX/PC/PHONE!)
   // =========================================================================
   const openSpireWithControls = (opts = {}) => {
-    unbindSpireQol();
-    openModal(renderSpireModal(state, { lobbyTab: ui.spireLobbyTab || 'party', pickingSeat: ui.spirePickingSeat || 0, leaderboards: worldPresence.snapshot?.leaderboards || null, ...opts }));
+    hideSpireStatusTooltip();
+    const html = renderSpireModal(state, {
+      lobbyTab: ui.spireLobbyTab || 'party',
+      pickingSeat: ui.spirePickingSeat || 0,
+      leaderboards: worldPresence.snapshot?.leaderboards || null,
+      ...opts
+    });
     const modalRoot = document.getElementById('modal-root');
+    const existingCard =
+      modalRoot && !modalRoot.classList.contains('hidden')
+        ? modalRoot.querySelector('.modal-card')
+        : null;
+    const isAlreadySpireOpen = Boolean(
+      existingCard &&
+        (existingCard.hasAttribute('data-sts2-active-run') || existingCard.classList.contains('sts2-lobby-modal'))
+    );
+
+    if (isAlreadySpireOpen && existingCard) {
+      // Smooth IN-PLACE DOM patch: ZERO modal teardown, ZERO opacity-0 black screen flash!
+      const prevRootScroll = modalRoot.scrollTop;
+      const prevCardScroll = existingCard.scrollTop;
+      unbindSpireQol();
+      const tpl = document.createElement('template');
+      tpl.innerHTML = html.trim();
+      const nextCard = tpl.content.querySelector('.modal-card');
+      if (nextCard) {
+        // Sync attributes cleanly while keeping .no-modal-in so no modalIn blackout replays
+        Array.from(existingCard.attributes).forEach((attr) => {
+          if (attr.name !== 'class' && attr.name !== 'style' && !nextCard.hasAttribute(attr.name)) {
+            existingCard.removeAttribute(attr.name);
+          }
+        });
+        Array.from(nextCard.attributes).forEach((attr) => {
+          if (attr.name !== 'class') existingCard.setAttribute(attr.name, attr.value);
+        });
+        existingCard.className = `${nextCard.className} no-modal-in`;
+        existingCard.innerHTML = nextCard.innerHTML;
+        if (!existingCard.querySelector('.petite-modal-close-bar')) {
+          const thumbBar = document.createElement('div');
+          thumbBar.className = 'petite-modal-close-bar';
+          thumbBar.innerHTML = `
+            <button class="btn btn-ghost btn-sm" data-open-sanctuary>🌸 Sanctuary</button>
+            <button class="btn btn-ghost btn-sm" data-toggle-fullscreen>⛶ Full</button>
+            <button class="btn btn-gold btn-sm" data-close-modal style="min-width:118px;">✕ Close</button>
+          `;
+          existingCard.appendChild(thumbBar);
+        }
+        const vcvCard = existingCard.querySelector('#victory-celebration-video-card');
+        if (vcvCard) {
+          mountVictoryCelebrationVideo(modalRoot, {
+            state,
+            charId: vcvCard.getAttribute('data-vcv-char') || null,
+            gameTitle: vcvCard.getAttribute('data-vcv-game') || 'Velvet Spire'
+          });
+        }
+        modalRoot.scrollTop = prevRootScroll;
+        existingCard.scrollTop = prevCardScroll;
+      } else {
+        openModal(html, { preserveVoice: true, skipAnimation: true });
+      }
+    } else {
+      unbindSpireQol();
+      openModal(html, { preserveVoice: true });
+    }
+
     if (modalRoot && (modalRoot.querySelector('[data-sts2-active-run]') || modalRoot.querySelector('.sts2-lobby-modal'))) {
+      bindSpireStatusTooltips(modalRoot);
       const hasRun = Boolean(state.spireRun);
       spireQolUnbind = bindMgQolToolbar(modalRoot, {
         gameId: 'velvet_spire',
@@ -7448,16 +7532,57 @@ document.addEventListener('click', (e) => {
     return;
   }
 
+  if (target.hasAttribute('data-spire-toggle-voices')) {
+    const enabledNow = voice.toggleEnabled();
+    audio.playClick();
+    syncAllGameAudioButtons();
+    autoPushBucketIfAllowed(state, 'audio_ui', { playerKey: getActivePlayerKey(state), audioUiPrefs: getAudioUiPrefsSnapshot() });
+    toast(enabledNow ? '🔊 Character Voices: ON' : '🔇 Character Voices: OFF');
+    return;
+  }
+
+  if (target.hasAttribute('data-spire-toggle-music')) {
+    const nextMusicOn = !Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
+    zimmerOrchestra.setEnabled(nextMusicOn);
+    if (!nextMusicOn && audio.ambienceOn) {
+      audio.toggleAmbience();
+    }
+    audio.playClick();
+    syncAllGameAudioButtons();
+    autoPushBucketIfAllowed(state, 'audio_ui', { playerKey: getActivePlayerKey(state), audioUiPrefs: getAudioUiPrefsSnapshot() });
+    toast(nextMusicOn ? '🎻 Music & Orchestra: ON' : '🎵 Music: OFF');
+    return;
+  }
+
   const spireEvChoice = target.getAttribute('data-spire-event-choice');
   if (spireEvChoice !== null && spireEvChoice !== undefined) {
     const res = resolveSpireEventChoice(state, Number(spireEvChoice));
     if (res.ok) {
-      audio.playSpireFoley('virtue');
+      const anim = res.anim || 'radiant';
+      audio.playSpireFoley(anim === 'crimson' || anim === 'shadow' ? 'shadow' : 'virtue');
+      if (anim === 'gold' || anim === 'radiant') {
+        burstGoldConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 22);
+      } else if (anim === 'crimson') {
+        burstThemedParticles('crimson', window.innerWidth * 0.5, window.innerHeight * 0.38, 18);
+      } else if (anim === 'emerald') {
+        burstThemedParticles('emerald', window.innerWidth * 0.5, window.innerHeight * 0.38, 18);
+      } else {
+        burstThemedParticles('violet', window.innerWidth * 0.5, window.innerHeight * 0.38, 18);
+      }
       toast(`❓ ${res.summary || 'Choice resolved!'}`);
       syncCoopPush('Resolved Spire Event');
-      renderView();
+      renderHud();
       openSpireWithControls();
     }
+    return;
+  }
+
+  if (target.hasAttribute('data-spire-finish-event')) {
+    audio.playClick();
+    finishSpireEvent(state);
+    syncCoopPush('Continued to Spire Act Map');
+    renderHud();
+    openSpireWithControls();
     return;
   }
 

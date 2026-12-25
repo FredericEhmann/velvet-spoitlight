@@ -39,6 +39,7 @@ import {
   summonCreature
 } from '../engine/creatureCrushEngine.js';
 import { audio } from '../engine/audio.js';
+import { renderGameAudioToggleButtonsHtml } from '../engine/minigameAssists.js';
 import { gamepad } from '../engine/gamepad.js';
 import { createAllyHypeSession, announceOpponentReaction, showAllyFlirtToast } from '../engine/allyHypeAnnouncer.js';
 import { renderTopComboMmrSidebarHtml } from './topComboMmrPanel.js';
@@ -452,7 +453,8 @@ export function mountCreatureCrushDcg(root, opts = {}) {
               Offizielle Schlachtplan-Regeln: <strong>Exakte Startwürfel-Summen</strong>, <strong>A/B/C-Zonen</strong>, <strong>Falle / Hölle / Munter / Nachtragend</strong>, <strong>Deck-Editor</strong>, <strong>7-aus-4 Arena-Draft</strong> &amp; <strong>Story-Roguelike</strong> in 1v1 &amp; 2v2!
             </p>
           </div>
-          <div class="row" style="gap:6px;">
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            ${renderGameAudioToggleButtonsHtml({ size: 'sm' })}
             <button type="button" class="btn btn-primary btn-sm" data-cc-open-editor>🛠️ Deck Editor (177 Karten)</button>
             <button type="button" class="btn btn-ghost btn-sm" data-cc-exit>✕ Exit</button>
           </div>
@@ -842,8 +844,9 @@ export function mountCreatureCrushDcg(root, opts = {}) {
             <span class="tag tag-emerald">💙 Dein Team · Übrig: <strong>${pLeft}</strong> (Lager ${m.player.lager.length + m.player.lager2.length} · Hölle ${m.player.hell.length})</span>
             <button type="button" class="btn btn-ghost btn-xs" data-cc-show-hell="player">🔥 Deine Hölle (${m.player.hell.length})</button>
           </div>
-          <div class="row" style="gap:5px;">
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
             <span class="tag tag-gold">Runde ${m.turn} · ${isKampf ? '⚔️ KAMPFPHASE' : '🏃 TAKTIKPHASE'}</span>
+            ${renderGameAudioToggleButtonsHtml({ size: 'xs' })}
             <button type="button" class="btn btn-ghost btn-xs" data-cc-back-lobby>🏛️ Menü</button>
             <button type="button" class="btn btn-ghost btn-xs" data-cc-exit>✕</button>
           </div>

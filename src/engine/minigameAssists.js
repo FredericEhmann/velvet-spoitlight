@@ -12,6 +12,8 @@
 //   • 🎯 Practice Mode (Warm-Up with Zero Stakes / Zero MMR Loss)
 
 import { audio } from './audio.js';
+import { voice } from './voice.js';
+import { zimmerOrchestra } from './zimmerOrchestra.js';
 import { gamepad } from './gamepad.js';
 import { enterFullscreen, syncFullscreenButtons, toggleFullscreen } from './fullscreen.js';
 import {
@@ -123,6 +125,52 @@ export function safeFrameDt(ts, lastTs, maxDt = 0.045) {
   return Math.min(maxDt, raw);
 }
 
+export function syncAllGameAudioButtons() {
+  if (typeof document === 'undefined') return;
+  const voicesOn = Boolean(voice.enabled);
+  const musicOn = Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
+
+  document.querySelectorAll('[data-game-toggle-voices], [data-xbox-menu-toggle-voices], [data-spire-toggle-voices]').forEach((btn) => {
+    const compact = btn.hasAttribute('data-spire-toggle-voices');
+    btn.textContent = compact
+      ? (voicesOn ? '🔊 Voices' : '🔇 Voices')
+      : (voicesOn ? '🔊 Voices: ON' : '🔇 Voices: OFF');
+    btn.classList.toggle('btn-gold', voicesOn);
+    btn.classList.toggle('btn-ghost', !voicesOn);
+  });
+
+  document.querySelectorAll('[data-game-toggle-music], [data-xbox-menu-toggle-music], [data-spire-toggle-music]').forEach((btn) => {
+    const compact = btn.hasAttribute('data-spire-toggle-music');
+    btn.textContent = compact
+      ? (musicOn ? '🎻 Music' : '🎵 Off')
+      : (musicOn ? '🎻 Music: ON' : '🎵 Music: OFF');
+    btn.classList.toggle('btn-gold', musicOn);
+    btn.classList.toggle('btn-ghost', !musicOn);
+  });
+
+  const vBtn = document.getElementById('btn-voice');
+  if (vBtn) vBtn.textContent = voicesOn ? '🎙 Voice On' : '🔇 Voice Off';
+
+  const zBtn = document.getElementById('btn-zimmer-ost');
+  if (zBtn) {
+    zBtn.textContent = zimmerOrchestra.getButtonLabel();
+    zBtn.classList.toggle('is-ost-off', !zimmerOrchestra.enabled);
+  }
+
+  const ambBtn = document.getElementById('btn-ambience');
+  if (ambBtn) ambBtn.textContent = audio.ambienceOn ? '🎷 Lounge On' : '🎷 Lounge Off';
+}
+
+export function renderGameAudioToggleButtonsHtml({ size = 'xs' } = {}) {
+  const voicesOn = Boolean(voice.enabled);
+  const musicOn = Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
+  const sz = size === 'sm' ? 'btn-sm' : 'btn-xs';
+  return `
+    <button type="button" class="btn ${voicesOn ? 'btn-gold' : 'btn-ghost'} ${sz}" data-game-toggle-voices title="Turn Character Voices ON / OFF">${voicesOn ? '🔊 Voices: ON' : '🔇 Voices: OFF'}</button>
+    <button type="button" class="btn ${musicOn ? 'btn-gold' : 'btn-ghost'} ${sz}" data-game-toggle-music title="Turn Game Music & Orchestra ON / OFF">${musicOn ? '🎻 Music: ON' : '🎵 Music: OFF'}</button>
+  `;
+}
+
 // =========================================================================
 // REUSABLE COMPACT QoL TOOLBAR + INLINE ASSISTS DRAWER FOR ANY MINIGAME!
 // =========================================================================
@@ -196,6 +244,8 @@ export function renderMgQolToolbarHtml({ showPause = true, showRestart = true, s
           <button type="button" class="btn ${a.metronome ? 'btn-gold' : 'btn-ghost'} btn-xs" data-mg-qol-toggle="metronome">🥁 Beat Tick: ${a.metronome ? 'ON' : 'OFF'}</button>
           <button type="button" class="btn ${a.colorblindSymbols ? 'btn-gold' : 'btn-ghost'} btn-xs" data-mg-qol-toggle="colorblindSymbols">👁️ High-Contrast Symbols: ${a.colorblindSymbols ? 'ON' : 'OFF'}</button>
           <button type="button" class="btn ${a.reducedShake ? 'btn-gold' : 'btn-ghost'} btn-xs" data-mg-qol-toggle="reducedShake">🧘 Calm Camera: ${a.reducedShake ? 'ON' : 'OFF'}</button>
+          <span style="opacity:0.35;">|</span>
+          ${renderGameAudioToggleButtonsHtml({ size: 'xs' })}
         </div>
       </div>
     </div>
@@ -628,6 +678,14 @@ export function bindMgQolToolbar(
           : ''}
 
         <div class="stack" style="gap:6px;padding:8px 10px;border-radius:12px;background:rgba(15,6,26,0.75);border:1px solid rgba(255,255,255,0.12);">
+          <div class="dim" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;text-align:center;">Audio (Voices &amp; Music)</div>
+          <div class="row" style="gap:6px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="btn ${voice.enabled ? 'btn-gold' : 'btn-ghost'} xbox-menu-chip" data-xbox-menu-toggle-voices style="flex:1;min-width:130px;">${voice.enabled ? '🔊 Voices: ON' : '🔇 Voices: OFF'}</button>
+            <button type="button" class="btn ${zimmerOrchestra.enabled || audio.ambienceOn ? 'btn-gold' : 'btn-ghost'} xbox-menu-chip" data-xbox-menu-toggle-music style="flex:1;min-width:130px;">${zimmerOrchestra.enabled || audio.ambienceOn ? '🎻 Music: ON' : '🎵 Music: OFF'}</button>
+          </div>
+        </div>
+
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:12px;background:rgba(15,6,26,0.75);border:1px solid rgba(255,255,255,0.12);">
           <div class="dim" style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.06em;text-align:center;">Speed &amp; Comfort Assists</div>
           <div class="row" style="gap:5px;flex-wrap:wrap;justify-content:center;">
             <button type="button" class="btn ${a.speedPreset === 'relaxed' ? 'btn-gold' : 'btn-ghost'} xbox-menu-chip" data-mg-qol-speed="relaxed">🐢 0.78×</button>
@@ -856,6 +914,26 @@ export function bindMgQolToolbar(
       closeStartMenu({ resume: false });
       audio.playSpark();
       if (typeof onRestart === 'function') onRestart();
+      return;
+    }
+    if (e.target.closest('[data-xbox-menu-toggle-voices]')) {
+      e.stopPropagation();
+      voice.toggleEnabled();
+      audio.playClick();
+      syncAllGameAudioButtons();
+      if (startMenuOpen) renderStartMenuBody();
+      return;
+    }
+    if (e.target.closest('[data-xbox-menu-toggle-music]')) {
+      e.stopPropagation();
+      const nextMusicOn = !Boolean(zimmerOrchestra.enabled || audio.ambienceOn);
+      zimmerOrchestra.setEnabled(nextMusicOn);
+      if (!nextMusicOn && audio.ambienceOn) {
+        audio.toggleAmbience();
+      }
+      audio.playClick();
+      syncAllGameAudioButtons();
+      if (startMenuOpen) renderStartMenuBody();
       return;
     }
     if (e.target.closest('[data-xbox-menu-fs]')) {
