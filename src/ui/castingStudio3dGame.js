@@ -906,15 +906,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   function getActorCloseupTargetY(act) {
     if (!act) return 1.58;
     const p = act.pose;
+    const hRatio = (act.profile?.heightScale || 0.97) / 0.97;
     if (p === 'table_back' || p === 'table_front' || p === 'table_side') return 0.72;
-    if (p === 'table_lean') return 0.96;
-    if (p === 'bend_over') return 1.06;
+    if (p === 'table_lean') return 0.96 * hRatio;
+    if (p === 'bend_over') return 1.06 * hRatio;
     if (p === 'couch_recline') return 0.78;
-    if (p === 'stool_pose') return 1.34;
+    if (p === 'stool_pose') return 1.34 * hRatio;
     if (p === 'seated' || p === 'couch_lounge' || p === 'diva_lounge') return 1.14;
     if (p === 'crawl') return 0.68;
-    if (p === 'kneel' || p === 'kneel_hands_head') return 1.06;
-    return 1.58;
+    if (p === 'kneel' || p === 'kneel_hands_head') return 1.06 * hRatio;
+    return 1.56 * hRatio;
   }
 
   function applyActorPose(act, pid, { silent = false } = {}) {
@@ -3123,8 +3124,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
             r.hairSideLV -= impact * 1.2;
             r.hairSideRV += impact * 1.2;
             r.skirtPitchV -= impact * 1.8;
+            if (impact > 1.4) {
+              const onHardwoodLand = !(Math.abs(a.x) < 2.25 && a.z > -1.35 && a.z < 1.95);
+              if (audio.playHeelClick) {
+                audio.playHeelClick({
+                  hardwood: onHardwoodLand,
+                  pitch: (a.profile?.isFemale ? 1.02 : 0.74),
+                  volume: clamp(0.16 + impact * 0.04, 0.16, 0.34)
+                });
+              } else {
+                audio.playClick();
+              }
+            }
             if (impact > 2.2) {
-              audio.playClick();
               if (a.z < -1.55 && Math.abs(a.x) < 1.85) {
                 a.pose = 'seated';
                 a.arrivedPose = 'seated';
@@ -3269,8 +3281,18 @@ export function mountCastingStudio3dGame(container, opts = {}) {
               a.z = clamp(a.z + (ldz / lHoriz) * step, -2.15, 2.35);
               a.targetX = a.x;
               a.targetZ = a.z;
+              const prevStepL = Math.floor((a.walkPhase || 0) / Math.PI);
               a.walkPhase += dt * (a.pose === 'crawl' ? 7.6 : 9.8);
               a.speedRatio = Math.min(1, a.speedRatio + dt * 6.5);
+              const nextStepL = Math.floor(a.walkPhase / Math.PI);
+              if (nextStepL !== prevStepL && a.pose !== 'crawl' && a.pose !== 'kneel' && a.y < 0.06 && audio.playHeelClick) {
+                const onHardwood = !(Math.abs(a.x) < 2.25 && a.z > -1.35 && a.z < 1.95);
+                audio.playHeelClick({
+                  hardwood: onHardwood,
+                  pitch: (a.profile?.isFemale ? 1.02 : 0.72),
+                  volume: clamp(0.16 + a.speedRatio * 0.12, 0.14, 0.28)
+                });
+              }
             }
           }
         }
@@ -3285,8 +3307,18 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           a.z += (dz / dist) * step;
           const moveYaw = Math.atan2(dx, dz);
           a.yaw = normAngle(a.yaw + normAngle(moveYaw - a.yaw) * Math.min(1, dt * 10));
+          const prevStepW = Math.floor((a.walkPhase || 0) / Math.PI);
           a.walkPhase += dt * (a.pose === 'crawl' ? 7.5 : 9.5);
           a.speedRatio = Math.min(1, a.speedRatio + dt * 6);
+          const nextStepW = Math.floor(a.walkPhase / Math.PI);
+          if (nextStepW !== prevStepW && a.pose !== 'crawl' && a.pose !== 'kneel' && a.y < 0.06 && audio.playHeelClick) {
+            const onHardwood = !(Math.abs(a.x) < 2.25 && a.z > -1.35 && a.z < 1.95);
+            audio.playHeelClick({
+              hardwood: onHardwood,
+              pitch: (a.profile?.isFemale ? 1.02 : 0.72),
+              volume: clamp(0.16 + a.speedRatio * 0.12, 0.14, 0.28)
+            });
+          }
         } else if (!leashPulling) {
           a.x = a.targetX;
           a.z = a.targetZ;

@@ -222,35 +222,53 @@ const VERT_SRC = `
       // Real downward gravity droop (pulls hair/skirts naturally toward world floor when bending/reclining/ragdolling!)
       wp.y -= uSoftFlex.y * bendW;
 
-      // REALISTIC SURFACE-COLLISION BENDING (Hair & Cloth bend cleanly OVER Clothes, Bust, Shoulders, Table, Couch & Floor!)
-      if (uStudioSurf.w > 0.5 && flexT > 0.04) {
-        // A1. Full vertical Torso / Shoulder / Waist capsule shield (keeps back & side hair 100% outside clothes!)
-        if (mode < 1.5 && uBodyCol.w > 0.01) {
-          float capY = clamp(wp.y, uBodyCol.y - 0.34, uBodyCol.y + 0.13);
+      // REALISTIC C2-SMOOTH MONOTONIC SURFACE-COLLISION BENDING (Hair & Cloth glide smoothly OVER Clothes, Bust, Shoulders, Table, Couch & Floor — ZERO V-kinks, ZERO waist flare!)
+      if (uStudioSurf.w > 0.5) {
+        float colMask = smoothstep(0.03, 0.22, flexT);
+        // A1. Full vertical Torso / Shoulder / Waist capsule shield (pure radial C2 glide — keeps back hair behind spine & side hair neatly beside shoulders!)
+        if (mode < 1.5 && uBodyCol.w > 0.01 && colMask > 0.001) {
+          float capY = clamp(wp.y, uBodyCol.y - 0.34, uBodyCol.y + 0.12);
           vec3 fromCap = wp.xyz - vec3(uBodyCol.x, capY, uBodyCol.z);
-          vec3 ellip = vec3(fromCap.x * 0.72, fromCap.y * 0.92, fromCap.z * 0.96);
+          vec3 ellip = vec3(fromCap.x * 0.80, fromCap.y * 0.96, fromCap.z * 0.96);
           float dBody = length(ellip);
-          if (dBody < uBodyCol.w && dBody > 0.001) {
-            vec3 pushDir = normalize(vec3(ellip.x * 1.15, ellip.y * 0.45 + 0.02, ellip.z * 1.10));
-            float pushOut = (uBodyCol.w - dBody) * 1.16;
+          float rIn = uBodyCol.w;
+          float rOut = rIn * 1.16;
+          if (dBody < rOut && dBody > 0.001) {
+            float tB = clamp((rOut - dBody) / max(0.001, rOut - rIn), 0.0, 1.0);
+            float smB = tB * tB * (3.0 - 2.0 * tB);
+            float targetD = mix(dBody, rIn + (rOut - rIn) * 0.06, smB);
+            float pushOut = max(0.0, targetD - dBody) * colMask;
+            vec3 pushDir = normalize(vec3(ellip.x, ellip.y * 0.12, ellip.z));
             wp.xyz += pushDir * pushOut;
-            wNorm = normalize(mix(wNorm, pushDir, 0.45));
+            wNorm = normalize(mix(wNorm, pushDir, 0.30 * smB * colMask));
           }
         }
-        // A2. Dedicated Clothed Bust & Upper-Chest Front Shield (guarantees front/wind hair NEVER disappears under the dress!)
-        if (mode < 1.5 && uBustCol.w > 0.01) {
+        // A2. Dedicated Front Clothed Bust Shield (yaw-invariant chestFwd gate so back/waist hair NEVER flares forward at ANY facing angle!)
+        if (mode < 1.5 && uBustCol.w > 0.01 && colMask > 0.001) {
           vec3 fromBust = wp.xyz - uBustCol.xyz;
-          vec3 bEllip = vec3(fromBust.x * 0.76, fromBust.y * 0.96, fromBust.z * 0.86);
-          float dBust = length(bEllip);
-          if (dBust < uBustCol.w && dBust > 0.001) {
-            vec3 bDir = normalize(vec3(bEllip.x * 0.95, bEllip.y * 0.35 + 0.02, bEllip.z * 1.35 + 0.18));
-            float bPush = (uBustCol.w - dBust) * 1.24;
-            wp.xyz += bDir * bPush;
-            wNorm = normalize(mix(wNorm, bDir, 0.50));
+          vec3 rawFwd = vec3(uBustCol.x - uBodyCol.x, 0.0, uBustCol.z - uBodyCol.z);
+          float rawFwdLen = length(rawFwd);
+          vec3 chestFwd = rawFwdLen > 0.001 ? (rawFwd / rawFwdLen) : vec3(0.0, 0.0, 1.0);
+          float fwdDist = dot(fromBust, chestFwd);
+          float frontGate = smoothstep(0.0, 0.065, fwdDist) * smoothstep(-0.14, 0.02, fromBust.y);
+          if (frontGate > 0.001) {
+            vec3 bEllip = vec3(fromBust.x * 0.88, fromBust.y * 0.98, fromBust.z * 0.88);
+            float dBust = length(bEllip);
+            float bIn = uBustCol.w;
+            float bOut = bIn * 1.18;
+            if (dBust < bOut && dBust > 0.001) {
+              float tU = clamp((bOut - dBust) / max(0.001, bOut - bIn), 0.0, 1.0);
+              float smU = tU * tU * (3.0 - 2.0 * tU);
+              float targetB = mix(dBust, bIn + (bOut - bIn) * 0.05, smU);
+              float bPush = max(0.0, targetB - dBust) * colMask * frontGate;
+              vec3 bDir = normalize(bEllip + chestFwd * 0.05);
+              wp.xyz += bDir * bPush;
+              wNorm = normalize(mix(wNorm, bDir, 0.30 * smU * colMask * frontGate));
+            }
           }
         }
         // B. Luxury Marble Studio Table (|x| < 1.12, z in [-1.32, -0.32], topY = uStudioSurf.y)
-        if (abs(wp.x) < 1.12 && wp.z > -1.32 && wp.z < -0.32 && wp.y > 0.16 && wp.y < uStudioSurf.y + 0.022) {
+        if (colMask > 0.001 && abs(wp.x) < 1.12 && wp.z > -1.32 && wp.z < -0.32 && wp.y > 0.16 && wp.y < uStudioSurf.y + 0.022) {
           float penT = (uStudioSurf.y + 0.020) - wp.y;
           vec2 spreadT = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.4 + 0.02, windVec.z + (wp.z - uBodyCol.z) * 1.4 + 0.05));
           wp.xz += spreadT * (penT * 0.90);
@@ -258,7 +276,7 @@ const VERT_SRC = `
           wNorm = normalize(mix(wNorm, vec3(0.0, 1.0, 0.0), clamp(penT * 5.0, 0.0, 0.65)));
         }
         // C. Plush Velvet Casting Couch Seat & Backrest (|x| < 1.86, z in [-2.78, -1.66])
-        if (abs(wp.x) < 1.86 && wp.z > -2.78 && wp.z < -1.66) {
+        if (colMask > 0.001 && abs(wp.x) < 1.86 && wp.z > -2.78 && wp.z < -1.66) {
           if (wp.y > 0.22 && wp.y < uStudioSurf.z + 0.022) {
             float penC = (uStudioSurf.z + 0.020) - wp.y;
             vec2 spreadC = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.3 + 0.02, windVec.z + 0.35));
@@ -275,7 +293,7 @@ const VERT_SRC = `
           }
         }
         // D. Studio Hardwood Floor & Carpet Rug (y = uStudioSurf.x)
-        if (wp.y < uStudioSurf.x + 0.018) {
+        if (colMask > 0.001 && wp.y < uStudioSurf.x + 0.018) {
           float penF = (uStudioSurf.x + 0.018) - wp.y;
           vec2 spreadF = normalize(vec2(windVec.x + (wp.x - uBodyCol.x) * 1.25 + 0.03, windVec.z + (wp.z - uBodyCol.z) * 1.25 + 0.03));
           wp.xz += spreadF * (penF * 0.94);

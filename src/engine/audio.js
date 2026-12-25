@@ -1966,6 +1966,81 @@ class VelvetAudio {
     }
   }
 
+  // Crisp realistic stiletto high-heel walking click-clack (hardwood studio floor vs warmer velvet carpet rug!)
+  playHeelClick({ hardwood = true, pitch = 1.0, volume = 0.22 } = {}) {
+    if (this.muted) return;
+    this.init();
+    if (!this.ctx || this.activeVoices >= this.maxVoices) return;
+    const now = this.ctx.currentTime;
+    const jit = Math.max(0.6, Math.min(1.5, pitch)) * (0.95 + Math.random() * 0.10);
+    const vol = Math.max(0.04, Math.min(0.40, volume));
+
+    // 1. Primary sharp stiletto heel-tip strike (hardwood resonance + crisp acrylic tap)
+    const tapOsc = this.ctx.createOscillator();
+    const tapGain = this.ctx.createGain();
+    tapOsc.type = 'triangle';
+    tapOsc.frequency.setValueAtTime((hardwood ? 2150 : 1120) * jit, now);
+    tapOsc.frequency.exponentialRampToValueAtTime((hardwood ? 740 : 410) * jit, now + 0.024);
+    tapGain.gain.setValueAtTime(0.0008, now);
+    tapGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.65 : 0.42), now + 0.002);
+    tapGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+    tapOsc.connect(tapGain);
+    tapGain.connect(this.masterGain);
+    this.activeVoices += 1;
+    tapOsc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+      try { tapOsc.disconnect(); tapGain.disconnect(); } catch {}
+    };
+    tapOsc.start(now);
+    tapOsc.stop(now + 0.036);
+
+    const nBuf = this._getNoiseBuffer();
+    if (nBuf) {
+      // Crisp high-frequency stiletto heel-tip clack transient
+      const hSrc = this.ctx.createBufferSource();
+      hSrc.buffer = nBuf;
+      const hBp = this.ctx.createBiquadFilter();
+      hBp.type = 'bandpass';
+      hBp.frequency.setValueAtTime((hardwood ? 3650 : 1750) * jit, now);
+      hBp.Q.value = hardwood ? 3.2 : 2.0;
+      const hGain = this.ctx.createGain();
+      hGain.gain.setValueAtTime(0.0008, now);
+      hGain.gain.linearRampToValueAtTime(vol * (hardwood ? 1.15 : 0.68), now + 0.0018);
+      hGain.gain.exponentialRampToValueAtTime(0.0008, now + (hardwood ? 0.036 : 0.044));
+      hSrc.connect(hBp);
+      hBp.connect(hGain);
+      hGain.connect(this.masterGain);
+      this.activeVoices += 1;
+      hSrc.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        try { hSrc.disconnect(); hBp.disconnect(); hGain.disconnect(); } catch {}
+      };
+      hSrc.start(now, Math.random() * 0.4, 0.055);
+
+      // 2. Subtle secondary forefoot sole roll ("clack-tap") 52ms after heel strike!
+      const t2 = now + 0.052;
+      const sSrc = this.ctx.createBufferSource();
+      sSrc.buffer = nBuf;
+      const sBp = this.ctx.createBiquadFilter();
+      sBp.type = 'bandpass';
+      sBp.frequency.setValueAtTime((hardwood ? 1580 : 880) * jit, t2);
+      sBp.Q.value = 1.9;
+      const sGain = this.ctx.createGain();
+      sGain.gain.setValueAtTime(0.0008, t2);
+      sGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.42 : 0.30), t2 + 0.003);
+      sGain.gain.exponentialRampToValueAtTime(0.0008, t2 + 0.042);
+      sSrc.connect(sBp);
+      sBp.connect(sGain);
+      sGain.connect(this.masterGain);
+      this.activeVoices += 1;
+      sSrc.onended = () => {
+        this.activeVoices = Math.max(0, this.activeVoices - 1);
+        try { sSrc.disconnect(); sBp.disconnect(); sGain.disconnect(); } catch {}
+      };
+      sSrc.start(t2, Math.random() * 0.4, 0.06);
+    }
+  }
+
   shutdown() {
     this.ambienceOn = false;
     this.stopSequence();
