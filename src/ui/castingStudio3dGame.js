@@ -86,6 +86,30 @@ function makeEmptyDragPose() {
   };
 }
 
+function makeEmptyRagdoll() {
+  return {
+    vx: 0, vz: 0, yawV: 0,
+    rootPitch: 0, rootPitchV: 0,
+    rootRoll: 0, rootRollV: 0,
+    torsoPitch: 0, torsoPitchV: 0,
+    torsoYaw: 0, torsoYawV: 0,
+    torsoRoll: 0, torsoRollV: 0,
+    headPitch: 0, headPitchV: 0,
+    headYaw: 0, headYawV: 0,
+    headRoll: 0, headRollV: 0,
+    armLPitch: 0, armLPitchV: 0,
+    armLRoll: 0, armLRollV: 0,
+    elbowL: 0, elbowLV: 0,
+    armRPitch: 0, armRPitchV: 0,
+    armRRoll: 0, armRRollV: 0,
+    elbowR: 0, elbowRV: 0,
+    legLPitch: 0, legLPitchV: 0,
+    legRPitch: 0, legRPitchV: 0,
+    kneeL: 0, kneeLV: 0,
+    kneeR: 0, kneeRV: 0
+  };
+}
+
 const STUDIO_SPOTS = [
   { id: 'couch_l', icon: '🛋️', label: 'Couch Left', x: -1.12, z: -2.02, yaw: 0.08, pose: 'seated' },
   { id: 'couch_c', icon: '🛋️', label: 'Couch Center', x: 0.0, z: -2.02, yaw: 0.0, pose: 'couch_lounge' },
@@ -99,6 +123,7 @@ const STUDIO_SPOTS = [
 const STUDIO_POSES = [
   { id: 'standing', icon: '🧍', label: 'Stand' },
   { id: 'kneel', icon: '🧎', label: 'Kneel' },
+  { id: 'crawl', icon: '🐾', label: 'Crawl' },
   { id: 'seated', icon: '🛋️', label: 'Sit' },
   { id: 'couch_lounge', icon: '🥂', label: 'Lounge' },
   { id: 'spotlight', icon: '🌟', label: 'Runway' },
@@ -113,10 +138,10 @@ const STUDIO_POSES = [
 ];
 
 const CAMERA_PRESETS = {
-  wide: { yaw: 0.0, pitch: 0.21, dist: 4.85, targetX: 0.0, targetY: 1.12, targetZ: -0.95 },
+  wide: { yaw: 0.0, pitch: 0.22, dist: 5.25, targetX: 0.0, targetY: 0.98, targetZ: -0.45 },
   couch: { yaw: 0.06, pitch: 0.14, dist: 3.35, targetX: 0.0, targetY: 1.04, targetZ: -1.95 },
-  closeup: { yaw: 0.06, pitch: 0.05, dist: 1.28, targetX: 0.0, targetY: 1.50, targetZ: 0.0, followActive: true },
-  angle: { yaw: 0.56, pitch: 0.20, dist: 4.65, targetX: 0.0, targetY: 1.12, targetZ: -1.05 }
+  closeup: { yaw: 0.06, pitch: 0.05, dist: 1.24, targetX: 0.0, targetY: 1.50, targetZ: 0.0, followActive: true },
+  angle: { yaw: 0.56, pitch: 0.20, dist: 4.55, targetX: 0.0, targetY: 0.96, targetZ: -0.45 }
 };
 
 const STUDIO_LIGHTING_MODES = {
@@ -182,21 +207,22 @@ const STUDIO_LIGHTING_MODES = {
   }
 };
 
-// 16 Interactive 3D Touch & Pose Handles!
+// 18 Interactive 3D Ragdoll, Touch & Collar Leash Handles!
 const HANDLE_LABELS = {
-  head: '👑 Crown / Head',
+  collar: '⛓️ Collar / Pull Leash!',
+  head: '👑 Crown / Head (Ragdoll)',
   chin: '✨ Chin / Gaze',
   neck: '💎 Neck / Tilt',
-  chest: '💃 Upper Posture',
-  waist: '🧍 Waist (Move / Lift!)',
-  hipL: '⏳ Left Hip Sway',
-  hipR: '⏳ Right Hip Sway',
+  chest: '💃 Upper Torso',
+  waist: '🧍 Waist (Drag / Lift!)',
+  hipL: '⏳ Left Hip',
+  hipR: '⏳ Right Hip',
   shoulderL: '💪 L-Shoulder',
   shoulderR: '💪 R-Shoulder',
   elbowL: '🦾 L-Elbow',
   elbowR: '🦾 R-Elbow',
-  handL: '🖐️ L-Hand',
-  handR: '🖐️ R-Hand',
+  handL: '🖐️ L-Hand (Pull Arm!)',
+  handR: '🖐️ R-Hand (Pull Arm!)',
   kneeL: '🦵 L-Knee',
   kneeR: '🦵 R-Knee',
   footL: '👠 L-Foot / Leg',
@@ -204,7 +230,7 @@ const HANDLE_LABELS = {
 };
 
 const HANDLE_KEYS = [
-  'head', 'chin', 'neck', 'chest', 'handL', 'handR', 'elbowL', 'elbowR',
+  'collar', 'head', 'chin', 'neck', 'chest', 'handL', 'handR', 'elbowL', 'elbowR',
   'shoulderL', 'shoulderR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'footL', 'footR', 'waist'
 ];
 
@@ -340,6 +366,29 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', lang = 'en')
     if (pid === 'energetic_bubbly') return `Wheee!! Gravity check passed—let's do a dramatic jump take next!`;
     if (pid === 'playful_tease' && canFlirt) return `Whoa, lifting me off my feet already, Director? Careful, I might enjoy that!`;
     return `Whoa! Smooth landing right back on my mark, Director!`;
+  }
+
+  if (kind === 'leash') {
+    if (de) {
+      if (pid === 'shy_sweet') return `Oh! Du führst mich an der Halsband-Leine, Regisseur... ich folge dir ganz brav!`;
+      if (pid === 'playful_tease' && canFlirt) return `Haha, an der Glitzer-Leine durchs Studio! Wo führst du mich hin, Regisseur?`;
+      if (pid === 'confident_diva') return `Was für ein ikonisches Alt-Couture-Fotoshooting—zieh ruhig, die Kamera fängt jeden Winkel ein!`;
+      return `Verstanden! Ich folge der Leine genau wohin du mich ziehst!`;
+    }
+    if (pid === 'shy_sweet') return `Oh! Leading me by the collar leash... I'll follow right behind you, Director!`;
+    if (pid === 'playful_tease' && canFlirt) return `Ooh, walking me on a chrome chain leash across set? Lead the way, Director!`;
+    if (pid === 'confident_diva') return `Pure runway alt-couture drama—tug that chain and watch me serve the lens!`;
+    if (pid === 'energetic_bubbly') return `Haha, collar leash photoshoot mode!! Lead me around the rug!`;
+    return `Following your lead right along the collar chain, Director!`;
+  }
+
+  if (kind === 'ragdoll') {
+    if (de) {
+      return `Whoa!! Volle Ragdoll-Physik—sanft auf dem Studio-Teppich gelandet!`;
+    }
+    if (pid === 'shy_sweet') return `Eek!! Full ragdoll flop—good thing this velvet rug is so soft!`;
+    if (pid === 'energetic_bubbly') return `Wheee!! Total floppy ragdoll tumble—do that again!!`;
+    return `Whoa!! Smooth ragdoll flop right across the studio stage!`;
   }
 
   if (kind === 'drag') {
@@ -550,6 +599,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       accessoryOverride: idx === 1 ? 'heart_choker' : 'auto',
       makeupStyle: 'full_glam',
       dragPose: makeEmptyDragPose(),
+      rag: makeEmptyRagdoll(),
+      leashActive: false,
+      leashEnd: { x: startSpot.x, y: 1.08, z: startSpot.z + 0.92 },
       lastHandles: null,
       effort: 65,
       confidence: 72,
@@ -576,12 +628,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   let paused = false;
   let autoOrbit = false;
   let showHandles = true;
+  let ragdollMode = 'balanced'; // 'balanced' | 'loose'
   let lightingModeId = 'pink_glam';
   let hoveredHandle = null;
+  let hoveredLeashIdx = -1;
   let ctxMenuState = null; // { x, y, actorIdx, part, floorHit }
   let floorRing = null;
   let chatLog = [];
-  let subtitleText = '🎬 Right-click anywhere for Director Menu, grab any of 16 body touch points (lift to test gravity!), give exact script lines, or rate their take!';
+  let subtitleText = '🎬 Grab ANY limb/head to pull like a 3D ragdoll, click ⛓️ Leash (or grab her Collar!) to lead her by the chain, or Right-Click for Director Menu!';
 
   const cam = {
     yaw: CAMERA_PRESETS.wide.yaw,
@@ -607,7 +661,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       <div class="between" style="gap:6px;flex-wrap:wrap;padding-right:108px;">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
           <span class="tag tag-gold">🎬🛋️ 3D CASTING STUDIO LOUNGE</span>
-          <span class="tag tag-emerald">🧍 All ${CHARACTERS.length} Stars · Shadows · Gravity · 16 Touch Points</span>
+          <span class="tag tag-emerald">🧍 All ${CHARACTERS.length} Stars · Ragdoll Physics · Collar Leash · 18 Touch Points</span>
           <span class="tag tag-violet" id="cs3d-cam-pill">🎥 Wide Studio · Right-Click Menu</span>
         </div>
         <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
@@ -628,7 +682,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.82);padding:3px 7px;">✨ Close-Up</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🎬 Angle</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🔄</button>
-          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide 16 touch & grab points across head, chin, neck, chest, waist, hips, shoulders, elbows, hands, knees & feet">✋ Touch: ON</button>
+          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide 18 interactive ragdoll & collar touch handles">✋ Touch: ON</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-mode" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Switch between springy Balanced Ragdoll and ultra-floppy Loose Ragdoll physics!">🤸 Ragdoll: Balanced</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-flop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Give the active star a dramatic ragdoll tumble/flop impulse!">💥 Flop</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-leash-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Attach/remove 3D Collar Chain Leash — drag the 3D leash handle to pull her around!">⛓️ Leash: OFF</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Lift & drop active star with studio gravity!">⬆️ Hop</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Reset custom limb adjustments">♻️</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➕</button>
@@ -713,6 +770,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const sayEmoSel = root.querySelector('#cs3d-say-emo');
   const chatLogEl = root.querySelector('#cs3d-chat-log');
   const handlesBtn = root.querySelector('#cs3d-handles-btn');
+  const ragdollModeBtn = root.querySelector('#cs3d-ragdoll-mode');
+  const leashBtn = root.querySelector('#cs3d-leash-btn');
 
   let engine;
   try {
@@ -800,7 +859,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act) {
         cam.goalTX = act.x;
         cam.goalTZ = act.z;
-        cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : act.pose === 'kneel' ? 1.04 : 1.50;
+        cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge')
+          ? 1.14
+          : act.pose === 'crawl'
+            ? 0.68
+            : act.pose === 'kneel'
+              ? 1.04
+              : 1.50;
         cam.goalYaw = act.yaw;
       }
     }
@@ -825,6 +890,95 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     audio.playClick();
     setSubtitle(`🚶 ${actor.charDef.name} moving to ${spot.icon} ${spot.label}!`);
     renderControlsDeck();
+  }
+
+  function syncPhysicsToolbarButtons() {
+    const act = actors[selectedSlot];
+    if (ragdollModeBtn) {
+      ragdollModeBtn.textContent = ragdollMode === 'loose' ? '🤸 Ragdoll: LOOSE' : '🤸 Ragdoll: Balanced';
+      ragdollModeBtn.className = `btn ${ragdollMode === 'loose' ? 'btn-primary' : 'btn-ghost'} btn-xs`;
+      ragdollModeBtn.style.background = ragdollMode === 'loose' ? '' : 'rgba(12,8,24,0.82)';
+    }
+    if (leashBtn) {
+      const on = Boolean(act?.leashActive);
+      leashBtn.textContent = on ? '⛓️ Leash: ON' : '⛓️ Leash: OFF';
+      leashBtn.className = `btn ${on ? 'btn-gold' : 'btn-ghost'} btn-xs`;
+      leashBtn.style.background = on ? '' : 'rgba(12,8,24,0.82)';
+    }
+  }
+
+  function setActorLeash(actor, active, { announce = true, crouch = false } = {}) {
+    if (!actor) return;
+    actor.leashActive = Boolean(active);
+    if (actor.leashActive) {
+      // Auto-equip an O-ring leather collar if she doesn't already wear one!
+      if (!actor.accessoryOverride || actor.accessoryOverride === 'auto' || actor.accessoryOverride === 'minimal') {
+        actor.accessoryOverride = actor.outfitId === 'fishnet_studs' || actor.outfitId === 'leather_corset'
+          ? 'studded_choker'
+          : 'heart_choker';
+      }
+      if (crouch) {
+        actor.pose = 'crawl';
+        actor.arrivedPose = 'crawl';
+      } else if (actor.pose === 'seated' || actor.pose === 'couch_lounge') {
+        actor.pose = 'standing';
+        actor.arrivedPose = 'standing';
+      }
+      const fwdX = Math.sin(actor.yaw);
+      const fwdZ = Math.cos(actor.yaw);
+      const rightX = Math.cos(actor.yaw);
+      const rightZ = -Math.sin(actor.yaw);
+      const handleY = actor.pose === 'crawl' ? 0.64 : actor.pose === 'kneel' ? 0.98 : 1.28;
+      // Offset stylishly to the front-right 3/4 side so the gleaming 3D chain leash is showcased clearly across the rug!
+      actor.leashEnd = {
+        x: clamp(actor.x + rightX * 0.78 + fwdX * 0.42, -3.4, 3.4),
+        y: handleY,
+        z: clamp(actor.z + rightZ * 0.78 + fwdZ * 0.42, -2.0, 2.25)
+      };
+      audio.playSpark();
+      if (announce) {
+        setSubtitle(`⛓️ Collar Leash clipped onto ${actor.charDef.name}! Drag the glowing 3D leash handle (or Shift+Drag height) to pull her around!`);
+        speakActorLine(actor, buildPersonalityLine(actor, 'leash'), actor.emotion);
+      }
+    } else {
+      audio.playClick();
+      if (announce) setSubtitle(`🔓 Unclipped Collar Leash from ${actor.charDef.name}.`);
+    }
+    syncPhysicsToolbarButtons();
+    renderControlsDeck();
+  }
+
+  function triggerRagdollFlop(actor) {
+    if (!actor) return;
+    const r = actor.rag || (actor.rag = makeEmptyRagdoll());
+    if (actor.pose === 'seated' || actor.pose === 'couch_lounge') {
+      actor.pose = 'standing';
+      actor.arrivedPose = 'standing';
+    }
+    const dir = (Math.random() < 0.5 ? -1 : 1);
+    actor.y = Math.max(actor.y, 0.25);
+    actor.vy = 4.6;
+    actor.isLifted = false;
+    r.vx += dir * (2.6 + Math.random() * 1.4);
+    r.vz += (Math.random() - 0.35) * 2.2;
+    r.rootPitchV += (Math.random() - 0.3) * 6.5;
+    r.rootRollV += dir * 6.0;
+    r.torsoPitchV += 5.5;
+    r.torsoYawV += dir * 8.0;
+    r.torsoRollV += dir * 5.2;
+    r.headPitchV -= 7.0;
+    r.headRollV -= dir * 6.5;
+    r.armLPitchV -= 11.5;
+    r.armRPitchV -= 10.5;
+    r.armLRollV -= 7.5;
+    r.armRRollV += 7.5;
+    r.legLPitchV += 6.5;
+    r.legRPitchV -= 5.5;
+    r.kneeLV += 7.0;
+    r.kneeRV += 7.0;
+    audio.playSpark();
+    setSubtitle(`💥 ${actor.charDef.name} launched into a full 3D Ragdoll Flop! Grab any limb to yank or catch her!`);
+    speakActorLine(actor, buildPersonalityLine(actor, 'ragdoll'), 'surprised');
   }
 
   function triggerGravityHop(actor) {
@@ -1109,7 +1263,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
 
       // 3. Poses
-      if (/\b(kneel\w*|on your knees|get down|knien|knie\w*)\b/i.test(low)) { act.pose = 'kneel'; act.arrivedPose = 'kneel'; actions.push('kneeling gracefully on the floor'); }
+      if (/\b(crawl\w*|all fours|on all fours|like a dog|puppy|krabbel\w*|auf allen vieren)\b/i.test(low)) { act.pose = 'crawl'; act.arrivedPose = 'crawl'; actions.push('getting down on all fours'); }
+      else if (/\b(kneel\w*|on your knees|get down|knien|knie\w*)\b/i.test(low)) { act.pose = 'kneel'; act.arrivedPose = 'kneel'; actions.push('kneeling gracefully on the floor'); }
       else if (/\b(wave|hi|hello|winke|winken)\b/i.test(low)) { act.pose = 'wave'; act.arrivedPose = 'wave'; actions.push('waving hello'); }
       else if (/\b(peace|victory|v sign)\b/i.test(low)) { act.pose = 'peace'; act.arrivedPose = 'peace'; actions.push('flashing a peace sign'); }
       else if (/\b(ballet|dance|tanz|grace)\b/i.test(low)) { act.pose = 'ballet'; act.arrivedPose = 'ballet'; actions.push('striking a dance pose'); }
@@ -1119,7 +1274,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(stand|aufsteh)\b/i.test(low)) { act.pose = 'standing'; act.arrivedPose = 'standing'; actions.push('standing tall'); }
       else if (/\b(rehearse|read lines|proben)\b/i.test(low)) { act.pose = 'rehearse'; act.arrivedPose = 'rehearse'; actions.push('rehearsing lines'); }
 
-      // 4. Direct Limb Commands
+      // 4. Direct Limb, Ragdoll & Collar Leash Commands!
+      if (/\b(leash|pull collar|collar pull|lead her|walk her|leine|halsband.*zieh)\b/i.test(low)) {
+        const off = /\b(off|remove|unclip|abnehmen|lösen)\b/i.test(low);
+        const wantCrawl = /\b(dog|crawl|fours|puppy|krabbel)\b/i.test(low);
+        setActorLeash(act, !off, { announce: false, crouch: wantCrawl });
+        actions.push(off ? 'unclipping the collar leash' : wantCrawl ? 'clipping on the collar leash on all fours' : 'clipping on the collar chain leash');
+      }
+      if (/\b(ragdoll|flop|tumble|loose physics|schlaff)\b/i.test(low)) {
+        ragdollMode = 'loose';
+        syncPhysicsToolbarButtons();
+        triggerRagdollFlop(act);
+        actions.push('activating loose ragdoll physics');
+      }
       if (/\b(hands up|arms up|raise.*hand|raise.*arm|hände hoch)\b/i.test(low)) {
         act.dragPose.armLPitch = -2.2;
         act.dragPose.armRPitch = -2.2;
@@ -1133,6 +1300,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
       // 5. High-Fashion Model & Y2K Glam Outfits (always SFW clothed!)
       if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
+      else if (/\b(fishnet|studs|studded|punk outfit|goth outfit|netz)\b/i.test(low)) { act.outfitId = 'fishnet_studs'; actions.push('wearing Fishnet & Studs alt couture'); }
       else if (/\b(leather|corset.*black|black corset|glasses|office|pencil)\b/i.test(low)) { act.outfitId = 'leather_corset'; actions.push('wearing the Black Leather Corset'); }
       else if (/\b(sequin|sparkl|ruby|red dress|glitter)\b/i.test(low)) { act.outfitId = 'sequin_mini'; actions.push('shining in the Ruby Sequin Mini'); }
       else if (/\b(white fur|fur|white glam|icy white|fluffy)\b/i.test(low)) { act.outfitId = 'white_glam'; actions.push('rocking White Fur & Glam'); }
@@ -1146,6 +1314,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
       // 6. Hairstyles & Glam Makeup!
       if (/\b(tiara|high pony|paris hair|y2k hair)\b/i.test(low)) { act.hairOverride = 'y2k_tiara_pony'; actions.push('styling a Y2K Tiara Ponytail'); }
+      else if (/\b(punk hair|spikes hair|spiky hair|mohawk|punk spikes)\b/i.test(low)) { act.hairOverride = 'punk_spikes'; actions.push('rocking Punk Alt Spikes'); }
       else if (/\b(blowout|big hair|volume|glam hair)\b/i.test(low)) { act.hairOverride = 'glam_blowout'; actions.push('rocking a Big Glam Blowout'); }
       else if (/\b(ponytail|pferdeschwanz)\b/i.test(low)) { act.hairOverride = 'ponytail'; actions.push('styling a ponytail'); }
       else if (/\b(braid|zöpf)\b/i.test(low)) { act.hairOverride = 'twin_braids'; actions.push('braiding hair'); }
@@ -1156,7 +1325,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(puffs)\b/i.test(low)) { act.hairOverride = 'afro_puffs'; actions.push('styling twin curly puffs'); }
 
       // 6B. Neck Chokers & Alternative / Bimbo Accessories!
-      if (/\b(heart choker|o-ring|o ring|collar)\b/i.test(low)) { act.accessoryOverride = 'heart_choker'; actions.push('putting on the Heart O-Ring Choker'); }
+      if (/\b(face chain|cheek chain|chains.*collar|veil chain)\b/i.test(low)) { act.accessoryOverride = 'chain_collar'; actions.push('wearing Chains & Face Veil'); }
+      else if (/\b(heart choker|o-ring|o ring|collar)\b/i.test(low)) { act.accessoryOverride = 'heart_choker'; actions.push('putting on the Heart O-Ring Choker'); }
       else if (/\b(spik\w*|stud\w*|punk|goth choker|alt choker)\b/i.test(low)) { act.accessoryOverride = 'studded_choker'; actions.push('wearing the Spiked Alt Choker'); }
       else if (/\b(diamond collar|rhinestone choker|tennis choker)\b/i.test(low)) { act.accessoryOverride = 'diamond_collar'; actions.push('wearing the Diamond Collar & Tiara'); }
       else if (/\b(lace choker|velvet choker|cameo|glasses)\b/i.test(low)) { act.accessoryOverride = 'lace_choker'; actions.push('styling Velvet Cameo & Glasses'); }
@@ -1227,6 +1397,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     act.accessoryOverride = act.profile?.isFemale && slotIdx === 1 ? 'heart_choker' : 'auto';
     act.outfitId = act.profile?.isFemale ? (slotIdx === 1 ? 'pink_velvet' : slotIdx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
     act.dragPose = makeEmptyDragPose();
+    act.rag = makeEmptyRagdoll();
+    act.leashActive = false;
     act.effort = 65;
     act.confidence = 72;
     act.rating = 0;
@@ -1401,10 +1573,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           <button type="button" class="btn btn-danger btn-xs" data-cs3d-ctx="scold" style="justify-content:center;">😤 Scold</button>
         </div>
 
-        <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎬 STAGE & PHYSICS:</div>
+        <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎬 STAGE, RAGDOLL & LEASH:</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
           ${floorHit ? `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="walk_here" style="justify-content:flex-start;">🚶 Walk Here</button>` : ''}
+          <button type="button" class="btn ${act.leashActive ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-ctx="toggle_leash" style="justify-content:flex-start;">⛓️ ${act.leashActive ? 'Unclip Leash' : 'Collar Leash'}</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="crawl" style="justify-content:flex-start;">🐾 Crawl (4s)</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="kneel" style="justify-content:flex-start;">🧎 Kneel</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="ragdoll_flop" style="justify-content:flex-start;">💥 Ragdoll Flop</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="hop" style="justify-content:flex-start;">⬆️ Gravity Hop</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="couch" style="justify-content:flex-start;">🛋️ Sit Couch</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="closeup" style="justify-content:flex-start;">✨ Close-Up</button>
@@ -1497,11 +1672,33 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
 
   renderControlsDeck();
+  syncPhysicsToolbarButtons();
 
   // =========================================================================
-  // DIRECT 3D 16-POINT TOUCH/GRAB-AND-DRAG + GRAVITY LIFT + RIGHT-CLICK MENU!
+  // DIRECT 3D 18-POINT COUPLED RAGDOLL GRAB-AND-PULL + 3D COLLAR LEASH DRAG!
   // =========================================================================
   let pointerState = null;
+
+  function findHitLeashHandle(clientX, clientY) {
+    const rect = glCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return -1;
+    const px = ((clientX - rect.left) / rect.width) * glCanvas.width;
+    const py = ((clientY - rect.top) / rect.height) * glCanvas.height;
+    const hitR = Math.max(26, (glCanvas.width / 1000) * 32);
+    let bestIdx = -1;
+    let bestD = hitR;
+    actors.forEach((a, idx) => {
+      if (!a.leashActive || !a.leashEnd) return;
+      const proj = engine.project(a.leashEnd.x, a.leashEnd.y, a.leashEnd.z);
+      if (!proj) return;
+      const d = Math.hypot(proj.x - px, proj.y - py);
+      if (d < bestD) {
+        bestD = d;
+        bestIdx = idx;
+      }
+    });
+    return bestIdx;
+  }
 
   function findHitBodyHandle(clientX, clientY) {
     const rect = glCanvas.getBoundingClientRect();
@@ -1577,23 +1774,69 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (e.button === 2) return; // Handled by custom right-click context menu!
     closeContextMenu();
     e.preventDefault();
+    const hitLeash = findHitLeashHandle(e.clientX, e.clientY);
+    if (hitLeash >= 0) {
+      selectedSlot = hitLeash;
+      autoOrbit = false;
+      glCanvas.style.cursor = 'grabbing';
+      pointerState = {
+        id: e.pointerId,
+        mode: 'drag_leash',
+        actorIdx: hitLeash,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        velX: 0,
+        velY: 0,
+        moved: false
+      };
+      setSubtitle(`⛓️ Pulling ${actors[hitLeash].charDef.name.split(' ')[0]} by the Collar Leash! Drag across floor or hold Shift to raise/lower!`);
+      syncPhysicsToolbarButtons();
+      renderControlsDeck();
+      try { glCanvas.setPointerCapture(e.pointerId); } catch {}
+      return;
+    }
+
     const hitHandle = showHandles ? findHitBodyHandle(e.clientX, e.clientY) : null;
     if (hitHandle) {
       selectedSlot = hitHandle.actorIdx;
       autoOrbit = false;
       glCanvas.style.cursor = 'grabbing';
-      pointerState = {
-        id: e.pointerId,
-        mode: 'drag_part',
-        actorIdx: hitHandle.actorIdx,
-        part: hitHandle.part,
-        startX: e.clientX,
-        startY: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        moved: false
-      };
-      setSubtitle(`✋ Touching ${actors[hitHandle.actorIdx].charDef.name.split(' ')[0]}'s ${HANDLE_LABELS[hitHandle.part] || hitHandle.part} — drag to adjust!`);
+      // Grabbing the Collar O-Ring directly clips & grabs the 3D Collar Leash instantly!
+      if (hitHandle.part === 'collar') {
+        const act = actors[hitHandle.actorIdx];
+        if (!act.leashActive) setActorLeash(act, true, { announce: false });
+        pointerState = {
+          id: e.pointerId,
+          mode: 'drag_leash',
+          actorIdx: hitHandle.actorIdx,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          velX: 0,
+          velY: 0,
+          moved: false
+        };
+        setSubtitle(`⛓️ Grabbed ${act.charDef.name.split(' ')[0]}'s Collar — pull anywhere to lead her with the 3D leash!`);
+      } else {
+        pointerState = {
+          id: e.pointerId,
+          mode: 'drag_part',
+          actorIdx: hitHandle.actorIdx,
+          part: hitHandle.part,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          velX: 0,
+          velY: 0,
+          moved: false
+        };
+        setSubtitle(`🤸 Ragdoll-grabbed ${actors[hitHandle.actorIdx].charDef.name.split(' ')[0]}'s ${HANDLE_LABELS[hitHandle.part] || hitHandle.part} — pull, swing or lift!`);
+      }
+      syncPhysicsToolbarButtons();
       renderControlsDeck();
     } else {
       glCanvas.style.cursor = 'grabbing';
@@ -1604,6 +1847,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         startY: e.clientY,
         lastX: e.clientX,
         lastY: e.clientY,
+        velX: 0,
+        velY: 0,
         moved: false
       };
     }
@@ -1612,28 +1857,60 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   const onCanvasMove = (e) => {
     if (!pointerState) {
-      if (showHandles && pickerOpenForSlot === null) {
-        hoveredHandle = findHitBodyHandle(e.clientX, e.clientY);
-        glCanvas.style.cursor = hoveredHandle ? 'pointer' : 'grab';
+      if (pickerOpenForSlot === null) {
+        hoveredLeashIdx = findHitLeashHandle(e.clientX, e.clientY);
+        hoveredHandle = hoveredLeashIdx >= 0 ? null : (showHandles ? findHitBodyHandle(e.clientX, e.clientY) : null);
+        glCanvas.style.cursor = (hoveredLeashIdx >= 0 || hoveredHandle) ? 'pointer' : 'grab';
       }
       return;
     }
     if (e.pointerId !== pointerState.id) return;
     const dx = e.clientX - pointerState.lastX;
     const dy = e.clientY - pointerState.lastY;
-    if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) > 5) {
+    pointerState.velX = (pointerState.velX || 0) * 0.55 + dx * 0.45;
+    pointerState.velY = (pointerState.velY || 0) * 0.55 + dy * 0.45;
+    if (Math.hypot(e.clientX - pointerState.startX, e.clientY - pointerState.startY) > 4) {
       pointerState.moved = true;
       autoOrbit = false;
     }
 
-    if (pointerState.mode === 'drag_part' && pointerState.moved) {
+    if (pointerState.mode === 'drag_leash' && pointerState.moved) {
+      const act = actors[pointerState.actorIdx];
+      if (act && act.leashEnd) {
+        if (e.shiftKey) {
+          act.leashEnd.y = clamp(act.leashEnd.y - dy * 0.011, 0.22, 2.10);
+        } else {
+          const eye = getCameraEye();
+          const hit = screenToFloorPoint(glCanvas, e.clientX, e.clientY, eye, [cam.targetX, cam.targetY, cam.targetZ], 48, act.leashEnd.y);
+          if (hit) {
+            act.leashEnd.x = clamp(hit.x, -3.7, 3.7);
+            act.leashEnd.z = clamp(hit.z, -2.2, 2.75);
+          } else {
+            const cosC = Math.cos(cam.yaw), sinC = Math.sin(cam.yaw);
+            act.leashEnd.x = clamp(act.leashEnd.x + (cosC * dx + sinC * dy) * 0.009, -3.7, 3.7);
+            act.leashEnd.z = clamp(act.leashEnd.z + (-sinC * dx + cosC * dy) * 0.009, -2.2, 2.75);
+          }
+        }
+      }
+    } else if (pointerState.mode === 'drag_part' && pointerState.moved) {
       const act = actors[pointerState.actorIdx];
       const dp = act?.dragPose;
+      const rg = act?.rag || (act.rag = makeEmptyRagdoll());
       const part = pointerState.part;
       if (act && dp) {
-        if (part === 'waist') {
-          // Hold Shift (or lift up cleanly) to raise character into the air so GRAVITY drops them on release!
-          if (e.shiftKey || (pointerState.startY - e.clientY > 46 && Math.abs(pointerState.startX - e.clientX) < 42)) {
+        // Compute camera-aligned 3D world pull vector & project into actor's local right/forward frame!
+        const cosC = Math.cos(cam.yaw), sinC = Math.sin(cam.yaw);
+        const wdx = (cosC * dx) * 0.0082;
+        const wdz = (-sinC * dx) * 0.0082;
+        const wdy = -dy * 0.0082;
+        const cosA = Math.cos(act.yaw), sinA = Math.sin(act.yaw);
+        const localRight = wdx * cosA - wdz * sinA;
+        const localFwd = wdx * sinA + wdz * cosA;
+        const looseMult = ragdollMode === 'loose' ? 1.55 : 1.0;
+
+        // Coupled whole-body ragdoll pull momentum! Any sustained limb pull leans & slides her smoothly across the stage!
+        const applyWholeBodyPull = (floorPull = 0.72, torsoFactor = 1.0, liftThreshold = 72) => {
+          if (e.shiftKey || (pointerState.startY - e.clientY > liftThreshold && dy < 0)) {
             act.isLifted = true;
             act.vy = 0;
             act.y = clamp(act.y - dy * 0.012, 0, 1.85);
@@ -1641,16 +1918,50 @@ export function mountCastingStudio3dGame(container, opts = {}) {
               act.pose = 'standing';
               act.arrivedPose = 'standing';
             }
+          }
+          if (floorPull > 0) {
+            const pullScale = floorPull * looseMult;
+            act.x = clamp(act.x + wdx * pullScale, -3.5, 3.5);
+            act.z = clamp(act.z + wdz * pullScale, -2.15, 2.35);
+            act.targetX = act.x;
+            act.targetZ = act.z;
+            rg.vx = clamp(rg.vx + wdx * 16 * pullScale, -4.5, 4.5);
+            rg.vz = clamp(rg.vz + wdz * 16 * pullScale, -4.5, 4.5);
+          }
+          rg.torsoRollV = clamp(rg.torsoRollV - localRight * 18 * torsoFactor * looseMult, -14, 14);
+          rg.torsoPitchV = clamp(rg.torsoPitchV + (localFwd * 15 - wdy * 12) * torsoFactor * looseMult, -14, 14);
+          rg.rootRollV = clamp(rg.rootRollV - localRight * 8 * torsoFactor * looseMult, -10, 10);
+          rg.headRollV = clamp(rg.headRollV + localRight * 10 * looseMult, -12, 12);
+        };
+
+        if (part === 'waist') {
+          if (e.shiftKey || (pointerState.startY - e.clientY > 44 && Math.abs(pointerState.startX - e.clientX) < 48)) {
+            act.isLifted = true;
+            act.vy = 0;
+            act.y = clamp(act.y - dy * 0.012, 0, 1.85);
+            if (act.y > 0.08 && (act.pose === 'seated' || act.pose === 'couch_lounge')) {
+              act.pose = 'standing';
+              act.arrivedPose = 'standing';
+            }
+            rg.armLPitchV += wdy * 22;
+            rg.armRPitchV += wdy * 22;
+            rg.legLPitchV -= wdy * 14;
+            rg.legRPitchV -= wdy * 14;
           } else {
             const eye = getCameraEye();
             const hit = screenToFloorPoint(glCanvas, e.clientX, e.clientY, eye, [cam.targetX, cam.targetY, cam.targetZ], 48, 0);
             if (hit) {
               const nx = clamp(hit.x, -3.5, 3.5);
               const nz = clamp(hit.z, -2.15, 2.35);
+              const mx = nx - act.x, mz = nz - act.z;
               act.x = nx;
               act.z = nz;
               act.targetX = nx;
               act.targetZ = nz;
+              rg.torsoRollV = clamp(rg.torsoRollV - (mx * cosA - mz * sinA) * 28, -12, 12);
+              rg.torsoPitchV = clamp(rg.torsoPitchV - (mx * sinA + mz * cosA) * 22, -12, 12);
+              rg.armLRollV -= (mx * cosA - mz * sinA) * 18;
+              rg.armRRollV -= (mx * cosA - mz * sinA) * 18;
               if (nz < -1.55 && Math.abs(nx) < 1.85) {
                 act.pose = 'seated';
                 act.arrivedPose = 'seated';
@@ -1660,53 +1971,69 @@ export function mountCastingStudio3dGame(container, opts = {}) {
               }
             }
           }
-        } else if (part === 'head') {
-          dp.headYaw = clamp(dp.headYaw + dx * 0.011, -1.15, 1.15);
-          dp.headPitch = clamp(dp.headPitch + dy * 0.009, -0.65, 0.72);
-        } else if (part === 'chin') {
-          dp.chinYaw = clamp(dp.chinYaw + dx * 0.010, -0.85, 0.85);
-          dp.chinPitch = clamp(dp.chinPitch + dy * 0.010, -0.55, 0.55);
-        } else if (part === 'neck') {
-          dp.neckRoll = clamp(dp.neckRoll + dx * 0.009, -0.48, 0.48);
-          dp.neckPitch = clamp(dp.neckPitch + dy * 0.008, -0.35, 0.45);
-        } else if (part === 'chest') {
-          dp.chestYaw = clamp(dp.chestYaw + dx * 0.009, -0.75, 0.75);
-          dp.chestPitch = clamp(dp.chestPitch + dy * 0.008, -0.45, 0.55);
-        } else if (part === 'hipL' || part === 'hipR') {
-          dp.hipRoll = clamp(dp.hipRoll + dx * 0.008, -0.38, 0.38);
-          dp.hipPitch = clamp(dp.hipPitch + dy * 0.008, -0.38, 0.45);
-        } else if (part === 'shoulderL' || part === 'shoulderR') {
-          dp.torsoYaw = clamp(dp.torsoYaw + dx * 0.009, -0.85, 0.85);
-          dp.torsoRoll = clamp(dp.torsoRoll + dx * 0.005, -0.45, 0.45);
-          dp.torsoPitch = clamp(dp.torsoPitch + dy * 0.008, -0.45, 0.65);
-        } else if (part === 'elbowL') {
-          dp.elbowL = clamp(dp.elbowL + dy * 0.014, -2.35, 0.35);
-          dp.armLRoll = clamp(dp.armLRoll + dx * 0.010, -1.5, 0.6);
-        } else if (part === 'elbowR') {
-          dp.elbowR = clamp(dp.elbowR + dy * 0.014, -2.35, 0.35);
-          dp.armRRoll = clamp(dp.armRRoll + dx * 0.010, -0.6, 1.5);
-        } else if (part === 'handL') {
-          dp.armLPitch = clamp(dp.armLPitch + dy * 0.014, -2.85, 1.35);
-          dp.armLRoll = clamp(dp.armLRoll + dx * 0.012, -1.65, 0.75);
-          dp.elbowL = clamp(dp.elbowL - dy * 0.007, -2.1, 0.3);
-        } else if (part === 'handR') {
-          dp.armRPitch = clamp(dp.armRPitch + dy * 0.014, -2.85, 1.35);
-          dp.armRRoll = clamp(dp.armRRoll + dx * 0.012, -0.75, 1.65);
-          dp.elbowR = clamp(dp.elbowR - dy * 0.007, -2.1, 0.3);
-        } else if (part === 'kneeL') {
-          dp.kneeL = clamp(dp.kneeL + dy * 0.014, 0, 2.05);
-          dp.legLPitch = clamp(dp.legLPitch + dy * 0.008, -1.65, 0.9);
-        } else if (part === 'kneeR') {
-          dp.kneeR = clamp(dp.kneeR + dy * 0.014, 0, 2.05);
-          dp.legRPitch = clamp(dp.legRPitch + dy * 0.008, -1.65, 0.9);
-        } else if (part === 'footL') {
-          dp.legLPitch = clamp(dp.legLPitch + dy * 0.012, -1.65, 1.05);
-          dp.legLRoll = clamp(dp.legLRoll + dx * 0.010, -0.85, 0.45);
-          dp.kneeL = clamp(dp.kneeL - dy * 0.006, 0, 1.85);
-        } else if (part === 'footR') {
-          dp.legRPitch = clamp(dp.legRPitch + dy * 0.012, -1.65, 1.05);
-          dp.legRRoll = clamp(dp.legRRoll + dx * 0.010, -0.45, 0.85);
-          dp.kneeR = clamp(dp.kneeR - dy * 0.006, 0, 1.85);
+        } else if (part === 'head' || part === 'chin' || part === 'neck') {
+          if (part === 'head') {
+            dp.headYaw = clamp(dp.headYaw + dx * 0.011, -1.15, 1.15);
+            dp.headPitch = clamp(dp.headPitch + dy * 0.009, -0.68, 0.78);
+          } else if (part === 'chin') {
+            dp.chinYaw = clamp(dp.chinYaw + dx * 0.010, -0.85, 0.85);
+            dp.chinPitch = clamp(dp.chinPitch + dy * 0.010, -0.58, 0.58);
+          } else {
+            dp.neckRoll = clamp(dp.neckRoll + dx * 0.009, -0.52, 0.52);
+            dp.neckPitch = clamp(dp.neckPitch + dy * 0.008, -0.42, 0.52);
+          }
+          // Pulling the head/neck leans her upper body, trails arms back & slides her along the floor!
+          rg.headYawV = clamp(rg.headYawV + dx * 0.22 * looseMult, -12, 12);
+          rg.headPitchV = clamp(rg.headPitchV + dy * 0.20 * looseMult, -12, 12);
+          rg.armLPitchV += wdy * 12;
+          rg.armRPitchV += wdy * 12;
+          applyWholeBodyPull(0.62, 1.25, 68);
+        } else if (part === 'chest' || part === 'hipL' || part === 'hipR' || part === 'shoulderL' || part === 'shoulderR') {
+          if (part === 'chest') {
+            dp.chestYaw = clamp(dp.chestYaw + dx * 0.009, -0.78, 0.78);
+            dp.chestPitch = clamp(dp.chestPitch + dy * 0.008, -0.50, 0.62);
+          } else if (part === 'hipL' || part === 'hipR') {
+            dp.hipRoll = clamp(dp.hipRoll + dx * 0.008, -0.45, 0.45);
+            dp.hipPitch = clamp(dp.hipPitch + dy * 0.008, -0.42, 0.52);
+          } else {
+            dp.torsoYaw = clamp(dp.torsoYaw + dx * 0.009, -0.92, 0.92);
+            dp.torsoRoll = clamp(dp.torsoRoll + dx * 0.006, -0.52, 0.52);
+            dp.torsoPitch = clamp(dp.torsoPitch + dy * 0.008, -0.50, 0.72);
+          }
+          applyWholeBodyPull(0.82, 1.35, 58);
+        } else if (part === 'handL' || part === 'elbowL') {
+          dp.armLPitch = clamp(dp.armLPitch + dy * 0.015, -2.95, 1.45);
+          dp.armLRoll = clamp(dp.armLRoll + dx * 0.013, -1.75, 0.85);
+          dp.elbowL = clamp(dp.elbowL - dy * 0.007, -2.2, 0.35);
+          // Coupled ragdoll chain: pulling left arm twists torso left, leans shoulder, tilts head & pulls her body across floor!
+          rg.armLPitchV = clamp(rg.armLPitchV + dy * 0.28 * looseMult, -16, 16);
+          rg.armLRollV = clamp(rg.armLRollV + dx * 0.24 * looseMult, -16, 16);
+          rg.torsoYawV = clamp(rg.torsoYawV + localRight * 16 * looseMult, -12, 12);
+          rg.armRPitchV = clamp(rg.armRPitchV - dy * 0.08 * looseMult, -10, 10);
+          applyWholeBodyPull(0.76, 1.15, 64);
+        } else if (part === 'handR' || part === 'elbowR') {
+          dp.armRPitch = clamp(dp.armRPitch + dy * 0.015, -2.95, 1.45);
+          dp.armRRoll = clamp(dp.armRRoll + dx * 0.013, -0.85, 1.75);
+          dp.elbowR = clamp(dp.elbowR - dy * 0.007, -2.2, 0.35);
+          rg.armRPitchV = clamp(rg.armRPitchV + dy * 0.28 * looseMult, -16, 16);
+          rg.armRRollV = clamp(rg.armRRollV + dx * 0.24 * looseMult, -16, 16);
+          rg.torsoYawV = clamp(rg.torsoYawV + localRight * 16 * looseMult, -12, 12);
+          rg.armLPitchV = clamp(rg.armLPitchV - dy * 0.08 * looseMult, -10, 10);
+          applyWholeBodyPull(0.76, 1.15, 64);
+        } else if (part === 'kneeL' || part === 'footL') {
+          dp.legLPitch = clamp(dp.legLPitch + dy * 0.013, -1.75, 1.15);
+          dp.legLRoll = clamp(dp.legLRoll + dx * 0.011, -0.90, 0.50);
+          dp.kneeL = clamp(dp.kneeL + (part === 'kneeL' ? dy * 0.014 : -dy * 0.006), 0, 2.05);
+          rg.legLPitchV = clamp(rg.legLPitchV + dy * 0.26 * looseMult, -15, 15);
+          rg.torsoRollV = clamp(rg.torsoRollV + localRight * 14 * looseMult, -12, 12);
+          applyWholeBodyPull(0.58, 0.95, 78);
+        } else if (part === 'kneeR' || part === 'footR') {
+          dp.legRPitch = clamp(dp.legRPitch + dy * 0.013, -1.75, 1.15);
+          dp.legRRoll = clamp(dp.legRRoll + dx * 0.011, -0.50, 0.90);
+          dp.kneeR = clamp(dp.kneeR + (part === 'kneeR' ? dy * 0.014 : -dy * 0.006), 0, 2.05);
+          rg.legRPitchV = clamp(rg.legRPitchV + dy * 0.26 * looseMult, -15, 15);
+          rg.torsoRollV = clamp(rg.torsoRollV + localRight * 14 * looseMult, -12, 12);
+          applyWholeBodyPull(0.58, 0.95, 78);
         }
       }
     } else if (pointerState.mode === 'orbit' && pointerState.moved) {
@@ -1725,12 +2052,35 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     glCanvas.style.cursor = 'grab';
     if (paused) return;
 
+    if (prev.mode === 'drag_leash') {
+      const act = actors[prev.actorIdx];
+      if (act && prev.moved) {
+        renderControlsDeck();
+      }
+      return;
+    }
+
     if (prev.mode === 'drag_part') {
       const act = actors[prev.actorIdx];
       if (act) {
         const wasLifted = act.isLifted;
         act.isLifted = false;
-        if (!wasLifted) {
+        // Impart real ragdoll release toss momentum from flick velocity!
+        const rg = act.rag || (act.rag = makeEmptyRagdoll());
+        const speedPx = Math.hypot(prev.velX || 0, prev.velY || 0);
+        if (speedPx > 5.5) {
+          const cosC = Math.cos(cam.yaw), sinC = Math.sin(cam.yaw);
+          const tossScale = ragdollMode === 'loose' ? 0.16 : 0.095;
+          rg.vx = clamp(rg.vx + (cosC * prev.velX) * tossScale, -5.5, 5.5);
+          rg.vz = clamp(rg.vz + (-sinC * prev.velX) * tossScale, -5.5, 5.5);
+          if ((prev.velY || 0) < -7 && act.y < 0.25) {
+            act.vy = clamp(-(prev.velY) * 0.24, 1.8, 5.8);
+            act.y = Math.max(act.y, 0.05);
+          }
+          rg.torsoPitchV = clamp(rg.torsoPitchV + (prev.velY || 0) * 0.18, -12, 12);
+          rg.headPitchV = clamp(rg.headPitchV + (prev.velY || 0) * 0.22, -12, 12);
+        }
+        if (!wasLifted && speedPx <= 14) {
           const cleanPart = (HANDLE_LABELS[prev.part] || prev.part).replace(/^[^\w]+/, '').split('(')[0].trim().toLowerCase();
           speakActorLine(act, buildPersonalityLine(act, 'drag', cleanPart), act.emotion);
         }
@@ -1881,6 +2231,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         rateActorPerformance(act, 'push', 3);
       } else if (actName === 'scold') {
         rateActorPerformance(act, 'scold', 1);
+      } else if (actName === 'toggle_leash') {
+        setActorLeash(act, !act.leashActive, { announce: true });
+      } else if (actName === 'crawl') {
+        act.pose = 'crawl';
+        act.arrivedPose = 'crawl';
+        audio.playClick();
+        setSubtitle(`🐾 ${act.charDef.name} got down on all fours—clip on the Collar Leash or drag to lead her around!`);
+        renderControlsDeck();
+      } else if (actName === 'ragdoll_flop') {
+        triggerRagdollFlop(act);
       } else if (actName === 'kneel') {
         act.pose = 'kneel';
         act.arrivedPose = 'kneel';
@@ -1899,7 +2259,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         act.dragPose.chinYaw = 0;
       } else if (actName === 'reset_limbs') {
         act.dragPose = makeEmptyDragPose();
-        setSubtitle(`♻️ Reset custom limb offsets for ${act.charDef.name}!`);
+        act.rag = makeEmptyRagdoll();
+        setSubtitle(`♻️ Reset custom limb & ragdoll offsets for ${act.charDef.name}!`);
       } else if (actName === 'swap_cast') {
         openCastPicker(selectedSlot);
       } else if (actName === 'walk_here' && savedFloor) {
@@ -1985,6 +2346,24 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       setSubtitle(showHandles ? '✋ 16 interactive 3D body touch points enabled! Drag Waist up (or Shift+Drag) to test gravity!' : '🎥 Touch points hidden — drag anywhere to orbit camera.');
       return;
     }
+    if (t.closest('#cs3d-ragdoll-mode')) {
+      ragdollMode = ragdollMode === 'loose' ? 'balanced' : 'loose';
+      audio.playClick();
+      syncPhysicsToolbarButtons();
+      setSubtitle(ragdollMode === 'loose'
+        ? '🤸 LOOSE RAGDOLL MODE ON! Grab any hand, head, foot or collar to pull, fling & dangle loosely!'
+        : '🤸 Balanced Ragdoll Mode ON — springy whole-body physics with smooth posed recovery.');
+      return;
+    }
+    if (t.closest('#cs3d-ragdoll-flop')) {
+      triggerRagdollFlop(actors[selectedSlot]);
+      return;
+    }
+    if (t.closest('#cs3d-leash-btn')) {
+      const act = actors[selectedSlot];
+      if (act) setActorLeash(act, !act.leashActive, { announce: true });
+      return;
+    }
     if (t.closest('#cs3d-gravity-hop')) {
       triggerGravityHop(actors[selectedSlot]);
       return;
@@ -1993,8 +2372,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       if (act) {
         act.dragPose = makeEmptyDragPose();
+        act.rag = makeEmptyRagdoll();
         audio.playClick();
-        setSubtitle(`♻️ Reset custom limb offsets for ${act.charDef.name}!`);
+        setSubtitle(`♻️ Reset custom limb & ragdoll offsets for ${act.charDef.name}!`);
       }
       return;
     }
@@ -2031,6 +2411,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       selectedSlot = Number(selSlotEl.getAttribute('data-cs3d-select-slot'));
       audio.playClick();
       if (cam.followActive) applyCameraPreset('closeup');
+      syncPhysicsToolbarButtons();
       renderControlsDeck();
       return;
     }
@@ -2047,6 +2428,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           actors[idx].accessoryOverride = actors[idx].profile?.isFemale && idx === 1 ? 'heart_choker' : 'auto';
           actors[idx].outfitId = actors[idx].profile?.isFemale ? (idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
           actors[idx].dragPose = makeEmptyDragPose();
+          actors[idx].rag = makeEmptyRagdoll();
+          actors[idx].leashActive = false;
           actors[idx].effort = 65;
           actors[idx].confidence = 72;
           actors[idx].rating = 0;
@@ -2516,6 +2899,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
       actors.forEach((a) => {
         // Real 3D Vertical Gravity Physics (g = -14.5 m/s²) + Soft Landing Bounce & Compression!
+        const r = a.rag || (a.rag = makeEmptyRagdoll());
         if (!a.isLifted && (a.y > 0 || a.vy !== 0)) {
           a.vy -= 14.5 * dt;
           a.y += a.vy * dt;
@@ -2524,6 +2908,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
             a.y = 0;
             a.vy = 0;
             a.landSquish = clamp(impact * 0.16, 0.25, 1.0);
+            r.torsoPitchV += impact * 1.15;
+            r.headPitchV += impact * 1.35;
+            r.armLPitchV += impact * 1.4;
+            r.armRPitchV += impact * 1.4;
             if (impact > 2.2) {
               audio.playClick();
               if (a.z < -1.55 && Math.abs(a.x) < 1.85) {
@@ -2538,19 +2926,121 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           a.landSquish = Math.max(0, a.landSquish - dt * 5.2);
         }
 
+        // Spring-Damper 3D Ragdoll Joint Integration (Balanced springy recovery OR Loose floppy ragdoll!)
+        const isLoose = ragdollMode === 'loose';
+        const kSpring = isLoose ? 1.8 : 11.5;
+        const cDamp = isLoose ? 2.4 : 5.4;
+        const stepJoint = (key, vKey, lim, gravTarget = 0) => {
+          const val = r[key] || 0;
+          const vel = r[vKey] || 0;
+          const acc = -kSpring * (val - gravTarget) - cDamp * vel;
+          const nv = vel + acc * dt;
+          let nx = val + nv * dt;
+          if (nx > lim) { nx = lim; r[vKey] = -Math.abs(nv) * 0.35; }
+          else if (nx < -lim) { nx = -lim; r[vKey] = Math.abs(nv) * 0.35; }
+          else r[vKey] = nv;
+          r[key] = Math.abs(nx) < 0.0005 && Math.abs(r[vKey]) < 0.002 ? 0 : nx;
+        };
+        const liftedDroop = a.isLifted ? 0.55 : (isLoose ? 0.14 : 0);
+        stepJoint('rootPitch', 'rootPitchV', 0.65, a.isLifted ? 0.12 : 0);
+        stepJoint('rootRoll', 'rootRollV', 0.55, 0);
+        stepJoint('torsoPitch', 'torsoPitchV', 0.82, liftedDroop * 0.28);
+        stepJoint('torsoYaw', 'torsoYawV', 1.05, 0);
+        stepJoint('torsoRoll', 'torsoRollV', 0.68, 0);
+        stepJoint('headPitch', 'headPitchV', 0.85, liftedDroop * 0.35);
+        stepJoint('headYaw', 'headYawV', 1.10, 0);
+        stepJoint('headRoll', 'headRollV', 0.65, 0);
+        stepJoint('armLPitch', 'armLPitchV', 1.75, a.isLifted ? -0.45 : liftedDroop * 0.4);
+        stepJoint('armLRoll', 'armLRollV', 1.25, a.isLifted ? -0.25 : 0);
+        stepJoint('elbowL', 'elbowLV', 1.45, 0);
+        stepJoint('armRPitch', 'armRPitchV', 1.75, a.isLifted ? -0.45 : liftedDroop * 0.4);
+        stepJoint('armRRoll', 'armRRollV', 1.25, a.isLifted ? 0.25 : 0);
+        stepJoint('elbowR', 'elbowRV', 1.45, 0);
+        stepJoint('legLPitch', 'legLPitchV', 1.15, a.isLifted ? 0.32 : 0);
+        stepJoint('legRPitch', 'legRPitchV', 1.15, a.isLifted ? -0.22 : 0);
+        stepJoint('kneeL', 'kneeLV', 1.35, a.isLifted ? 0.55 : 0);
+        stepJoint('kneeR', 'kneeRV', 1.35, a.isLifted ? 0.38 : 0);
+
+        // Ragdoll horizontal momentum across the studio carpet!
+        if (Math.hypot(r.vx, r.vz) > 0.02) {
+          a.x = clamp(a.x + r.vx * dt, -3.5, 3.5);
+          a.z = clamp(a.z + r.vz * dt, -2.15, 2.35);
+          a.targetX = a.x;
+          a.targetZ = a.z;
+          const fric = Math.exp(-dt * (a.y > 0.05 ? 1.2 : 5.2));
+          r.vx *= fric;
+          r.vz *= fric;
+        } else {
+          r.vx = 0; r.vz = 0;
+        }
+
+        // Real 3D Collar Leash Physics — pulls neck/head/torso & walks OR crawls smoothly behind the taut chain!
+        let leashPulling = false;
+        if (a.leashActive && a.leashEnd) {
+          const cPos = a.lastHandles?.collar || [a.x, a.y + (a.pose === 'crawl' ? 0.54 : a.pose === 'kneel' ? 0.96 : 1.44), a.z];
+          const ldx = a.leashEnd.x - cPos[0];
+          const ldy = a.leashEnd.y - cPos[1];
+          const ldz = a.leashEnd.z - cPos[2];
+          const lDist = Math.hypot(ldx, ldy, ldz);
+          const lHoriz = Math.hypot(ldx, ldz);
+          const restLen = 0.62;
+
+          if (lDist > restLen) {
+            leashPulling = true;
+            const tension = clamp((lDist - restLen) / 0.52, 0, 2.2);
+            if (lHoriz > 0.06) {
+              const leashYaw = Math.atan2(ldx, ldz);
+              a.targetYaw = leashYaw;
+              a.yaw = normAngle(a.yaw + normAngle(leashYaw - a.yaw) * Math.min(1, dt * (7.5 + tension * 4)));
+            }
+            // Pull head, neck & torso realistically toward the taut collar leash!
+            const cosA = Math.cos(a.yaw), sinA = Math.sin(a.yaw);
+            const locRight = (ldx * cosA - ldz * sinA) / Math.max(0.1, lDist);
+            const locUp = ldy / Math.max(0.1, lDist);
+            r.headYawV += clamp(locRight * 12 * tension, -12, 12) * dt * 8;
+            r.headPitchV += clamp(-locUp * 11 * tension, -12, 12) * dt * 8;
+            r.torsoPitchV += clamp((0.36 - locUp * 0.45) * 9 * tension, -10, 10) * dt * 6;
+            r.torsoRollV += clamp(-locRight * 6 * tension, -8, 8) * dt * 6;
+
+            // Transition kneeling -> crawling smoothly when pulled, or lower to crawl if leash held near floor!
+            if (a.pose === 'kneel' && tension > 0.25) {
+              a.pose = 'crawl';
+              a.arrivedPose = 'crawl';
+            } else if ((a.pose === 'seated' || a.pose === 'couch_lounge') && tension > 0.45) {
+              a.pose = 'standing';
+              a.arrivedPose = 'standing';
+            } else if (a.pose !== 'crawl' && a.leashEnd.y < 0.56 && tension > 0.72) {
+              a.pose = 'crawl';
+              a.arrivedPose = 'crawl';
+            }
+
+            // Pull her body smoothly along the studio floor behind the leash!
+            if (lHoriz > 0.18) {
+              const pullSpd = Math.min(2.8, (a.pose === 'crawl' ? 0.95 : 1.25) + tension * 1.25);
+              const step = Math.min(lHoriz - 0.16, pullSpd * dt);
+              a.x = clamp(a.x + (ldx / lHoriz) * step, -3.5, 3.5);
+              a.z = clamp(a.z + (ldz / lHoriz) * step, -2.15, 2.35);
+              a.targetX = a.x;
+              a.targetZ = a.z;
+              a.walkPhase += dt * (a.pose === 'crawl' ? 7.6 : 9.8);
+              a.speedRatio = Math.min(1, a.speedRatio + dt * 6.5);
+            }
+          }
+        }
+
         const dx = a.targetX - a.x;
         const dz = a.targetZ - a.z;
         const dist = Math.hypot(dx, dz);
-        if (dist > 0.04) {
+        if (!leashPulling && dist > 0.04) {
           const speed = Math.min(2.3, Math.max(0.95, dist * 2.2));
           const step = Math.min(dist, speed * dt);
           a.x += (dx / dist) * step;
           a.z += (dz / dist) * step;
           const moveYaw = Math.atan2(dx, dz);
           a.yaw = normAngle(a.yaw + normAngle(moveYaw - a.yaw) * Math.min(1, dt * 10));
-          a.walkPhase += dt * 9.5;
+          a.walkPhase += dt * (a.pose === 'crawl' ? 7.5 : 9.5);
           a.speedRatio = Math.min(1, a.speedRatio + dt * 6);
-        } else {
+        } else if (!leashPulling) {
           a.x = a.targetX;
           a.z = a.targetZ;
           a.speedRatio = Math.max(0, a.speedRatio - dt * 8);
@@ -2578,7 +3068,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (act) {
           cam.goalTX = act.x;
           cam.goalTZ = act.z;
-          cam.goalTY = act.y + ((act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : act.pose === 'kneel' ? 1.04 : 1.50);
+          cam.goalTY = act.y + ((act.pose === 'seated' || act.pose === 'couch_lounge')
+            ? 1.14
+            : act.pose === 'crawl'
+              ? 0.68
+              : act.pose === 'kneel'
+                ? 1.04
+                : 1.50);
         }
       }
 
@@ -2643,11 +3139,59 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         speaking: isSpk,
         selected: idx === selectedSlot,
         dragPose: a.dragPose,
+        rag: a.rag,
         landSquish: a.landSquish,
         effortLevel: (a.effort || 65) / 100
       });
       a.lastHandles = metrics.handles;
       headMarkers.push({ actor: a, idx, y: metrics.headWorldY + 0.18, isSpk });
+
+      // REAL 3D CATENARY METALLIC CHAIN / LEATHER COLLAR LEASH (connects Collar O-Ring -> Draggable 3D Handle!)
+      if (a.leashActive && a.leashEnd && metrics.handles?.collar) {
+        const cPos = metrics.handles.collar;
+        const p0x = cPos[0], p0y = cPos[1], p0z = cPos[2];
+        const p1x = a.leashEnd.x, p1y = a.leashEnd.y, p1z = a.leashEnd.z;
+        const distL = Math.hypot(p1x - p0x, p1y - p0y, p1z - p0z);
+        const restLen = 0.96;
+        const slackSag = distL < restLen ? Math.sqrt(Math.max(0, restLen * restLen - distL * distL)) * 0.42 : 0.015;
+        const isPink = a.accessoryOverride === 'y2k_bunny' || (a.accessoryOverride === 'heart_choker' && a.outfitId === 'pink_velvet');
+        const chainMat = isPink
+          ? { color: [0.98, 0.44, 0.72, 1], roughness: 0.14, metalness: 0.82, emissive: 0.14, procTex: 6.0 }
+          : { color: [0.90, 0.94, 0.99, 1], roughness: 0.10, metalness: 0.96, emissive: 0.14, procTex: 6.0 };
+        const claspMat = { color: [0.98, 0.84, 0.38, 1], roughness: 0.12, metalness: 0.95, emissive: 0.15, procTex: 6.0 };
+        const handleLoopMat = { color: [0.08, 0.07, 0.10, 1], roughness: 0.18, metalness: 0.34, procTex: 6.0 };
+
+        // Bold gleaming trigger clasp directly hooked onto the front collar O-ring!
+        engine.drawPart('sphere', p0x, p0y, p0z, 0, 0, 0, 0.030, 0.030, 0.030, claspMat);
+
+        const segs = 18;
+        let prevX = p0x, prevY = p0y, prevZ = p0z;
+        for (let si = 1; si <= segs; si++) {
+          const u = si / segs;
+          const sag = 4 * u * (1 - u) * slackSag;
+          const nx = p0x + (p1x - p0x) * u;
+          const ny = Math.max(0.036, p0y + (p1y - p0y) * u - sag);
+          const nz = p0z + (p1z - p0z) * u;
+          const segDx = nx - prevX, segDy = ny - prevY, segDz = nz - prevZ;
+          const segLen = Math.hypot(segDx, segDy, segDz) || 0.001;
+          const midX = (prevX + nx) * 0.5, midY = (prevY + ny) * 0.5, midZ = (prevZ + nz) * 0.5;
+          const ry = Math.atan2(segDx, segDz);
+          const rx = Math.atan2(Math.hypot(segDx, segDz), segDy);
+          // Bold interlocking metallic silver chain links clearly visible from Wide & Close-Up angles!
+          const linkW = si % 2 === 0 ? 0.028 : 0.016;
+          const linkD = si % 2 === 0 ? 0.016 : 0.028;
+          engine.drawPart('cyl', midX, midY, midZ, rx, ry, 0, linkW, segLen * 1.22, linkD, chainMat);
+          if (si % 2 === 0) {
+            engine.drawPart('sphere', midX, midY, midZ, 0, 0, 0, 0.022, 0.022, 0.022, chainMat);
+          }
+          prevX = nx; prevY = ny; prevZ = nz;
+        }
+        // Stylish 3D Black Leather Loop Handle + Chrome Grip Ring at the draggable leash endpoint!
+        const hYaw = Math.atan2(p1x - p0x, p1z - p0z);
+        engine.drawPart('sphere', p1x, p1y, p1z, 0, 0, 0, 0.044, 0.044, 0.044, claspMat);
+        engine.drawPart('cyl', p1x, p1y + 0.095, p1z, 0.18, hYaw, 0, 0.032, 0.18, 0.022, handleLoopMat);
+        engine.drawPart('box', p1x, p1y + 0.185, p1z, 0, hYaw, 0, 0.135, 0.030, 0.030, handleLoopMat);
+      }
     });
 
     engine.endFrame();
@@ -2669,22 +3213,27 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           const p = engine.project(pos[0], hy, pos[2]);
           if (!p) return;
           const isHot = activePart === pk;
-          const isCore = pk === 'waist' || pk === 'head' || pk === 'handL' || pk === 'handR';
-          const rad = (isHot ? 10.5 : isCore ? 6.2 : 4.6) * scaleTxt;
+          const isCollar = pk === 'collar';
+          const isCore = pk === 'waist' || pk === 'head' || pk === 'handL' || pk === 'handR' || isCollar;
+          const rad = (isHot ? 10.5 : isCollar ? 6.8 : isCore ? 6.0 : 4.4) * scaleTxt;
           hudCtx.beginPath();
           hudCtx.arc(p.x, p.y, rad, 0, Math.PI * 2);
           hudCtx.fillStyle = isHot
             ? 'rgba(250, 204, 21, 0.56)'
-            : pk === 'waist'
-              ? 'rgba(56, 189, 248, 0.24)'
-              : 'rgba(250, 204, 21, 0.16)';
+            : isCollar
+              ? 'rgba(244, 114, 182, 0.34)'
+              : pk === 'waist'
+                ? 'rgba(56, 189, 248, 0.24)'
+                : 'rgba(250, 204, 21, 0.16)';
           hudCtx.fill();
-          hudCtx.lineWidth = (isHot ? 2.4 : 1.3) * scaleTxt;
+          hudCtx.lineWidth = (isHot ? 2.4 : isCollar ? 1.8 : 1.3) * scaleTxt;
           hudCtx.strokeStyle = isHot
             ? '#fef08a'
-            : pk === 'waist'
-              ? 'rgba(56, 189, 248, 0.72)'
-              : 'rgba(250, 204, 21, 0.55)';
+            : isCollar
+              ? '#f472b6'
+              : pk === 'waist'
+                ? 'rgba(56, 189, 248, 0.72)'
+                : 'rgba(250, 204, 21, 0.55)';
           hudCtx.stroke();
           if (isHot) {
             const lbl = HANDLE_LABELS[pk] || pk;
@@ -2703,6 +3252,34 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         });
       }
     }
+
+    // Draggable 3D Collar Leash Handle Indicator on HUD!
+    actors.forEach((a, idx) => {
+      if (!a.leashActive || !a.leashEnd) return;
+      const lp = engine.project(a.leashEnd.x, a.leashEnd.y + 0.06, a.leashEnd.z);
+      if (!lp) return;
+      const isHotL = hoveredLeashIdx === idx || (pointerState?.mode === 'drag_leash' && pointerState.actorIdx === idx);
+      const rad = (isHotL ? 15 : 11.5) * scaleTxt;
+      hudCtx.beginPath();
+      hudCtx.arc(lp.x, lp.y, rad, 0, Math.PI * 2);
+      hudCtx.fillStyle = isHotL ? 'rgba(244, 114, 182, 0.62)' : 'rgba(244, 114, 182, 0.28)';
+      hudCtx.fill();
+      hudCtx.lineWidth = (isHotL ? 2.8 : 2.0) * scaleTxt;
+      hudCtx.strokeStyle = isHotL ? '#fef08a' : '#f472b6';
+      hudCtx.stroke();
+      const lbl = `⛓️ Pull ${a.charDef.name.split(' ')[0]}'s Leash`;
+      hudCtx.font = `800 ${Math.round(10.5 * scaleTxt)}px system-ui, sans-serif`;
+      const tw = hudCtx.measureText(lbl).width + 12 * scaleTxt;
+      const th = 19 * scaleTxt;
+      hudCtx.fillStyle = 'rgba(18, 8, 30, 0.88)';
+      hudCtx.beginPath();
+      hudCtx.roundRect(lp.x - tw * 0.5, lp.y - rad - th - 4 * scaleTxt, tw, th, 8 * scaleTxt);
+      hudCtx.fill();
+      hudCtx.fillStyle = '#fbcfe8';
+      hudCtx.textAlign = 'center';
+      hudCtx.textBaseline = 'middle';
+      hudCtx.fillText(lbl, lp.x, lp.y - rad - th * 0.5 - 4 * scaleTxt);
+    });
 
     headMarkers.forEach(({ actor, idx, y, isSpk }) => {
       if (cam.followActive && idx !== selectedSlot) return;
