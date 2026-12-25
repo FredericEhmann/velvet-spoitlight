@@ -123,8 +123,12 @@ const STUDIO_SPOTS = [
 const STUDIO_POSES = [
   { id: 'standing', icon: '🧍', label: 'Stand' },
   { id: 'spotlight', icon: '🌟', label: 'Runway' },
+  { id: 'runway_arch', icon: '💃', label: 'Runway Arch' },
   { id: 'glamour_arch', icon: '✨', label: 'Glamour Arch' },
   { id: 'over_shoulder', icon: '📸', label: 'Over Shoulder' },
+  { id: 'kneel_hands_head', icon: '👑', label: 'Kneel Poise' },
+  { id: 'stool_pose', icon: '🪑', label: 'Stool Glam' },
+  { id: 'diva_lounge', icon: '🛋️', label: 'Diva Lounge' },
   { id: 'bend_over', icon: '🍑', label: 'Bend Over' },
   { id: 'table_lean', icon: '🪞', label: 'Lean Over Table' },
   { id: 'table_side', icon: '💃', label: 'Table: Sideways' },
@@ -151,6 +155,7 @@ const CAMERA_PRESETS = {
   wide: { yaw: 0.0, pitch: 0.22, dist: 5.25, targetX: 0.0, targetY: 0.98, targetZ: -0.45 },
   couch: { yaw: 0.06, pitch: 0.14, dist: 3.35, targetX: 0.0, targetY: 1.04, targetZ: -1.95 },
   table: { yaw: 0.14, pitch: 0.24, dist: 2.55, targetX: 0.0, targetY: 0.72, targetZ: -0.82 },
+  stool: { yaw: 0.78, pitch: 0.16, dist: 2.75, targetX: -1.26, targetY: 0.94, targetZ: 1.28 },
   closeup: { yaw: 0.06, pitch: 0.04, dist: 0.82, targetX: 0.0, targetY: 1.58, targetZ: 0.0, followActive: true },
   angle: { yaw: 0.56, pitch: 0.20, dist: 4.55, targetX: 0.0, targetY: 0.96, targetZ: -0.45 }
 };
@@ -878,22 +883,24 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
 
   function getActorCloseupTargetY(act) {
-    if (!act) return 1.50;
+    if (!act) return 1.58;
     const p = act.pose;
     if (p === 'table_back' || p === 'table_front' || p === 'table_side') return 0.72;
     if (p === 'table_lean') return 0.96;
     if (p === 'bend_over') return 1.06;
     if (p === 'couch_recline') return 0.78;
-    if (p === 'seated' || p === 'couch_lounge') return 1.14;
+    if (p === 'stool_pose') return 1.34;
+    if (p === 'seated' || p === 'couch_lounge' || p === 'diva_lounge') return 1.14;
     if (p === 'crawl') return 0.68;
-    if (p === 'kneel') return 1.04;
+    if (p === 'kneel' || p === 'kneel_hands_head') return 1.06;
     return 1.58;
   }
 
   function applyActorPose(act, pid, { silent = false } = {}) {
     if (!act || !pid) return;
     const wasTable = TABLE_POSE_IDS.has(act.pose);
-    const wasCouch = act.pose === 'seated' || act.pose === 'couch_lounge' || act.pose === 'couch_recline';
+    const wasStool = act.pose === 'stool_pose';
+    const wasCouch = act.pose === 'seated' || act.pose === 'couch_lounge' || act.pose === 'couch_recline' || act.pose === 'diva_lounge';
     act.pose = pid;
     act.arrivedPose = pid;
     act.dragPose = makeEmptyDragPose();
@@ -913,11 +920,17 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     } else if (pid === 'couch_recline') {
       act.x = 0.08; act.z = -2.06; act.targetX = 0.08; act.targetZ = -2.06;
       act.yaw = 0.04; act.targetYaw = 0.04;
-    } else if (wasTable && !TABLE_POSE_IDS.has(pid)) {
-      // Step cleanly off the marble studio table onto the front spotlight rug!
+    } else if (pid === 'diva_lounge') {
+      act.x = -0.06; act.z = -2.06; act.targetX = -0.06; act.targetZ = -2.06;
+      act.yaw = 0.14; act.targetYaw = 0.14;
+    } else if (pid === 'stool_pose') {
+      act.x = -1.26; act.z = 1.28; act.targetX = -1.26; act.targetZ = 1.28;
+      act.yaw = 0.46; act.targetYaw = 0.46;
+    } else if ((wasTable || wasStool) && !TABLE_POSE_IDS.has(pid) && pid !== 'stool_pose') {
+      // Step cleanly off the marble table or casting stool onto the front spotlight rug!
       act.x = 0.0; act.z = 0.35; act.targetX = 0.0; act.targetZ = 0.35;
       act.yaw = 0.0; act.targetYaw = 0.0;
-    } else if (wasCouch && pid === 'bend_over') {
+    } else if (wasCouch && (pid === 'bend_over' || pid === 'kneel_hands_head' || pid === 'runway_arch' || pid === 'kneel' || pid === 'crawl')) {
       act.x = 0.0; act.z = 0.35; act.targetX = 0.0; act.targetZ = 0.35;
       act.yaw = 0.0; act.targetYaw = 0.0;
     }
@@ -947,7 +960,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
     }
     if (camPillEl) {
-      const lbls = { wide: '🎥 Wide Studio', couch: '🛋️ Couch Shot', table: '🪞 Table Pose Cam', closeup: '✨ Face Close-Up', angle: '🎬 Studio Angle' };
+      const lbls = { wide: '🎥 Wide Studio', couch: '🛋️ Couch Shot', table: '🪞 Table Pose Cam', stool: '🪑 Casting Stool Cam', closeup: '✨ Face Close-Up', angle: '🎬 Studio Angle' };
       camPillEl.textContent = `${lbls[name] || '🎥 Custom'} · Right-Click Menu`;
     }
   }
@@ -1348,6 +1361,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(table.*side\w*|side\w*.*table|lie.*table|lay.*table|auf.*tisch|tisch.*seit\w*)\b/i.test(low)) { applyActorPose(act, 'table_side', { silent: true }); actions.push('reclining sideways along the studio table'); }
       else if (/\b(bend\w*\s*over|bent\s*over|bück\w*|vorbeug\w*)\b/i.test(low)) { applyActorPose(act, 'bend_over', { silent: true }); actions.push('striking a bend-over glamour pose'); }
       else if (/\b(over.*shoulder|schulterblick)\b/i.test(low)) { applyActorPose(act, 'over_shoulder', { silent: true }); actions.push('glancing alluringly over her shoulder'); }
+      else if (/\b(kneel.*head|hands.*behind.*head|kneel\s*poise|hände.*kopf)\b/i.test(low)) { applyActorPose(act, 'kneel_hands_head', { silent: true }); actions.push('kneeling gracefully with hands behind her head'); }
+      else if (/\b(stool|hocker|chair\s*pose|sit\s*stool)\b/i.test(low)) { applyActorPose(act, 'stool_pose', { silent: true }); actions.push('perching on the studio casting stool'); }
+      else if (/\b(diva\s*lounge|starlet|couch\s*diva)\b/i.test(low)) { applyActorPose(act, 'diva_lounge', { silent: true }); actions.push('lounging like a Hollywood starlet on the sofa'); }
+      else if (/\b(runway\s*arch|fashion\s*arch)\b/i.test(low)) { applyActorPose(act, 'runway_arch', { silent: true }); actions.push('striking a high-fashion runway arch'); }
       else if (/\b(glamour\s*arch|arch\s*pose|s[- ]?curve|magazine\s*pose)\b/i.test(low)) { applyActorPose(act, 'glamour_arch', { silent: true }); actions.push('holding a glamour arch model pose'); }
       else if (/\b(recline|couch\s*side|hinleg\w*)\b/i.test(low)) { applyActorPose(act, 'couch_recline', { silent: true }); actions.push('reclining sideways on the velvet couch'); }
       else if (/\b(crawl\w*|all fours|on all fours|like a dog|puppy|krabbel\w*|auf allen vieren)\b/i.test(low)) { applyActorPose(act, 'crawl', { silent: true }); actions.push('getting down on all fours'); }
@@ -1667,6 +1684,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎬 STAGE, TABLE POSES & LEASH:</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
           ${floorHit ? `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="walk_here" style="justify-content:flex-start;">🚶 Walk Here</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="kneel_hands_head" style="justify-content:flex-start;">👑 Kneel Poise</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="stool_pose" style="justify-content:flex-start;">🪑 Stool Glam</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="runway_arch" style="justify-content:flex-start;">💃 Runway Arch</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="diva_lounge" style="justify-content:flex-start;">🛋️ Diva Lounge</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="bend_over" style="justify-content:flex-start;">🍑 Bend Over</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="table_lean" style="justify-content:flex-start;">🪞 Lean Table</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="table_side" style="justify-content:flex-start;">💃 Table: Side</button>
@@ -2327,10 +2348,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         rateActorPerformance(act, 'scold', 1);
       } else if (actName === 'toggle_leash') {
         setActorLeash(act, !act.leashActive, { announce: true });
-      } else if (actName === 'bend_over' || actName === 'table_lean' || actName === 'table_side' || actName === 'table_back' || actName === 'table_front') {
+      } else if (actName === 'bend_over' || actName === 'kneel_hands_head' || actName === 'stool_pose' || actName === 'runway_arch' || actName === 'diva_lounge' || actName === 'table_lean' || actName === 'table_side' || actName === 'table_back' || actName === 'table_front') {
         applyActorPose(act, actName);
         audio.playClick();
         if (TABLE_POSE_IDS.has(actName)) applyCameraPreset('table');
+        else if (actName === 'stool_pose') applyCameraPreset('stool');
+        else if (actName === 'diva_lounge') applyCameraPreset('couch');
         renderControlsDeck();
       } else if (actName === 'crawl') {
         applyActorPose(act, 'crawl');
@@ -2580,6 +2603,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act && pid) {
         applyActorPose(act, pid);
         if (TABLE_POSE_IDS.has(pid)) applyCameraPreset('table');
+        else if (pid === 'stool_pose') applyCameraPreset('stool');
+        else if (pid === 'diva_lounge' || pid === 'couch_recline') applyCameraPreset('couch');
         audio.playClick();
         renderControlsDeck();
       }
