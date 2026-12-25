@@ -33,7 +33,12 @@ import {
   renderGameAudioToggleButtonsHtml,
   safeFrameDt
 } from '../engine/minigameAssists.js';
-import { filterCharactersBySpokenLanguages } from '../engine/languagePreferences.js';
+import {
+  filterCharactersBySpokenLanguages,
+  getCharacterSpokenLanguages,
+  getSpokenLanguagePrefs,
+  resolveCharacterSpeechLanguage
+} from '../engine/languagePreferences.js';
 import { applyGameOrientation, releaseGameOrientation } from '../engine/screenOrientation.js';
 import { getDeviceProfile } from '../engine/deviceProfile.js';
 
@@ -54,6 +59,10 @@ function normAngle(a) {
   while (r > Math.PI) r -= Math.PI * 2;
   while (r < -Math.PI) r += Math.PI * 2;
   return r;
+}
+
+function makeEmptyMouthControl() {
+  return { center: 0, left: 0, right: 0, width: 0, tongue: 0 };
 }
 
 function makeEmptyDragPose() {
@@ -140,6 +149,9 @@ const STUDIO_POSES = [
   { id: 'glamour_arch', icon: '✨', label: 'Glamour Arch' },
   { id: 'over_shoulder', icon: '📸', label: 'Over Shoulder' },
   { id: 'kneel_hands_head', icon: '👑', label: 'Kneel Poise' },
+  { id: 'silken_poise', icon: '🎀', label: 'Silk Arch' },
+  { id: 'throne_kneel', icon: '🖤', label: 'Royal Kneel' },
+  { id: 'goth_dramatic', icon: '🦇', label: 'Goth Drama' },
   { id: 'stool_pose', icon: '🪑', label: 'Stool Glam' },
   { id: 'diva_lounge', icon: '🛋️', label: 'Diva Lounge' },
   { id: 'bend_over', icon: '🍑', label: 'Bend Over' },
@@ -388,160 +400,396 @@ function createStudioMarqueeCanvas() {
 }
 
 // =========================================================================
-// PERSONALITY-DRIVEN DIALOGUE, RATING REACTIONS & GRAVITY LINES
+// RICH MULTILINGUAL, CULTURAL, SUBCULTURE & EMOTION DIALOGUE ENGINE
+// Honors user's enabled Spoken Languages, rotates native & English lines,
+// adapts to Goth/Emo/Cosplay/Country/Classy Bondage/Origin & NEVER repeats!
 // =========================================================================
-function buildPersonalityLine(actor, kind = 'audition', extra = '', lang = 'en') {
+function resolveActorDynamicLang(actor, explicitLang = null) {
+  if (explicitLang && explicitLang !== 'auto') return explicitLang;
+  const prefs = getSpokenLanguagePrefs();
+  const charLangs = getCharacterSpokenLanguages(actor.charDef);
+  const overlap = charLangs.filter((l) => prefs.selected.includes(l));
+  if (overlap.length === 0) return resolveCharacterSpeechLanguage(actor.charDef);
+  const nativeNonEn = overlap.find((l) => l !== 'en');
+  if (nativeNonEn && overlap.includes('en')) {
+    // Rich natural bilingual alternation: ~65% native enabled language, ~35% English!
+    return Math.random() < 0.65 ? nativeNonEn : 'en';
+  }
+  return overlap[0];
+}
+
+function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'auto') {
   const first = String(actor.charDef?.name || 'Star').split(' ')[0];
   const origin = actor.charDef?.origin || actor.profile?.heritageLabel || 'around the world';
   const role = actor.charDef?.role || 'Lead Performer';
   const pid = actor.profile?.personalityId || 'warm_charming';
+  const emo = (kind === 'emotion' && extra) ? extra : (actor.emotion || 'happy');
   const canFlirt = isFlirtAllowedForCharacter(actor.charDef);
-  const de = lang === 'de';
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const lang = resolveActorDynamicLang(actor, langArg);
+  const outfitId = actor.outfitId || '';
+  const accId = actor.accessoryOverride || 'auto';
+  const isGoth = outfitId === 'goth_velvet_harness' || outfitId === 'emo_punk_plaid' || outfitId === 'fishnet_studs' || accId === 'goth_emo_pack' || pid === 'cool_mysterious';
+  const isBondage = outfitId === 'shibari_couture' || accId === 'classy_bondage' || actor.leashActive;
+  const isCosplay = outfitId === 'cosplay_magical' || accId === 'cosplay_neko' || pid === 'nerdy_quirky';
+  const isCountry = outfitId === 'country_glam' || accId === 'country_hat';
 
-  if (kind === 'land') {
-    if (de) {
-      if (pid === 'shy_sweet') return `Huch! Was für eine Landung... danke fürs Auffangen, Regisseur!`;
-      if (pid === 'confident_diva') return `Haha, gelandet wie eine Action-Heldin—perfektes Gleichgewicht!`;
-      return `Whoa! Die Schwerkraft hier im Studio ist echt spürbar—sanfte Landung!`;
+  if (!Array.isArray(actor._recentLines)) actor._recentLines = [];
+  const pickFresh = (pool) => {
+    const clean = (pool || []).filter(Boolean);
+    if (!clean.length) return `Ready for my next scene, Director!`;
+    const fresh = clean.filter((line) => !actor._recentLines.includes(line));
+    const chosen = (fresh.length ? fresh : clean)[Math.floor(Math.random() * (fresh.length ? fresh.length : clean.length))];
+    actor._recentLines.push(chosen);
+    if (actor._recentLines.length > 12) actor._recentLines.shift();
+    return chosen;
+  };
+
+  // Native-language pools for ALL supported languages (only spoken when enabled in user's Spoken Languages!)
+  const NATIVE_POOLS = {
+    de: {
+      intro: [
+        `Hallo Regisseur! Ich bin ${first} aus ${origin}—als ${role} liebe ich tiefe Emotionen vor der Kamera!`,
+        `Servus aus ${origin}! ${first} meldet sich am Set—sag mir einfach deine Vision für diese Szene!`,
+        `Endlich im Scheinwerferlicht! Ich bin ${first}, bereit für große Gefühle, wilde Posen und echte Leidenschaft!`
+      ],
+      audition: [
+        `Das Licht hier im Velvet Studio ist magisch, Regisseur—willst du heute sanfte Romantik, düsteren Goth-Glamour oder pures Feuer?`,
+        `Meine Absätze klicken schon ungeduldig auf dem Parkett—gib mir eine neue Anweisung oder eine Stimmung!`,
+        `Schau genau in meine Augen, Regisseur... ich kann unschuldig, frech, verführerisch oder absolut dramatisch spielen!`,
+        `Der Studio-Wind fühlt sich herrlich an—bereit für die nächste Großaufnahme von ${first}!`,
+        `Sag mir ehrlich, wie gefällt dir dieser Look aus ${origin}? Ein Wort von dir und ich wechsle sofort die Stimmung!`
+      ],
+      alluring: [
+        `Na, gefällt dir dieser sanfte, geheimnisvolle Blick direkt in deine Kamera, Regisseur?`,
+        `Leicht geöffnete Lippen, voller Fokus auf dich... fang genau diesen Moment ein!`,
+        `Lass das Licht ganz weich über meine Schultern fallen—dieser Blick gehört nur dir.`
+      ],
+      happy: [
+        `Schau mal—mein strahlendstes Lächeln nur für dich und die Hauptkamera!`,
+        `Ich liebe dieses Shooting! Jede Sekunde hier im Studio macht mich einfach glücklich!`,
+        `Lächeln, drehen, glänzen—${first} ist heute in absoluter Bestform!`
+      ],
+      flirty: [
+        canFlirt ? `Na, bringst du mich etwa absichtlich zum Erröten, Regisseur? Weiter so!` : `Ein freches Zwinkern direkt ins Objektiv—wie wirkt das?`,
+        canFlirt ? `Wenn du mich so anschaust, stehle ich gleich allen anderen die Show!` : `Voller Charme und Spielwitz—die Kamera liebt diesen Moment!`,
+        canFlirt ? `Verrätst du mir dein Geheimnis für diesen perfekten Kamerawinkel, Regisseur?` : `Ein kleiner verspielter Blick über die Schulter—klick!`
+      ],
+      submissive: [
+        canFlirt ? `Ja, Regisseur... ich folge ganz sanft jeder deiner Anweisungen. Schau mich ruhig ganz genau an.` : `Sehr gerne, Regisseur—ich richte mich ganz nach deiner Führung!`,
+        canFlirt ? `Ganz brav und aufmerksam für dich... sag mir einfach, wie ich mich als Nächstes für dich positionieren soll.` : `Ich vertraue deiner Regie voll und ganz—was kommt als Nächstes?`,
+        `Deine Stimme gibt den Takt vor, Regisseur—ich höre auf jedes einzelne Wort.`
+      ],
+      confident: [
+        `Volle Star-Präsenz! Niemand nimmt ${first} heute dieses Rampenlicht weg!`,
+        `Kopf hoch, Schultern zurück, Absätze fest am Boden—das ist echtes Cover-Niveau!`,
+        `Die Hauptkamera gehört mir—schau dir diese Ausstrahlung an!`
+      ],
+      surprised: [
+        `Oh!! Wahnsinn—was für eine unerwartete Wendung im Drehbuch!`,
+        `Warte mal—meinst du das wirklich ernst?! Mein Herz schlägt bis zum Hals!`,
+        `Huch!! Damit habe ich überhaupt nicht gerechnet—was für ein Moment!`
+      ],
+      shy: [
+        `Ähm... bei so nahen Großaufnahmen werde ich immer ein kleines bisschen nervös...`,
+        `Bitte schau nicht ganz so streng, Regisseur—ich gebe mir wirklich größte Mühe!`,
+        `Hihi, ich glaube meine Wangen glühen schon... gefällt es dir trotzdem?`
+      ],
+      angry: [
+        `Genug geredet! Du willst echtes Feuer und kompromissloses Drama? Schau mir in die Augen!`,
+        `Unterschätze ${first} niemals—jetzt zeige ich dir meine dunkelste, intensivste Seite!`,
+        `Spürst du diese Spannung im Raum? Kein Zurückweichen mehr!`
+      ],
+      sad: [
+        `Manchmal brennt eine einzige stille Träne tiefer als tausend laute Worte...`,
+        `Es tut weh, wenn das Licht ausgeht und niemand mehr hinsieht...`,
+        `Lass mich kurz durchatmen—diese melancholische Szene geht mir echt nahe.`
+      ],
+      neutral: [
+        `Ganz ruhig, fokussiert und tief durchatmen—bereit für deinen nächsten Einsatz.`,
+        `Klare Linien, ruhiger Blick—ich bin bereit für das nächste Foto.`
+      ],
+      drag: [
+        `Oh! So richtest du mein ${extra || 'Posen-Detail'} aus... gefällt dir dieser Winkel, Regisseur?`,
+        `Sehr präzise Handführung! Ich halte mein ${extra || 'Haltung'} genau so im Licht!`,
+        `Spannend—durch diesen Griff wirkt mein ${extra || 'Ausdruck'} sofort noch ausdrucksstärker!`
+      ],
+      leash: [
+        `Oh! An der stilvollen Halsband-Leine durchs Studio... führ mich ruhig vor die Hauptkamera!`,
+        `Was für eine edle Alt-Couture-Inszenierung—zieh sanft an der Kette, ich folge dir!`,
+        `Verstanden, Regisseur—ich gehe Schritt für Schritt genau wohin du mich leitest.`
+      ],
+      land: [
+        `Huch! Was für eine elegante Landung in diesen High Heels!`,
+        `Zack—perfektes Gleichgewicht trotz voller Schwerkraft!`,
+        `Sanft gelandet—kein einziges Haar verrutscht!`
+      ],
+      ragdoll: [
+        `Whoa!! Volle Ragdoll-Physik—zum Glück ist der Studio-Teppich so samtweich!`,
+        `Huiii!! Was für ein wilder Flug über die Bühne!`
+      ],
+      compliment: [
+        `Aww, danke Regisseur! Dein Lob lässt mich sofort doppelt so hell strahlen!`,
+        `Ernsthaft?! Jetzt bin ich erst recht motiviert für die beste Szene des Abends!`,
+        `Solche Komplimente machen süchtig—warte ab, was ich dir gleich noch zeige!`
+      ]
+    },
+    tl: {
+      intro: [
+        `Kumusta, Direk! Ako si ${first} mula sa ${origin}—handa na akong magpasiklab sa harap ng kamera!`,
+        `Maayong adlaw, Direk! ${first} here from ${origin}—sabihin mo lang ang eksena at ibibigay ko ang lahat!`,
+        `Hello Direk! Si ${first} ito—ready na ang ngiti, heels, at puso ko para sa audition na 'to!`
+      ],
+      audition: [
+        `Ang ganda ng ilaw dito sa studio, Direk! Gusto mo ba ng malambing, matapang, o pang-cover ng magazine?`,
+        `Rinig mo ba ang tunog ng heels ko? Handang-handa na si ${first} para sa susunod na eksena!`,
+        `Direk, tingnan mo 'tong anggulo ko—bagay na bagay sa spotlight, 'di ba?`,
+        `Sige lang, Direk! Sabihin mo kung anong emosyon ang gusto mo at gagalingan ko pa lalo!`
+      ],
+      alluring: [
+        `Tumingin ka lang sa mga mata ko, Direk... damang-dama ang init ng eksena.`,
+        `Dahan-dahan lang... hayaan mong mahuli ng kamera ang bawat titig ko.`
+      ],
+      happy: [
+        `Naku, ang saya-saya ko dito sa set! Heto ang pinakamatamis kong ngiti para sa'yo, Direk!`,
+        `Grabe, ang gaan ng pakiramdam ko—tara, kunan na natin ang best shot!`
+      ],
+      flirty: [
+        canFlirt ? `Uy Direk, bakit ganyan ka makatingin? Kinikilig tuloy si ${first}!` : `Isang pilyang kindat para sa kamera—kuha mo ba, Direk?`,
+        canFlirt ? `Sige nga, Direk, aling pose ang pinakapaborito mo sa akin?` : `Laro-laro lang sa ilaw, pero siguradong panalo sa lente!`
+      ],
+      submissive: [
+        `Opo, Direk... susunod po ako sa bawat utos mo. Sabihin mo lang kung ano ang gusto mo.`,
+        `Nandito lang ako para sundin ang direksyon mo, Direk—ayos lang ba 'tong pose ko?`
+      ],
+      confident: [
+        `Walang makakapigil kay ${first} ngayong gabi—akin ang buong entablado!`,
+        `Taas-noo, Direk! Pang-international supermodel ang datingan natin ngayon!`
+      ],
+      surprised: [`Hala!! Totoo ba 'yan, Direk?! Nagulat ako doon ah!`, `Ay grabe!! Hindi ko inasahan ang twist na 'yon!`],
+      shy: [`Naku, nahihiya tuloy ako sa sobrang lapit ng close-up... pero para sa'yo, Direk!`, `Medyo namumula na yata ang pisngi ko... okay pa ba?`],
+      angry: [`Tama na ang paligoy-ligoy! Gusto mo ng totoong apoy at drama? Panoorin mo 'to!`, `Huwag mo akong maliitin—ipapakita ko ang bagsik ni ${first}!`],
+      sad: [`Ang bigat pala sa dibdib ng eksenang 'to... ramdam ko hanggang puso.`, `Minsan, ang tahimik na luha ang pinakamasakit sa kamera...`],
+      neutral: [`Hinga nang malalim, kalmado lang—handa na sa susunod na take, Direk.`],
+      drag: [`Uy, ang ingat mo namang ayusin ang ${extra || 'pose'} ko, Direk—bagay ba?`, `Sige, hahawakan ko ang ${extra || 'pwesto'} na 'to para perfect ang kuha!`],
+      leash: [`Opo Direk, susunod ako sa kadena—saan tayo pupunta sa studio?`, `Ang astig nitong couture leash concept, Direk! Hilahin mo lang nang dahan-dahan!`],
+      land: [`Woohoo! Ang galing ng landing kahit naka-mataas na heels!`, `Aray—biro lang! Swabeng-swabe ang lapag ni ${first}!`],
+      ragdoll: [`Waaah!! Ang lambot ng alpombra sa studio—isa pa!!`],
+      compliment: [`Maraming salamat, Direk! Lalo akong ginaganahan kapag pinupuri mo ako!`, `Talaga ba?! Mas gagalingan ko pa sa susunod na eksena para sa'yo!`]
+    },
+    ja: {
+      intro: [`監督、はじめまして！${origin}から来た${first}です。最高の表情をお見せしますね！`, `こんにちは監督！${first}です。カメラの前ではどんな役でも全力で演じます！`],
+      audition: [`スタジオの風が気持ちいいですね、監督！次はどんな感情で演じましょうか？`, `ハイヒールの音が響いて気分が上がります！いつでも本番いけますよ！`, `${first}の新しい魅力、レンズ越しにしっかり受け取ってくださいね！`],
+      alluring: [`監督…目を逸らさないで。この視線、ちゃんとカメラに届いていますか？`],
+      happy: [`わぁ、すごく楽しいです！とびきりの笑顔、撮ってくださいね！`],
+      flirty: [`ふふ、監督ってば私ばかり見てませんか？もっとドキドキさせちゃいますよ？`],
+      submissive: [`はい、監督…おっしゃる通りにいたします。次はどんなポーズがよろしいですか？`],
+      confident: [`このスポットライトは私のもの！最高のワンカットを決めてみせます！`],
+      surprised: [`えっ！？本当にですか監督！？びっくりしました！`],
+      shy: [`あの…アップだとちょっと恥ずかしいです…でも頑張りますね！`],
+      angry: [`本気の演技が見たいんですか？なら覚悟してください！`],
+      sad: [`胸がぎゅっと締め付けられるような…切ないシーンですね…`],
+      neutral: [`心を落ち着けて…次のキューをお待ちしています、監督。`]
+    },
+    fr: {
+      intro: [`Bonjour Monsieur le Réalisateur ! Je suis ${first} de ${origin}—prête à illuminer votre caméra !`],
+      audition: [`La lumière du studio est divine ! Voulez-vous de la passion, du mystère gothique ou du glamour parisien ?`, `Écoutez le claquement de mes talons—${first} est prête pour son gros plan !`],
+      alluring: [`Regardez-moi droit dans les yeux... laissez la caméra capturer chaque frisson.`],
+      happy: [`Quel bonheur d'être sur ce plateau ! Voici mon plus beau sourire pour vous !`],
+      flirty: [`Oh là là, vous aimez vraiment me diriger de si près, n'est-ce pas ?`],
+      submissive: [`Oui, Monsieur le Réalisateur... je suis entièrement à votre écoute.`],
+      confident: [`Haute couture, attitude royale—personne ne brille comme ${first} !`],
+      surprised: [`Oh mon Dieu !! Quel rebondissement incroyable !`],
+      shy: [`Oh... je rougis un peu en gros plan, mais je vous fais confiance...`],
+      angry: [`Assez joué ! Vous voulez du vrai feu ? Regardez bien !`],
+      sad: [`Parfois, un seul regard triste raconte toute une tragédie...`]
+    },
+    es: {
+      intro: [`¡Hola Director! Soy ${first} desde ${origin}—lista para conquistar cada ángulo de la cámara!`],
+      audition: [`¡Me encanta la energía de este estudio! ¿Quieres fuego latino, misterio o puro glamour?`, `¡Siente el taconeo de ${first}—dame una línea y haré magia!`],
+      alluring: [`Mírame despacio, Director... deja que la luz abrace este momento.`],
+      happy: [`¡Qué alegría estar aquí! ¡Aquí va mi sonrisa más brillante para tu lente!`],
+      flirty: [`Uy, Director, con esa mirada me haces dar el doble de espectáculo.`],
+      submissive: [`Sí, Director... haré exactamente lo que me pidas, dime cómo posar.`],
+      confident: [`¡Esta pasarela es mía! Nadie iguala la presencia de ${first}.`],
+      surprised: [`¡Ay Dios mío! ¡No me esperaba ese giro para nada!`],
+      shy: [`Ay... me pongo un poquito tímida tan cerca de la cámara...`],
+      angry: [`¡Basta de juegos! ¿Querías intensidad real? ¡Aquí la tienes!`],
+      sad: [`A veces el silencio duele más que cualquier grito...`]
+    },
+    ko: {
+      intro: [`감독님 안녕하세요! ${origin}에서 온 ${first}입니다. 최고의 연기를 보여드릴게요!`],
+      audition: [`조명이 정말 예뻐요 감독님! 오늘은 어떤 감정이든 완벽하게 소화해 볼게요!`, `하이힐 소리 들리시죠? ${first}, 지금 바로 클로즈업 준비 완료예요!`],
+      alluring: [`감독님, 제 눈빛에서 시선 떼지 마세요... 지금 이 분위기 어때요?`],
+      happy: [`촬영장이 너무 신나요! 가장 환한 미소 보내드릴게요!`],
+      flirty: [`어머 감독님, 저한테 푹 빠지신 거 아니에요? 더 매력적으로 해볼게요!`],
+      submissive: [`네, 감독님... 말씀하시는 대로 다 따를게요.`],
+      confident: [`이 무대의 주인공은 바로 저예요! 완벽한 컷 만들어 드릴게요!`]
+    },
+    it: {
+      intro: [`Ciao Regista! Sono ${first} da ${origin}—pronta a trasformare questo studio in alta moda!`],
+      audition: [`Che luce meravigliosa! Dimmi l'emozione e ${first} ti regalerà puro cinema!`, `Senti i tacchi sul legno? Sono pronta per la mia scena migliore!`]
+    },
+    pt: {
+      intro: [`Oi Diretor! Eu sou ${first} de ${origin}—pronta para brilhar muito na sua câmera!`],
+      audition: [`Que clima incrível nesse estúdio! Quer charme, drama ou muita energia?`, `Olha só esse salto e esse vento—${first} nasceu para os holofotes!`]
+    },
+    ru: {
+      intro: [`Привет, Режиссёр! Я ${first} из ${origin}—готова покорить камеру!`],
+      audition: [`Какой потрясающий свет! Задай настроение, и ${first} сыграет это безупречно!`]
     }
-    if (pid === 'shy_sweet') return `Eek! What a soft landing—good thing I kept my balance in these heels!`;
-    if (pid === 'confident_diva') return `Stuck the landing without a single hair out of place—pure star balance!`;
-    if (pid === 'energetic_bubbly') return `Wheee!! Gravity check passed—let's do a dramatic jump take next!`;
-    if (pid === 'playful_tease' && canFlirt) return `Whoa, lifting me off my feet already, Director? Careful, I might enjoy that!`;
-    return `Whoa! Smooth landing right back on my mark, Director!`;
+  };
+
+  const nat = NATIVE_POOLS[lang];
+  if (nat) {
+    if (kind === 'emotion' && nat[emo]?.length) return pickFresh(nat[emo]);
+    if (nat[kind]?.length) return pickFresh(nat[kind]);
+    if (kind === 'audition' && nat.audition?.length) return pickFresh(nat.audition);
+    if (lang !== 'en' && nat.audition?.length && Math.random() < 0.7) return pickFresh(nat.audition);
+  }
+
+  // Rich English Pools with Subculture, Outfit, Heritage, Personality & Emotion Flavor!
+  if (kind === 'land') {
+    return pickFresh([
+      `Whoa! Stuck that landing straight onto my stiletto tips—pure model balance!`,
+      `Eek! Good thing these heels have serious grip on the studio floor!`,
+      `Smooth touchdown right on my mark, Director—didn't even mess up my lashes!`,
+      `Gravity check passed! Every step in these heels hits like thunder on hardwood!`,
+      isGoth ? `Landed in the shadows without a scratch—dark grace runs in my veins.` : null,
+      isCountry ? `Whoa there! Landed smoother than a rodeo queen in brand-new boots!` : null,
+      isCosplay ? `Ta-da! Three-point anime hero landing—rate that form, Director!` : null
+    ]);
   }
 
   if (kind === 'leash') {
-    if (de) {
-      if (pid === 'shy_sweet') return `Oh! Du führst mich an der Halsband-Leine, Regisseur... ich folge dir ganz brav!`;
-      if (pid === 'playful_tease' && canFlirt) return `Haha, an der Glitzer-Leine durchs Studio! Wo führst du mich hin, Regisseur?`;
-      if (pid === 'confident_diva') return `Was für ein ikonisches Alt-Couture-Fotoshooting—zieh ruhig, die Kamera fängt jeden Winkel ein!`;
-      return `Verstanden! Ich folge der Leine genau wohin du mich ziehst!`;
-    }
-    if (pid === 'shy_sweet') return `Oh! Leading me by the collar leash... I'll follow right behind you, Director!`;
-    if (pid === 'playful_tease' && canFlirt) return `Ooh, walking me on a chrome chain leash across set? Lead the way, Director!`;
-    if (pid === 'confident_diva') return `Pure runway alt-couture drama—tug that chain and watch me serve the lens!`;
-    if (pid === 'energetic_bubbly') return `Haha, collar leash photoshoot mode!! Lead me around the rug!`;
-    return `Following your lead right along the collar chain, Director!`;
+    return pickFresh([
+      `Ooh, clipping the chrome collar chain on me? Lead the way across the velvet, Director!`,
+      `Pure avant-garde couture drama—tug the leash gently and watch me serve every angle!`,
+      `Yes, Director... I'll follow the collar right wherever you guide me on set.`,
+      `Haha, collar-and-chain editorial photoshoot mode! Pull me into the main spotlight!`,
+      isGoth ? `Velvet collar, cold silver chain, dark spotlight—this is my favorite gothic aesthetic.` : null,
+      isBondage ? `Classy silk rope, gleaming collar, complete poise—let's make high-art photography.` : null
+    ]);
   }
 
   if (kind === 'ragdoll') {
-    if (de) {
-      return `Whoa!! Volle Ragdoll-Physik—sanft auf dem Studio-Teppich gelandet!`;
-    }
-    if (pid === 'shy_sweet') return `Eek!! Full ragdoll flop—good thing this velvet rug is so soft!`;
-    if (pid === 'energetic_bubbly') return `Wheee!! Total floppy ragdoll tumble—do that again!!`;
-    return `Whoa!! Smooth ragdoll flop right across the studio stage!`;
+    return pickFresh([
+      `Whoa!! Total floppy ragdoll tumble—thank goodness this velvet rug is plush!`,
+      `Wheee!! Skirt flying, hair floating—full Hollywood stunt-double ragdoll mode!`,
+      `Eek!! Did you see my skirt catch the wind mid-air?! Do that again, Director!`
+    ]);
   }
 
   if (kind === 'drag') {
-    const partLabel = extra || 'pose';
-    if (de) {
-      if (pid === 'shy_sweet') return `Oh! So richtest du mein ${partLabel} aus... gefällt dir dieser Winkel, Regisseur?`;
-      if (pid === 'playful_tease' && canFlirt) return `Haha, sehr direkt! Du setzt mein ${partLabel} perfekt in Szene!`;
-      if (pid === 'confident_diva') return `Perfekte Feinkorrektur! Genau so wirkt mein ${partLabel} vor der Hauptkamera!`;
-      return `Verstanden! Ich halte mein ${partLabel} genau so für dich!`;
-    }
-    if (pid === 'shy_sweet') return `Oh! Guiding my ${partLabel} so gently... I hope this angle looks lovely for you, Director!`;
-    if (pid === 'playful_tease' && canFlirt) return `Ooh, hands-on direction! You really know how to pose my ${partLabel} for the spotlight, don't you?`;
-    if (pid === 'confident_diva') return `Sharp eye, Director! Angling my ${partLabel} right here gives us a magazine cover frame!`;
-    if (pid === 'energetic_bubbly') return `Ooh nice! Holding my ${partLabel} right there feels super dynamic—roll camera!`;
-    if (pid === 'cool_mysterious') return `Good instinct... adjusting my ${partLabel} here makes the studio shadows pop.`;
-    return `Got it! Holding my ${partLabel} right where you posed me, Director!`;
+    const pLbl = extra || 'pose';
+    return pickFresh([
+      `Ooh, hands-on direction! Angling my ${pLbl} right here gives us a true Vogue cover frame!`,
+      `Guiding my ${pLbl} so carefully... I hope this exact angle thrills you, Director!`,
+      `Hold it right there—putting my ${pLbl} like this makes the studio highlights pop!`,
+      `You've got a sharp artistic eye, Director—freezing my ${pLbl} right on your mark!`,
+      isGoth ? `Posing my ${pLbl} into the dark rim light... haunting and unforgettable.` : null,
+      isBondage ? `Holding my ${pLbl} with total discipline and grace—just how you sculpted me.` : null
+    ]);
   }
 
   if (kind === 'order_ack') {
-    if (de) {
-      if (pid === 'shy_sweet') return `Sehr gerne, Regisseur! ${extra} — ist es so gut?`;
-      if (pid === 'confident_diva') return `Überlass das mir! ${extra} — die Kamera wird es lieben!`;
-      if (pid === 'playful_tease') return `Dein Wunsch ist mir Befehl! ${extra} — schau genau hin!`;
-      return `Alles klar! ${extra} — bereit für deinen nächsten Einsatz!`;
-    }
-    if (pid === 'shy_sweet') return `Of course, Director! ${extra}—tell me if you want me to adjust anything else!`;
-    if (pid === 'confident_diva') return `Consider it done! ${extra}—now watch how I own this frame!`;
-    if (pid === 'playful_tease') return `Ooh, I love when you take charge! ${extra}—how does that look from your chair?`;
-    if (pid === 'energetic_bubbly') return `Yes!! ${extra}—this audition is already so much fun!`;
-    if (pid === 'cool_mysterious') return `Smooth call. ${extra}—ready whenever you call action.`;
-    if (pid === 'bold_leader') return `On it! ${extra}—give me the next cue and I'll nail it!`;
-    return `You got it, Director! ${extra}—ready for my close-up!`;
+    return pickFresh([
+      `Consider it done, Director! ${extra}—watch how I own this frame!`,
+      `Of course! ${extra}—tell me if you want me to tilt even closer to the lens!`,
+      `Ooh, I love when you take charge! ${extra}—how does this look from your chair?`,
+      `Right away! ${extra}—rolling right into my best angle!`,
+      `On it! ${extra}—bringing full ${origin} star energy to every frame!`
+    ]);
   }
 
   if (kind === 'intro') {
-    if (de) {
-      return `Hi, ich bin ${first} aus ${origin}! Als ${role} liebe ich echte Emotionen vor der Kamera. Gib mir einfach einen Text oder eine Stimmung!`;
-    }
-    return `Hi Director! I'm ${first}, originally from ${origin}. As a ${role}, my style is ${actor.profile?.personality?.label?.toLowerCase() || 'expressive'}—give me a line to read or adjust my pose anytime!`;
+    return pickFresh([
+      `Hi Director! I'm ${first} from ${origin}. As a ${role}, I bring ${actor.profile?.personality?.label?.toLowerCase() || 'expressive'} fire to every lens!`,
+      `Pleasure stepping onto set! ${first} here—born with ${origin} soul and dressed to steal the entire casting call!`,
+      `Lights up on ${first}! Whether you want classy silk couture, dark gothic drama, or playful charm, just call action!`,
+      isGoth ? `I'm ${first}... drawn to dark velvet, silver chains, and haunting midnight close-ups.` : null,
+      isCosplay ? `Hiya Director! ${first} reporting for cosplay & anime casting—ready for maximum cuteness!` : null,
+      isCountry ? `Howdy Director! ${first} here—bringing warm country charm and high-heel sass right onto your stage!` : null
+    ]);
   }
 
   if (kind === 'compliment') {
-    if (de) {
-      return canFlirt
-        ? `Aw, danke! Jetzt werde ich richtig rot vor der Kamera... für dich gebe ich gleich noch mehr Gas!`
-        : `Vielen Dank, Regisseur! Dein Lob gibt mir sofort richtig Energie für die nächste Szene!`;
-    }
-    if (pid === 'shy_sweet') return `Aww, thank you so much! Your praise makes me so happy—watch me try even harder for you on the next take!`;
-    if (pid === 'playful_tease' && canFlirt) return `Keep complimenting me like that and I might steal the whole show, Director!`;
-    if (pid === 'confident_diva') return `Well, thank you—great casting starts with recognizing star power when you see it!`;
-    return `Thank you! Hearing that from the director makes me shine even brighter on set!`;
+    return pickFresh([
+      `Aww, thank you so much, Director! Your praise makes me want to give you an even bolder encore!`,
+      canFlirt ? `Keep whispering compliments like that and I might steal your whole heart right on camera!` : `Hearing that from the director gives me unstoppable confidence!`,
+      `Well, great casting starts with recognizing true star power—wait till you see my next pose!`,
+      `You're making my cheeks glow under the softbox—roll the next take, I'm on fire!`
+    ]);
   }
 
   if (kind === 'emotion') {
-    const emo = extra || actor.emotion;
-    const map = {
-      alluring: canFlirt
-        ? (de ? 'Na, gefällt dir dieser sanfte, verführerische Blick direkt in deine Kamera?' : 'Soft half-lidded gaze, slightly parted lips... keeping my eyes locked right on you, Director.')
-        : (de ? 'Ein eleganter, intensiver Editorial-Blick direkt in die Linse!' : 'Poised, magnetic high-fashion gaze—straight into the beauty dish!'),
-      happy: de ? 'Schau mal—mein strahlendstes Lächeln für dich!' : 'Here comes my brightest, warmest smile just for the main lens!',
-      flirty: canFlirt
-        ? (de ? 'Na, gefällt dir dieser Blick, Regisseur?' : 'Ooh, giving the camera a little playful charm—how is this look?')
-        : (de ? 'Ein charmantes Zwinkern für die Kamera!' : 'Giving the lens a fun, charismatic wink!'),
-      submissive: canFlirt
-        ? (de ? 'Ja, Regisseur... ich mache genau, was du sagst. Schau mich ruhig ganz genau an...' : 'Yes, Director... whatever you ask of me. I am all yours—tell me how you want me to pose next.')
-        : (de ? 'Sehr gerne, Regisseur! Ich folge genau deiner Führung—sag mir einfach deinen nächsten Wunsch!' : 'Of course, Director! I follow your lead completely—just tell me what you want next!'),
-      confident: de ? 'Volle Star-Präsenz! Niemand nimmt mir dieses Rampenlicht!' : 'Full star presence—shoulders back, eyes locked on the lens!',
-      surprised: de ? 'Oh! Wahnsinn—was für eine unerwartete Wendung im Drehbuch!' : 'Whoa!! Did you just see that plot twist?! Total genuine shock!',
-      shy: de ? 'Ähm... ich hoffe, ich mache das gut vor so vielen Scheinwerfern...' : 'Um... I get a little shy in close-ups, but I trust your direction!',
-      angry: de ? 'Genug geredet! Jetzt zeige ich dir echtes Drama und Feuer!' : 'Enough games! You want intense fire and fierce emotion? Watch this!',
-      sad: de ? 'Manchmal schmerzt eine echte Szene ganz tief im Herzen...' : 'Sometimes the quietest heartbreak hits the hardest on camera...',
-      neutral: de ? 'Ganz ruhig, fokussiert und bereit für deine nächste Regieanweisung.' : 'Centered, calm, and focused—ready for your next cue, Director.'
+    const emoPools = {
+      alluring: [
+        canFlirt ? `Soft half-lidded gaze, slightly parted lips... keeping my eyes locked right onto you, Director.` : `Magnetic editorial gaze—letting the softbox glow catch every subtle curve.`,
+        canFlirt ? `Look closely through the lens... the studio wind, the silence, and all my attention on you.` : `Poised, hypnotic high-fashion presence—freezing the whole room with one look.`,
+        `Half a whisper, a slow tilt of the chin, and pure cinema magic.`
+      ],
+      happy: [
+        `Here comes my brightest, warmest smile straight into the main lens!`,
+        `Oh I'm loving this wind fan and these heels—every second on this set feels electric!`,
+        `Radiant joy from ${origin} straight to your screen—snap that frame, Director!`
+      ],
+      flirty: [
+        canFlirt ? `Ooh, giving the camera a mischievous little smirk—careful, Director, I bite in close-ups!` : `A cheeky playful wink right into the lens—how's that charm?`,
+        canFlirt ? `Tell me honestly... are you watching the monitor or watching me?` : `Playful spin, sparkling eyes, pure star charisma!`,
+        canFlirt ? `Catch this playful pout before the studio wind blows my hair away!` : `Lighthearted teasing energy—ready for a fun take!`
+      ],
+      submissive: [
+        canFlirt ? `Yes, Director... whatever you ask of me. I'm waiting quietly for your next command.` : `Of course, Director—I follow your artistic lead completely.`,
+        canFlirt ? `Eyes up to you, posture poised and obedient... tell me exactly how you want me to pose.` : `Completely focused on your direction—guide me however you wish.`,
+        `Soft, attentive, and hanging on your every word, Director.`
+      ],
+      confident: [
+        `Full supermodel presence—chin up, heels clicking loud, owning every inch of this floor!`,
+        `Nobody commands the Velvet Studio spotlight like ${first}! Roll the main camera!`,
+        `Pure runway royalty from ${origin}—every single frame is cover-worthy.`
+      ],
+      surprised: [
+        `Whoa!! Wait—did you really just drop that plot twist on me live?!`,
+        `Oh!! My jaw literally dropped—what a jaw-dropping surprise!`,
+        `No way!! That caught me completely off guard—total authentic shock!`
+      ],
+      shy: [
+        `Um... when you zoom in this close, my heart starts racing a little bit...`,
+        `H-hi camera... I get bashful in intimate close-ups, but I trust you, Director!`,
+        `My cheeks are definitely blushing right now—be gentle with your rating, okay?`
+      ],
+      angry: [
+        `Enough holding back! You want fierce, untamed fire on screen? Look right into my eyes!`,
+        `Don't mistake velvet for softness—${first} brings storm-level intensity when pushed!`,
+        `Feel that voltage? Pure fierce gothic fury straight through the lens!`
+      ],
+      sad: [
+        `Sometimes the quietest heartbreak lingers long after the studio lights fade...`,
+        `Give me a breath... letting real vulnerability show is the hardest part of acting.`,
+        `A soft sigh, glistening eyes—capturing pure bittersweet emotion for you.`
+      ],
+      neutral: [
+        `Calm breath, centered poise, clean agency focus—ready for your cue, Director.`,
+        `Stillness before the storm—tell me what emotion we're painting next.`
+      ]
     };
-    return map[emo] || map.happy;
+    return pickFresh(emoPools[emo] || emoPools.happy);
   }
 
-  if (de) {
-    return pick([
-      `Hi Regisseur, hier ist ${first}! Gib mir einen Text oder eine Bewertung, und ich zeige dir mein Bestes!`,
-      `Das Licht hier im Velvet Studio ist fantastisch! Soll ich dramatisch, fröhlich oder geheimnisvoll spielen?`
-    ]);
-  }
-  const highEffort = (actor.effort || 65) >= 82;
-  const byPers = {
-    shy_sweet: highEffort
-      ? [`I'm giving this take my whole heart, Director! Watch closely—${first} won't let you down!`]
-      : [`Hi Director, ${first} here! Tell me softly what line or emotion you want and I'll do my very best.`],
-    playful_tease: highEffort
-      ? [`Alright, full star power activated! Watch ${first} steal every single frame right now!`]
-      : [`Hey Director! ${first} is all yours on set—give me a line to say or rate my next take!`],
-    confident_diva: highEffort
-      ? [`Now THIS is an Oscar-winning take! Roll the cameras on ${first}—no second take needed!`]
-      : [`Lights up on ${first}! Give me a bold script line or dramatic emotion and let's make cinema!`],
-    energetic_bubbly: highEffort
-      ? [`ONE HUNDRED PERCENT TURBO ENERGY!! ${first} is nailed in—watch this powerhouse take!!`]
-      : [`Hey hey!! ${first} reporting for duty! Rate my take or give me a fun line to read aloud!`],
-    cool_mysterious: highEffort
-      ? [`Focus locked. Every word razor-sharp. Let's capture something unforgettable right now.`]
-      : [`${first} here. The softbox shadows feel great—give me a line and watch how I deliver it.`],
-    bold_leader: highEffort
-      ? [`Maximum intensity! I heard your notes loud and clear—now watch me crush this take!`]
-      : [`${first} on mark! Give me tough coaching or an action line—I thrive under pressure!`]
-  };
-  return pick(
-    byPers[pid] || [
-      `Hi Director! ${first} here from ${origin}—give me a custom line to read or rate my audition take!`,
-      `Love the studio lights! Right-click anywhere to direct me, rate my take, or adjust my pose!`
-    ]
-  );
+  // Default Rich Audition & Subculture Variety Pool!
+  return pickFresh([
+    `Lights up on ${first} from ${origin}! Try the new mouth controls, wind fan, or ask me to switch into gothic, cosplay, or silk couture!`,
+    `Hear that deep click of my heels on the hardwood? Give me a dramatic line or rate my take, Director!`,
+    `That wind blowing toward the back wall feels straight out of a Paris runway finale!`,
+    `Zoom right in on my eyes and lips—you can even shape my smile, smirk, or pout in real time!`,
+    isGoth ? `Dark velvet, silver crosses, round gothic shades, and moody shadows—this set finally speaks my language.` : null,
+    isBondage ? `Artistic crimson silk knots, plush cuffs, and fearless poise—classy editorial bondage at its finest.` : null,
+    isCosplay ? `Neko ears perched, pleated skirt floating in the wind—${first} is ready for an S-rank cosplay photoshoot!` : null,
+    isCountry ? `Cowboy hat tilted just right, denim corset laced tight—let's bring golden country glam to Hollywood!` : null,
+    `Bringing authentic ${origin} flair straight into the spotlight—right-click me anytime to direct my next scene!`,
+    `Every outfit tells a story—from silky heritage brocade to leather corsets, which mood should ${first} channel next?`,
+    (actor.effort || 65) >= 82 ? `Maximum star effort unlocked! ${first} is pouring 100% passion into every single frame right now!` : null
+  ]);
 }
 
 // Compute ray from screen NDC through inverse camera basis & intersect horizontal plane y = planeY!
@@ -646,7 +894,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       accessoryOverride: 'auto',
       makeupStyle: 'full_glam',
       dragPose: makeEmptyDragPose(),
+      mouth: makeEmptyMouthControl(),
       rag: makeEmptyRagdoll(),
+      _recentLines: [],
       leashActive: false,
       leashEnd: { x: startSpot.x, y: 1.08, z: startSpot.z + 0.92 },
       lastHandles: null,
@@ -914,7 +1164,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (p === 'stool_pose') return 1.34 * hRatio;
     if (p === 'seated' || p === 'couch_lounge' || p === 'diva_lounge') return 1.14;
     if (p === 'crawl') return 0.68;
-    if (p === 'kneel' || p === 'kneel_hands_head') return 1.06 * hRatio;
+    if (p === 'kneel' || p === 'kneel_hands_head' || p === 'throne_kneel') return 1.06 * hRatio;
     return 1.56 * hRatio;
   }
 
@@ -1437,8 +1687,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         actions.push('resetting limbs');
       }
 
-      // 5. High-Fashion Model, Portrait Signature & Sculpted Couture Lingerie Outfits (always SFW!)
-      if (/\b(portrait\s*look|portrait\s*signature|signature\s*outfit|own\s*outfit|original\s*outfit)\b/i.test(low)) { act.outfitId = 'portrait_signature'; actions.push('wearing her signature 2D portrait outfit'); }
+      // 5. High-Fashion Model, Portrait Signature, Goth/Emo, Classy Silk Bondage, Cosplay, Country & Cultural Outfits (always SFW!)
+      if (/\b(goth.*harness|velvet.*harness|gothic.*corset)\b/i.test(low)) { act.outfitId = 'goth_velvet_harness'; actions.push('slipping into the Gothic Harness Corset'); }
+      else if (/\b(shibari|silk\s*rope|bondage|rope\s*couture)\b/i.test(low)) { act.outfitId = 'shibari_couture'; act.accessoryOverride = 'classy_bondage'; actions.push('styling Classy Silk Rope Couture'); }
+      else if (/\b(emo|plaid|tartan)\b/i.test(low)) { act.outfitId = 'emo_punk_plaid'; actions.push('wearing the Emo Alt Plaid Mini'); }
+      else if (/\b(cosplay|magical|anime\s*outfit|sailor)\b/i.test(low)) { act.outfitId = 'cosplay_magical'; actions.push('wearing the Cosplay Star Uniform'); }
+      else if (/\b(country|western|cowgirl|cowboy)\b/i.test(low)) { act.outfitId = 'country_glam'; actions.push('styling Country Western Glam'); }
+      else if (/\b(cultural|heritage|traditional|brocade|kimono|sari)\b/i.test(low)) { act.outfitId = 'cultural_silk'; actions.push('wearing Heritage Silk Couture'); }
+      else if (/\b(portrait\s*look|portrait\s*signature|signature\s*outfit|own\s*outfit|original\s*outfit)\b/i.test(low)) { act.outfitId = 'portrait_signature'; actions.push('wearing her signature 2D portrait outfit'); }
       else if (/\b(lingerie|underwear|bra|briefs|dessous|unterwäsche)\b/i.test(low)) { act.outfitId = 'couture_lingerie'; actions.push('modeling the sculpted French Chantilly couture lingerie set'); }
       else if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
       else if (/\b(fishnet|studs|studded|punk outfit|goth outfit|netz)\b/i.test(low)) { act.outfitId = 'fishnet_studs'; actions.push('wearing Fishnet & Studs alt couture'); }
@@ -1468,8 +1724,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(curl|afro|locken)\b/i.test(low)) { act.hairOverride = 'curly_voluminous'; actions.push('showing natural voluminous curls'); }
       else if (/\b(puffs)\b/i.test(low)) { act.hairOverride = 'afro_puffs'; actions.push('styling twin curly puffs'); }
 
-      // 6B. Neck Chokers & Alternative / Bimbo Accessories!
-      if (/\b(pearl|gold choker|pearl headband|pearl tiara|perlen)\b/i.test(low)) { act.accessoryOverride = 'pearl_gold_glam'; actions.push('putting on the Pearl Headband & 18K Gold Choker'); }
+      // 6B. Neck Chokers, Ear-Seated Round Glasses, Classy Bondage, Goth, Cosplay, Country & Cultural Accessories!
+      if (/\b(round\s*glass|circle\s*glass|wire\s*glass|harry\s*potter)\b/i.test(low)) { act.accessoryOverride = 'round_glasses'; actions.push('putting on Round Circle Glasses'); }
+      else if (/\b(classy\s*bondage|rope\s*harness|silk\s*harness|cuffs)\b/i.test(low)) { act.accessoryOverride = 'classy_bondage'; actions.push('styling the Classy Silk Rope Harness & Cuffs'); }
+      else if (/\b(goth\s*cross|round\s*shades|goth\s*pack|emo\s*pack)\b/i.test(low)) { act.accessoryOverride = 'goth_emo_pack'; actions.push('wearing the Goth Cross & Round Shades'); }
+      else if (/\b(cat\s*ears|neko|bell\s*collar)\b/i.test(low)) { act.accessoryOverride = 'cosplay_neko'; actions.push('putting on Cosplay Cat Ears & Bell'); }
+      else if (/\b(cowboy\s*hat|western\s*hat|turquoise)\b/i.test(low)) { act.accessoryOverride = 'country_hat'; actions.push('putting on the Glam Cowboy Hat'); }
+      else if (/\b(cultural\s*crown|heritage\s*crown|kanzashi|maang\s*tikka|floral\s*crown)\b/i.test(low)) { act.accessoryOverride = 'heritage_crown'; actions.push('wearing Cultural Heritage Jewels'); }
+      else if (/\b(pearl|gold choker|pearl headband|pearl tiara|perlen)\b/i.test(low)) { act.accessoryOverride = 'pearl_gold_glam'; actions.push('putting on the Pearl Headband & 18K Gold Choker'); }
       else if (/\b(face chain|cheek chain|chains.*collar|veil chain)\b/i.test(low)) { act.accessoryOverride = 'chain_collar'; actions.push('wearing Chains & Face Veil'); }
       else if (/\b(heart choker|o-ring|o ring|collar)\b/i.test(low)) { act.accessoryOverride = 'heart_choker'; actions.push('putting on the Heart O-Ring Choker'); }
       else if (/\b(spik\w*|stud\w*|punk|goth choker|alt choker)\b/i.test(low)) { act.accessoryOverride = 'studded_choker'; actions.push('wearing the Spiked Alt Choker'); }
@@ -1478,6 +1740,28 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(gold chain|body chain|gold goddess)\b/i.test(low)) { act.accessoryOverride = 'gold_goddess'; actions.push('wearing Gold Body Chains'); }
       else if (/\b(pink bow|bunny|pink shades|heart shades)\b/i.test(low)) { act.accessoryOverride = 'y2k_bunny'; actions.push('putting on the Y2K Pink Bow & Shades'); }
       else if (/\b(no jewelry|minimal|bare neck)\b/i.test(low)) { act.accessoryOverride = 'minimal'; actions.push('switching to minimal accessories'); }
+
+      // 6C. Multi-Zone Mouth Shaping Voice/Chat Orders!
+      if (!act.mouth) act.mouth = makeEmptyMouthControl();
+      if (/\b(open.*wide|open.*mouth|mund\s*auf|say\s*ah)\b/i.test(low)) {
+        act.mouth = { center: 0.85, left: 0.25, right: 0.25, width: -0.1, tongue: 0.25 };
+        actions.push('opening her mouth wide');
+      } else if (/\b(open.*left|left\s*smirk|links.*mund)\b/i.test(low)) {
+        act.mouth = { center: 0.25, left: 0.85, right: 0.0, width: 0.25, tongue: 0.1 };
+        actions.push('opening the left side of her mouth');
+      } else if (/\b(open.*right|right\s*smirk|rechts.*mund)\b/i.test(low)) {
+        act.mouth = { center: 0.25, left: 0.0, right: 0.85, width: 0.25, tongue: 0.1 };
+        actions.push('opening the right side of her mouth');
+      } else if (/\b(tongue|zunge)\b/i.test(low)) {
+        act.mouth = { center: 0.65, left: 0.15, right: 0.15, width: -0.1, tongue: 0.95 };
+        actions.push('playfully sticking out her tongue');
+      } else if (/\b(kiss|pout|kussmund)\b/i.test(low)) {
+        act.mouth = { center: 0.12, left: -0.2, right: -0.2, width: -0.82, tongue: 0 };
+        actions.push('making a glossy kiss pout');
+      } else if (/\b(close.*mouth|mund\s*zu)\b/i.test(low)) {
+        act.mouth = makeEmptyMouthControl();
+        actions.push('closing her mouth softly');
+      }
 
       if (/\b(full glam|glam makeup|doll makeup|cat eye|winged)\b/i.test(low)) {
         act.makeupStyle = 'full_glam';
@@ -1559,7 +1843,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     act.accessoryOverride = act.profile.autoAccessory || 'auto';
     act.outfitId = act.profile.autoOutfitId || 'portrait_signature';
     act.dragPose = makeEmptyDragPose();
+    act.mouth = makeEmptyMouthControl();
     act.rag = makeEmptyRagdoll();
+    act._recentLines = [];
     act.leashActive = false;
     act.effort = 65;
     act.confidence = 72;
@@ -1789,7 +2075,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <button type="button" class="btn btn-primary btn-xs" id="cs3d-rand-trio" style="min-width:100px;">🎲 Random 3</button>
       </div>
 
-      <!-- Row 2: 8 Live Facial Emotions + Audition Voice Lip-Sync -->
+      <!-- Row 2: 10 Live Facial Emotions + Audition Voice Lip-Sync -->
       <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.80);border:1px solid rgba(255,255,255,0.12);">
         <span class="dim" style="font-size:0.66rem;font-weight:800;">🎭 EMOTION:</span>
         ${STUDIO_EMOTIONS.map(
@@ -1797,6 +2083,34 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         ).join('')}
         <span style="opacity:0.35;">|</span>
         <button type="button" class="btn btn-primary btn-xs" id="cs3d-audition-line">🎙️ Audition Line + Lip-Sync [A]</button>
+      </div>
+
+      <!-- Row 2B: Interactive Multi-Zone 3D Mouth Control (Center, Left Side, Right Side, Width/Pout & Tongue!) -->
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(32,12,34,0.82);border:1px solid rgba(244,114,182,0.28);">
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">💋 MOUTH ZONES:</span>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="closed">😌 Closed</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="parted">✨ Soft Part</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="wide">😮 Wide Open</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="left">😏 Left Open</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="right">😉 Right Open</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="pout">💋 Kiss Pout</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="tongue">😛 Tongue</button>
+        <span style="opacity:0.30;">|</span>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Center
+          <input type="range" min="0" max="100" value="${Math.round((act.mouth?.center || 0) * 100)}" data-cs3d-mouth-slider="center" style="width:62px;accent-color:#f472b6;" />
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Left
+          <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.left || 0) * 100)}" data-cs3d-mouth-slider="left" style="width:58px;accent-color:#f472b6;" />
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Right
+          <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.right || 0) * 100)}" data-cs3d-mouth-slider="right" style="width:58px;accent-color:#f472b6;" />
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Pout↔Wide
+          <input type="range" min="-85" max="100" value="${Math.round((act.mouth?.width || 0) * 100)}" data-cs3d-mouth-slider="width" style="width:62px;accent-color:#facc15;" />
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Tongue
+          <input type="range" min="0" max="100" value="${Math.round((act.mouth?.tongue || 0) * 100)}" data-cs3d-mouth-slider="tongue" style="width:56px;accent-color:#fb7185;" />
+        </label>
       </div>
 
       <!-- Row 3: Move Spots + 12 Studio Poses -->
@@ -2552,9 +2866,32 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       if (act) {
         act.dragPose = makeEmptyDragPose();
+        act.mouth = makeEmptyMouthControl();
         act.rag = makeEmptyRagdoll();
         audio.playClick();
-        setSubtitle(`♻️ Reset custom limb & ragdoll offsets for ${act.charDef.name}!`);
+        renderControlsDeck();
+        setSubtitle(`♻️ Reset custom limb, mouth & ragdoll offsets for ${act.charDef.name}!`);
+      }
+      return;
+    }
+    const mouthPresetBtn = t.closest('[data-cs3d-mouth-preset]');
+    if (mouthPresetBtn) {
+      const act = actors[selectedSlot];
+      const mp = mouthPresetBtn.getAttribute('data-cs3d-mouth-preset');
+      if (act) {
+        const presets = {
+          closed: { center: 0, left: 0, right: 0, width: 0, tongue: 0 },
+          parted: { center: 0.28, left: 0.08, right: 0.08, width: -0.10, tongue: 0.08 },
+          wide:   { center: 0.88, left: 0.30, right: 0.30, width: -0.15, tongue: 0.28 },
+          left:   { center: 0.22, left: 0.90, right: -0.10, width: 0.28, tongue: 0.14 },
+          right:  { center: 0.22, left: -0.10, right: 0.90, width: 0.28, tongue: 0.14 },
+          pout:   { center: 0.14, left: -0.22, right: -0.22, width: -0.82, tongue: 0.0 },
+          tongue: { center: 0.68, left: 0.20, right: 0.20, width: -0.10, tongue: 0.95 }
+        };
+        act.mouth = { ...(presets[mp] || presets.closed) };
+        audio.playClick();
+        renderControlsDeck();
+        setSubtitle(`💋 ${act.charDef.name} mouth zone → ${mp.toUpperCase()}!`);
       }
       return;
     }
@@ -2608,7 +2945,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           actors[idx].accessoryOverride = actors[idx].profile.autoAccessory || 'auto';
           actors[idx].outfitId = actors[idx].profile.autoOutfitId || 'portrait_signature';
           actors[idx].dragPose = makeEmptyDragPose();
+          actors[idx].mouth = makeEmptyMouthControl();
           actors[idx].rag = makeEmptyRagdoll();
+          actors[idx]._recentLines = [];
           actors[idx].leashActive = false;
           actors[idx].effort = 65;
           actors[idx].confidence = 72;
@@ -2726,6 +3065,20 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
   };
   root.addEventListener('click', onRootClick);
+
+  const onRootInput = (e) => {
+    const sl = e.target?.closest?.('[data-cs3d-mouth-slider]');
+    if (!sl) return;
+    const act = actors[selectedSlot];
+    if (!act) return;
+    if (!act.mouth) act.mouth = makeEmptyMouthControl();
+    const key = sl.getAttribute('data-cs3d-mouth-slider');
+    const val = Number(sl.value) / 100;
+    if (key && key in act.mouth && Number.isFinite(val)) {
+      act.mouth[key] = val;
+    }
+  };
+  root.addEventListener('input', onRootInput);
 
   const unbindQol = bindMgQolToolbar(root, {
     gameId: 'arcade_casting_studio_3d',
@@ -2945,8 +3298,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     // Smartphone / casting lens holder right in the middle of the Ring-Light!
     engine.drawPart('box', rlX, 1.72, rlZ, 0, rlYaw, 0, 0.09, 0.15, 0.025, { color: [0.10, 0.10, 0.14, 1], roughness: 0.25, metalness: 0.70 });
 
-    // 6B. Sleek 3D Hollywood Runway Studio Wind Fan on Tripod Stand (Left-Front Stage, spinning blades!)
-    const fanX = -2.68, fanZ = 0.12, fanYaw = 1.24;
+    // 6B. Sleek 3D Hollywood Runway Studio Wind Fan on Tripod Stand (Front-Left Stage angled directly TOWARD THE BACK OF THE ROOM!)
+    const fanX = -2.28, fanZ = 1.92, fanYaw = 2.68;
     const activeWind = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
     const fanSpin = activeWind.strength > 0 ? t * (5.5 + activeWind.strength * 18.0) : 0.4;
     engine.drawPart('cyl', fanX, 0.56, fanZ, 0, 0, 0, 0.042, 1.12, 0.042, { color: metalDark, roughness: 0.30, metalness: 0.80 });
@@ -3184,41 +3537,41 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         stepJoint('kneeL', 'kneeLV', 1.35, a.isLifted ? 0.55 : 0);
         stepJoint('kneeR', 'kneeRV', 1.35, a.isLifted ? 0.38 : 0);
 
-        // Coupled Hair & Skirt Cloth Ragdoll Pendulum Physics (reacts to body/head momentum, turning, flops & studio wind!)
+        // Coupled Hair & Stretchy Skirt Cloth Ragdoll Pendulum Physics (Wind blows strongly TOWARD THE BACK OF THE ROOM -Z!)
         const wmNow = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
-        const wGust = 0.72 + 0.28 * Math.sin(t * 1.65 + a.slotIdx * 1.3) + 0.16 * Math.cos(t * 3.1 + a.x);
-        const wCurX = wmNow.strength * 0.42 * wGust;
-        const wCurZ = -wmNow.strength * 0.14 * wGust;
+        const wGust = 0.74 + 0.26 * Math.sin(t * 1.75 + a.slotIdx * 1.3) + 0.18 * Math.cos(t * 3.3 + a.x);
+        const wCurX = wmNow.strength * 0.12 * Math.sin(t * 1.45 + a.slotIdx);
+        const wCurZ = -wmNow.strength * 0.82 * wGust;
         const cosYaw = Math.cos(a.yaw), sinYaw = Math.sin(a.yaw);
         const wLocR = wCurX * cosYaw - wCurZ * sinYaw;
         const wLocF = wCurX * sinYaw + wCurZ * cosYaw;
 
-        // Couple head/torso angular velocity & body linear velocity directly into hair & cloth inertia!
-        r.hairBackPitchV += (-(r.headPitchV || 0) * 0.42 - (r.torsoPitchV || 0) * 0.28 + a.speedRatio * 1.8) * dt * 3.6;
-        r.hairBackRollV += (-(r.headRollV || 0) * 0.48 - (r.torsoYawV || 0) * 0.35) * dt * 3.8;
-        r.hairSideLV += (-(r.headRollV || 0) * 0.42 + (r.headYawV || 0) * 0.26) * dt * 3.8;
-        r.hairSideRV += (-(r.headRollV || 0) * 0.42 - (r.headYawV || 0) * 0.26) * dt * 3.8;
-        r.skirtPitchV += (-(r.torsoPitchV || 0) * 0.35 - (r.rootPitchV || 0) * 0.42 + a.speedRatio * 1.2) * dt * 3.4;
-        r.skirtRollV += (-(r.rootRollV || 0) * 0.48 - (r.torsoYawV || 0) * 0.32) * dt * 3.4;
+        // Couple head/torso angular velocity & body linear velocity directly into hair & bouncy stretchy skirt inertia!
+        r.hairBackPitchV += (-(r.headPitchV || 0) * 0.44 - (r.torsoPitchV || 0) * 0.30 + a.speedRatio * 2.0) * dt * 3.8;
+        r.hairBackRollV += (-(r.headRollV || 0) * 0.50 - (r.torsoYawV || 0) * 0.36) * dt * 3.9;
+        r.hairSideLV += (-(r.headRollV || 0) * 0.44 + (r.headYawV || 0) * 0.28) * dt * 3.9;
+        r.hairSideRV += (-(r.headRollV || 0) * 0.44 - (r.headYawV || 0) * 0.28) * dt * 3.9;
+        r.skirtPitchV += (-(r.torsoPitchV || 0) * 0.62 - (r.rootPitchV || 0) * 0.72 + a.speedRatio * 2.4) * dt * 4.4;
+        r.skirtRollV += (-(r.rootRollV || 0) * 0.76 - (r.torsoYawV || 0) * 0.56) * dt * 4.4;
 
         const stepSoft = (key, vKey, lim, kS, cD, target) => {
           const val = r[key] || 0;
           const vel = r[vKey] || 0;
           const nv = vel + (-kS * (val - target) - cD * vel) * dt;
           let nx = val + nv * dt;
-          if (nx > lim) { nx = lim; r[vKey] = -Math.abs(nv) * 0.28; }
-          else if (nx < -lim) { nx = -lim; r[vKey] = Math.abs(nv) * 0.28; }
+          if (nx > lim) { nx = lim; r[vKey] = -Math.abs(nv) * 0.34; }
+          else if (nx < -lim) { nx = -lim; r[vKey] = Math.abs(nv) * 0.34; }
           else r[vKey] = nv;
           r[key] = nx;
         };
-        const softK = isLoose ? 4.2 : 8.5;
-        const softD = isLoose ? 1.8 : 3.2;
-        stepSoft('hairBackPitch', 'hairBackPitchV', 0.95, softK, softD, -wLocF * 0.55 + (a.isLifted ? 0.32 : 0));
+        const softK = isLoose ? 3.8 : 7.8;
+        const softD = isLoose ? 1.6 : 2.8;
+        stepSoft('hairBackPitch', 'hairBackPitchV', 0.95, softK, softD, -wLocF * 0.58 + (a.isLifted ? 0.32 : 0));
         stepSoft('hairBackRoll', 'hairBackRollV', 0.85, softK, softD, wLocR * 0.72);
         stepSoft('hairSideL', 'hairSideLV', 0.75, softK * 1.1, softD, wLocR * 0.65 - 0.04 * wmNow.strength);
         stepSoft('hairSideR', 'hairSideRV', 0.75, softK * 1.1, softD, wLocR * 0.65 + 0.04 * wmNow.strength);
-        stepSoft('skirtPitch', 'skirtPitchV', 0.72, softK * 1.15, softD * 1.15, -wLocF * 0.42);
-        stepSoft('skirtRoll', 'skirtRollV', 0.68, softK * 1.15, softD * 1.15, wLocR * 0.52);
+        stepSoft('skirtPitch', 'skirtPitchV', 0.96, softK * 0.95, softD * 0.92, -wLocF * 0.74);
+        stepSoft('skirtRoll', 'skirtRollV', 0.88, softK * 0.95, softD * 0.92, wLocR * 0.76);
 
         // Ragdoll horizontal momentum across the studio carpet!
         if (Math.hypot(r.vx, r.vz) > 0.02) {
@@ -3365,18 +3718,18 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
 
       const activeWindObj = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
-      if (Math.random() < (0.06 + activeWindObj.strength * 0.16) && engine.emitParticle) {
-        const isWindMote = activeWindObj.strength > 0.05 && Math.random() < 0.75;
+      if (Math.random() < (0.07 + activeWindObj.strength * 0.18) && engine.emitParticle) {
+        const isWindMote = activeWindObj.strength > 0.05 && Math.random() < 0.78;
         engine.emitParticle({
-          x: isWindMote ? -2.45 + Math.random() * 1.2 : (Math.random() - 0.5) * 6.5,
-          y: isWindMote ? 0.85 + Math.random() * 1.3 : 0.8 + Math.random() * 2.4,
-          z: isWindMote ? -0.9 + Math.random() * 1.8 : -2.4 + Math.random() * 3.4,
-          vx: isWindMote ? (0.85 + activeWindObj.strength * 2.4) : (Math.random() - 0.5) * 0.08,
-          vy: isWindMote ? (0.06 + Math.random() * 0.14) : 0.04 + Math.random() * 0.08,
-          vz: isWindMote ? (-0.28 * activeWindObj.strength + (Math.random() - 0.5) * 0.18) : (Math.random() - 0.5) * 0.08,
-          color: isWindMote ? [0.92, 0.96, 1.0, 0.24] : [1.0, 0.92, 0.78, 0.22],
+          x: isWindMote ? (Math.random() - 0.5) * 3.8 : (Math.random() - 0.5) * 6.5,
+          y: isWindMote ? 0.55 + Math.random() * 1.55 : 0.8 + Math.random() * 2.4,
+          z: isWindMote ? 1.6 + Math.random() * 0.9 : -2.4 + Math.random() * 3.4,
+          vx: isWindMote ? ((Math.random() - 0.5) * 0.45) : (Math.random() - 0.5) * 0.08,
+          vy: isWindMote ? (0.08 + Math.random() * 0.16) : 0.04 + Math.random() * 0.08,
+          vz: isWindMote ? -(1.25 + activeWindObj.strength * 2.8) : (Math.random() - 0.5) * 0.08,
+          color: isWindMote ? [0.92, 0.96, 1.0, 0.26] : [1.0, 0.92, 0.78, 0.22],
           size: isWindMote ? 0.34 : 0.45,
-          life: isWindMote ? 1.8 : 2.2,
+          life: isWindMote ? 1.7 : 2.2,
           ambient: false
         });
       }
@@ -3393,12 +3746,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
     drawStudioRoom(t);
 
+    // Wind blows strongly TOWARD THE BACK OF THE ROOM (-Z) with organic runway lift & cross-swirl!
     const wmRender = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
-    const gustRender = 0.72 + 0.28 * Math.sin(t * 1.65) + 0.16 * Math.cos(t * 3.1);
+    const gustRender = 0.74 + 0.26 * Math.sin(t * 1.75) + 0.18 * Math.cos(t * 3.3);
     const studioWindVec = {
-      x: wmRender.strength * 0.34 * gustRender,
-      y: wmRender.strength * 0.07 * Math.sin(t * 2.4),
-      z: -wmRender.strength * 0.11 * gustRender,
+      x: wmRender.strength * 0.12 * Math.sin(t * 1.45),
+      y: wmRender.strength * 0.13 * (0.55 + 0.45 * Math.sin(t * 2.4)),
+      z: -wmRender.strength * 0.78 * gustRender,
       strength: wmRender.strength
     };
     const studioSurfBounds = [0.025, 0.505, 0.568, 1.0];
@@ -3428,7 +3782,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         landSquish: a.landSquish,
         effortLevel: (a.effort || 65) / 100,
         wind: studioWindVec,
-        studioSurf: studioSurfBounds
+        studioSurf: studioSurfBounds,
+        mouthControl: a.mouth
       });
       a.lastHandles = metrics.handles;
       headMarkers.push({ actor: a, idx, y: metrics.headWorldY + 0.18, isSpk });
@@ -3611,6 +3966,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     sayForm?.removeEventListener('submit', onSaySubmit);
     window.removeEventListener('keydown', onKeyDown);
     root.removeEventListener('click', onRootClick);
+    root.removeEventListener('input', onRootInput);
     try { unbindQol?.(); } catch {}
     gamepad.setMinigameHandler(null);
     try { engine?.dispose?.(); } catch {}

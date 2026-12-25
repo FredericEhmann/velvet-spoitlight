@@ -1966,24 +1966,62 @@ class VelvetAudio {
     }
   }
 
-  // Crisp realistic stiletto high-heel walking click-clack (hardwood studio floor vs warmer velvet carpet rug!)
-  playHeelClick({ hardwood = true, pitch = 1.0, volume = 0.22 } = {}) {
+  // Deep bassy realistic stiletto high-heel walking click-clack (rich wooden floor bass thump + crisp stiletto clack!)
+  playHeelClick({ hardwood = true, pitch = 1.0, volume = 0.28 } = {}) {
     if (this.muted) return;
     this.init();
     if (!this.ctx || this.activeVoices >= this.maxVoices) return;
     const now = this.ctx.currentTime;
     const jit = Math.max(0.6, Math.min(1.5, pitch)) * (0.95 + Math.random() * 0.10);
-    const vol = Math.max(0.04, Math.min(0.40, volume));
+    const vol = Math.max(0.06, Math.min(0.48, volume));
 
-    // 1. Primary sharp stiletto heel-tip strike (hardwood resonance + crisp acrylic tap)
+    // 0. RICH WOODEN STUDIO FLOOR BASS THUMP (gives high heels unmistakable grounded weight & cinematic authority!)
+    const subOsc = this.ctx.createOscillator();
+    const subGain = this.ctx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime((hardwood ? 132 : 96) * jit, now);
+    subOsc.frequency.exponentialRampToValueAtTime((hardwood ? 46 : 38) * jit, now + 0.068);
+    subGain.gain.setValueAtTime(0.001, now);
+    subGain.gain.linearRampToValueAtTime(vol * (hardwood ? 1.35 : 0.95), now + 0.003);
+    subGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.075);
+    subOsc.connect(subGain);
+    subGain.connect(this.masterGain);
+    this.activeVoices += 1;
+    subOsc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+      try { subOsc.disconnect(); subGain.disconnect(); } catch {}
+    };
+    subOsc.start(now);
+    subOsc.stop(now + 0.082);
+
+    // 0B. HOLLOW HARDWOOD STAGE-BOARD BODY KNOCK (warm 260->115Hz chest resonance!)
+    const bodyOsc = this.ctx.createOscillator();
+    const bodyGain = this.ctx.createGain();
+    bodyOsc.type = 'triangle';
+    bodyOsc.frequency.setValueAtTime((hardwood ? 285 : 190) * jit, now);
+    bodyOsc.frequency.exponentialRampToValueAtTime((hardwood ? 112 : 84) * jit, now + 0.042);
+    bodyGain.gain.setValueAtTime(0.001, now);
+    bodyGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.95 : 0.62), now + 0.0025);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.048);
+    bodyOsc.connect(bodyGain);
+    bodyGain.connect(this.masterGain);
+    this.activeVoices += 1;
+    bodyOsc.onended = () => {
+      this.activeVoices = Math.max(0, this.activeVoices - 1);
+      try { bodyOsc.disconnect(); bodyGain.disconnect(); } catch {}
+    };
+    bodyOsc.start(now);
+    bodyOsc.stop(now + 0.056);
+
+    // 1. Primary sharp stiletto heel-tip strike (crisp high-heel acrylic/steel tap)
     const tapOsc = this.ctx.createOscillator();
     const tapGain = this.ctx.createGain();
     tapOsc.type = 'triangle';
-    tapOsc.frequency.setValueAtTime((hardwood ? 2150 : 1120) * jit, now);
-    tapOsc.frequency.exponentialRampToValueAtTime((hardwood ? 740 : 410) * jit, now + 0.024);
+    tapOsc.frequency.setValueAtTime((hardwood ? 2350 : 1220) * jit, now);
+    tapOsc.frequency.exponentialRampToValueAtTime((hardwood ? 780 : 440) * jit, now + 0.026);
     tapGain.gain.setValueAtTime(0.0008, now);
-    tapGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.65 : 0.42), now + 0.002);
-    tapGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.028);
+    tapGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.72 : 0.45), now + 0.002);
+    tapGain.gain.exponentialRampToValueAtTime(0.0008, now + 0.030);
     tapOsc.connect(tapGain);
     tapGain.connect(this.masterGain);
     this.activeVoices += 1;
@@ -1992,7 +2030,7 @@ class VelvetAudio {
       try { tapOsc.disconnect(); tapGain.disconnect(); } catch {}
     };
     tapOsc.start(now);
-    tapOsc.stop(now + 0.036);
+    tapOsc.stop(now + 0.038);
 
     const nBuf = this._getNoiseBuffer();
     if (nBuf) {
@@ -2001,12 +2039,12 @@ class VelvetAudio {
       hSrc.buffer = nBuf;
       const hBp = this.ctx.createBiquadFilter();
       hBp.type = 'bandpass';
-      hBp.frequency.setValueAtTime((hardwood ? 3650 : 1750) * jit, now);
-      hBp.Q.value = hardwood ? 3.2 : 2.0;
+      hBp.frequency.setValueAtTime((hardwood ? 3750 : 1850) * jit, now);
+      hBp.Q.value = hardwood ? 3.2 : 2.1;
       const hGain = this.ctx.createGain();
       hGain.gain.setValueAtTime(0.0008, now);
-      hGain.gain.linearRampToValueAtTime(vol * (hardwood ? 1.15 : 0.68), now + 0.0018);
-      hGain.gain.exponentialRampToValueAtTime(0.0008, now + (hardwood ? 0.036 : 0.044));
+      hGain.gain.linearRampToValueAtTime(vol * (hardwood ? 1.25 : 0.74), now + 0.0018);
+      hGain.gain.exponentialRampToValueAtTime(0.0008, now + (hardwood ? 0.038 : 0.046));
       hSrc.connect(hBp);
       hBp.connect(hGain);
       hGain.connect(this.masterGain);
@@ -2015,20 +2053,20 @@ class VelvetAudio {
         this.activeVoices = Math.max(0, this.activeVoices - 1);
         try { hSrc.disconnect(); hBp.disconnect(); hGain.disconnect(); } catch {}
       };
-      hSrc.start(now, Math.random() * 0.4, 0.055);
+      hSrc.start(now, Math.random() * 0.4, 0.058);
 
-      // 2. Subtle secondary forefoot sole roll ("clack-tap") 52ms after heel strike!
-      const t2 = now + 0.052;
+      // 2. Secondary forefoot sole roll ("THUMP-CLACK... tap") 54ms after heel strike!
+      const t2 = now + 0.054;
       const sSrc = this.ctx.createBufferSource();
       sSrc.buffer = nBuf;
       const sBp = this.ctx.createBiquadFilter();
       sBp.type = 'bandpass';
-      sBp.frequency.setValueAtTime((hardwood ? 1580 : 880) * jit, t2);
-      sBp.Q.value = 1.9;
+      sBp.frequency.setValueAtTime((hardwood ? 1480 : 820) * jit, t2);
+      sBp.Q.value = 1.8;
       const sGain = this.ctx.createGain();
       sGain.gain.setValueAtTime(0.0008, t2);
-      sGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.42 : 0.30), t2 + 0.003);
-      sGain.gain.exponentialRampToValueAtTime(0.0008, t2 + 0.042);
+      sGain.gain.linearRampToValueAtTime(vol * (hardwood ? 0.52 : 0.36), t2 + 0.003);
+      sGain.gain.exponentialRampToValueAtTime(0.0008, t2 + 0.046);
       sSrc.connect(sBp);
       sBp.connect(sGain);
       sGain.connect(this.masterGain);
@@ -2037,7 +2075,7 @@ class VelvetAudio {
         this.activeVoices = Math.max(0, this.activeVoices - 1);
         try { sSrc.disconnect(); sBp.disconnect(); sGain.disconnect(); } catch {}
       };
-      sSrc.start(t2, Math.random() * 0.4, 0.06);
+      sSrc.start(t2, Math.random() * 0.4, 0.064);
     }
   }
 

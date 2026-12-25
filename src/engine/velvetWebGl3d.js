@@ -213,12 +213,48 @@ const VERT_SRC = `
                  + cos(uTime * 7.2 - wp.y * 5.4 + flexT * 8.6) * 0.42;
       vec3 windVec = uSoftWind.xyz;
       float wMag = length(windVec);
-      // Float & ripple naturally in studio wind + ragdoll inertia!
-      wp.xyz += windVec * (bendW * uSoftFlex.x);
-      vec3 flutterDir = vec3(windVec.x * 0.42 + 0.018, 0.022 + wMag * 0.08, windVec.z * 0.42 + 0.018);
-      wp.xyz += flutterDir * (gust * bendW * uSoftFlex.x * (mode < 1.5 ? 0.52 : 0.36));
-      // Subtle lift & billow on hair tips / skirt hem when strong studio wind blows!
-      wp.y += wMag * (0.045 * bendW * uSoftFlex.x) * (0.65 + 0.35 * gust);
+      // Float, stretch & billow dramatically in studio wind + ragdoll inertia!
+      float isSkirt = step(1.5, mode);
+      vec3 flutterDir = vec3(
+        windVec.x * 0.45 + 0.022 + isSkirt * sin(aUv.x * 18.84 + uTime * 5.2) * 0.024,
+        0.024 + wMag * mix(0.08, 0.22, isSkirt),
+        windVec.z * 0.48 + 0.022 + isSkirt * cos(aUv.x * 18.84 - uTime * 4.6) * 0.024
+      );
+      if (isSkirt > 0.5) {
+        // Directional skirt wind physics: leeward (back) & sides float, stretch & billow dramatically toward back of room,
+        // while windward (front) skirt glides smoothly around the front thighs (NEVER clipping backward through front legs!)
+        vec2 radOut = wp.xz - uBodyCol.xz;
+        float radLen = length(radOut);
+        vec2 radDir = radLen > 0.005 ? (radOut / radLen) : vec2(0.0, 1.0);
+        vec2 windXZ = windVec.xz;
+        float wXZ = length(windXZ);
+        vec2 windDir = wXZ > 0.005 ? (windXZ / wXZ) : vec2(0.0, -1.0);
+        float leeward = dot(radDir, windDir);
+        float windPush = mix(0.05, 0.84, smoothstep(-0.65, 0.72, leeward));
+        float frontPress = clamp(-leeward, 0.0, 1.0);
+        vec2 perpW = vec2(-windDir.y, windDir.x);
+        float sideSign = dot(radDir, perpW) >= 0.0 ? 1.0 : -1.0;
+        wp.xz += windXZ * (bendW * uSoftFlex.x * windPush);
+        wp.xz += (radDir * 0.042 + perpW * sideSign * 0.046) * (wXZ * frontPress * bendW * uSoftFlex.x);
+        wp.y += windVec.y * (bendW * uSoftFlex.x * 0.88);
+        wp.xyz += flutterDir * (gust * bendW * uSoftFlex.x * mix(0.28, 0.76, smoothstep(-0.5, 0.7, leeward)));
+        float windLift = wMag * bendW * uSoftFlex.x * mix(0.05, 0.17, smoothstep(-0.5, 0.7, leeward)) * (0.62 + 0.38 * gust);
+        wp.y += windLift;
+        float stretchBillow = (wMag * (0.062 + 0.082 * max(0.0, leeward)) + abs(gust) * 0.038) * bendW * uSoftFlex.x;
+        wp.xz += radDir * stretchBillow;
+        // Soft radial thigh-shield floor so wind/flutter NEVER pushes front skirt hem inside the thighs!
+        float minSkirtR = max(0.118, uBodyCol.w * 0.74);
+        vec2 afterRad = wp.xz - uBodyCol.xz;
+        float afterLen = length(afterRad);
+        if (afterLen < minSkirtR && afterLen > 0.001) {
+          wp.xz = uBodyCol.xz + (afterRad / afterLen) * minSkirtR;
+        }
+      } else {
+        wp.xyz += windVec * (bendW * uSoftFlex.x);
+        wp.xyz += flutterDir * (gust * bendW * uSoftFlex.x * 0.54);
+        float windLift = wMag * bendW * uSoftFlex.x * 0.048 * (0.62 + 0.38 * gust);
+        wp.y += windLift;
+      }
       // Real downward gravity droop (pulls hair/skirts naturally toward world floor when bending/reclining/ragdolling!)
       wp.y -= uSoftFlex.y * bendW;
 
@@ -452,14 +488,16 @@ const FRAG_SRC = `
     }
 
     // 2 + 4. PROCEDURAL TEXTURES & FRACTAL MICRO-RELIEF DISPLACEMENT NORMAL PERTURBATION
-    // Modes: 5=MetaHuman UE5 SSS skin + pore detail, 6=tailored fabric/vinyl, 7=crushed velvet/sequin, 8=anisotropic real hair strands!
+    // Modes: 5=MetaHuman UE5 SSS skin, 6=tailored fabric, 7=crushed velvet/sequin, 8=anisotropic hair, 9=matte carbon-black mascara lashes, 10=smooth satin-gloss human lips!
     float fracVal = 0.5;
     float cavityAO = 1.0;
     float poreDetail = 0.5;
     bool isCharSkin = (uProcTex > 4.5 && uProcTex < 5.5);
-    bool isCharHair = (uProcTex > 7.5);
+    bool isCharMatteBlack = (uProcTex > 8.5 && uProcTex < 9.5);
+    bool isCharLipGloss = (uProcTex > 9.5);
+    bool isCharHair = (uProcTex > 7.5 && uProcTex <= 8.5);
     bool isCharGlam = (uProcTex > 6.5 && uProcTex <= 7.5);
-    bool isCharCloth = (uProcTex >= 5.5);
+    bool isCharCloth = (uProcTex >= 5.5 && uProcTex <= 7.5);
     if (isCharSkin && uAlphaMask < 0.5) {
       // MetaHuman / UE5 Micro-Pore Detail & Natural Organic Skin Micro-Variation (kills plastic/toon look!)
       vec2 poreUv = vUv * 240.0 + vWorldPos.xy * 85.0;
@@ -475,6 +513,15 @@ const FRAG_SRC = `
       float toneVar = fNoise(vUv * 28.0 + vec2(2.3, 7.1)) - 0.5;
       base.rgb *= vec3(1.0 + toneVar * 0.032, 1.0 + toneVar * 0.018, 1.0 - toneVar * 0.014);
       base.rgb *= mix(0.975, 1.018, poreDetail);
+    } else if (isCharLipGloss && uAlphaMask < 0.5) {
+      // Smooth photoreal satin-gloss human lips (ultra-fine vertical lip micro-lines — ZERO fabric checkerboard grid!)
+      float lipLine = fNoise(vec2(vUv.x * 130.0, vUv.y * 14.0));
+      poreDetail = lipLine;
+      base.rgb *= mix(0.94, 1.04, lipLine);
+      N = normalize(N + vec3((lipLine - 0.5) * 0.045, 0.0, 0.0));
+    } else if (isCharMatteBlack && uAlphaMask < 0.5) {
+      // Deep velvet carbon-black mascara / liner (zero sky glare, zero weave!)
+      cavityAO = 0.85;
     } else if (isCharHair && uAlphaMask < 0.5) {
       // Anisotropic multi-strand hair micro-fiber variation (breaks solid mass into fine silky strands!)
       float strandA = fNoise(vec2(vUv.x * 160.0, vUv.y * 14.0));
@@ -495,7 +542,7 @@ const FRAG_SRC = `
       }
       cavityAO = gl_FrontFacing ? mix(0.90, 1.02, clothGrain) : 0.72;
     }
-    if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth) {
+    if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth && !isCharHair && !isCharMatteBlack && !isCharLipGloss) {
       float detailScale = N.y > 0.75 ? 0.55 : 1.15;
       vec2 pCoord = vWorldPos.xz * detailScale + vec2(vWorldPos.y * 0.65);
       float f0 = uFlowStrength > 0.05
@@ -604,7 +651,14 @@ const FRAG_SRC = `
     vec3 Lfill = normalize(vec3(-L.x * 0.85, 0.48, max(0.45, L.z * 0.72)));
     float ndFill = max(dot(N, Lfill), 0.0);
     vec3 diffuse;
-    if (isCharSkin) {
+    if (isCharMatteBlack) {
+      // Deep velvet mascara / matte black (zero sky washout!)
+      diffuse = vec3(0.08);
+    } else if (isCharLipGloss) {
+      // Smooth warm organic lip shading with soft subsurface wrap (zero fabric grid!)
+      float lipWrap = clamp((rawNdl + 0.44) / 1.44, 0.0, 1.0);
+      diffuse = uSunColor * mix(ndl, lipWrap, 0.56) * 0.82 * softShadow + uSkyColor * ndFill * 0.22 * totalAO;
+    } else if (isCharSkin) {
       // Pre-Integrated Chromatic Subsurface Scattering (melanin-aware energy-conserving UE5 skin shading!)
       float wrapR = clamp((rawNdl + 0.56) / 1.56, 0.0, 1.0);
       float wrapG = clamp((rawNdl + 0.36) / 1.36, 0.0, 1.0);
@@ -635,7 +689,15 @@ const FRAG_SRC = `
     float ndh = max(dot(N, H), 0.0);
     float effRough = clamp(uRoughness - snowFactor * 0.12, 0.04, 1.0);
     vec3 spec;
-    if (isCharSkin) {
+    if (isCharMatteBlack) {
+      // Zero sky reflection / zero specular washout on mascara lashes -> stays crisp jet black!
+      spec = vec3(0.0);
+    } else if (isCharLipGloss) {
+      // Silky moist lip-gloss clearcoat highlight (zero plastic!)
+      float glossBroad = pow(ndh, 24.0) * 0.24 * (1.0 - effRough * 0.55);
+      float glossWet = pow(ndh, 110.0) * 0.62 * (1.0 - effRough * 0.72);
+      spec = (mix(base.rgb * 1.25, vec3(1.0, 0.96, 0.96), 0.72) * glossBroad + vec3(1.0, 0.98, 0.98) * glossWet) * softShadow;
+    } else if (isCharSkin) {
       // Soft velvety UE5 dual-lobe skin specular (broad natural lipid sheen + subtle pore micro-glint — preserves melanin richness!)
       float broadSkin = pow(ndh, mix(28.0, 12.0, effRough)) * (0.14 * (1.0 - effRough * 0.45));
       float poreMicro = pow(ndh, 68.0) * (0.13 * (1.0 - effRough * 0.55)) * (0.55 + 0.45 * poreDetail);
@@ -713,14 +775,18 @@ const FRAG_SRC = `
       planarContrib *= floorReflAmt * (0.28 + 0.72 * fresnel) * softShadow;
     }
 
-    vec3 rimCol = isCharSkin
-      ? mix(base.rgb * 1.42, vec3(1.0, 0.88, 0.80), 0.28)
-      : isCharHair
-        ? mix(base.rgb * 1.55, vec3(1.0, 0.94, 0.88), 0.18)
-        : isCharGlam
-          ? mix(base.rgb * 1.45, vec3(1.0, 0.84, 0.96), 0.45)
-          : envRefl;
-    vec3 rim = rimCol * pow(1.0 - ndv, isCharSkin ? 2.8 : 3.2) * (isCharSkin ? 0.22 * (0.45 + 0.55 * hemi) : isCharHair ? 0.20 : isCharGlam ? 0.54 : isCharCloth ? 0.30 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
+    vec3 rimCol = isCharMatteBlack
+      ? vec3(0.0)
+      : isCharLipGloss
+        ? mix(base.rgb * 1.35, vec3(1.0, 0.88, 0.92), 0.35)
+        : isCharSkin
+          ? mix(base.rgb * 1.42, vec3(1.0, 0.88, 0.80), 0.28)
+          : isCharHair
+            ? mix(base.rgb * 1.55, vec3(1.0, 0.94, 0.88), 0.18)
+            : isCharGlam
+              ? mix(base.rgb * 1.45, vec3(1.0, 0.84, 0.96), 0.45)
+              : envRefl;
+    vec3 rim = rimCol * pow(1.0 - ndv, isCharSkin ? 2.8 : 3.2) * (isCharMatteBlack ? 0.0 : isCharLipGloss ? 0.24 : isCharSkin ? 0.22 * (0.45 + 0.55 * hemi) : isCharHair ? 0.20 : isCharGlam ? 0.54 : isCharCloth ? 0.30 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
 
     // 11. EMISSIVE BOOST (preserved in HDR for Bloom extraction!)
     vec3 emissiveTerm = base.rgb * uEmissive * 1.38;
@@ -1937,6 +2003,21 @@ export class VelvetWebGL3D {
       count: idx.length,
       idxType: useUint32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT
     };
+  }
+
+  updateMeshPosNorm(mesh, pos, norm) {
+    if (!mesh || this._disposed) return;
+    const gl = this.gl;
+    if (!mesh._posF32 || mesh._posF32.length !== pos.length) {
+      mesh._posF32 = new Float32Array(pos.length);
+      mesh._normF32 = new Float32Array(norm.length);
+    }
+    mesh._posF32.set(pos);
+    mesh._normF32.set(norm);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.posBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh._posF32, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.normBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, mesh._normF32, gl.DYNAMIC_DRAW);
   }
 
   uploadCanvasTexture(key, canvasEl, { repeat = true } = {}) {
