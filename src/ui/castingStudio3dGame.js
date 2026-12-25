@@ -18,6 +18,7 @@ import {
   createProceduralMaterialCanvas
 } from '../engine/velvetWebGl3d.js';
 import {
+  STUDIO_ACCESSORIES,
   STUDIO_EMOTIONS,
   STUDIO_HAIRSTYLES,
   STUDIO_MAKEUP_STYLES,
@@ -97,6 +98,7 @@ const STUDIO_SPOTS = [
 
 const STUDIO_POSES = [
   { id: 'standing', icon: '🧍', label: 'Stand' },
+  { id: 'kneel', icon: '🧎', label: 'Kneel' },
   { id: 'seated', icon: '🛋️', label: 'Sit' },
   { id: 'couch_lounge', icon: '🥂', label: 'Lounge' },
   { id: 'spotlight', icon: '🌟', label: 'Runway' },
@@ -398,6 +400,9 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', lang = 'en')
       flirty: canFlirt
         ? (de ? 'Na, gefällt dir dieser Blick, Regisseur?' : 'Ooh, giving the camera a little playful charm—how is this look?')
         : (de ? 'Ein charmantes Zwinkern für die Kamera!' : 'Giving the lens a fun, charismatic wink!'),
+      submissive: canFlirt
+        ? (de ? 'Ja, Regisseur... ich mache genau, was du sagst. Schau mich ruhig ganz genau an...' : 'Yes, Director... whatever you ask of me. I am all yours—tell me how you want me to pose next.')
+        : (de ? 'Sehr gerne, Regisseur! Ich folge genau deiner Führung—sag mir einfach deinen nächsten Wunsch!' : 'Of course, Director! I follow your lead completely—just tell me what you want next!'),
       confident: de ? 'Volle Star-Präsenz! Niemand nimmt mir dieses Rampenlicht!' : 'Full star presence—shoulders back, eyes locked on the lens!',
       surprised: de ? 'Oh! Wahnsinn—was für eine unerwartete Wendung im Drehbuch!' : 'Whoa!! Did you just see that plot twist?! Total genuine shock!',
       shy: de ? 'Ähm... ich hoffe, ich mache das gut vor so vielen Scheinwerfern...' : 'Um... I get a little shy in close-ups, but I trust your direction!',
@@ -542,6 +547,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       emotion: 'happy',
       outfitId: idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset',
       hairOverride: idx === 1 ? 'y2k_tiara_pony' : 'glam_blowout',
+      accessoryOverride: idx === 1 ? 'heart_choker' : 'auto',
       makeupStyle: 'full_glam',
       dragPose: makeEmptyDragPose(),
       lastHandles: null,
@@ -751,6 +757,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     a.emotion = a.profile?.personality?.defaultEmotion || 'happy';
     if (!a.profile?.isFemale) {
       a.hairOverride = 'auto';
+      a.accessoryOverride = 'auto';
       a.outfitId = idx === 0 ? 'satin_blazer' : 'casting_black';
     }
   });
@@ -793,7 +800,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       if (act) {
         cam.goalTX = act.x;
         cam.goalTZ = act.z;
-        cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : 1.50;
+        cam.goalTY = (act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : act.pose === 'kneel' ? 1.04 : 1.50;
         cam.goalYaw = act.yaw;
       }
     }
@@ -1052,6 +1059,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         act.emotion = 'happy'; orderedEmotion = 'happy'; actions.push('smiling brightly');
       } else if (/\b(flirt\w*|wink\w*|sexy|teas\w*|charm\w*|seduc\w*|zwinker\w*)\b/i.test(low)) {
         act.emotion = 'flirty'; orderedEmotion = 'flirty'; actions.push('giving a flirty wink');
+      } else if (/\b(submissive|obedient|devot\w*|unterwürfig|brav|hörig|good girl|yes sir|yes director|meek)\b/i.test(low)) {
+        act.emotion = 'submissive'; orderedEmotion = 'submissive'; actions.push('looking up submissively');
       } else if (/\b(surpris\w*|shock\w*|gasp\w*|wow|amaz\w*|überrasch\w*|erschreck\w*)\b/i.test(low)) {
         act.emotion = 'surprised'; orderedEmotion = 'surprised'; actions.push('acting surprised');
       } else if (/\b(angr\w*|mad|fierce\w*|glar\w*|furious|drama\w*|wütend|böse|zornig)\b/i.test(low)) {
@@ -1100,7 +1109,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
 
       // 3. Poses
-      if (/\b(wave|hi|hello|winke|winken)\b/i.test(low)) { act.pose = 'wave'; act.arrivedPose = 'wave'; actions.push('waving hello'); }
+      if (/\b(kneel\w*|on your knees|get down|knien|knie\w*)\b/i.test(low)) { act.pose = 'kneel'; act.arrivedPose = 'kneel'; actions.push('kneeling gracefully on the floor'); }
+      else if (/\b(wave|hi|hello|winke|winken)\b/i.test(low)) { act.pose = 'wave'; act.arrivedPose = 'wave'; actions.push('waving hello'); }
       else if (/\b(peace|victory|v sign)\b/i.test(low)) { act.pose = 'peace'; act.arrivedPose = 'peace'; actions.push('flashing a peace sign'); }
       else if (/\b(ballet|dance|tanz|grace)\b/i.test(low)) { act.pose = 'ballet'; act.arrivedPose = 'ballet'; actions.push('striking a dance pose'); }
       else if (/\b(hero|fight|action|combat|power)\b/i.test(low) && !/\bcouture|outfit|wear\b/i.test(low)) { act.pose = 'hero'; act.arrivedPose = 'hero'; actions.push('striking an action stance'); }
@@ -1144,6 +1154,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(long hair|waves|lang.*haar)\b/i.test(low)) { act.hairOverride = 'long_wavy'; actions.push('letting long silky waves down'); }
       else if (/\b(curl|afro|locken)\b/i.test(low)) { act.hairOverride = 'curly_voluminous'; actions.push('showing natural voluminous curls'); }
       else if (/\b(puffs)\b/i.test(low)) { act.hairOverride = 'afro_puffs'; actions.push('styling twin curly puffs'); }
+
+      // 6B. Neck Chokers & Alternative / Bimbo Accessories!
+      if (/\b(heart choker|o-ring|o ring|collar)\b/i.test(low)) { act.accessoryOverride = 'heart_choker'; actions.push('putting on the Heart O-Ring Choker'); }
+      else if (/\b(spik\w*|stud\w*|punk|goth choker|alt choker)\b/i.test(low)) { act.accessoryOverride = 'studded_choker'; actions.push('wearing the Spiked Alt Choker'); }
+      else if (/\b(diamond collar|rhinestone choker|tennis choker)\b/i.test(low)) { act.accessoryOverride = 'diamond_collar'; actions.push('wearing the Diamond Collar & Tiara'); }
+      else if (/\b(lace choker|velvet choker|cameo|glasses)\b/i.test(low)) { act.accessoryOverride = 'lace_choker'; actions.push('styling Velvet Cameo & Glasses'); }
+      else if (/\b(gold chain|body chain|gold goddess)\b/i.test(low)) { act.accessoryOverride = 'gold_goddess'; actions.push('wearing Gold Body Chains'); }
+      else if (/\b(pink bow|bunny|pink shades|heart shades)\b/i.test(low)) { act.accessoryOverride = 'y2k_bunny'; actions.push('putting on the Y2K Pink Bow & Shades'); }
+      else if (/\b(no jewelry|minimal|bare neck)\b/i.test(low)) { act.accessoryOverride = 'minimal'; actions.push('switching to minimal accessories'); }
 
       if (/\b(full glam|glam makeup|doll makeup|cat eye|winged)\b/i.test(low)) {
         act.makeupStyle = 'full_glam';
@@ -1205,7 +1224,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     act.profile.makeupStyle = 'full_glam';
     act.emotion = act.profile?.personality?.defaultEmotion || 'happy';
     act.hairOverride = act.profile?.isFemale ? (slotIdx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
-    act.outfitId = slotIdx === 1 ? 'pink_velvet' : slotIdx === 0 ? 'sequin_mini' : 'leather_corset';
+    act.accessoryOverride = act.profile?.isFemale && slotIdx === 1 ? 'heart_choker' : 'auto';
+    act.outfitId = act.profile?.isFemale ? (slotIdx === 1 ? 'pink_velvet' : slotIdx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
     act.dragPose = makeEmptyDragPose();
     act.effort = 65;
     act.confidence = 72;
@@ -1368,9 +1388,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <button type="button" class="btn btn-gold btn-xs" data-cs3d-ctx="audition" style="justify-content:flex-start;">🎙️ Speak Audition Line (Lip-Sync)</button>
 
         <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎭 SET EMOTION:</div>
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
           ${STUDIO_EMOTIONS.map(
-            (e) => `<button type="button" class="btn ${act.emotion === e.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-ctx-emo="${e.id}" title="${esc(e.label)}" style="padding:3px 4px;justify-content:center;">${e.icon}</button>`
+            (e) => `<button type="button" class="btn ${act.emotion === e.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-ctx-emo="${e.id}" title="${esc(e.label)}" style="padding:3px 4px;justify-content:center;">${e.icon} ${esc(e.label)}</button>`
           ).join('')}
         </div>
 
@@ -1384,6 +1404,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎬 STAGE & PHYSICS:</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
           ${floorHit ? `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="walk_here" style="justify-content:flex-start;">🚶 Walk Here</button>` : ''}
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="kneel" style="justify-content:flex-start;">🧎 Kneel</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="hop" style="justify-content:flex-start;">⬆️ Gravity Hop</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="couch" style="justify-content:flex-start;">🛋️ Sit Couch</button>
           <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="closeup" style="justify-content:flex-start;">✨ Close-Up</button>
@@ -1444,7 +1465,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="face">👀 Face Cam</button>
         <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="0.6">↻</button>
         <span style="opacity:0.35;">|</span>
-        <span class="dim" style="font-size:0.66rem;font-weight:800;">💃 POSE (12):</span>
+        <span class="dim" style="font-size:0.66rem;font-weight:800;">💃 POSE (${STUDIO_POSES.length}):</span>
         ${STUDIO_POSES.map(
           (p) => `<button type="button" class="btn ${act.pose === p.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-pose="${p.id}">${p.icon} ${esc(p.label)}</button>`
         ).join('')}
@@ -1462,6 +1483,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <span class="dim" style="font-size:0.65rem;font-weight:800;">👗 COUTURE & CASTING (${STUDIO_SFW_OUTFITS.length}):</span>
         ${STUDIO_SFW_OUTFITS.map(
           (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
+        ).join('')}
+      </div>
+
+      <!-- Row 5: Neck Chokers & Alternative / Bimbo Model Accessories -->
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(28,12,38,0.84);border:1px solid rgba(250,204,21,0.26);">
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">⛓️ CHOKERS & ALT ACCESSORIES:</span>
+        ${STUDIO_ACCESSORIES.map(
+          (ac) => `<button type="button" class="btn ${(act.accessoryOverride || 'auto') === ac.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-acc="${ac.id}" title="${esc(ac.desc)}">${ac.icon} ${esc(ac.label)}</button>`
         ).join('')}
       </div>
     `;
@@ -1511,8 +1540,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     let picked = -1;
     let bestD = 64;
     actors.forEach((a, i) => {
-      const pTop = engine.project(a.x, a.y + ((a.pose === 'seated' || a.pose === 'couch_lounge') ? 1.15 : 1.55), a.z);
-      const pMid = engine.project(a.x, a.y + ((a.pose === 'seated' || a.pose === 'couch_lounge') ? 0.72 : 0.95), a.z);
+      const pTop = engine.project(a.x, a.y + ((a.pose === 'seated' || a.pose === 'couch_lounge') ? 1.15 : a.pose === 'kneel' ? 1.08 : 1.55), a.z);
+      const pMid = engine.project(a.x, a.y + ((a.pose === 'seated' || a.pose === 'couch_lounge') ? 0.72 : a.pose === 'kneel' ? 0.64 : 0.95), a.z);
       [pTop, pMid].forEach((pt) => {
         if (!pt) return;
         const d = Math.hypot(pt.x - px, pt.y - py);
@@ -1852,6 +1881,12 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         rateActorPerformance(act, 'push', 3);
       } else if (actName === 'scold') {
         rateActorPerformance(act, 'scold', 1);
+      } else if (actName === 'kneel') {
+        act.pose = 'kneel';
+        act.arrivedPose = 'kneel';
+        audio.playClick();
+        setSubtitle(`🧎 ${act.charDef.name} knelt gracefully onto the studio floor!`);
+        renderControlsDeck();
       } else if (actName === 'hop') {
         triggerGravityHop(act);
       } else if (actName === 'couch') {
@@ -2009,7 +2044,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           actors[idx].profile.makeupStyle = 'full_glam';
           actors[idx].emotion = actors[idx].profile?.personality?.defaultEmotion || 'happy';
           actors[idx].hairOverride = actors[idx].profile?.isFemale ? (idx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
-          actors[idx].outfitId = idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset';
+          actors[idx].accessoryOverride = actors[idx].profile?.isFemale && idx === 1 ? 'heart_choker' : 'auto';
+          actors[idx].outfitId = actors[idx].profile?.isFemale ? (idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset') : 'casting_black';
           actors[idx].dragPose = makeEmptyDragPose();
           actors[idx].effort = 65;
           actors[idx].confidence = 72;
@@ -2081,6 +2117,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         audio.playSpark();
         const mDef = STUDIO_MAKEUP_STYLES.find((m) => m.id === mid);
         setSubtitle(`💄 ${act.charDef.name} Glam Makeup: ${mDef?.icon || ''} ${mDef?.label || mid}!`);
+        renderControlsDeck();
+      }
+      return;
+    }
+    const accBtn = t.closest('[data-cs3d-acc]');
+    if (accBtn) {
+      const act = actors[selectedSlot];
+      const acid = accBtn.getAttribute('data-cs3d-acc');
+      if (act && acid) {
+        act.accessoryOverride = acid;
+        audio.playSpark();
+        const aDef = STUDIO_ACCESSORIES.find((x) => x.id === acid);
+        setSubtitle(`⛓️ ${act.charDef.name} Accessories: ${aDef?.icon || ''} ${aDef?.label || acid}!`);
         renderControlsDeck();
       }
       return;
@@ -2529,7 +2578,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (act) {
           cam.goalTX = act.x;
           cam.goalTZ = act.z;
-          cam.goalTY = act.y + ((act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : 1.50);
+          cam.goalTY = act.y + ((act.pose === 'seated' || act.pose === 'couch_lounge') ? 1.14 : act.pose === 'kneel' ? 1.04 : 1.50);
         }
       }
 
@@ -2590,6 +2639,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         lipSync: a.smoothLip,
         outfitId: a.outfitId,
         hairOverride: a.hairOverride,
+        accessoryOverride: a.accessoryOverride || 'auto',
         speaking: isSpk,
         selected: idx === selectedSlot,
         dragPose: a.dragPose,
