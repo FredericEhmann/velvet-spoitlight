@@ -347,10 +347,11 @@ const FRAG_SRC = `
     }
 
     // 2 + 4. PROCEDURAL TEXTURES & FRACTAL MICRO-RELIEF DISPLACEMENT NORMAL PERTURBATION
-    // Modes 5 (human skin SSS) & 6 (tailored fabric/hair) stay silky-clean without world-space stone noise!
+    // Modes 5 (dewy glam skin SSS), 6 (tailored fabric/vinyl/hair) & 7 (crushed velvet & sequin couture) stay silky-clean!
     float fracVal = 0.5;
     float cavityAO = 1.0;
     bool isCharSkin = (uProcTex > 4.5 && uProcTex < 5.5);
+    bool isCharGlam = (uProcTex > 6.5);
     bool isCharCloth = (uProcTex >= 5.5);
     if (uFxLevel > 0.2 && uAlphaMask < 0.5 && !isCharSkin && !isCharCloth) {
       float detailScale = N.y > 0.75 ? 0.55 : 1.15;
@@ -468,16 +469,27 @@ const FRAG_SRC = `
       + uSkyColor * ndFill * (isCharSkin ? 0.34 : 0.24) * totalAO
       + sssTerm) * (1.0 - 0.55 * uMetalness);
 
-    // Dual-lobe glossy specular (soft velvety oil sheen on skin; crisp clearcoat on eyes/metal/armor!)
+    // Dual-lobe glossy specular (dewy champagne skin highlight; liquid vinyl/clearcoat & crushed velvet/sequin sparkle!)
     vec3 H = normalize(L + V);
     float ndh = max(dot(N, H), 0.0);
     float effRough = clamp(uRoughness - snowFactor * 0.12, 0.04, 1.0);
-    float shininess = mix(120.0, 10.0, effRough);
+    float shininess = mix(135.0, 10.0, effRough);
     float specPow = pow(ndh, shininess);
-    float coatPow = pow(ndh, 175.0) * (1.0 - effRough * 0.78) * (isCharSkin ? 0.14 : 1.0);
+    float coatPow = pow(ndh, isCharSkin ? 88.0 : 185.0) * (1.0 - effRough * 0.72) * (isCharSkin ? 0.28 : 1.08);
     vec3 specTint = mix(vec3(1.0), base.rgb, uMetalness);
-    vec3 spec = (uSunColor * specTint * specPow * mix(0.28, isCharSkin ? 0.42 : 1.52, 1.0 - effRough)
-              + uSunColor * vec3(1.0, 0.99, 0.96) * coatPow * 0.65) * softShadow;
+    vec3 skinDewTint = isCharSkin ? vec3(1.0, 0.94, 0.86) : vec3(1.0, 0.99, 0.96);
+    vec3 spec = (uSunColor * specTint * specPow * mix(0.28, isCharSkin ? 0.56 : 1.68, 1.0 - effRough)
+              + uSunColor * skinDewTint * coatPow * (isCharSkin ? 0.45 : 0.78)) * softShadow;
+    if (isCharGlam) {
+      // Crushed velvet grazing sheen (low metalness) OR ultra-fine pinpoint micro-sequin sparkle (metalness > 0.25)!
+      if (uMetalness > 0.25) {
+        float glint = pow(fHash(floor(vWorldPos.xy * 280.0 + vec2(vWorldPos.z * 280.0) + floor(V.xy * 5.0))), 26.0);
+        spec += mix(vec3(1.0, 0.88, 0.96), vec3(1.0, 0.96, 0.84), uMetalness) * glint * 1.15 * (0.35 + 0.65 * ndl);
+      } else {
+        float sheenFold = 0.55 + 0.45 * sin(vWorldPos.y * 32.0 + vWorldPos.x * 18.0 + vWorldPos.z * 14.0);
+        spec += mix(base.rgb * 1.35, vec3(1.0, 0.86, 0.95), 0.42) * pow(1.0 - max(dot(N, V), 0.0), 2.1) * sheenFold * 0.42;
+      }
+    }
 
     // 7. PLANAR REFLECTION + FRESNEL SKY/FLOODLIGHT MIRROR REFLECTION!
     float ndv = max(dot(N, V), 0.0);
@@ -521,8 +533,12 @@ const FRAG_SRC = `
       planarContrib *= floorReflAmt * (0.28 + 0.72 * fresnel) * softShadow;
     }
 
-    vec3 rimCol = isCharSkin ? mix(uSunColor, vec3(1.0, 0.88, 0.80), 0.5) : envRefl;
-    vec3 rim = rimCol * fresnel * (isCharSkin ? 0.24 : isCharCloth ? 0.28 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
+    vec3 rimCol = isCharSkin
+      ? mix(uSunColor, vec3(1.0, 0.90, 0.80), 0.58)
+      : isCharGlam
+        ? mix(base.rgb * 1.45, vec3(1.0, 0.84, 0.96), 0.45)
+        : envRefl;
+    vec3 rim = rimCol * fresnel * (isCharSkin ? 0.30 : isCharGlam ? 0.54 : isCharCloth ? 0.30 : mix(0.16, 0.88, clamp(uMetalness + (1.0 - effRough) * 0.48, 0.0, 1.0)));
 
     // 11. EMISSIVE BOOST (preserved in HDR for Bloom extraction!)
     vec3 emissiveTerm = base.rgb * uEmissive * 1.38;

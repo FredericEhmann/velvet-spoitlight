@@ -1,12 +1,12 @@
-// Velvet & Spotlight — 🧍✨ AAA REALISTIC 3D HUMAN CHARACTER ENGINE V3
+// Velvet & Spotlight — 🧍✨ AAA REALISTIC 3D HIGH-FASHION MODEL & CASTING ENGINE V4
 // High-detail sculpted 3D character generator for ALL cast members:
-//   • Hourglass feminine & athletic masculine anatomical meshes + ethnic/regional facial & body morphs
-//   • Articulated 5-fingered 3D hands with realistic sculpted almond fingernails on all 10 fingers
-//   • Openable 3D mouth with pearly upper & lower teeth rows, sculpted pink tongue & real-time lip-sync!
-//   • 8 vivid 3D facial emotions (animated 3D eyebrows, eyelids, eye gaze, cheek blush & mouth expressions)
-//   • Multi-layered realistic silky/curly 3D hair across 10 hairstyles + hairpins & ribbons
-//   • 9 richly detailed, feminine-tailored SFW clothed outfits + 12 expressive studio poses
-//   • Live world-space body handle export (head, shoulders, hands, torso, feet) for direct 3D grab-and-drag!
+//   • Sculpted hourglass feminine & athletic masculine anatomical meshes + ethnic/regional morphs
+//   • Articulated 5-fingered 3D hands with long salon stiletto/coffin acrylic fingernails
+//   • Openable 3D mouth with pearly upper & lower teeth rows, pink tongue, plump glossy lips & real-time lip-sync!
+//   • 3 Live Glam Makeup Looks (Full Glam Doll, Runway Editorial, Clean Casting) + dewy champagne skin highlight!
+//   • 12 Voluminous 3D Hairstyles (Big Glam Blowout, Y2K Tiara Ponytail, Silky Waves, Braids, Curls & more)
+//   • 11 High-Fashion Y2K Glam, Couture & Model Casting SFW Outfits (crushed velvet, ruby sequins, patent vinyl, leather corset, casting black!)
+//   • Live world-space body handle export (16 touch points) for direct 3D grab-and-drag!
 
 import { hexToRgb, mat4 } from './velvetWebGl3d.js';
 
@@ -260,16 +260,16 @@ function buildSculptedFingerGeom() {
   });
 }
 
-// Realistic curved almond-shaped fingernail plate sitting cleanly on the fingertip!
+// Salon-length glossy stiletto/coffin acrylic fingernail plate sitting sleekly on every fingertip!
 function buildSculptedNailGeom() {
-  return buildLoftGeom(6, 10, (theta, _u, v) => {
+  return buildLoftGeom(7, 10, (theta, _u, v) => {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
-    const y = -v * 0.34;
-    // Almond tip taper (widest at cuticle/mid, gracefully rounded almond tip!)
-    const w = 0.108 * Math.sin(Math.pow(v, 0.75) * Math.PI * 0.92 + 0.15);
-    const th = 0.022 * (1 - 0.4 * v);
-    const arch = -0.020 * (1 - sinT * sinT);
+    const y = -v * 0.48;
+    // Sleek salon almond/stiletto taper (glossy arched surface protruding gracefully past fingertip!)
+    const w = 0.118 * Math.sin(Math.pow(v, 0.72) * Math.PI * 0.90 + 0.16) * (1.0 - 0.34 * Math.pow(v, 2.2));
+    const th = 0.025 * (1 - 0.38 * v);
+    const arch = -0.022 * (1 - sinT * sinT);
     return { x: sinT * w, y, z: cosT * th + arch };
   });
 }
@@ -353,15 +353,16 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
   }, { capBottom: false, capTop: false });
 }
 
-// SCULPTED 3D UPPER/LOWER EYELID CRESCENT
+// SCULPTED 3D GLAMOROUS CAT-EYE WINGED EYELID & LUSH LASH ARC
 function buildEyelidArcGeom() {
-  return buildLoftGeom(6, 14, (theta, _u, v) => {
-    const ang = (v - 0.5) * Math.PI * 0.98;
-    const r = 0.0162;
-    const x = Math.sin(ang) * r * 1.16;
-    const wingLift = Math.pow(Math.abs(v - 0.5) * 2, 2.0) * 0.0022;
-    const y = Math.cos(ang) * r * 0.58 + wingLift + Math.sin(theta) * 0.0025;
-    const z = Math.cos(ang) * r * 0.96 + Math.cos(theta) * 0.0023;
+  return buildLoftGeom(8, 16, (theta, _u, v) => {
+    const ang = (v - 0.5) * Math.PI * 1.06;
+    const r = 0.0168;
+    const x = Math.sin(ang) * r * 1.24;
+    const wingLift = Math.pow(Math.abs(v - 0.5) * 2, 1.9) * 0.0038;
+    const lashThick = 0.0031 * (0.78 + 0.44 * Math.abs(v - 0.5) * 2);
+    const y = Math.cos(ang) * r * 0.58 + wingLift + Math.sin(theta) * lashThick;
+    const z = Math.cos(ang) * r * 0.96 + Math.cos(theta) * (lashThick * 0.92);
     return { x, y, z };
   }, { autoOutward: false });
 }
@@ -370,27 +371,27 @@ function buildEyelidArcGeom() {
 function buildSculptedBrowGeom() {
   return buildLoftGeom(6, 12, (theta, _u, v) => {
     const t = v - 0.5; // -0.5..+0.5
-    const x = t * 0.040;
-    const arch = Math.cos(t * Math.PI) * 0.0048;
-    const taper = Math.max(0.28, Math.cos(t * Math.PI * 0.92));
-    const ry = 0.0025 * taper;
-    const rz = 0.0022 * taper;
+    const x = t * 0.042;
+    const arch = Math.cos(t * Math.PI) * 0.0056;
+    const taper = Math.max(0.24, Math.cos(t * Math.PI * 0.92));
+    const ry = 0.0026 * taper;
+    const rz = 0.0023 * taper;
     const zCurve = -t * t * 0.018;
     return { x, y: arch + Math.sin(theta) * ry, z: zCurve + Math.cos(theta) * rz };
   }, { autoOutward: false });
 }
 
-// SCULPTED 3D UPPER & LOWER LIPS (ARTICULATED FOR LIP-SYNC + EMOTIONS!)
+// SCULPTED PLUMP GLOSSY 3D UPPER & LOWER MODEL LIPS (ARTICULATED FOR LIP-SYNC + EMOTIONS!)
 function buildSculptedLipGeom({ upper = true } = {}) {
-  return buildLoftGeom(8, 16, (theta, _u, v) => {
+  return buildLoftGeom(9, 18, (theta, _u, v) => {
     const t = v - 0.5; // -0.5..+0.5 across mouth width
-    const x = t * 0.044;
-    const archZ = Math.cos(t * Math.PI * 0.92) * 0.0095;
-    const pinch = Math.max(0.18, Math.cos(t * Math.PI));
-    const bow = upper ? (1.0 - 0.24 * gauss(Math.abs(t), 0.0, 0.09) + 0.14 * gauss(Math.abs(t), 0.14, 0.08)) : 1.0;
-    const ry = (upper ? 0.0044 : 0.0052) * pinch * bow;
-    const rz = (upper ? 0.0048 : 0.0052) * pinch;
-    const yOff = upper ? 0.0012 * bow * pinch : -0.0014 * pinch;
+    const x = t * 0.046;
+    const archZ = Math.cos(t * Math.PI * 0.90) * 0.0102;
+    const pinch = Math.max(0.20, Math.cos(t * Math.PI));
+    const bow = upper ? (1.0 - 0.22 * gauss(Math.abs(t), 0.0, 0.085) + 0.18 * gauss(Math.abs(t), 0.14, 0.085)) : 1.0;
+    const ry = (upper ? 0.0052 : 0.0064) * pinch * bow;
+    const rz = (upper ? 0.0056 : 0.0062) * pinch;
+    const yOff = upper ? 0.0014 * bow * pinch : -0.0016 * pinch;
     return { x, y: yOff + Math.sin(theta) * ry, z: archZ + Math.cos(theta) * rz };
   }, { autoOutward: false });
 }
@@ -436,6 +437,69 @@ function buildSkirtGeom({ length = 0.42, topRx = 0.145, topRz = 0.105, botRx = 0
     const rz = topRz + hipHug * 0.85 + (botRz - topRz) * flare + pleatWave;
     return { x: sinT * rx, y: y + hemLift, z: cosT * rz };
   }, { capBottom: false, capTop: true });
+}
+
+// CURVE-HUGGING HOURGLASS BODYCON / PENCIL MINI SKIRT (ULTRA-SLEEK RUNWAY FIT!)
+function buildBodyconMiniGeom({ length = 0.36 } = {}) {
+  return buildLoftGeom(22, 36, (theta, _u, v) => {
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const y = -v * length;
+    // Cinched waist (~0.138) -> sleek hourglass hip (~0.196) -> taut mid-thigh hem (~0.156)!
+    const hipCurve = gauss(v, 0.30, 0.22);
+    const ruche = Math.sin(v * Math.PI * 16) * 0.0012;
+    const rx = 0.114 + 0.066 * hipCurve + 0.042 * Math.pow(v, 0.85) + ruche;
+    let rz = 0.086 + 0.048 * hipCurve + 0.034 * Math.pow(v, 0.85) + ruche;
+    if (cosT < 0) rz += 0.018 * gauss(v, 0.32, 0.22) * (-cosT);
+    return { x: sinT * rx, y, z: cosT * rz };
+  }, { capBottom: false, capTop: true });
+}
+
+// SMOOTH 3D TORUS RING (FOR STUDIO RING-LIGHT & FLOOR SPOTLIGHT SELECTION RING!)
+function buildTorusRingGeom(radius = 0.56, tube = 0.024, { flatXZ = true } = {}) {
+  return buildLoftGeom(36, 12, (theta, _u, v) => {
+    const ringA = v * Math.PI * 2;
+    const ct = Math.cos(theta), st = Math.sin(theta);
+    const cr = Math.cos(ringA), sr = Math.sin(ringA);
+    if (flatXZ) {
+      const r = radius + ct * tube;
+      return { x: cr * r, y: st * tube * 0.45, z: sr * r };
+    }
+    const r = radius + ct * tube;
+    return { x: cr * r, y: sr * r, z: st * tube };
+  }, { capBottom: false, capTop: false, autoOutward: false });
+}
+
+// HIGH-FASHION POINTED-TOE STILETTO PUMP VAMP (PAIRED WITH SLIM TALL STILETTO HEEL!)
+function buildStilettoPumpGeom() {
+  return buildLoftGeom(14, 16, (theta, _u, v) => {
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const z = -0.048 + v * 0.228;
+    // Sleek narrow pointed fashion toe + sculpted arched instep!
+    const archLift = (1.0 - v) * (1.0 - v) * 0.056;
+    const halfW = 0.036 * (0.74 + 0.32 * Math.sin(v * Math.PI * 0.72)) * (1.0 - 0.78 * Math.pow(v, 2.2));
+    const vampCut = v > 0.22 && v < 0.64 ? 0.42 : 1.0;
+    const topH = 0.044 * (1.0 - 0.68 * Math.pow(v, 1.35)) * vampCut;
+    const y = (cosT >= 0 ? cosT * topH : Math.max(-0.009, cosT * 0.009)) + archLift;
+    return { x: sinT * halfW, y: y + 0.008, z };
+  });
+}
+
+// SCULPTED STATEMENT HOOP EARRING RING (GOLD / DIAMOND SILVER GLAM!)
+function buildHoopEarringGeom(radius = 0.021, tube = 0.0026) {
+  return buildLoftGeom(18, 10, (theta, _u, v) => {
+    const ringA = v * Math.PI * 2;
+    const cy = Math.cos(ringA) * radius;
+    const cz = Math.sin(ringA) * radius;
+    const rTube = tube;
+    const ny = Math.cos(ringA);
+    const nz = Math.sin(ringA);
+    const x = Math.sin(theta) * rTube;
+    const y = cy + ny * Math.cos(theta) * rTube;
+    const z = cz + nz * Math.cos(theta) * rTube;
+    return { x, y, z };
+  }, { capBottom: false, capTop: false, autoOutward: false });
 }
 
 function buildSculptedBootGeom({ tall = true, heel = 0.036 } = {}) {
@@ -589,17 +653,24 @@ export function ensureCharacter3dMeshes(engine) {
     calfF: engine.uploadMesh(buildSculptedLimbGeom(0.42, 0.053, 0.054, 0.029, { kneeBulge: 0.011, forwardCurve: -0.011, anklePinch: 0.007 })),
     calfM: engine.uploadMesh(buildSculptedLimbGeom(0.43, 0.058, 0.059, 0.037, { kneeBulge: 0.010, forwardCurve: -0.010, anklePinch: 0.005 })),
     skirtMini: engine.uploadMesh(buildSkirtGeom({ length: 0.35, topRx: 0.145, topRz: 0.112, botRx: 0.255, botRz: 0.212, pleats: 18, ruffle: 0.015, hourglassHug: true })),
+    skirtBodycon: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.37 })),
+    skirtPencil: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.49 })),
     skirtFlared: engine.uploadMesh(buildSkirtGeom({ length: 0.48, topRx: 0.145, topRz: 0.112, botRx: 0.315, botRz: 0.265, pleats: 22, ruffle: 0.019, hourglassHug: true })),
     skirtGown: engine.uploadMesh(buildSkirtGeom({ length: 0.84, topRx: 0.145, topRz: 0.112, botRx: 0.35, botRz: 0.29, pleats: 14, ruffle: 0.020, hourglassHug: true })),
     bootTall: engine.uploadMesh(buildSculptedBootGeom({ tall: true, heel: 0.040 })),
     bootAnkle: engine.uploadMesh(buildSculptedBootGeom({ tall: false, heel: 0.028 })),
     shoe: engine.uploadMesh(buildSculptedShoeGeom()),
+    stiletto: engine.uploadMesh(buildStilettoPumpGeom()),
+    hoop: engine.uploadMesh(buildHoopEarringGeom(0.021, 0.0026)),
+    spotRing: engine.uploadMesh(buildTorusRingGeom(0.50, 0.018, { flatXZ: true })),
+    ringLight: engine.uploadMesh(buildTorusRingGeom(0.28, 0.028, { flatXZ: false })),
     hairCap: engine.uploadMesh(buildHairCapGeom()),
-    hairLong: engine.uploadMesh(buildHairStrandGeom({ length: 0.46, width: 0.060, thickness: 0.020, waveAmp: 0.024, waveFreq: 8.5, curveBack: -0.032, curlTip: 0.018 })),
-    hairFront: engine.uploadMesh(buildHairStrandGeom({ length: 0.36, width: 0.038, thickness: 0.014, waveAmp: 0.016, waveFreq: 7.0, curveBack: 0.018, curlTip: 0.010 })),
-    hairWisp: engine.uploadMesh(buildHairStrandGeom({ length: 0.28, width: 0.030, thickness: 0.012, waveAmp: 0.014, waveFreq: 6.5, curveBack: -0.012, curlTip: 0.008 })),
+    hairLong: engine.uploadMesh(buildHairStrandGeom({ length: 0.48, width: 0.064, thickness: 0.022, waveAmp: 0.028, waveFreq: 8.8, curveBack: -0.032, curlTip: 0.020 })),
+    hairBlowout: engine.uploadMesh(buildHairStrandGeom({ length: 0.52, width: 0.080, thickness: 0.029, waveAmp: 0.038, waveFreq: 9.6, curveBack: -0.026, curlTip: 0.028 })),
+    hairFront: engine.uploadMesh(buildHairStrandGeom({ length: 0.40, width: 0.046, thickness: 0.018, waveAmp: 0.022, waveFreq: 7.6, curveBack: 0.018, curlTip: 0.016 })),
+    hairWisp: engine.uploadMesh(buildHairStrandGeom({ length: 0.30, width: 0.034, thickness: 0.014, waveAmp: 0.018, waveFreq: 7.0, curveBack: -0.012, curlTip: 0.012 })),
     hairMed: engine.uploadMesh(buildHairStrandGeom({ length: 0.24, width: 0.056, thickness: 0.019, waveAmp: 0.014, waveFreq: 6.0, curveBack: -0.018, curlTip: 0.012 })),
-    hairBang: engine.uploadMesh(buildHairStrandGeom({ length: 0.088, width: 0.034, thickness: 0.009, waveAmp: 0.007, waveFreq: 4.0, curveBack: 0.012, curlTip: 0.004 })),
+    hairBang: engine.uploadMesh(buildHairStrandGeom({ length: 0.094, width: 0.040, thickness: 0.012, waveAmp: 0.010, waveFreq: 4.5, curveBack: 0.012, curlTip: 0.006 })),
     hairBraid: engine.uploadMesh(buildBraidGeom(0.42)),
     cushion: engine.uploadMesh(buildTuftedCushionGeom(1.0, 0.34, 0.82))
   };
@@ -777,20 +848,30 @@ export const HERITAGE_PROFILES = {
   }
 };
 
+export const STUDIO_MAKEUP_STYLES = [
+  { id: 'full_glam', icon: '💋', label: 'Full Glam Doll' },
+  { id: 'editorial', icon: '✨', label: 'Runway Editorial' },
+  { id: 'natural_model', icon: '🌸', label: 'Clean Casting' }
+];
+
 export const STUDIO_SFW_OUTFITS = [
-  { id: 'signature', icon: '✨', label: 'Signature Dress', desc: 'Fitted feminine sweetheart hourglass stage dress with ribbon bow & boots' },
-  { id: 'sundress', icon: '🌸', label: 'Floral Sundress', desc: 'Romantic off-shoulder hourglass sundress with floral print & ruffled skirt' },
-  { id: 'chic_blazer', icon: '🎀', label: 'Chic Blazer & Skirt', desc: 'Tailored hourglass cropped blazer, silk blouse & high-waist pleated mini skirt' },
-  { id: 'gala', icon: '🌟', label: 'Red Carpet Gala', desc: 'Hourglass satin mermaid evening gown with gold lace, satin gloves & heels' },
-  { id: 'street', icon: '🧥', label: 'Plaid & Denim', desc: 'Fitted hourglass plaid flannel shirt, stitched jeans & heeled ankle boots' },
-  { id: 'action', icon: '🥾', label: 'Action Couture', desc: 'Fitted adventure top, leather harness, pleated skirt, fingerless gloves & knee boots' },
-  { id: 'royal', icon: '👑', label: 'Royal Couture', desc: 'Gold pauldrons, sweetheart embroidered velvet corset & flowing royal gown' },
-  { id: 'athleisure', icon: '🏃', label: 'Athleisure', desc: 'Sculpted hourglass crop-zip jacket, high-waist leggings & trainers' },
-  { id: 'lounge', icon: '🧶', label: 'Cable-Knit Cozy', desc: 'Soft hourglass cable-knit turtleneck sweater, sleek trousers & ankle boots' }
+  { id: 'pink_velvet', icon: '🎀', label: 'Y2K Pink Velvet', desc: 'Hot-pink crushed velvet bodycon mini dress, rhinestone choker, crystal tiara & pink stilettos' },
+  { id: 'leather_corset', icon: '🖤', label: 'Leather Corset', desc: 'Glossy black faux-leather sweetheart corset, fitted pencil skirt, designer glasses & stilettos' },
+  { id: 'sequin_mini', icon: '✨', label: 'Ruby Sequin Mini', desc: 'Sparkling crimson sequined bodycon mini dress with silver crystal neckline trim & heels' },
+  { id: 'white_glam', icon: '🤍', label: 'White Fur & Glam', desc: 'Icy white couture bodycon mini, fluffy white faux-fur arm cuffs, crystal waist chain & stilettos' },
+  { id: 'vinyl_glam', icon: '🖤', label: 'Vinyl Couture', desc: 'Liquid-shine black patent vinyl asymmetric couture mini dress with single glossy sleeve' },
+  { id: 'casting_black', icon: '📸', label: 'Casting Call Black', desc: 'Authentic model-agency black fitted casting bodysuit, tailored black trousers & pointed stilettos' },
+  { id: 'corset_denim', icon: '🤎', label: 'Corset & Denim', desc: 'Sculpted bronze bustier corset, layered denim mini-over-jeans & glamorous aviator sunglasses' },
+  { id: 'satin_blazer', icon: '🤍', label: 'Satin Model Blazer', desc: 'Ivory silk-satin tailored deep-V runway blazer, sleek trousers & sculpted gold statement earrings' },
+  { id: 'sundress', icon: '🌸', label: 'Pastel Casting Mini', desc: 'Bright pastel-pink studio ruffled mini set with glossy pink stiletto pumps' },
+  { id: 'gala', icon: '🌟', label: 'Red Carpet Gala', desc: 'Hourglass satin mermaid evening gown with gold couture lace, opera gloves & stilettos' },
+  { id: 'lounge', icon: '🧶', label: 'Model Off-Duty', desc: 'Cozy cable-knit off-duty model turtleneck, sleek trousers & heeled ankle boots' }
 ];
 
 export const STUDIO_HAIRSTYLES = [
-  { id: 'auto', label: 'Auto (Portrait Style)' },
+  { id: 'auto', label: 'Auto (Glam Style)' },
+  { id: 'y2k_tiara_pony', label: '👑 Y2K Tiara Ponytail' },
+  { id: 'glam_blowout', label: '💁‍♀️ Big Glam Blowout' },
   { id: 'long_wavy', label: 'Long Silky Waves' },
   { id: 'high_bun', label: 'Chic High Bun' },
   { id: 'twin_braids', label: 'Twin Braids' },
@@ -943,20 +1024,20 @@ function inferCharacterDefaults(charDef) {
   const eyes = useDarkEyes ? darkEyePalette[h % darkEyePalette.length] : variedEyePalette[h % variedEyePalette.length];
 
   const lip = isFemale
-    ? (heritageId === 'african' ? [0.64, 0.26, 0.34] : [0.80, 0.32, 0.42])
+    ? (heritageId === 'african' ? [0.76, 0.24, 0.36] : [0.90, 0.30, 0.48])
     : [skin[0] * 0.84, skin[1] * 0.74, skin[2] * 0.72];
 
   const acc = hexToRgb(charDef?.accent || '#f0b85b', 1).slice(0, 3);
   const darkBase = [0.15 + (h % 5) * 0.03, 0.12 + ((h >> 3) % 4) * 0.03, 0.22 + ((h >> 6) % 5) * 0.04];
 
-  // Manicured glossy nail polish shade per character!
+  // Glamorous salon acrylic nail polish shade per character!
   const nailShades = [
-    [0.86, 0.14, 0.28], // classic ruby red
-    [0.94, 0.48, 0.62], // rose pink gloss
-    [0.96, 0.80, 0.84], // french pearlescent blush
-    [0.52, 0.12, 0.38], // velvet berry plum
-    [0.92, 0.36, 0.32], // coral glam
-    [Math.min(1, acc[0] * 0.92 + 0.08), Math.min(1, acc[1] * 0.55 + 0.10), Math.min(1, acc[2] * 0.65 + 0.12)]
+    [0.98, 0.36, 0.64], // Y2K hot bubblegum pink acrylics
+    [0.90, 0.12, 0.28], // runway ruby stiletto red
+    [0.98, 0.82, 0.88], // pearlescent French milk-pink gloss
+    [0.96, 0.48, 0.66], // Barbie rose gloss
+    [0.98, 0.94, 0.96], // icy chrome white salon tip
+    [Math.min(1, acc[0] * 0.94 + 0.06), Math.min(1, acc[1] * 0.50 + 0.14), Math.min(1, acc[2] * 0.70 + 0.14)]
   ];
   const nailCol = isFemale
     ? nailShades[h % nailShades.length]
@@ -967,7 +1048,7 @@ function inferCharacterDefaults(charDef) {
     heritageId,
     heritageLabel: heritage.label,
     morph: heritage.morph,
-    curveScale: heritage.curveScale,
+    curveScale: Math.max(heritage.curveScale || 1.0, isFemale ? 1.08 : 1.0),
     eyeTiltRad: heritage.eyeTiltRad,
     personalityId,
     personality,
@@ -976,9 +1057,10 @@ function inferCharacterDefaults(charDef) {
     eyes,
     lip,
     hairstyle,
+    makeupStyle: 'full_glam',
     outfitPrimary: acc,
     outfitSecondary: darkBase,
-    outfitTrim: [0.96, 0.84, 0.46],
+    outfitTrim: [0.98, 0.88, 0.56],
     nailCol,
     usesSkirt: isFemale,
     glasses: /(nerd|glasses|scientist|professor|coder|librarian|oracle|barbara)/i.test(txt)
@@ -1079,10 +1161,10 @@ function buildEyeballUvCanvas(eyeRgb) {
 }
 
 // =========================================================================
-// 1024×1024 HERITAGE-ACCURATE 3D HEAD SKIN, MAKEUP & ANATOMY UV
-// (Note: Brows & articulated lips are rendered as true 3D meshes so they animate!)
+// 1024×1024 HIGH-FASHION GLAM MAKEUP, DEWY SKIN & ANATOMY UV
+// Supports 3 live looks: 'full_glam' (Glam Doll), 'editorial' (Runway), 'natural_model' (Clean Casting)
 // =========================================================================
-function buildHeadFaceUvCanvas(profile, portraitImg = null) {
+function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_glam') {
   const W = 1024;
   const H = 1024;
   const c = document.createElement('canvas');
@@ -1090,10 +1172,17 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null) {
   c.height = H;
   const g = c.getContext('2d');
 
-  const sk = profile.skin;
-  const skDark = [sk[0] * 0.78, sk[1] * 0.73, sk[2] * 0.70];
-  const skMid = [sk[0] * 0.94, sk[1] * 0.92, sk[2] * 0.91];
-  const skHi = [Math.min(1, sk[0] * 1.09), Math.min(1, sk[1] * 1.06), Math.min(1, sk[2] * 1.03)];
+  const isGlam = profile.isFemale && makeupStyle === 'full_glam';
+  const isEdit = profile.isFemale && makeupStyle === 'editorial';
+
+  // Radiant airbrushed bronzed model complexion (subtle honey warmth in glam/editorial!)
+  const skRaw = profile.skin;
+  const sk = isGlam
+    ? [Math.min(1, skRaw[0] * 1.03), Math.min(1, skRaw[1] * 0.985), Math.min(1, skRaw[2] * 0.94)]
+    : skRaw;
+  const skDark = [sk[0] * 0.77, sk[1] * 0.71, sk[2] * 0.67];
+  const skMid = [sk[0] * 0.94, sk[1] * 0.91, sk[2] * 0.89];
+  const skHi = [Math.min(1, sk[0] * 1.11), Math.min(1, sk[1] * 1.08), Math.min(1, sk[2] * 1.05)];
 
   const baseGrad = g.createLinearGradient(0, 0, 0, H);
   baseGrad.addColorStop(0.0, rgbArrToCss(skDark));
@@ -1104,11 +1193,11 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null) {
   g.fillStyle = baseGrad;
   g.fillRect(0, 0, W, H);
 
-  // Subtle organic skin pore texture
-  for (let i = 0; i < 4600; i++) {
+  // Airbrushed editorial skin micro-luminance (ultra-smooth dewy glow!)
+  for (let i = 0; i < 3200; i++) {
     const px = ((i * 137) % W);
     const py = ((i * 293 + ((i >> 5) * 47)) % H);
-    g.fillStyle = i % 2 === 0 ? 'rgba(255,248,242,0.025)' : 'rgba(70,35,25,0.025)';
+    g.fillStyle = i % 2 === 0 ? 'rgba(255,248,242,0.022)' : 'rgba(78,38,24,0.016)';
     g.fillRect(px, py, 2, 2);
   }
 
@@ -1120,20 +1209,62 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null) {
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
   };
 
-  // Sculpted natural rosy cheeks, nose-bridge highlight, under-nose & chin contour
-  drawSoftRadial(420, 560, 76, profile.isFemale ? 'rgba(225,88,108,0.28)' : 'rgba(195,105,95,0.12)');
-  drawSoftRadial(604, 560, 76, profile.isFemale ? 'rgba(225,88,108,0.28)' : 'rgba(195,105,95,0.12)');
-  drawSoftRadial(512, 470, 52, 'rgba(255,248,240,0.20)');
-  drawSoftRadial(512, 578, 22, 'rgba(255,248,242,0.22)');
-  drawSoftRadial(512, 602, 22, 'rgba(65,30,24,0.22)');
-  drawSoftRadial(512, 748, 36, 'rgba(255,245,238,0.16)');
-  // Soft smoky eye socket shading around 3D eyeball seats
-  drawSoftRadial(444, 502, 48, profile.isFemale ? 'rgba(92,42,64,0.38)' : 'rgba(62,40,34,0.28)');
-  drawSoftRadial(580, 502, 48, profile.isFemale ? 'rgba(92,42,64,0.38)' : 'rgba(62,40,34,0.28)');
-  drawSoftRadial(494, 550, 18, 'rgba(68,36,28,0.15)');
-  drawSoftRadial(530, 550, 18, 'rgba(68,36,28,0.15)');
+  if (profile.isFemale) {
+    // Sculpted Runway Bronzer Contour (cheek hollows, temples, jawline & slim nose bridge sides!)
+    const contourAlpha = isGlam ? 0.34 : isEdit ? 0.28 : 0.14;
+    drawSoftRadial(370, 595, 72, `rgba(92,42,26,${contourAlpha})`);
+    drawSoftRadial(654, 595, 72, `rgba(92,42,26,${contourAlpha})`);
+    drawSoftRadial(352, 420, 66, `rgba(98,48,30,${contourAlpha * 0.72})`);
+    drawSoftRadial(672, 420, 66, `rgba(98,48,30,${contourAlpha * 0.72})`);
+    drawSoftRadial(490, 548, 20, `rgba(82,38,26,${contourAlpha * 0.65})`);
+    drawSoftRadial(534, 548, 20, `rgba(82,38,26,${contourAlpha * 0.65})`);
 
-  // Gentle portrait complexion blend (never doubles animated 3D eyes/brows/mouth!)
+    // Glamorous High-Swept Rose / Berry Doll Blush!
+    const blushCol = isGlam
+      ? 'rgba(242,78,134,0.40)'
+      : isEdit
+        ? 'rgba(224,96,92,0.34)'
+        : 'rgba(232,110,126,0.22)';
+    drawSoftRadial(410, 554, 78, blushCol);
+    drawSoftRadial(614, 554, 78, blushCol);
+
+    // Shimmering Dewy Champagne Highlighter (upper cheekbones, nose bridge, nose tip, forehead, chin, Cupid's bow!)
+    const hiA = isGlam ? 0.44 : isEdit ? 0.36 : 0.22;
+    drawSoftRadial(404, 526, 52, `rgba(255,244,228,${hiA})`);
+    drawSoftRadial(620, 526, 52, `rgba(255,244,228,${hiA})`);
+    drawSoftRadial(512, 466, 58, `rgba(255,246,236,${hiA * 0.72})`);
+    drawSoftRadial(512, 546, 16, `rgba(255,248,238,${hiA * 0.95})`);
+    drawSoftRadial(512, 578, 20, `rgba(255,250,242,${hiA})`);
+    drawSoftRadial(512, 646, 18, `rgba(255,246,236,${hiA * 0.75})`);
+    drawSoftRadial(512, 746, 36, `rgba(255,244,234,${hiA * 0.62})`);
+
+    // Glam Smoky Rose-Gold / Bronze Cut-Crease Eyeshadow sweeping out to cat-eye tail!
+    if (isGlam || isEdit) {
+      const shOuter = isGlam ? 'rgba(132,36,84,0.58)' : 'rgba(116,58,36,0.52)';
+      const shMid = isGlam ? 'rgba(226,112,158,0.44)' : 'rgba(196,128,84,0.40)';
+      const shInner = 'rgba(255,232,204,0.52)';
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 24, 488, 56, shOuter);
+        drawSoftRadial(ex, 482, 44, shMid);
+        drawSoftRadial(ex - dir * 28, 502, 22, shInner);
+        // Brow-bone champagne shimmer highlight right below arch!
+        drawSoftRadial(ex + dir * 8, 452, 34, 'rgba(255,244,228,0.34)');
+      });
+    } else {
+      drawSoftRadial(444, 498, 42, 'rgba(105,62,68,0.28)');
+      drawSoftRadial(580, 498, 42, 'rgba(105,62,68,0.28)');
+    }
+  } else {
+    drawSoftRadial(420, 560, 76, 'rgba(195,105,95,0.12)');
+    drawSoftRadial(604, 560, 76, 'rgba(195,105,95,0.12)');
+    drawSoftRadial(512, 470, 52, 'rgba(255,248,240,0.18)');
+    drawSoftRadial(444, 502, 46, 'rgba(62,40,34,0.28)');
+    drawSoftRadial(580, 502, 46, 'rgba(62,40,34,0.28)');
+  }
+  drawSoftRadial(512, 602, 20, 'rgba(65,30,24,0.20)');
+
+  // Gentle portrait complexion blend (preserves character identity without doubling 3D eyes/brows/mouth!)
   if (portraitImg && portraitImg.complete && portraitImg.naturalWidth > 40) {
     try {
       const iw = portraitImg.naturalWidth;
@@ -1145,62 +1276,82 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null) {
       tg.drawImage(portraitImg, iw * 0.28, ih * 0.20, iw * 0.44, ih * 0.36, 0, 0, 512, 512);
       tg.globalCompositeOperation = 'destination-in';
       const mask = tg.createRadialGradient(256, 256, 48, 256, 256, 200);
-      mask.addColorStop(0.0, 'rgba(0,0,0,0.34)');
-      mask.addColorStop(0.60, 'rgba(0,0,0,0.18)');
+      mask.addColorStop(0.0, 'rgba(0,0,0,0.30)');
+      mask.addColorStop(0.60, 'rgba(0,0,0,0.15)');
       mask.addColorStop(1.0, 'rgba(0,0,0,0.0)');
       tg.fillStyle = mask;
       tg.fillRect(0, 0, 512, 512);
       g.save();
-      g.globalAlpha = 0.26;
+      g.globalAlpha = 0.24;
       g.drawImage(tmp, 512 - 150, 360, 300, 320);
       g.restore();
     } catch {}
   }
 
   g.save();
-  // Crisp eyeliner wing, eyelid fold crease & lower waterline framing 3D eyeballs!
+  // Dramatic Winged Cat-Eye Siren Eyeliner, Cut-Crease Fold & Lower Smoked Liner!
   const tiltPx = (profile.morph?.eyeTilt || 0) * 18;
   [444, 580].forEach((ex, idx) => {
     const dir = idx === 0 ? -1 : 1;
-    // Upper eyelid crease (softer/closer for East Asian monolid/almond heritage!)
-    g.strokeStyle = 'rgba(54, 24, 28, 0.48)';
-    g.lineWidth = 3.2;
+    // Defined cut-crease eyelid fold
+    g.strokeStyle = isGlam ? 'rgba(62, 18, 36, 0.58)' : 'rgba(54, 24, 28, 0.44)';
+    g.lineWidth = isGlam ? 4.2 : 3.0;
     g.beginPath();
-    g.moveTo(ex - dir * 32, 482);
-    g.quadraticCurveTo(ex, 462 - tiltPx * 0.2, ex + dir * 34, 478 - tiltPx * 0.5);
+    g.moveTo(ex - dir * 32, 480);
+    g.quadraticCurveTo(ex, 458 - tiltPx * 0.2, ex + dir * 38, 474 - tiltPx * 0.5);
     g.stroke();
-    // Crisp dark eyeliner & feminine winged outer lash
-    g.strokeStyle = 'rgba(18, 8, 12, 0.90)';
-    g.lineWidth = profile.isFemale ? 9.0 : 5.5;
+
+    // Jet-black dramatic winged cat-eye liner!
+    g.strokeStyle = 'rgba(10, 4, 8, 0.96)';
+    g.lineWidth = isGlam ? 12.0 : isEdit ? 10.0 : profile.isFemale ? 7.5 : 5.2;
+    g.lineCap = 'round';
     g.beginPath();
-    g.moveTo(ex - dir * 32, 504);
-    g.quadraticCurveTo(ex, 476, ex + dir * 34, 500 - tiltPx * 0.6);
+    g.moveTo(ex - dir * 34, 504);
+    g.quadraticCurveTo(ex, 474, ex + dir * 36, 498 - tiltPx * 0.6);
     if (profile.isFemale) {
-      g.lineTo(ex + dir * 44, 488 - tiltPx * 0.8);
+      const wingLen = isGlam ? 54 : isEdit ? 50 : 42;
+      const wingY = isGlam ? 476 : isEdit ? 480 : 488;
+      g.lineTo(ex + dir * wingLen, wingY - tiltPx * 0.85);
     }
     g.stroke();
-    // Inner tear-duct & lower lash line
-    g.fillStyle = 'rgba(212, 126, 134, 0.55)';
+
+    // Inner corner siren flick + pearlescent shimmer dot!
+    if (isGlam || isEdit) {
+      g.fillStyle = 'rgba(255, 248, 240, 0.85)';
+      g.beginPath();
+      g.arc(ex - dir * 31, 505, 5.4, 0, Math.PI * 2);
+      g.fill();
+    } else {
+      g.fillStyle = 'rgba(212, 126, 134, 0.55)';
+      g.beginPath();
+      g.arc(ex - dir * 30, 505, 4.6, 0, Math.PI * 2);
+      g.fill();
+    }
+
+    // Smoked lower lash line (winged into outer cat-eye on Full Glam!)
+    g.strokeStyle = isGlam ? 'rgba(28, 10, 18, 0.72)' : 'rgba(72, 34, 40, 0.48)';
+    g.lineWidth = isGlam ? 4.4 : 3.0;
     g.beginPath();
-    g.arc(ex - dir * 30, 505, 4.8, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(72, 34, 40, 0.50)';
-    g.lineWidth = 3.2;
-    g.beginPath();
-    g.moveTo(ex - 28, 513);
-    g.quadraticCurveTo(ex, 524, ex + 28, 513);
+    g.moveTo(ex - 28, 514);
+    g.quadraticCurveTo(ex, 526, ex + 28, 514);
     g.stroke();
   });
 
   // Heritage-scaled nostrils
   const nw = profile.morph?.noseWidth || 1.0;
-  g.fillStyle = 'rgba(56, 22, 18, 0.54)';
+  g.fillStyle = 'rgba(56, 22, 18, 0.50)';
   g.beginPath();
-  g.ellipse(512 - 12 * nw, 592, 7.2 * nw, 4.2, 0.25, 0, Math.PI * 2);
-  g.ellipse(512 + 12 * nw, 592, 7.2 * nw, 4.2, -0.25, 0, Math.PI * 2);
+  g.ellipse(512 - 11.5 * nw, 592, 6.8 * nw, 4.0, 0.25, 0, Math.PI * 2);
+  g.ellipse(512 + 11.5 * nw, 592, 6.8 * nw, 4.0, -0.25, 0, Math.PI * 2);
   g.fill();
 
-  // Warm dark oral cavity backing right behind the articulated 3D lips, teeth & tongue!
+  // Overlined glam lip-liner contour halo + warm dark oral cavity behind 3D lips/teeth/tongue!
+  if (isGlam || isEdit) {
+    g.fillStyle = 'rgba(162, 54, 78, 0.26)';
+    g.beginPath();
+    g.ellipse(512, 676, 52, 26, 0, 0, Math.PI * 2);
+    g.fill();
+  }
   const mouthBg = g.createRadialGradient(512, 676, 6, 512, 676, 42);
   mouthBg.addColorStop(0.0, 'rgba(64, 14, 24, 0.92)');
   mouthBg.addColorStop(0.75, 'rgba(92, 24, 34, 0.68)');
@@ -1212,14 +1363,26 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null) {
   g.restore();
 
   // Seamless hairline crown blend (stays gracefully above brows!)
-  const hairTop = g.createLinearGradient(0, 0, 0, 245);
+  const hairTop = g.createLinearGradient(0, 0, 0, 242);
   hairTop.addColorStop(0.0, rgbArrToCss(profile.hair));
   hairTop.addColorStop(0.54, rgbArrToCss(profile.hair));
   hairTop.addColorStop(1.0, 'rgba(0,0,0,0)');
   g.fillStyle = hairTop;
-  g.fillRect(0, 0, W, 245);
+  g.fillRect(0, 0, W, 242);
 
   return c;
+}
+
+export function updateCharacterMakeupTexture(engine, profile, makeupStyle = 'full_glam') {
+  if (!engine || engine._disposed || !profile) return;
+  profile.makeupStyle = makeupStyle;
+  try {
+    engine.uploadCanvasTexture(
+      profile.faceTexKey,
+      buildHeadFaceUvCanvas(profile, profile._portraitImg || null, makeupStyle),
+      { repeat: false }
+    );
+  } catch {}
 }
 
 // =========================================================================
@@ -1252,19 +1415,19 @@ export function buildHairStrandTextureCanvas(hairRgb) {
     }
     g.fillRect(x, 0, 1.8, S);
   }
-  // Dual anisotropic Kajiya-Kay specular hair sheen ribbons!
-  [120, 290].forEach((hy, i) => {
-    const sh = g.createLinearGradient(0, hy - 34, 0, hy + 34);
-    sh.addColorStop(0.0, 'rgba(255,250,244,0)');
-    sh.addColorStop(0.5, i === 0 ? 'rgba(255,248,238,0.26)' : 'rgba(255,244,232,0.13)');
-    sh.addColorStop(1.0, 'rgba(255,250,244,0)');
+  // Dual glossy salon blowout Kajiya-Kay specular sheen ribbons!
+  [115, 278].forEach((hy, i) => {
+    const sh = g.createLinearGradient(0, hy - 38, 0, hy + 38);
+    sh.addColorStop(0.0, 'rgba(255,252,248,0)');
+    sh.addColorStop(0.5, i === 0 ? 'rgba(255,250,242,0.36)' : 'rgba(255,246,236,0.20)');
+    sh.addColorStop(1.0, 'rgba(255,252,248,0)');
     g.fillStyle = sh;
-    g.fillRect(0, hy - 34, S, 68);
+    g.fillRect(0, hy - 38, S, 76);
   });
   return c;
 }
 
-export function buildFabricTextureCanvas(baseRgb, style = 'signature', trimRgb = [0.95, 0.84, 0.48]) {
+export function buildFabricTextureCanvas(baseRgb, style = 'pink_velvet', trimRgb = [0.98, 0.88, 0.56]) {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S;
@@ -1273,75 +1436,197 @@ export function buildFabricTextureCanvas(baseRgb, style = 'signature', trimRgb =
   g.fillStyle = rgbArrToCss(baseRgb);
   g.fillRect(0, 0, S, S);
 
-  if (style === 'sundress') {
-    // Romantic pastel floral sundress with delicate rosebuds, vines & scalloped lace hem!
-    const bg = g.createLinearGradient(0, 0, 0, S);
-    bg.addColorStop(0.0, rgbArrToCss([Math.min(1, baseRgb[0] * 1.08), Math.min(1, baseRgb[1] * 1.06), Math.min(1, baseRgb[2] * 1.08)]));
-    bg.addColorStop(1.0, rgbArrToCss(baseRgb));
-    g.fillStyle = bg;
+  if (style === 'pink_velvet') {
+    // Photo 1: Lush Y2K hot-pink crushed velvet with silky sheen folds & crystal neckline sparkle!
+    const vGrad = g.createLinearGradient(0, 0, S, S);
+    vGrad.addColorStop(0.0, 'rgba(255,148,205,0.42)');
+    vGrad.addColorStop(0.32, 'rgba(232,52,132,0.22)');
+    vGrad.addColorStop(0.58, 'rgba(255,176,220,0.44)');
+    vGrad.addColorStop(0.82, 'rgba(182,24,96,0.30)');
+    vGrad.addColorStop(1.0, 'rgba(255,152,210,0.36)');
+    g.fillStyle = vGrad;
     g.fillRect(0, 0, S, S);
-    for (let fy = 36; fy < S - 48; fy += 72) {
-      for (let fx = 36; fx < S; fx += 72) {
-        const ox = fx + ((fy / 72) % 2) * 32;
-        // Tiny leaf pair
-        g.fillStyle = 'rgba(72, 152, 92, 0.55)';
-        g.beginPath(); g.ellipse(ox - 10, fy + 8, 9, 4, -0.5, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(ox + 10, fy + 8, 9, 4, 0.5, 0, Math.PI * 2); g.fill();
-        // Delicate 5-petal blossom
-        g.fillStyle = 'rgba(255, 240, 248, 0.86)';
-        for (let p = 0; p < 5; p++) {
-          const a = (p / 5) * Math.PI * 2;
-          g.beginPath(); g.arc(ox + Math.cos(a) * 7, fy + Math.sin(a) * 7, 5.5, 0, Math.PI * 2); g.fill();
-        }
-        g.fillStyle = '#fbbf24';
-        g.beginPath(); g.arc(ox, fy, 4, 0, Math.PI * 2); g.fill();
+    // Soft ruched crushed-velvet diagonal waves
+    for (let y = 0; y < S; y += 18) {
+      g.strokeStyle = y % 36 === 0 ? 'rgba(255,215,238,0.22)' : 'rgba(130,12,68,0.18)';
+      g.lineWidth = 6;
+      g.beginPath();
+      g.moveTo(0, y);
+      g.bezierCurveTo(170, y + 12, 340, y - 10, S, y + 4);
+      g.stroke();
+    }
+    // Delicate silver rhinestone sweetheart trim!
+    for (let x = 148; x <= 364; x += 11) {
+      const dip = Math.max(0, 34 - Math.abs(x - 256) * 0.28);
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(x, 58 + dip, 3.6, 0, Math.PI * 2); g.fill();
+    }
+  } else if (style === 'sequin_mini') {
+    // Photo 5: Sparkling crimson-ruby micro-sequin bodycon dress with dazzling silver crystal V-trim!
+    g.fillStyle = '#990b24';
+    g.fillRect(0, 0, S, S);
+    for (let y = 6; y < S; y += 11) {
+      const xOff = ((y / 11) % 2) * 5;
+      for (let x = xOff; x < S; x += 11) {
+        const spark = ((x * 19 + y * 37) % 13);
+        g.fillStyle = spark === 0
+          ? '#ffd8e4'
+          : spark < 4
+            ? '#f43f5e'
+            : spark < 9
+              ? '#be123c'
+              : '#6b071c';
+        g.beginPath(); g.arc(x, y, 4.4, 0, Math.PI * 2); g.fill();
       }
     }
-    // Delicate white eyelet lace border at hem!
-    g.fillStyle = 'rgba(255,255,255,0.85)';
-    g.fillRect(0, 474, S, 10);
-    for (let x = 10; x < S; x += 20) {
-      g.beginPath(); g.arc(x, 492, 8, 0, Math.PI * 2); g.fill();
+    // Dazzling silver-crystal sweetheart chevron panels across bust!
+    g.strokeStyle = '#f8fafc';
+    g.lineWidth = 14;
+    g.beginPath();
+    g.moveTo(156, 62); g.quadraticCurveTo(212, 82, 256, 198);
+    g.moveTo(356, 62); g.quadraticCurveTo(300, 82, 256, 198);
+    g.stroke();
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(156 + t * 100, 62 + t * t * 136, 4.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(356 - t * 100, 62 + t * t * 136, 4.2, 0, Math.PI * 2); g.fill();
     }
-  } else if (style === 'chic_blazer') {
-    // Crisp luxury woven tweed/bouclé blazer pattern with pearl buttons & gold trim!
-    for (let y = 0; y < S; y += 8) {
-      g.fillStyle = y % 16 === 0 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.12)';
-      g.fillRect(0, y, S, 3);
-    }
-    for (let x = 0; x < S; x += 8) {
-      g.fillStyle = x % 16 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.09)';
-      g.fillRect(x, 0, 3, S);
-    }
-    // Center cream silk blouse V-peek + double-breasted gold buttons!
-    g.fillStyle = '#fff9f2';
-    g.beginPath(); g.moveTo(222, 0); g.lineTo(290, 0); g.lineTo(256, 250); g.closePath(); g.fill();
-    [224, 288].forEach((bx) => {
-      [270, 340, 410].forEach((by) => {
-        g.fillStyle = rgbArrToCss(trimRgb);
-        g.beginPath(); g.arc(bx, by, 7, 0, Math.PI * 2); g.fill();
-      });
-    });
-  } else if (style === 'street') {
-    g.fillStyle = rgbArrToCss([baseRgb[0] * 0.35 + 0.08, baseRgb[1] * 0.45 + 0.14, Math.min(1, baseRgb[2] * 0.7 + 0.35)]);
+  } else if (style === 'leather_corset') {
+    // Photo 6: Glossy jet-black faux-leather sweetheart bustier with vertical structured corset boning!
+    const lg = g.createLinearGradient(0, 0, S, 0);
+    lg.addColorStop(0.0, '#101016');
+    lg.addColorStop(0.28, '#282834');
+    lg.addColorStop(0.50, '#14141c');
+    lg.addColorStop(0.76, '#2a2a36');
+    lg.addColorStop(1.0, '#0e0e14');
+    g.fillStyle = lg;
     g.fillRect(0, 0, S, S);
-    for (let i = 0; i < S; i += 64) {
-      g.fillStyle = 'rgba(255,255,255,0.38)';
-      g.fillRect(i, 0, 22, S);
-      g.fillRect(0, i, S, 22);
-      g.fillStyle = 'rgba(15,24,48,0.42)';
-      g.fillRect(i + 28, 0, 14, S);
-      g.fillRect(0, i + 28, S, 14);
-      g.fillStyle = rgbArrToCss(trimRgb, 0.45);
-      g.fillRect(i + 48, 0, 4, S);
-      g.fillRect(0, i + 48, S, 4);
+    // Structured vertical corset boning channels & subtle silver stitching!
+    [136, 196, 256, 316, 376].forEach((bx) => {
+      g.fillStyle = 'rgba(0,0,0,0.62)';
+      g.fillRect(bx - 5, 60, 10, S - 60);
+      g.strokeStyle = 'rgba(210,218,235,0.28)';
+      g.lineWidth = 1.6;
+      g.setLineDash([6, 4]);
+      g.beginPath();
+      g.moveTo(bx - 7, 60); g.lineTo(bx - 7, S);
+      g.moveTo(bx + 7, 60); g.lineTo(bx + 7, S);
+      g.stroke();
+    });
+    g.setLineDash([]);
+    // Sculpted sweetheart leather cup seams
+    g.strokeStyle = 'rgba(255,255,255,0.26)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.arc(204, 152, 54, Math.PI * 0.1, Math.PI * 0.9);
+    g.stroke();
+    g.beginPath();
+    g.arc(308, 152, 54, Math.PI * 0.1, Math.PI * 0.9);
+    g.stroke();
+  } else if (style === 'vinyl_glam') {
+    // Photo 4: Mirror-shine liquid black patent vinyl couture with bold specular highlights!
+    const vg = g.createLinearGradient(0, 0, S, S * 0.6);
+    vg.addColorStop(0.0, '#07070c');
+    vg.addColorStop(0.22, '#2d2d3d');
+    vg.addColorStop(0.32, '#5a5a70');
+    vg.addColorStop(0.42, '#0a0a10');
+    vg.addColorStop(0.72, '#262634');
+    vg.addColorStop(0.84, '#4c4c60');
+    vg.addColorStop(1.0, '#06060a');
+    g.fillStyle = vg;
+    g.fillRect(0, 0, S, S);
+    // Crisp high-fashion vinyl diagonal seam creases
+    g.strokeStyle = 'rgba(255,255,255,0.34)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(150, 90); g.quadraticCurveTo(256, 220, 368, 100);
+    g.moveTo(120, 310); g.quadraticCurveTo(256, 280, 392, 340);
+    g.stroke();
+  } else if (style === 'white_glam') {
+    // Photo 3: Icy couture white satin mini with silver-diamond halter & waist sparkle!
+    const wg = g.createLinearGradient(0, 0, S, 0);
+    wg.addColorStop(0.0, '#e8ecf6');
+    wg.addColorStop(0.35, '#ffffff');
+    wg.addColorStop(0.65, '#f2f5fc');
+    wg.addColorStop(1.0, '#dde4f2');
+    g.fillStyle = wg;
+    g.fillRect(0, 0, S, S);
+    // Shimmering diamond silver cross-straps & waist chain!
+    g.strokeStyle = 'rgba(180,205,235,0.55)';
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(205, 55); g.lineTo(256, 240); g.lineTo(307, 55);
+    g.stroke();
+    for (let x = 24; x < S; x += 18) {
+      g.fillStyle = '#d8ecff';
+      g.beginPath(); g.arc(x, 382, 4.2, 0, Math.PI * 2); g.fill();
     }
-    g.fillStyle = 'rgba(0,0,0,0.22)';
-    g.fillRect(244, 0, 24, S);
-    for (let by = 52; by < S - 40; by += 66) {
-      g.fillStyle = '#f8fafc';
-      g.beginPath(); g.arc(256, by, 6, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.4)'; g.lineWidth = 1.5; g.stroke();
+  } else if (style === 'casting_black') {
+    // Photo 10: Authentic model casting-call matte-satin fitted black agency bodysuit!
+    const cg = g.createLinearGradient(0, 0, S, 0);
+    cg.addColorStop(0.0, '#121218');
+    cg.addColorStop(0.5, '#1e1e26');
+    cg.addColorStop(1.0, '#101016');
+    g.fillStyle = cg;
+    g.fillRect(0, 0, S, S);
+    for (let y = 0; y < S; y += 6) {
+      g.fillStyle = y % 12 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.05)';
+      g.fillRect(0, y, S, 2);
+    }
+  } else if (style === 'corset_denim') {
+    // Photo 7: Sculpted bronze/camel bustier corset with contoured princess seams!
+    const bg = g.createLinearGradient(0, 0, S, 0);
+    bg.addColorStop(0.0, '#7c4328');
+    bg.addColorStop(0.35, '#a8603c');
+    bg.addColorStop(0.65, '#965132');
+    bg.addColorStop(1.0, '#723b22');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(54,24,12,0.55)';
+    g.lineWidth = 4;
+    [194, 256, 318].forEach((bx) => {
+      g.beginPath(); g.moveTo(bx, 70); g.lineTo(bx, S); g.stroke();
+    });
+    g.strokeStyle = 'rgba(255,220,188,0.28)';
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(204, 155, 52, Math.PI * 0.1, Math.PI * 0.9);
+    g.stroke();
+    g.beginPath();
+    g.arc(308, 155, 52, Math.PI * 0.1, Math.PI * 0.9);
+    g.stroke();
+  } else if (style === 'satin_blazer') {
+    // Photo 8: Ivory silk-satin runway model blazer with sharp tailored deep-V lapels!
+    const ig = g.createLinearGradient(0, 0, S, S);
+    ig.addColorStop(0.0, '#fffdf9');
+    ig.addColorStop(0.5, '#f6efe4');
+    ig.addColorStop(1.0, '#e8dfd2');
+    g.fillStyle = ig;
+    g.fillRect(0, 0, S, S);
+    // Tailored silk blazer lapel lines + crisp champagne stitch
+    g.strokeStyle = 'rgba(182,162,138,0.52)';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(205, 16); g.lineTo(256, 265); g.lineTo(307, 16);
+    g.moveTo(175, 42); g.lineTo(246, 265);
+    g.moveTo(337, 42); g.lineTo(266, 265);
+    g.stroke();
+    g.fillStyle = '#e5c168';
+    g.beginPath(); g.arc(256, 318, 9, 0, Math.PI * 2); g.fill();
+  } else if (style === 'sundress') {
+    // Photo 2: Bright pastel bubblegum-pink casting ruffled mini & crop set!
+    const bg = g.createLinearGradient(0, 0, 0, S);
+    bg.addColorStop(0.0, '#ff86bc');
+    bg.addColorStop(0.5, '#f464a4');
+    bg.addColorStop(1.0, '#e64c92');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, S, S);
+    // Cute white satin ribbon bow detail + ruffled white lace hem trim!
+    g.fillStyle = 'rgba(255,244,250,0.88)';
+    g.fillRect(0, 472, S, 12);
+    for (let x = 10; x < S; x += 20) {
+      g.beginPath(); g.arc(x, 492, 9, 0, Math.PI * 2); g.fill();
     }
   } else if (style === 'lounge') {
     for (let x = 0; x < S; x += 24) {
@@ -1366,7 +1651,7 @@ export function buildFabricTextureCanvas(baseRgb, style = 'signature', trimRgb =
   } else if (style === 'gala' || style === 'royal') {
     const foldG = g.createLinearGradient(0, 0, S, 0);
     for (let i = 0; i <= 16; i++) {
-      foldG.addColorStop(i / 16, i % 2 === 0 ? 'rgba(255,255,255,0.20)' : 'rgba(0,0,0,0.20)');
+      foldG.addColorStop(i / 16, i % 2 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.20)');
     }
     g.fillStyle = foldG;
     g.fillRect(0, 0, S, S);
@@ -1380,51 +1665,17 @@ export function buildFabricTextureCanvas(baseRgb, style = 'signature', trimRgb =
       g.moveTo(x, 466); g.lineTo(x + 12, 477); g.lineTo(x, 488); g.lineTo(x - 12, 477); g.closePath();
       g.stroke();
     }
-  } else if (style === 'action') {
-    for (let x = 0; x < S; x += 6) {
-      g.fillStyle = x % 12 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.12)';
-      g.fillRect(x, 0, 3, S);
-    }
-    g.strokeStyle = 'rgba(255,255,255,0.25)';
-    g.setLineDash([8, 6]);
-    g.lineWidth = 2.5;
-    g.beginPath(); g.moveTo(190, 0); g.lineTo(190, S); g.moveTo(322, 0); g.lineTo(322, S); g.stroke();
-    g.setLineDash([]);
-  } else if (style === 'athleisure') {
-    for (let y = 0; y < S; y += 8) {
-      for (let x = 0; x < S; x += 8) {
-        g.fillStyle = 'rgba(0,0,0,0.14)';
-        g.fillRect(x, y, 3, 3);
-      }
-    }
-    g.fillStyle = 'rgba(255,255,255,0.88)';
-    g.fillRect(122, 0, 14, S);
-    g.fillRect(376, 0, 14, S);
-    g.fillStyle = '#cbd5e1';
-    g.fillRect(253, 0, 6, S);
   } else {
-    // Feminine Signature Stage silk satin + delicate corset seam contours + beaded lace sweetheart neckline!
-    for (let y = 0; y < S; y += 4) {
-      g.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(0,0,0,0.065)';
-      g.fillRect(0, y, S, 2);
-    }
+    // High-Fashion Satin Couture fallback
     const drape = g.createLinearGradient(0, 0, S, 0);
     for (let i = 0; i <= 12; i++) {
-      drape.addColorStop(i / 12, i % 2 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(0,0,0,0.10)');
+      drape.addColorStop(i / 12, i % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.10)');
     }
     g.fillStyle = drape;
     g.fillRect(0, 0, S, S);
-    // Feminine princess seam piping
-    g.strokeStyle = 'rgba(255,245,235,0.26)';
-    g.lineWidth = 2.5;
-    g.beginPath();
-    g.moveTo(202, 70); g.quadraticCurveTo(212, 260, 224, 480);
-    g.moveTo(310, 70); g.quadraticCurveTo(300, 260, 288, 480);
-    g.stroke();
-    // Delicate shimmering pearl beading along sweetheart neckline!
     for (let x = 152; x <= 360; x += 13) {
       const dip = Math.max(0, 32 - Math.abs(x - 256) * 0.25);
-      g.fillStyle = 'rgba(255,250,244,0.72)';
+      g.fillStyle = 'rgba(255,250,244,0.78)';
       g.beginPath(); g.arc(x, 62 + dip, 3.2, 0, Math.PI * 2); g.fill();
     }
     g.fillStyle = rgbArrToCss(trimRgb);
@@ -1478,11 +1729,12 @@ export function createCharacter3dProfile(engine, charDef) {
 
   const uploadTextures = (imgEl = null) => {
     if (engine._disposed) return;
+    profile._portraitImg = imgEl || profile._portraitImg || null;
     try {
-      engine.uploadCanvasTexture(profile.faceTexKey, buildHeadFaceUvCanvas(profile, imgEl), { repeat: false });
+      engine.uploadCanvasTexture(profile.faceTexKey, buildHeadFaceUvCanvas(profile, profile._portraitImg, profile.makeupStyle || 'full_glam'), { repeat: false });
       engine.uploadCanvasTexture(profile.eyeTexKey, buildEyeballUvCanvas(profile.eyes), { repeat: false });
       engine.uploadCanvasTexture(profile.hairTexKey, buildHairStrandTextureCanvas(profile.hair), { repeat: true });
-      engine.uploadCanvasTexture(profile.denimTexKey, buildDenimPantsCanvas([0.16, 0.24, 0.38]), { repeat: true });
+      engine.uploadCanvasTexture(profile.denimTexKey, buildDenimPantsCanvas([0.19, 0.34, 0.56]), { repeat: true });
       STUDIO_SFW_OUTFITS.forEach((o) => {
         const colors = getOutfitPalette(profile, o.id);
         const fKey = `${keyBase}_fab_${o.id}`;
@@ -1514,110 +1766,209 @@ export function createCharacter3dProfile(engine, charDef) {
   return profile;
 }
 
-function getOutfitPalette(profile, outfitId = 'signature') {
+function getOutfitPalette(profile, outfitId = 'pink_velvet') {
   const p = profile.outfitPrimary;
-  const s = profile.outfitSecondary;
   const trim = profile.outfitTrim;
-  if (outfitId === 'sundress') {
+  const oid = outfitId === 'signature' ? 'pink_velvet' : outfitId;
+
+  // 1. Photo 1: Y2K Hot-Pink Crushed Velvet Bodycon Mini + Long Sleeves + Rhinestone Choker + Crystal Tiara + Stilettos!
+  if (oid === 'pink_velvet') {
     return profile.isFemale
-      ? { top: [0.95, 0.64, 0.74], bottom: [0.95, 0.64, 0.74], jacket: null, shoes: [0.92, 0.78, 0.64], trim: [1.0, 0.96, 0.94], skirt: 'flared', boots: 'shoe', gloves: false, denim: false, ribbonBow: true, sleeveless: true, roughness: 0.44 }
-      : { top: [0.92, 0.90, 0.84], bottom: [0.24, 0.30, 0.38], jacket: null, shoes: [0.54, 0.36, 0.22], trim: [0.88, 0.76, 0.50], skirt: null, boots: 'shoe', gloves: false, denim: false, roughness: 0.62 };
+      ? {
+          top: [0.97, 0.34, 0.64],
+          bottom: [0.97, 0.34, 0.64],
+          jacket: null,
+          shoes: [0.96, 0.28, 0.58],
+          trim: [0.96, 0.98, 1.0],
+          skirt: 'bodycon',
+          sameSkirtTex: true,
+          boots: 'stiletto',
+          longSleeves: true,
+          rhinestoneChoker: true,
+          tiara: true,
+          hoops: true,
+          procTex: 7.0,
+          roughness: 0.34,
+          metalness: 0.14
+        }
+      : { top: [0.94, 0.94, 0.98], bottom: [0.12, 0.12, 0.16], jacket: [0.14, 0.14, 0.18], shoes: [0.10, 0.10, 0.12], trim: [0.94, 0.84, 0.48], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.42 };
   }
-  if (outfitId === 'chic_blazer') {
+
+  // 2. Photo 6: Glossy Black Faux-Leather Sweetheart Corset + Fitted Black Pencil Skirt + Chic Designer Glasses + Stilettos!
+  if (oid === 'leather_corset') {
     return profile.isFemale
-      ? { top: [0.88, 0.22, 0.40], bottom: [0.14, 0.12, 0.18], jacket: [0.88, 0.22, 0.40], shoes: [0.14, 0.10, 0.14], trim: [0.96, 0.84, 0.46], skirt: 'mini', boots: 'ankle', gloves: false, denim: false, ribbonBow: false, roughness: 0.42 }
-      : { top: [0.96, 0.96, 0.98], bottom: [0.14, 0.16, 0.22], jacket: [0.16, 0.20, 0.30], shoes: [0.12, 0.10, 0.10], trim: [0.94, 0.82, 0.44], skirt: null, boots: 'shoe', gloves: false, denim: false, roughness: 0.44 };
+      ? {
+          top: [0.09, 0.09, 0.12],
+          bottom: [0.08, 0.08, 0.11],
+          jacket: null,
+          shoes: [0.07, 0.07, 0.09],
+          trim: [0.92, 0.94, 0.98],
+          skirt: 'pencil',
+          boots: 'stiletto',
+          sleeveless: true,
+          glassesStyle: 'designer',
+          hoops: false,
+          procTex: 6.0,
+          roughness: 0.14,
+          metalness: 0.24
+        }
+      : { top: [0.10, 0.10, 0.13], bottom: [0.09, 0.09, 0.12], jacket: [0.08, 0.08, 0.11], shoes: [0.08, 0.08, 0.10], trim: [0.88, 0.90, 0.94], skirt: null, boots: 'ankle', longSleeves: true, roughness: 0.20 };
   }
-  if (outfitId === 'gala') {
+
+  // 3. Photo 5: Sparkling Crimson-Ruby Micro-Sequin Bodycon Mini + Silver Crystal Neckline + Hoops + Strappy Stilettos!
+  if (oid === 'sequin_mini') {
     return profile.isFemale
-      ? { top: [p[0] * 0.88 + 0.10, p[1] * 0.34, p[2] * 0.48 + 0.10], bottom: [p[0] * 0.85 + 0.08, p[1] * 0.32, p[2] * 0.44 + 0.08], jacket: null, shoes: [0.90, 0.76, 0.38], trim: [0.98, 0.88, 0.50], skirt: 'gown', boots: 'ankle', gloves: false, satinGloves: true, denim: false, sleeveless: true, ribbonBow: true, roughness: 0.24 }
-      : { top: [0.95, 0.96, 0.98], bottom: [0.09, 0.10, 0.14], jacket: [0.10, 0.11, 0.16], shoes: [0.08, 0.08, 0.10], trim: [0.95, 0.82, 0.42], skirt: null, boots: 'shoe', gloves: false, denim: false, roughness: 0.38 };
+      ? {
+          top: [0.84, 0.08, 0.22],
+          bottom: [0.84, 0.08, 0.22],
+          jacket: null,
+          shoes: [0.88, 0.10, 0.24],
+          trim: [0.96, 0.98, 1.0],
+          skirt: 'bodycon',
+          sameSkirtTex: true,
+          boots: 'stiletto',
+          sleeveless: true,
+          rhinestoneChoker: true,
+          hoops: true,
+          procTex: 7.0,
+          roughness: 0.24,
+          metalness: 0.34
+        }
+      : { top: [0.58, 0.08, 0.16], bottom: [0.10, 0.10, 0.14], jacket: [0.12, 0.10, 0.14], shoes: [0.08, 0.08, 0.10], trim: [0.94, 0.84, 0.50], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.36 };
   }
-  if (outfitId === 'street') {
+
+  // 4. Photo 3: Icy White Couture Bodycon Mini + Fluffy White Faux-Fur Arm Cuffs + Silver Waist Chain + Hoops + White Stilettos!
+  if (oid === 'white_glam') {
+    return profile.isFemale
+      ? {
+          top: [0.98, 0.98, 1.0],
+          bottom: [0.98, 0.98, 1.0],
+          jacket: null,
+          shoes: [0.98, 0.98, 1.0],
+          trim: [0.90, 0.95, 1.0],
+          skirt: 'bodycon',
+          sameSkirtTex: true,
+          boots: 'stiletto',
+          sleeveless: true,
+          furCuffs: true,
+          rhinestoneChoker: true,
+          hoops: true,
+          procTex: 7.0,
+          roughness: 0.28,
+          metalness: 0.12
+        }
+      : { top: [0.96, 0.96, 0.98], bottom: [0.92, 0.93, 0.96], jacket: [0.96, 0.96, 0.98], shoes: [0.94, 0.94, 0.96], trim: [0.88, 0.90, 0.96], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.38 };
+  }
+
+  // 5. Photo 4: Mirror-Shine Liquid Black Patent Vinyl Asymmetric Couture Mini (One Glossy Long Sleeve!) + Stilettos!
+  if (oid === 'vinyl_glam') {
+    return profile.isFemale
+      ? {
+          top: [0.06, 0.06, 0.09],
+          bottom: [0.06, 0.06, 0.09],
+          jacket: null,
+          shoes: [0.06, 0.06, 0.09],
+          trim: [0.94, 0.96, 1.0],
+          skirt: 'bodycon',
+          sameSkirtTex: true,
+          boots: 'stiletto',
+          asymmetricSleeve: true,
+          rhinestoneChoker: true,
+          hoops: true,
+          procTex: 6.0,
+          roughness: 0.08,
+          metalness: 0.36
+        }
+      : { top: [0.08, 0.08, 0.11], bottom: [0.08, 0.08, 0.11], jacket: [0.08, 0.08, 0.12], shoes: [0.08, 0.08, 0.10], trim: [0.85, 0.88, 0.95], skirt: null, boots: 'ankle', longSleeves: true, roughness: 0.14 };
+  }
+
+  // 6. Photo 10: Authentic Model Casting Call Black Bodysuit Tank + Tailored Black Casting Leggings/Trousers + Pointed Black Stilettos!
+  if (oid === 'casting_black') {
     return {
-      top: [0.24, 0.38, 0.64],
-      bottom: [0.18, 0.26, 0.40],
+      top: [0.09, 0.09, 0.12],
+      bottom: [0.08, 0.08, 0.11],
       jacket: null,
-      shoes: profile.isFemale ? [0.64, 0.38, 0.18] : [0.92, 0.92, 0.94],
-      trim: [0.88, 0.78, 0.55],
+      shoes: [0.06, 0.06, 0.08],
+      trim: [0.90, 0.84, 0.62],
       skirt: null,
-      boots: profile.isFemale ? 'ankle' : 'shoe',
-      gloves: false,
-      denim: true,
-      roughness: 0.70
+      boots: profile.isFemale ? 'stiletto' : 'shoe',
+      sleeveless: profile.isFemale,
+      hoops: profile.isFemale,
+      procTex: 6.0,
+      roughness: 0.42,
+      metalness: 0.06
     };
   }
-  if (outfitId === 'action') {
-    return {
-      top: [0.34, 0.30, 0.24],
-      bottom: [0.22, 0.20, 0.18],
-      jacket: null,
-      shoes: [0.12, 0.11, 0.12],
-      trim: [0.82, 0.70, 0.44],
-      skirt: profile.isFemale ? 'mini' : null,
-      boots: 'tall',
-      gloves: true,
-      denim: false,
-      roughness: 0.52
-    };
+
+  // 7. Photo 7: Sculpted Bronze Bustier Corset + Blue Denim Layered Mini-Over-Jeans + Oversized Aviator Sunglasses + Gold Watch!
+  if (oid === 'corset_denim') {
+    return profile.isFemale
+      ? {
+          top: [0.64, 0.36, 0.22],
+          bottom: [0.20, 0.36, 0.60],
+          jacket: null,
+          shoes: [0.76, 0.56, 0.36],
+          trim: [0.96, 0.82, 0.42],
+          skirt: 'bodycon',
+          denim: true,
+          denimOverJeans: true,
+          boots: 'stiletto',
+          sleeveless: true,
+          glassesStyle: 'aviator',
+          hoops: true,
+          procTex: 6.0,
+          roughness: 0.34,
+          metalness: 0.10
+        }
+      : { top: [0.58, 0.36, 0.24], bottom: [0.18, 0.32, 0.54], jacket: null, shoes: [0.52, 0.34, 0.20], trim: [0.92, 0.80, 0.44], skirt: null, denim: true, boots: 'ankle', glassesStyle: 'aviator', roughness: 0.54 };
   }
-  if (outfitId === 'royal') {
+
+  // 8. Photo 8: Ivory Silk-Satin Deep-V Runway Model Blazer + Fitted Ivory Trousers + Gold Statement Earrings & Stilettos!
+  if (oid === 'satin_blazer') {
     return {
-      top: [0.48, 0.20, 0.46],
-      bottom: [0.92, 0.90, 0.84],
-      jacket: null,
-      shoes: [0.28, 0.18, 0.14],
-      trim: [0.96, 0.80, 0.34],
-      skirt: profile.isFemale ? 'gown' : null,
-      boots: 'tall',
-      gloves: true,
-      denim: false,
-      pauldrons: true,
-      roughness: 0.38
-    };
-  }
-  if (outfitId === 'athleisure') {
-    return {
-      top: [p[0] * 0.88 + 0.08, p[1] * 0.88 + 0.08, p[2] * 0.88 + 0.08],
-      bottom: [0.13, 0.14, 0.19],
-      jacket: null,
-      shoes: [0.95, 0.96, 0.98],
-      trim: [0.42, 0.86, 0.98],
+      top: [0.98, 0.96, 0.92],
+      bottom: [0.96, 0.94, 0.90],
+      jacket: [0.98, 0.96, 0.92],
+      shoes: [0.94, 0.80, 0.46],
+      trim: [0.96, 0.82, 0.42],
       skirt: null,
-      boots: 'shoe',
-      gloves: false,
-      denim: false,
-      roughness: 0.48
+      boots: profile.isFemale ? 'stiletto' : 'shoe',
+      longSleeves: true,
+      hoops: profile.isFemale,
+      procTex: 6.0,
+      roughness: 0.22,
+      metalness: 0.14
     };
   }
-  if (outfitId === 'lounge') {
-    return {
-      top: [0.90, 0.84, 0.78],
-      bottom: [0.16, 0.18, 0.24],
-      jacket: null,
-      shoes: [0.16, 0.14, 0.16],
-      trim: [0.94, 0.88, 0.80],
-      skirt: null,
-      boots: 'ankle',
-      gloves: false,
-      denim: false,
-      sweater: true,
-      roughness: 0.80
-    };
+
+  // 9. Photo 2: Bright Pastel-Pink Ruffled Casting Mini + Pink Stiletto Pumps!
+  if (oid === 'sundress') {
+    return profile.isFemale
+      ? { top: [0.98, 0.46, 0.72], bottom: [0.98, 0.46, 0.72], jacket: null, shoes: [0.98, 0.32, 0.62], trim: [1.0, 0.96, 0.98], skirt: 'mini', sameSkirtTex: true, boots: 'stiletto', ribbonBow: true, sleeveless: true, hoops: true, procTex: 6.0, roughness: 0.36 }
+      : { top: [0.92, 0.90, 0.84], bottom: [0.24, 0.30, 0.38], jacket: null, shoes: [0.54, 0.36, 0.22], trim: [0.88, 0.76, 0.50], skirt: null, boots: 'shoe', roughness: 0.60 };
   }
+
+  // 10. Red Carpet Gala Evening Gown + Opera Satin Gloves + Stilettos!
+  if (oid === 'gala') {
+    return profile.isFemale
+      ? { top: [p[0] * 0.88 + 0.10, p[1] * 0.32, p[2] * 0.48 + 0.10], bottom: [p[0] * 0.85 + 0.08, p[1] * 0.30, p[2] * 0.44 + 0.08], jacket: null, shoes: [0.96, 0.82, 0.42], trim: [0.98, 0.88, 0.52], skirt: 'gown', sameSkirtTex: true, boots: 'stiletto', satinGloves: true, sleeveless: true, ribbonBow: true, rhinestoneChoker: true, hoops: true, procTex: 7.0, roughness: 0.22, metalness: 0.22 }
+      : { top: [0.95, 0.96, 0.98], bottom: [0.09, 0.10, 0.14], jacket: [0.10, 0.11, 0.16], shoes: [0.08, 0.08, 0.10], trim: [0.95, 0.82, 0.42], skirt: null, boots: 'shoe', longSleeves: true, roughness: 0.36 };
+  }
+
+  // 11. Model Off-Duty Cable-Knit Cozy Sweater + Sleek Trousers + Ankle Boots
   return {
-    top: p,
-    bottom: profile.isFemale ? [p[0] * 0.85, p[1] * 0.82, p[2] * 0.88] : s,
-    jacket: profile.isFemale ? null : [s[0] * 1.15, s[1] * 1.15, s[2] * 1.15],
-    shoes: [0.14, 0.10, 0.16],
-    trim,
-    skirt: profile.isFemale ? 'flared' : null,
-    boots: profile.isFemale ? 'tall' : 'shoe',
-    gloves: false,
-    denim: !profile.isFemale,
-    ribbonBow: profile.isFemale,
-    sleeveless: profile.isFemale,
-    roughness: 0.40
+    top: [0.92, 0.86, 0.80],
+    bottom: [0.14, 0.15, 0.20],
+    jacket: null,
+    shoes: [0.14, 0.12, 0.15],
+    trim: [0.94, 0.88, 0.80],
+    skirt: null,
+    boots: 'ankle',
+    longSleeves: true,
+    sweater: true,
+    hoops: profile.isFemale,
+    procTex: 6.0,
+    roughness: 0.76
   };
 }
 
@@ -1661,21 +2012,21 @@ function drawRealisticHand3D(engine, M, parentForearmMat, {
 
   const nailMat = {
     color: nailCol,
-    roughness: 0.10,
-    metalness: 0.16,
+    roughness: 0.06,
+    metalness: 0.24,
     procTex: 6.0
   };
 
-  // Sculpted 2-Segment Thumb + Glossy Curved Thumbnail!
+  // Sculpted 2-Segment Thumb + Glossy Salon Stiletto Thumbnail!
   const thumbSide = -side;
   mulTRS(_mFing, _mHand, thumbSide * 0.032, -0.022, 0.012, -0.22 + curl * 0.35, 0, thumbSide * (0.56 - curl * 0.18), 0.056, 0.036, 0.056);
   engine.drawMesh(M.finger, _mFing, gloveMat || skinMat);
   mulTRS(_mTmp, _mFing, 0, -0.90, 0, curl * 0.42, 0, -thumbSide * 0.12, 0.88, 0.78, 0.88);
   engine.drawMesh(M.finger, _mTmp, skinMat);
-  mulTRS(_mFing, _mTmp, 0, -0.78, -0.108, 0.05, 0, 0, 1.05, fem ? 1.15 : 0.82, 1.0);
+  mulTRS(_mFing, _mTmp, 0, -0.78, -0.108, 0.05, 0, 0, 1.08, fem ? 1.32 : 0.82, 1.0);
   engine.drawMesh(M.nail, _mFing, nailMat);
 
-  // 4 Articulated Fingers (Index, Middle, Ring, Pinky) + Clearly Visible Curved Manicured Nails!
+  // 4 Articulated Fingers (Index, Middle, Ring, Pinky) + Long Glossy Salon Acrylic Stiletto Nails!
   const specs = [
     { x: -side * 0.021, len: 0.070, rad: 0.049, sp: -side * (peaceSign ? 0.22 : splay * 1.2) },
     { x: -side * 0.007, len: 0.077, rad: 0.050, sp:  side * (peaceSign ? 0.18 : -splay * 0.35) },
@@ -1688,8 +2039,8 @@ function drawRealisticHand3D(engine, M, parentForearmMat, {
     engine.drawMesh(M.finger, _mFing, gloveMat || skinMat);
     mulTRS(_mTmp, _mFing, 0, -0.92, 0, fCurl * 0.65, 0, 0, 0.90, 0.78, 0.90);
     engine.drawMesh(M.finger, _mTmp, skinMat);
-    // Curved sculpted almond nail on every fingertip!
-    mulTRS(_mFing, _mTmp, 0, -0.76, -0.108, 0.06, 0, 0, 1.06, fem ? 1.22 : 0.80, 1.0);
+    // Long glossy salon stiletto/coffin acrylic nail extending cleanly past fingertip!
+    mulTRS(_mFing, _mTmp, 0, -0.76, -0.108, 0.06, 0, 0, 1.10, fem ? 1.38 : 0.80, 1.0);
     engine.drawMesh(M.nail, _mFing, nailMat);
   });
 
@@ -1719,31 +2070,44 @@ export function drawDetailedCharacter3D(engine, profile, {
   const M = ensureCharacter3dMeshes(engine);
   const fem = Boolean(profile.isFemale);
   const s = scale * (fem ? 0.97 : 1.04);
-  const pal = getOutfitPalette(profile, outfitId);
+  const effOutfitId = outfitId === 'signature' ? 'pink_velvet' : outfitId;
+  const pal = getOutfitPalette(profile, effOutfitId);
   const hairStyle = hairOverride && hairOverride !== 'auto' ? hairOverride : profile.hairstyle;
   const dp = dragPose || {};
   const effortBoost = 0.8 + Math.max(0, Math.min(1, effortLevel)) * 0.45;
   const persSway = (profile.personality?.idleSway || 1.0) * effortBoost;
-  const useCurvy = fem && (profile.curveScale || 1.0) >= 1.08;
+  const useCurvy = fem && (profile.curveScale || 1.0) >= 1.06;
+  const makeupMode = profile.makeupStyle || 'full_glam';
 
   const skinCol = [profile.skin[0], profile.skin[1], profile.skin[2], 1];
   const botCol = [pal.bottom[0], pal.bottom[1], pal.bottom[2], 1];
   const shoeCol = [pal.shoes[0], pal.shoes[1], pal.shoes[2], 1];
   const trimCol = [pal.trim[0], pal.trim[1], pal.trim[2], 1];
   const nailCol = [profile.nailCol[0], profile.nailCol[1], profile.nailCol[2], 1];
-  const fabTex = profile.fabricTexKeys?.[outfitId] || null;
+  const fabTex = profile.fabricTexKeys?.[effOutfitId] || null;
+  const clothProcTex = pal.procTex || 6.0;
 
-  const skinMat = { color: skinCol, roughness: 0.50, metalness: 0.0, procTex: 5.0 };
-  const topMat = { color: [1, 1, 1, 1], texKey: fabTex, uvScale: [1, 1], roughness: pal.roughness, metalness: outfitId === 'gala' ? 0.18 : 0.04, procTex: 6.0 };
+  // Dewy luminous model skin with warm champagne highlighter sheen on female models!
+  const skinMat = { color: skinCol, roughness: fem ? 0.36 : 0.48, metalness: 0.0, procTex: 5.0 };
+  const topMat = {
+    color: [1, 1, 1, 1],
+    texKey: fabTex,
+    uvScale: [1, 1],
+    roughness: pal.roughness ?? 0.36,
+    metalness: pal.metalness ?? (effOutfitId === 'gala' ? 0.22 : 0.06),
+    procTex: clothProcTex
+  };
   const botMat = pal.denim
-    ? { color: [1, 1, 1, 1], texKey: profile.denimTexKey, uvScale: [2, 2], roughness: 0.72, metalness: 0.02, procTex: 6.0 }
-    : { color: botCol, roughness: pal.roughness, metalness: 0.05, procTex: 6.0 };
-  const shoeMat = { color: shoeCol, roughness: 0.24, metalness: 0.20, procTex: 6.0 };
-  const trimMat = { color: trimCol, roughness: 0.22, metalness: 0.76, procTex: 6.0 };
+    ? { color: [1, 1, 1, 1], texKey: profile.denimTexKey, uvScale: [2, 2], roughness: 0.62, metalness: 0.04, procTex: 6.0 }
+    : { color: botCol, roughness: pal.roughness ?? 0.36, metalness: pal.metalness ?? 0.08, procTex: clothProcTex };
+  const shoeMat = { color: shoeCol, roughness: 0.14, metalness: 0.28, procTex: 6.0 };
+  const trimMat = { color: trimCol, roughness: 0.14, metalness: 0.88, emissive: 0.10, procTex: 6.0 };
+  const diamondMat = { color: [0.97, 0.99, 1.0, 1], roughness: 0.06, metalness: 0.94, emissive: 0.36, procTex: 7.0 };
+  const furMat = { color: [0.99, 0.99, 1.0, 1], roughness: 0.88, metalness: 0.0, procTex: 6.0 };
   const gloveMat = pal.gloves
     ? { color: [0.12, 0.11, 0.14, 1], roughness: 0.42, metalness: 0.12, procTex: 6.0 }
     : pal.satinGloves
-      ? { color: [pal.top[0] * 0.92, pal.top[1] * 0.85, pal.top[2] * 0.92, 1], roughness: 0.24, metalness: 0.16, procTex: 6.0 }
+      ? { color: [pal.top[0] * 0.92, pal.top[1] * 0.85, pal.top[2] * 0.92, 1], roughness: 0.22, metalness: 0.18, procTex: 6.0 }
       : null;
 
   const isSeated = (pose === 'seated' || pose === 'couch_lounge') && speedRatio < 0.08;
@@ -1779,18 +2143,18 @@ export function drawDetailedCharacter3D(engine, profile, {
   });
   // 4. Airborne Gravity Drop Target Ring when lifted above floor!
   if (alt > 0.06) {
-    engine.drawPart('plane', x, 0.026, z, 0, time * 2.2, 0, 0.72 * s, 1, 0.72 * s, {
-      color: [0.38, 0.88, 1.0, 0.65],
-      emissive: 1.1,
-      alphaMask: 2.0
+    engine.drawPart(M.spotRing, x, 0.024, z, 0, time * 2.2, 0, 0.85 * s, 1, 0.85 * s, {
+      color: [0.38, 0.88, 1.0, 0.92],
+      emissive: 1.05,
+      roughness: 0.15
     });
   }
   if (selected) {
-    const pulse = 1.08 + Math.sin(time * 4.5) * 0.07;
-    engine.drawPart('plane', x, 0.028, z, 0, time * 0.8, 0, 1.25 * s * pulse, 1, 1.25 * s * pulse, {
-      color: [0.98, 0.82, 0.32, 0.82],
-      emissive: 1.25,
-      alphaMask: 2.0
+    const pulse = 1.0 + Math.sin(time * 4.2) * 0.05;
+    engine.drawPart(M.spotRing, x, 0.025, z, 0, time * 0.6, 0, 1.05 * s * pulse, 1, 1.05 * s * pulse, {
+      color: [0.98, 0.84, 0.36, 0.94],
+      emissive: 1.08,
+      roughness: 0.15
     });
   }
 
@@ -1871,72 +2235,75 @@ export function drawDetailedCharacter3D(engine, profile, {
     : (fem ? (useCurvy ? M.topFCurvy : M.topF) : M.topM);
   engine.drawMesh(garmentTorsoMesh, _mTorso, topMat);
 
-  // Feminine Turtleneck / Pearl Choker / Sweetheart Collar & Waist Ribbon Bow!
+  // Glamorous Rhinestone Choker / Diamond Necklace / Satin Blazer Lapels / Turtleneck!
   if (pal.sweater) {
     engine.drawChild('cyl', _mTorso, 0, 0.655, 0.002, 0, 0, 0, 0.128, 0.105, 0.128, topMat);
-  } else {
-    if (outfitId === 'street' || outfitId === 'royal') {
-      engine.drawChild('cyl', _mTorso, 0, 0.592, 0.005, 0.06, 0, 0, 0.132, 0.032, 0.118, outfitId === 'street' ? topMat : trimMat);
-    }
-    if (fem) {
-      // Delicate pearl/velvet choker & shimmering teardrop pendant resting at collarbone!
-      engine.drawChild('cyl', _mTorso, 0, 0.635, 0.004, 0, 0, 0, 0.098, 0.012, 0.098, { color: [0.12, 0.08, 0.14, 1], roughness: 0.30, procTex: 6.0 });
-      engine.drawChild('sphere', _mTorso, 0, 0.616, 0.060, 0, 0, 0, 0.020, 0.022, 0.015, trimMat);
+  } else if (fem) {
+    if (pal.rhinestoneChoker) {
+      // Iconic Y2K Sparkling Multi-Row Rhinestone Choker (Photo 1 & 3!)
+      const chBase = effOutfitId === 'pink_velvet' ? { color: [0.96, 0.36, 0.66, 1], roughness: 0.32, procTex: 7.0 } : { color: [0.16, 0.14, 0.20, 1], roughness: 0.25, procTex: 6.0 };
+      engine.drawChild('cyl', _mTorso, 0, 0.642, 0.004, 0, 0, 0, 0.102, 0.032, 0.102, chBase);
+      for (let gi = 0; gi < 12; gi++) {
+        const ga = (gi / 12) * Math.PI * 2;
+        engine.drawChild('sphere', _mTorso, Math.sin(ga) * 0.053, 0.651, 0.004 + Math.cos(ga) * 0.053, 0, 0, 0, 0.010, 0.010, 0.010, diamondMat);
+        engine.drawChild('sphere', _mTorso, Math.sin(ga + 0.26) * 0.053, 0.633, 0.004 + Math.cos(ga + 0.26) * 0.053, 0, 0, 0, 0.010, 0.010, 0.010, diamondMat);
+      }
+    } else {
+      // Delicate gold/diamond pendant necklace resting at dewy collarbone!
+      engine.drawChild('cyl', _mTorso, 0, 0.634, 0.004, 0, 0, 0, 0.098, 0.009, 0.098, trimMat);
+      engine.drawChild('sphere', _mTorso, 0, 0.614, 0.060, 0, 0, 0, 0.018, 0.022, 0.014, diamondMat);
     }
   }
 
   if (pal.jacket) {
-    engine.drawMesh(fem ? M.jacketF : M.jacketM, _mTorso, { color: [pal.jacket[0], pal.jacket[1], pal.jacket[2], 1], roughness: 0.44, procTex: 6.0 });
+    engine.drawMesh(fem ? M.jacketF : M.jacketM, _mTorso, { color: [pal.jacket[0], pal.jacket[1], pal.jacket[2], 1], roughness: pal.roughness ?? 0.28, metalness: pal.metalness ?? 0.10, procTex: 6.0 });
   }
 
-  if (outfitId === 'action') {
-    [-0.082, 0.082].forEach((sx) => {
-      engine.drawChild('box', _mTorso, sx, 0.44, 0.076, 0.14, 0, sx > 0 ? -0.14 : 0.14, 0.022, 0.36, 0.018, { color: [0.22, 0.14, 0.10, 1], roughness: 0.42, procTex: 6.0 });
-    });
-  } else if (pal.pauldrons) {
-    [-1, 1].forEach((sd) => {
-      engine.drawChild('sphereHi', _mTorso, sd * (fem ? 0.188 : 0.23), 0.568, 0, 0, 0, -sd * 0.28, 0.125, 0.082, 0.128, trimMat);
-    });
-  }
-
-  // Slender Hourglass Waist Belt / Feminine Satin Waist Ribbon & Bow!
+  // Slender Hourglass Waist Belt / Sparkling Crystal Waist Chain / Satin Bow!
   const waistY = 0.268;
   const beltMat = pal.ribbonBow
-    ? { color: [pal.trim[0], pal.trim[1], pal.trim[2], 1], roughness: 0.28, metalness: 0.18, procTex: 6.0 }
-    : { color: [0.14, 0.11, 0.10, 1], roughness: 0.34, metalness: 0.18, procTex: 6.0 };
-  engine.drawChild('cyl', _mTorso, 0, waistY, 0.006, 0, 0, 0, fem ? 0.215 : 0.285, 0.038, fem ? 0.168 : 0.215, beltMat);
-  if (pal.ribbonBow) {
-    // Cute sculpted satin bow loops at slender hourglass waist!
-    engine.drawChild('sphere', _mTorso, -0.024, waistY, 0.095, 0, 0.2, 0.25, 0.044, 0.026, 0.022, beltMat);
-    engine.drawChild('sphere', _mTorso, 0.024, waistY, 0.095, 0, -0.2, -0.25, 0.044, 0.026, 0.022, beltMat);
-    engine.drawChild('sphere', _mTorso, 0, waistY, 0.098, 0, 0, 0, 0.020, 0.020, 0.020, trimMat);
-  } else {
-    engine.drawChild('box', _mTorso, 0, waistY, fem ? 0.092 : 0.116, 0, 0, 0, 0.048, 0.040, 0.018, trimMat);
-  }
-  if (outfitId === 'action') {
-    engine.drawChild('box', _mTorso, -0.145, 0.21, 0.03, 0, 0.2, 0, 0.052, 0.082, 0.052, beltMat);
-    engine.drawChild('box', _mTorso, 0.145, 0.21, 0.03, 0, -0.2, 0, 0.052, 0.082, 0.052, beltMat);
-  }
-
-  // Feminine Hourglass Flared Pleated Skirt / Sundress / Evening Gown (anchored cleanly at slender waist!)
-  if (pal.skirt) {
-    const skMesh = pal.skirt === 'gown' ? M.skirtGown : pal.skirt === 'flared' ? M.skirtFlared : M.skirtMini;
-    const skPitch = isSeated ? -1.16 : 0;
-    const skY = isSeated ? 0.18 : 0.255;
-    const skZ = isSeated ? 0.06 : 0.005;
-    mulTRS(_mJoint, _mRoot, 0, skY, skZ, skPitch, 0, 0, 1, 1, 1);
-    const skMat = (pal.skirt === 'gown' || outfitId === 'sundress' || outfitId === 'signature') ? topMat : botMat;
-    engine.drawMesh(skMesh, _mJoint, skMat);
-    if (pal.pauldrons && !isSeated) {
-      engine.drawChild('box', _mJoint, 0, -0.34, 0.175, -0.14, 0, 0, 0.13, 0.62, 0.02, trimMat);
+    ? { color: [pal.trim[0], pal.trim[1], pal.trim[2], 1], roughness: 0.24, metalness: 0.18, procTex: 6.0 }
+    : pal.furCuffs
+      ? diamondMat
+      : { color: [0.12, 0.10, 0.12, 1], roughness: 0.18, metalness: 0.34, procTex: 6.0 };
+  if (effOutfitId !== 'pink_velvet' && effOutfitId !== 'sequin_mini' && effOutfitId !== 'casting_black') {
+    engine.drawChild('cyl', _mTorso, 0, waistY, 0.006, 0, 0, 0, fem ? 0.214 : 0.285, pal.furCuffs ? 0.020 : 0.034, fem ? 0.168 : 0.215, beltMat);
+    if (pal.ribbonBow) {
+      engine.drawChild('sphere', _mTorso, -0.024, waistY, 0.095, 0, 0.2, 0.25, 0.044, 0.026, 0.022, beltMat);
+      engine.drawChild('sphere', _mTorso, 0.024, waistY, 0.095, 0, -0.2, -0.25, 0.044, 0.026, 0.022, beltMat);
+      engine.drawChild('sphere', _mTorso, 0, waistY, 0.098, 0, 0, 0, 0.020, 0.020, 0.020, trimMat);
+    } else {
+      engine.drawChild('box', _mTorso, 0, waistY, fem ? 0.092 : 0.116, 0, 0, 0, 0.046, 0.036, 0.018, trimMat);
     }
   }
 
-  // 2. ARTICULATED LEGS WITH SEAMLESS KNEE CAPS, HEELS / BOOTS & DRAG POSING!
+  // Curve-Hugging Bodycon Mini / Pencil Skirt / Flared Mini / Mermaid Gown (anchored cleanly at slender hourglass waist!)
+  if (pal.skirt) {
+    const skMesh = pal.skirt === 'gown'
+      ? M.skirtGown
+      : pal.skirt === 'bodycon'
+        ? M.skirtBodycon
+        : pal.skirt === 'pencil'
+          ? M.skirtPencil
+          : pal.skirt === 'flared'
+            ? M.skirtFlared
+            : M.skirtMini;
+    const isTight = pal.skirt === 'bodycon' || pal.skirt === 'pencil';
+    const skPitch = isSeated ? (isTight ? -1.36 : -1.16) : 0;
+    const skY = isSeated ? (isTight ? 0.14 : 0.18) : 0.258;
+    const skZ = isSeated ? (isTight ? 0.12 : 0.06) : 0.005;
+    const skSy = isSeated && isTight ? 0.66 : 1.0;
+    const skSz = isSeated && isTight ? 0.82 : 1.0;
+    mulTRS(_mJoint, _mRoot, 0, skY, skZ, skPitch, 0, 0, 1, skSy, skSz);
+    const skMat = pal.sameSkirtTex ? topMat : botMat;
+    engine.drawMesh(skMesh, _mJoint, skMat);
+  }
+
+  // 2. ARTICULATED LEGS WITH SEAMLESS KNEE CAPS, POINTED STILETTO PUMPS & DRAG POSING!
   const hipX = fem ? 0.094 : 0.106;
   const thighMesh = fem ? M.thighF : M.thighM;
   const calfMesh = fem ? M.calfF : M.calfM;
-  const legsClothed = !pal.skirt;
+  const legsClothed = !pal.skirt || Boolean(pal.denimOverJeans);
 
   [-1, 1].forEach((side) => {
     let thighPitch = side < 0 ? stride * 0.56 : -stride * 0.56;
@@ -1995,16 +2362,22 @@ export function drawDetailedCharacter3D(engine, profile, {
       engine.drawChild('cyl', _mJoint, 0, pal.boots === 'tall' ? 0.35 : 0.125, 0, 0, 0, 0, 0.112, 0.016, 0.118, trimMat);
       if (side < 0) handles.footL = matPos(_mJoint);
       else handles.footR = matPos(_mJoint);
+    } else if (pal.boots === 'stiletto') {
+      // High-Fashion Pointed-Toe Stiletto Pump + Tall Slim Stiletto Heel Spike + Ankle Strap!
+      mulTRS(_mJoint, _mJoint2, 0, -0.418, 0.012, isSeated ? 0.12 : 0, 0, 0, 1, 1, 1);
+      engine.drawMesh(M.stiletto, _mJoint, shoeMat);
+      // Slim metallic-tipped stiletto heel spike!
+      engine.drawChild('cyl', _mJoint, 0, 0.012, -0.044, 0.06, 0, 0, 0.013, 0.096, 0.013, shoeMat);
+      engine.drawChild('cyl', _mJoint, 0, -0.034, -0.047, 0, 0, 0, 0.011, 0.010, 0.011, trimMat);
+      if (effOutfitId === 'sequin_mini' || effOutfitId === 'white_glam' || effOutfitId === 'gala') {
+        engine.drawChild('cyl', _mJoint, 0, 0.072, -0.005, 0, 0, 0, 0.068, 0.011, 0.070, trimMat);
+      }
+      if (side < 0) handles.footL = matPos(_mJoint);
+      else handles.footR = matPos(_mJoint);
     } else {
       mulTRS(_mJoint, _mJoint2, 0, -0.415, 0.015, isSeated ? 0.06 : 0, 0, 0, 1, 1, 1);
       engine.drawMesh(M.shoe, _mJoint, shoeMat);
-      if (fem && (outfitId === 'sundress' || outfitId === 'gala')) {
-        // Delicate ankle strap & slim heel!
-        engine.drawChild('cyl', _mJoint, 0, 0.075, -0.005, 0, 0, 0, 0.072, 0.012, 0.074, trimMat);
-        engine.drawChild('cyl', _mJoint, 0, -0.010, -0.042, 0, 0, 0, 0.018, 0.042, 0.018, shoeMat);
-      } else {
-        engine.drawChild('box', _mJoint, 0, 0.008, 0.045, 0, 0, 0, 0.088, 0.016, 0.215, { color: [0.95, 0.96, 0.98, 1], roughness: 0.45, procTex: 6.0 });
-      }
+      engine.drawChild('box', _mJoint, 0, 0.008, 0.045, 0, 0, 0, 0.088, 0.016, 0.215, { color: [0.95, 0.96, 0.98, 1], roughness: 0.45, procTex: 6.0 });
       if (side < 0) handles.footL = matPos(_mJoint);
       else handles.footR = matPos(_mJoint);
     }
@@ -2019,19 +2392,21 @@ export function drawDetailedCharacter3D(engine, profile, {
     }
   });
 
-  // 3. ARTICULATED ARMS WITH SEAMLESS DELTOID CAPS, ELBOWS, 5-FINGERED HANDS + MANICURED NAILS!
+  // 3. ARTICULATED ARMS WITH DELTOID CAPS, ASYMMETRIC VINYL SLEEVE, FAUX-FUR CUFFS, 5-FINGERED HANDS + SALON ACRYLICS!
   const shX = fem ? 0.150 : 0.194;
   const shY = 0.546;
   const uArmMesh = fem ? M.upperArmF : M.upperArmM;
   const fArmMesh = fem ? M.forearmF : M.forearmM;
-  const longSleeves = outfitId === 'lounge' || outfitId === 'street' || outfitId === 'chic_blazer' || (!fem && outfitId === 'gala') || Boolean(pal.jacket) || outfitId === 'royal';
-  const shortSleeves = !pal.sleeveless && (outfitId === 'action' || outfitId === 'athleisure');
-  const uArmMat = longSleeves
-    ? (pal.jacket ? { color: [pal.jacket[0], pal.jacket[1], pal.jacket[2], 1], roughness: 0.46, procTex: 6.0 } : topMat)
-    : shortSleeves ? topMat : skinMat;
-  const fArmMat = longSleeves ? uArmMat : pal.satinGloves ? gloveMat : skinMat;
+  const bothLongSleeves = Boolean(pal.longSleeves || pal.jacket || pal.sweater);
+  const shortSleeves = false;
+  const sleeveMat = pal.jacket
+    ? { color: [pal.jacket[0], pal.jacket[1], pal.jacket[2], 1], roughness: pal.roughness ?? 0.28, metalness: pal.metalness ?? 0.12, procTex: clothProcTex }
+    : topMat;
 
   [-1, 1].forEach((side) => {
+    const longSleeves = bothLongSleeves || (pal.asymmetricSleeve && side > 0);
+    const uArmMat = longSleeves ? sleeveMat : skinMat;
+    const fArmMat = longSleeves ? sleeveMat : pal.satinGloves ? gloveMat : skinMat;
     let shPitch = side < 0 ? -stride * 0.48 : stride * 0.48;
     let shRoll = side * 0.12;
     let elPitch = -0.18 - Math.abs(stride) * 0.22;
@@ -2130,8 +2505,16 @@ export function drawDetailedCharacter3D(engine, profile, {
     else handles.elbowR = matPos(_mJoint2);
     engine.drawMesh(fArmMesh, _mJoint2, fArmMat);
 
-    if (side < 0) {
-      engine.drawChild('cyl', _mJoint2, 0, -0.232, 0, 0, 0, 0, fem ? 0.052 : 0.066, 0.015, fem ? 0.050 : 0.064, trimMat);
+    // Photo 3: Plush Fluffy White Faux-Fur Arm Cuffs wrapped luxuriously around elbows/forearms!
+    if (pal.furCuffs) {
+      for (let fi = 0; fi < 6; fi++) {
+        const fa = (fi / 6) * Math.PI * 2;
+        engine.drawChild('sphereHi', _mJoint2, Math.cos(fa) * 0.038, -0.055 - (fi % 2) * 0.025, Math.sin(fa) * 0.038, 0, 0, 0, 0.095, 0.115, 0.095, furMat);
+      }
+      engine.drawChild('cyl', _mJoint2, 0, -0.228, 0, 0, 0, 0, 0.056, 0.022, 0.056, diamondMat);
+    } else if (side < 0) {
+      // Sparkling diamond tennis bracelet / luxury gold watch on left wrist!
+      engine.drawChild('cyl', _mJoint2, 0, -0.232, 0, 0, 0, 0, fem ? 0.054 : 0.068, 0.018, fem ? 0.052 : 0.066, pal.rhinestoneChoker ? diamondMat : trimMat);
     }
 
     const handWorld = drawRealisticHand3D(engine, M, _mJoint2, {
@@ -2163,11 +2546,12 @@ export function drawDetailedCharacter3D(engine, profile, {
   handles.chin = matPos(_mJoint);
 
   const headMesh = getHeritageHeadMesh(engine, M, fem, profile.heritageId, profile.morph);
+  const headRough = !fem ? 0.48 : makeupMode === 'full_glam' ? 0.33 : makeupMode === 'editorial' ? 0.37 : 0.43;
   engine.drawMesh(headMesh, _mHead, {
     color: [1, 1, 1, 1],
     texKey: profile.faceTexKey,
     uvScale: [1, 1],
-    roughness: 0.48,
+    roughness: headRough,
     metalness: 0.0,
     procTex: 5.0
   });
@@ -2239,14 +2623,15 @@ export function drawDetailedCharacter3D(engine, profile, {
     emotion === 'angry' ? -0.14 :
     emotion === 'shy' ? 0.08 : 0.04;
   const mouthWidthScale = (emotion === 'surprised' && liveLip < 0.1) ? 0.72 : (1.0 + mouthSmile * 0.35 - mouthOpen * 0.12);
-  const lipFull = (profile.morph?.lipFull || 1.0) * (fem ? 1.04 : 0.88);
+  const glamPlump = !fem ? 0.88 : makeupMode === 'full_glam' ? 1.18 : makeupMode === 'editorial' ? 1.10 : 1.02;
+  const lipFull = (profile.morph?.lipFull || 1.0) * glamPlump;
   const mouthY = -0.056;
   const mouthZ = fem ? 0.0805 : 0.0845;
 
   const lipMat = {
     color: [profile.lip[0], profile.lip[1], profile.lip[2], 1],
-    roughness: fem ? 0.16 : 0.45,
-    metalness: fem ? 0.08 : 0.0,
+    roughness: !fem ? 0.45 : makeupMode === 'full_glam' ? 0.06 : 0.12,
+    metalness: !fem ? 0.0 : makeupMode === 'full_glam' ? 0.16 : 0.10,
     procTex: 6.0
   };
   const teethMat = {
@@ -2296,35 +2681,108 @@ export function drawDetailedCharacter3D(engine, profile, {
   mulTRS(_mJoint, _mHead, 0, mouthY - 0.0026 - mouthOpen * 0.0145, mouthZ - mouthOpen * 0.0015, mouthSmile * 0.45 + mouthOpen * 0.18, 0, 0, mouthWidthScale * 0.95, lipFull, 1.0);
   engine.drawMesh(M.lipLower, _mJoint, lipMat);
 
-  // Sculpted 3D Ears + Delicate Feminine Pearl Drop Earrings!
+  // Sculpted 3D Ears + Statement Glam Hoop Earrings / Sculpted Gold Drops!
   [-1, 1].forEach((sd) => {
     engine.drawChild('sphere', _mHead, sd * 0.089, -0.004, -0.006, 0, 0, -sd * 0.14, 0.023, 0.052, 0.032, skinMat);
     if (fem) {
-      engine.drawChild('sphere', _mHead, sd * 0.091, -0.032, -0.002, 0, 0, 0, 0.012, 0.015, 0.012, trimMat);
+      if (pal.hoops !== false) {
+        mulTRS(_mJoint, _mHead, sd * 0.095, -0.044, -0.002, 0, sd * 0.25, -sd * 0.08, 1.0, 1.05, 1.0);
+        engine.drawMesh(M.hoop, _mJoint, pal.rhinestoneChoker ? diamondMat : trimMat);
+      } else {
+        engine.drawChild('sphere', _mHead, sd * 0.092, -0.034, -0.002, 0, 0, 0, 0.013, 0.018, 0.013, diamondMat);
+      }
     }
   });
 
-  if (profile.glasses) {
-    const glFrame = [0.12, 0.12, 0.16, 1];
-    engine.drawChild('box', _mHead, -0.035, 0.007, 0.107, 0, 0.08, 0, 0.044, 0.028, 0.007, { color: glFrame, roughness: 0.18, metalness: 0.72, procTex: 6.0 });
-    engine.drawChild('box', _mHead, 0.035, 0.007, 0.107, 0, -0.08, 0, 0.044, 0.028, 0.007, { color: glFrame, roughness: 0.18, metalness: 0.72, procTex: 6.0 });
-    engine.drawChild('box', _mHead, 0, 0.009, 0.109, 0, 0, 0, 0.026, 0.006, 0.006, { color: glFrame, roughness: 0.18, metalness: 0.72, procTex: 6.0 });
+  // Chic Cat-Eye Designer Glasses (Photo 6), Glam Oversized Aviator Sunglasses (Photo 7), or Nerd Glasses!
+  const glMode = pal.glassesStyle || (profile.glasses ? 'designer' : null);
+  if (glMode === 'aviator') {
+    const lensMat = { color: [0.16, 0.10, 0.06, 0.86], roughness: 0.05, metalness: 0.72, procTex: 6.0 };
+    const goldRim = { color: [0.96, 0.82, 0.40, 1], roughness: 0.12, metalness: 0.92, procTex: 6.0 };
+    [-1, 1].forEach((sd) => {
+      engine.drawChild('sphere', _mHead, sd * 0.038, 0.004, 0.106, 0, -sd * 0.12, -sd * 0.08, 0.052, 0.042, 0.008, lensMat);
+      engine.drawChild('box', _mHead, sd * 0.038, 0.025, 0.108, 0, -sd * 0.12, 0, 0.050, 0.004, 0.005, goldRim);
+      engine.drawChild('box', _mHead, sd * 0.072, 0.012, 0.058, 0, 0, 0, 0.004, 0.004, 0.105, goldRim);
+    });
+    engine.drawChild('box', _mHead, 0, 0.022, 0.111, 0, 0, 0, 0.032, 0.004, 0.005, goldRim);
+  } else if (glMode === 'designer') {
+    const glFrame = { color: [0.06, 0.06, 0.09, 1], roughness: 0.10, metalness: 0.42, procTex: 6.0 };
+    [-1, 1].forEach((sd) => {
+      // Sleek open designer cat-eye rim (top, bottom, outer cat-eye wing & inner bridge — never hides glamorous eyes!)
+      engine.drawChild('box', _mHead, sd * 0.037, 0.021, 0.107, 0, -sd * 0.12, sd * 0.14, 0.048, 0.005, 0.006, glFrame);
+      engine.drawChild('box', _mHead, sd * 0.036, -0.012, 0.106, 0, -sd * 0.12, -sd * 0.06, 0.044, 0.004, 0.005, glFrame);
+      engine.drawChild('box', _mHead, sd * 0.059, 0.005, 0.102, 0, -sd * 0.12, sd * 0.08, 0.005, 0.034, 0.006, glFrame);
+      engine.drawChild('box', _mHead, sd * 0.014, 0.005, 0.109, 0, 0, 0, 0.004, 0.030, 0.005, glFrame);
+      engine.drawChild('box', _mHead, sd * 0.066, 0.012, 0.055, 0, 0, 0, 0.004, 0.005, 0.102, glFrame);
+    });
+    engine.drawChild('box', _mHead, 0, 0.012, 0.110, 0, 0, 0, 0.028, 0.005, 0.005, glFrame);
   }
 
-  // 5. DENSE MULTI-LAYERED REALISTIC 3D HAIR + FRONT SHOULDER WAVES + ACCESSORIES!
+  // 5. ULTRA-VOLUMINOUS SALON BLOWOUT & Y2K TIARA 3D HAIR + SPARKLING CRYSTAL TIARA HEADBAND!
   const hairMat = {
     color: [1, 1, 1, 1],
     texKey: profile.hairTexKey,
     uvScale: [2, 2],
-    roughness: 0.34,
-    metalness: 0.08,
+    roughness: 0.24,
+    metalness: 0.12,
     procTex: 6.0
   };
   const hairSway = Math.sin(time * 2.4 + walkPhase) * (0.04 + speedRatio * 0.12);
 
   engine.drawMesh(M.hairCap, _mHead, hairMat);
 
-  if (hairStyle === 'long_wavy' || hairStyle === 'goth_bangs') {
+  // Sparkling Y2K Diamond Crystal Tiara Headband (Photo 1 — shown on Y2K Tiara Ponytail or Pink Velvet look!)
+  if (fem && (hairStyle === 'y2k_tiara_pony' || pal.tiara)) {
+    for (let ti = -5; ti <= 5; ti++) {
+      const ta = ti * 0.22;
+      const archH = Math.cos(ta) * 0.022;
+      const tx = Math.sin(ta) * 0.098;
+      const ty = 0.096 + archH;
+      const tz = 0.042 + Math.cos(ta) * 0.046;
+      const gemS = ti === 0 ? 0.017 : Math.abs(ti) <= 2 ? 0.013 : 0.009;
+      engine.drawChild('sphere', _mHead, tx, ty, tz, 0, 0, 0, gemS, gemS * 1.45, gemS * 0.8, diamondMat);
+    }
+  }
+
+  if (hairStyle === 'y2k_tiara_pony') {
+    // Photo 1: Towering Paris-Hilton Sky-High Glossy Ponytail + Open Face-Framing Blowout Waves (reveals choker & jawline!)
+    engine.drawChild('sphereHi', _mHead, 0, 0.175, -0.026, -0.15, 0, 0, 0.126, 0.120, 0.126, hairMat);
+    engine.drawChild('cyl', _mHead, 0, 0.145, -0.040, -0.45, 0, 0, 0.076, 0.024, 0.076, diamondMat);
+    // Cascading dense high blowout ponytail layers fanning cleanly behind head & shoulders!
+    for (let pi = -2; pi <= 2; pi++) {
+      mulTRS(_mJoint, _mHead, pi * 0.038, 0.192, -0.068 - Math.abs(pi) * 0.008, 0.34 + Math.abs(hairSway) * 0.35, pi * 0.28, hairSway + pi * 0.18, 1.12, 1.24, 1.08);
+      engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
+    }
+    // Signature glossy shoulder blowout cascades sweeping OUTSIDE the jawline so face, neck & rhinestone choker shine!
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.118, 0.074, -0.016, 0.08, sd * 0.30, sd * 0.14, 1.05, 1.22, 1.02);
+      engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.098, 0.068, 0.020, 0.02, sd * 0.42, sd * 0.10, 0.86, 1.08, 0.84);
+      engine.drawMesh(M.hairFront, _mJoint, hairMat);
+      // Smoothly swept side temple hairline fringe (never sticks forward!)
+      mulTRS(_mJoint, _mHead, sd * 0.060, 0.096, 0.058, 0.14, sd * 0.42, sd * 0.56, 0.84, 0.78, 0.78);
+      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+    });
+  } else if (hairStyle === 'glam_blowout') {
+    // Photos 3, 4 & 7: Massive Voluminous Hollywood Salon Blowout Waves framing face openly!
+    engine.drawChild('sphereHi', _mHead, -0.028, 0.122, 0.002, 0, 0, 0.14, 0.130, 0.090, 0.145, hairMat);
+    engine.drawChild('sphereHi', _mHead, 0.028, 0.122, 0.002, 0, 0, -0.14, 0.130, 0.090, 0.145, hairMat);
+    for (let i = -5; i <= 5; i++) {
+      const ang = i * 0.23;
+      const hx = Math.sin(ang) * 0.112;
+      const hz = -Math.cos(ang) * 0.100 - 0.014;
+      mulTRS(_mJoint, _mHead, hx, 0.062 - Math.abs(i) * 0.003, hz, 0.14 + Math.abs(hairSway) * 0.32, ang * 0.85, hairSway * 0.45 + Math.sign(i) * 0.10, 1.08, 1.14, 1.04);
+      engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
+    }
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.122, 0.068, -0.012, 0.06, sd * 0.30, sd * 0.16, 1.08, 1.12, 1.04);
+      engine.drawMesh(M.hairBlowout, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.100, 0.070, 0.024, 0.0, sd * 0.44, sd * 0.10, 0.88, 1.02, 0.86);
+      engine.drawMesh(M.hairFront, _mJoint, hairMat);
+      mulTRS(_mJoint, _mHead, sd * 0.062, 0.098, 0.058, 0.14, sd * 0.44, sd * 0.56, 0.88, 0.82, 0.80);
+      engine.drawMesh(M.hairBang, _mJoint, hairMat);
+    });
+  } else if (hairStyle === 'long_wavy' || hairStyle === 'goth_bangs') {
     for (let i = -4; i <= 4; i++) {
       const ang = i * 0.24;
       const hx = Math.sin(ang) * 0.098;

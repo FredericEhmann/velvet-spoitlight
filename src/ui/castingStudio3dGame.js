@@ -20,10 +20,12 @@ import {
 import {
   STUDIO_EMOTIONS,
   STUDIO_HAIRSTYLES,
+  STUDIO_MAKEUP_STYLES,
   STUDIO_SFW_OUTFITS,
   createCharacter3dProfile,
   drawDetailedCharacter3D,
-  ensureCharacter3dMeshes
+  ensureCharacter3dMeshes,
+  updateCharacterMakeupTexture
 } from '../engine/character3dBuilder.js';
 import {
   bindMgQolToolbar,
@@ -113,6 +115,69 @@ const CAMERA_PRESETS = {
   couch: { yaw: 0.06, pitch: 0.14, dist: 3.35, targetX: 0.0, targetY: 1.04, targetZ: -1.95 },
   closeup: { yaw: 0.06, pitch: 0.05, dist: 1.28, targetX: 0.0, targetY: 1.50, targetZ: 0.0, followActive: true },
   angle: { yaw: 0.56, pitch: 0.20, dist: 4.65, targetX: 0.0, targetY: 1.12, targetZ: -1.05 }
+};
+
+const STUDIO_LIGHTING_MODES = {
+  pink_glam: {
+    id: 'pink_glam',
+    icon: '💖',
+    label: 'Pink Glam',
+    sunDir: [0.30, 0.84, 0.58],
+    sunColor: [1.18, 1.02, 1.04],
+    skyColor: [0.68, 0.48, 0.66],
+    groundColor: [0.34, 0.22, 0.28],
+    fogColor: [0.11, 0.06, 0.14],
+    clearRgb: [0.10, 0.05, 0.13],
+    cycCol: [0.96, 0.80, 0.88, 1],
+    sofaHi: [0.76, 0.14, 0.42, 1],
+    sofaBase: [0.62, 0.10, 0.34, 1],
+    ringCol: [1.0, 0.88, 0.94, 1]
+  },
+  clean_white: {
+    id: 'clean_white',
+    icon: '📸',
+    label: 'White Casting',
+    sunDir: [0.22, 0.88, 0.64],
+    sunColor: [1.24, 1.22, 1.20],
+    skyColor: [0.84, 0.86, 0.92],
+    groundColor: [0.58, 0.56, 0.58],
+    fogColor: [0.82, 0.83, 0.88],
+    clearRgb: [0.88, 0.89, 0.92],
+    cycCol: [0.99, 0.99, 1.0, 1],
+    sofaHi: [0.92, 0.34, 0.60, 1],
+    sofaBase: [0.82, 0.24, 0.50, 1],
+    ringCol: [1.0, 0.99, 0.98, 1]
+  },
+  golden_hour: {
+    id: 'golden_hour',
+    icon: '✨',
+    label: 'Golden Hour',
+    sunDir: [0.46, 0.72, 0.62],
+    sunColor: [1.26, 1.04, 0.78],
+    skyColor: [0.74, 0.54, 0.42],
+    groundColor: [0.36, 0.24, 0.16],
+    fogColor: [0.16, 0.10, 0.08],
+    clearRgb: [0.14, 0.08, 0.06],
+    cycCol: [0.98, 0.90, 0.80, 1],
+    sofaHi: [0.58, 0.14, 0.24, 1],
+    sofaBase: [0.46, 0.09, 0.18, 1],
+    ringCol: [1.0, 0.92, 0.72, 1]
+  },
+  neon_couture: {
+    id: 'neon_couture',
+    icon: '🌙',
+    label: 'Neon Couture',
+    sunDir: [0.32, 0.82, 0.54],
+    sunColor: [1.14, 0.94, 1.18],
+    skyColor: [0.46, 0.36, 0.74],
+    groundColor: [0.22, 0.14, 0.32],
+    fogColor: [0.06, 0.04, 0.12],
+    clearRgb: [0.05, 0.03, 0.10],
+    cycCol: [0.26, 0.18, 0.38, 1],
+    sofaHi: [0.48, 0.10, 0.36, 1],
+    sofaBase: [0.34, 0.06, 0.26, 1],
+    ringCol: [0.96, 0.62, 1.0, 1]
+  }
 };
 
 // 16 Interactive 3D Touch & Pose Handles!
@@ -239,13 +304,13 @@ function createStudioMarqueeCanvas() {
   g.lineWidth = 6;
   g.strokeRect(8, 8, 496, 112);
   g.fillStyle = '#fef08a';
-  g.font = 'bold 34px Georgia, serif';
+  g.font = 'bold 33px Georgia, serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText('VELVET CASTING STUDIO', 256, 52);
+  g.fillText('VELVET MODEL CASTING', 256, 50);
   g.fillStyle = '#f472b6';
-  g.font = 'bold 18px system-ui, sans-serif';
-  g.fillText('★  LIVE 3D AUDITION LOUNGE  ★', 256, 92);
+  g.font = 'bold 17px system-ui, sans-serif';
+  g.fillText('★  HIGH-FASHION 3D PHOTOSHOOT STUDIO  ★', 256, 92);
   g.restore();
   return c;
 }
@@ -475,8 +540,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       pose: startSpot.pose,
       arrivedPose: startSpot.pose,
       emotion: 'happy',
-      outfitId: idx === 1 ? 'signature' : idx === 0 ? 'sundress' : 'chic_blazer',
-      hairOverride: 'auto',
+      outfitId: idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset',
+      hairOverride: idx === 1 ? 'y2k_tiara_pony' : 'glam_blowout',
+      makeupStyle: 'full_glam',
       dragPose: makeEmptyDragPose(),
       lastHandles: null,
       effort: 65,
@@ -504,6 +570,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   let paused = false;
   let autoOrbit = false;
   let showHandles = true;
+  let lightingModeId = 'pink_glam';
   let hoveredHandle = null;
   let ctxMenuState = null; // { x, y, actorIdx, part, floorHit }
   let floorRing = null;
@@ -548,18 +615,24 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         <canvas id="cs3d-gl-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;"></canvas>
         <canvas id="cs3d-hud-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>
 
-        <!-- Quick Floating Camera, Gravity & Touch-Point Bar -->
-        <div style="position:absolute;top:8px;left:8px;display:flex;gap:5px;flex-wrap:wrap;z-index:4;">
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="wide" style="background:rgba(12,8,24,0.80);">🎥 Wide</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="couch" style="background:rgba(12,8,24,0.80);">🛋️ Couch</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.80);">✨ Face Close-Up</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.80);">🎬 Angle</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.80);">🔄 Orbit</button>
-          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" title="Show/hide 16 touch & grab points across head, chin, neck, chest, waist, hips, shoulders, elbows, hands, knees & feet">✋ Touch Points (16): ON</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.80);" title="Lift & drop active star with studio gravity!">⬆️ Gravity Hop</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.80);" title="Reset custom limb adjustments">♻️ Reset Limbs</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.80);">➕</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.80);">➖</button>
+        <!-- Quick Floating Camera, Gravity, Touch-Point & Lighting Bar (Clean Single Row!) -->
+        <div style="position:absolute;top:6px;left:6px;right:6px;display:flex;gap:4px;flex-wrap:wrap;z-index:4;align-items:center;">
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="wide" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🎥 Wide</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="couch" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🛋️ Couch</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.82);padding:3px 7px;">✨ Close-Up</button>
+          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🎬 Angle</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🔄</button>
+          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide 16 touch & grab points across head, chin, neck, chest, waist, hips, shoulders, elbows, hands, knees & feet">✋ Touch: ON</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Lift & drop active star with studio gravity!">⬆️ Hop</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Reset custom limb adjustments">♻️</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➕</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➖</button>
+          <span style="opacity:0.45;">|</span>
+          ${Object.values(STUDIO_LIGHTING_MODES)
+            .map(
+              (lm) => `<button type="button" class="btn ${lm.id === lightingModeId ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-light="${lm.id}" style="padding:3px 7px;background:${lm.id === lightingModeId ? '' : 'rgba(12,8,24,0.82)'};">${lm.icon} ${esc(lm.label)}</button>`
+            )
+            .join('')}
         </div>
 
         <!-- Custom Right-Click Director Context Menu (replaces browser context menu!) -->
@@ -651,20 +724,35 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   engine.uploadCanvasTexture('cs_foliage', createProceduralMaterialCanvas('foliage', 128), { repeat: false });
   engine.uploadCanvasTexture('cs_marble', createProceduralMaterialCanvas('marble', 256), { repeat: true });
 
-  engine.setEnvironment({
-    sunDir: [0.34, 0.84, 0.54],
-    sunColor: [1.14, 1.04, 0.94],
-    skyColor: [0.54, 0.46, 0.64],
-    groundColor: [0.28, 0.20, 0.18],
-    fogColor: [0.09, 0.06, 0.13],
-    fogStart: 16,
-    fogEnd: 46,
-    noSeasonSnow: true
-  });
+  function applyStudioLighting(modeId) {
+    const lm = STUDIO_LIGHTING_MODES[modeId] || STUDIO_LIGHTING_MODES.pink_glam;
+    lightingModeId = lm.id;
+    engine.setEnvironment({
+      sunDir: lm.sunDir,
+      sunColor: lm.sunColor,
+      skyColor: lm.skyColor,
+      groundColor: lm.groundColor,
+      fogColor: lm.fogColor,
+      fogStart: 18,
+      fogEnd: 52,
+      noSeasonSnow: true
+    });
+    root.querySelectorAll('[data-cs3d-light]').forEach((btn) => {
+      const active = btn.getAttribute('data-cs3d-light') === lightingModeId;
+      btn.className = `btn ${active ? 'btn-primary' : 'btn-ghost'} btn-xs`;
+      btn.style.background = active ? '' : 'rgba(12,8,24,0.80)';
+    });
+  }
+  applyStudioLighting(lightingModeId);
 
-  actors.forEach((a) => {
+  actors.forEach((a, idx) => {
     a.profile = createCharacter3dProfile(engine, a.charDef);
+    a.profile.makeupStyle = a.makeupStyle || 'full_glam';
     a.emotion = a.profile?.personality?.defaultEmotion || 'happy';
+    if (!a.profile?.isFemale) {
+      a.hairOverride = 'auto';
+      a.outfitId = idx === 0 ? 'satin_blazer' : 'casting_black';
+    }
   });
 
   function setSubtitle(msg) {
@@ -1033,26 +1121,58 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         actions.push('resetting limbs');
       }
 
-      // 5. Outfits (always SFW clothed!)
-      if (/\b(sundress|floral|summer dress|sommerkleid)\b/i.test(low)) { act.outfitId = 'sundress'; actions.push('wearing the Floral Sundress'); }
-      else if (/\b(blazer|chic|skirt|office|business)\b/i.test(low)) { act.outfitId = 'chic_blazer'; actions.push('wearing Chic Blazer & Skirt'); }
+      // 5. High-Fashion Model & Y2K Glam Outfits (always SFW clothed!)
+      if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
+      else if (/\b(leather|corset.*black|black corset|glasses|office|pencil)\b/i.test(low)) { act.outfitId = 'leather_corset'; actions.push('wearing the Black Leather Corset'); }
+      else if (/\b(sequin|sparkl|ruby|red dress|glitter)\b/i.test(low)) { act.outfitId = 'sequin_mini'; actions.push('shining in the Ruby Sequin Mini'); }
+      else if (/\b(white fur|fur|white glam|icy white|fluffy)\b/i.test(low)) { act.outfitId = 'white_glam'; actions.push('rocking White Fur & Glam'); }
+      else if (/\b(vinyl|latex|patent|shiny black|couture)\b/i.test(low)) { act.outfitId = 'vinyl_glam'; actions.push('wearing mirror-shine Vinyl Couture'); }
+      else if (/\b(casting black|casting call|agency|bodysuit|leggings)\b/i.test(low)) { act.outfitId = 'casting_black'; actions.push('wearing Casting Call Black'); }
+      else if (/\b(denim|jeans|bronze|aviator|sunglasses)\b/i.test(low)) { act.outfitId = 'corset_denim'; actions.push('styling Corset & Denim'); }
+      else if (/\b(satin blazer|blazer|ivory|suit|white blazer)\b/i.test(low)) { act.outfitId = 'satin_blazer'; actions.push('wearing the Ivory Satin Model Blazer'); }
+      else if (/\b(sundress|pastel|ruffle|pink mini)\b/i.test(low)) { act.outfitId = 'sundress'; actions.push('wearing the Pastel Casting Mini'); }
       else if (/\b(gala|red carpet|evening|gown|abendkleid)\b/i.test(low)) { act.outfitId = 'gala'; actions.push('slipping into the Red Carpet Gala gown'); }
-      else if (/\b(plaid|jeans|denim|flannel|casual)\b/i.test(low)) { act.outfitId = 'street'; actions.push('switching to Plaid & Denim'); }
-      else if (/\b(action couture|tactical|boots|adventure)\b/i.test(low)) { act.outfitId = 'action'; actions.push('suiting up in Action Couture'); }
-      else if (/\b(royal|princess|queen|crown|königlich)\b/i.test(low)) { act.outfitId = 'royal'; actions.push('putting on Royal Couture'); }
-      else if (/\b(athleisure|sport|gym|workout)\b/i.test(low)) { act.outfitId = 'athleisure'; actions.push('switching to Athleisure'); }
-      else if (/\b(sweater|knit|cozy|lounge|pullover)\b/i.test(low)) { act.outfitId = 'lounge'; actions.push('getting cozy in Cable-Knit'); }
-      else if (/\b(signature|stage dress)\b/i.test(low)) { act.outfitId = 'signature'; actions.push('wearing the Signature Dress'); }
+      else if (/\b(sweater|knit|cozy|lounge|pullover|off-duty)\b/i.test(low)) { act.outfitId = 'lounge'; actions.push('getting cozy in Model Off-Duty'); }
 
-      // 6. Hairstyles
-      if (/\b(ponytail|pferdeschwanz)\b/i.test(low)) { act.hairOverride = 'ponytail'; actions.push('styling a ponytail'); }
+      // 6. Hairstyles & Glam Makeup!
+      if (/\b(tiara|high pony|paris hair|y2k hair)\b/i.test(low)) { act.hairOverride = 'y2k_tiara_pony'; actions.push('styling a Y2K Tiara Ponytail'); }
+      else if (/\b(blowout|big hair|volume|glam hair)\b/i.test(low)) { act.hairOverride = 'glam_blowout'; actions.push('rocking a Big Glam Blowout'); }
+      else if (/\b(ponytail|pferdeschwanz)\b/i.test(low)) { act.hairOverride = 'ponytail'; actions.push('styling a ponytail'); }
       else if (/\b(braid|zöpf)\b/i.test(low)) { act.hairOverride = 'twin_braids'; actions.push('braiding hair'); }
       else if (/\b(bun|dutt)\b/i.test(low)) { act.hairOverride = 'high_bun'; actions.push('tying a chic high bun'); }
       else if (/\b(bob)\b/i.test(low)) { act.hairOverride = 'sleek_bob'; actions.push('rocking a sleek bob'); }
       else if (/\b(long hair|waves|lang.*haar)\b/i.test(low)) { act.hairOverride = 'long_wavy'; actions.push('letting long silky waves down'); }
       else if (/\b(curl|afro|locken)\b/i.test(low)) { act.hairOverride = 'curly_voluminous'; actions.push('showing natural voluminous curls'); }
       else if (/\b(puffs)\b/i.test(low)) { act.hairOverride = 'afro_puffs'; actions.push('styling twin curly puffs'); }
+
+      if (/\b(full glam|glam makeup|doll makeup|cat eye|winged)\b/i.test(low)) {
+        act.makeupStyle = 'full_glam';
+        updateCharacterMakeupTexture(engine, act.profile, 'full_glam');
+        actions.push('applying Full Glam Doll makeup');
+      } else if (/\b(editorial|runway makeup|bronze makeup)\b/i.test(low)) {
+        act.makeupStyle = 'editorial';
+        updateCharacterMakeupTexture(engine, act.profile, 'editorial');
+        actions.push('switching to Runway Editorial makeup');
+      } else if (/\b(natural makeup|clean casting|no makeup)\b/i.test(low)) {
+        act.makeupStyle = 'natural_model';
+        updateCharacterMakeupTexture(engine, act.profile, 'natural_model');
+        actions.push('switching to Clean Casting makeup');
+      }
     });
+
+    if (/\b(white studio|white backdrop|clean white|casting white)\b/i.test(low)) {
+      applyStudioLighting('clean_white');
+      actions.push('switching to Clean White Casting lighting');
+    } else if (/\b(pink studio|pink glam|pink light)\b/i.test(low)) {
+      applyStudioLighting('pink_glam');
+      actions.push('switching to Pink Glam lighting');
+    } else if (/\b(golden hour|sunset|warm light)\b/i.test(low)) {
+      applyStudioLighting('golden_hour');
+      actions.push('switching to Golden Hour lighting');
+    } else if (/\b(neon|club|purple light)\b/i.test(low)) {
+      applyStudioLighting('neon_couture');
+      actions.push('switching to Neon Couture lighting');
+    }
 
     const lead = targets[0];
     let reply = '';
@@ -1081,9 +1201,11 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!act || !newChar) return;
     act.charDef = newChar;
     act.profile = createCharacter3dProfile(engine, newChar);
+    act.makeupStyle = 'full_glam';
+    act.profile.makeupStyle = 'full_glam';
     act.emotion = act.profile?.personality?.defaultEmotion || 'happy';
-    act.hairOverride = 'auto';
-    act.outfitId = slotIdx === 1 ? 'signature' : slotIdx === 0 ? 'sundress' : 'chic_blazer';
+    act.hairOverride = act.profile?.isFemale ? (slotIdx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
+    act.outfitId = slotIdx === 1 ? 'pink_velvet' : slotIdx === 0 ? 'sequin_mini' : 'leather_corset';
     act.dragPose = makeEmptyDragPose();
     act.effort = 65;
     act.confidence = 72;
@@ -1328,14 +1450,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         ).join('')}
       </div>
 
-      <!-- Row 4: 9 Feminine Clothed SFW Outfits + 10 3D Hairstyles -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.78);border:1px solid rgba(255,255,255,0.12);">
-        <span class="dim" style="font-size:0.66rem;font-weight:800;">👗 OUTFIT (9):</span>
+      <!-- Row 4: 11 High-Fashion Model & Glam Outfits + 3 Live Makeup Looks + 12 3D Hairstyles -->
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.82);border:1px solid rgba(244,114,182,0.22);">
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">💄 GLAM MAKEUP:</span>
+        ${STUDIO_MAKEUP_STYLES.map(
+          (mk) => `<button type="button" class="btn ${(act.makeupStyle || 'full_glam') === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
+        ).join('')}
+        <span style="opacity:0.35;">|</span>
+        <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair" title="Cycle 3D Hair Geometry (Y2K Tiara Ponytail, Big Glam Blowout & more)">💇 Hair: ${esc(curHair)}</button>
+        <span style="opacity:0.35;">|</span>
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">👗 COUTURE & CASTING (${STUDIO_SFW_OUTFITS.length}):</span>
         ${STUDIO_SFW_OUTFITS.map(
           (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
         ).join('')}
-        <span style="opacity:0.35;">|</span>
-        <button type="button" class="btn btn-ghost btn-xs" id="cs3d-cycle-hair" title="Cycle 3D Hair Geometry">💇 Hair: ${esc(curHair)}</button>
       </div>
     `;
   }
@@ -1791,6 +1918,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     const quickBtn = t.closest('[data-cs3d-quick]');
     if (quickBtn) { executeDirectorCommand(quickBtn.getAttribute('data-cs3d-quick')); return; }
 
+    const lightBtn = t.closest('[data-cs3d-light]');
+    if (lightBtn) {
+      const lid = lightBtn.getAttribute('data-cs3d-light');
+      applyStudioLighting(lid);
+      audio.playSpark();
+      const lm = STUDIO_LIGHTING_MODES[lid];
+      setSubtitle(`${lm?.icon || '✨'} Studio Lighting & Backdrop: ${lm?.label || lid}!`);
+      return;
+    }
     const camBtn = t.closest('[data-cs3d-cam]');
     if (camBtn) {
       audio.playClick();
@@ -1808,7 +1944,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       showHandles = !showHandles;
       audio.playClick();
       if (handlesBtn) {
-        handlesBtn.textContent = showHandles ? '✋ Touch Points (16): ON' : '✋ Touch Points: OFF';
+        handlesBtn.textContent = showHandles ? '✋ Touch: ON' : '✋ Touch: OFF';
         handlesBtn.className = `btn ${showHandles ? 'btn-gold' : 'btn-ghost'} btn-xs`;
       }
       setSubtitle(showHandles ? '✋ 16 interactive 3D body touch points enabled! Drag Waist up (or Shift+Drag) to test gravity!' : '🎥 Touch points hidden — drag anywhere to orbit camera.');
@@ -1869,9 +2005,11 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (actors[idx]) {
           actors[idx].charDef = c;
           actors[idx].profile = createCharacter3dProfile(engine, c);
+          actors[idx].makeupStyle = 'full_glam';
+          actors[idx].profile.makeupStyle = 'full_glam';
           actors[idx].emotion = actors[idx].profile?.personality?.defaultEmotion || 'happy';
-          actors[idx].hairOverride = 'auto';
-          actors[idx].outfitId = idx === 1 ? 'signature' : idx === 0 ? 'sundress' : 'chic_blazer';
+          actors[idx].hairOverride = actors[idx].profile?.isFemale ? (idx === 1 ? 'y2k_tiara_pony' : 'glam_blowout') : 'auto';
+          actors[idx].outfitId = idx === 1 ? 'pink_velvet' : idx === 0 ? 'sequin_mini' : 'leather_corset';
           actors[idx].dragPose = makeEmptyDragPose();
           actors[idx].effort = 65;
           actors[idx].confidence = 72;
@@ -1929,6 +2067,20 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         act.pose = pid;
         act.arrivedPose = pid;
         audio.playClick();
+        renderControlsDeck();
+      }
+      return;
+    }
+    const makeupBtn = t.closest('[data-cs3d-makeup]');
+    if (makeupBtn) {
+      const act = actors[selectedSlot];
+      const mid = makeupBtn.getAttribute('data-cs3d-makeup');
+      if (act && mid) {
+        act.makeupStyle = mid;
+        updateCharacterMakeupTexture(engine, act.profile, mid);
+        audio.playSpark();
+        const mDef = STUDIO_MAKEUP_STYLES.find((m) => m.id === mid);
+        setSubtitle(`💄 ${act.charDef.name} Glam Makeup: ${mDef?.icon || ''} ${mDef?.label || mid}!`);
         renderControlsDeck();
       }
       return;
@@ -2007,105 +2159,223 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
 
   // =========================================================================
-  // RENDER 3D STUDIO ARCHITECTURE WITH SOFT DIRECTIONAL FURNITURE SHADOWS!
+  // RENDER AUTHENTIC HIGH-FASHION MODEL CASTING PHOTOSHOOT STUDIO!
+  // Includes Cyclorama Photo Backdrop, Black Octagonal Umbrella Softbox,
+  // Glowing Ring-Light Tripod, Hollywood Vanity Mirror, Wardrobe Rack,
+  // Wooden Casting Posing Stool, Pink Model Suitcase & Velvet Casting Couch!
   // =========================================================================
   function drawStudioRoom(t) {
     const M = ensureCharacter3dMeshes(engine);
+    const lm = STUDIO_LIGHTING_MODES[lightingModeId] || STUDIO_LIGHTING_MODES.pink_glam;
+    const isWhiteStudio = lightingModeId === 'clean_white';
 
-    engine.drawPart('planeHi', 0, 0, 0, 0, 0, 0, 12.5, 1, 10.5, {
-      color: [0.96, 0.92, 0.88, 1],
-      texKey: 'cs_floor',
-      uvScale: [5, 4],
-      roughness: 0.28,
-      metalness: 0.14,
-      planarRefl: 0.42
-    });
+    // 1. Studio Floor (Glossy White Seamless Studio Floor in White Casting mode, Rich Hardwood in Glam/Editorial!)
+    if (isWhiteStudio) {
+      engine.drawPart('planeHi', 0, 0, 0, 0, 0, 0, 13.5, 1, 11.5, {
+        color: [0.97, 0.97, 0.99, 1],
+        roughness: 0.24,
+        metalness: 0.04,
+        planarRefl: 0.32
+      });
+    } else {
+      engine.drawPart('planeHi', 0, 0, 0, 0, 0, 0, 12.5, 1, 10.5, {
+        color: [0.96, 0.92, 0.90, 1],
+        texKey: 'cs_floor',
+        uvScale: [5, 4],
+        roughness: 0.26,
+        metalness: 0.14,
+        planarRefl: 0.44
+      });
+      engine.drawPart('planeHi', 0, 0.012, -0.45, 0, 0, 0, 5.4, 1, 3.8, {
+        color: [1, 1, 1, 1],
+        texKey: 'cs_rug',
+        uvScale: [1, 1],
+        roughness: 0.88,
+        displacement: 0.008
+      });
+    }
 
-    engine.drawPart('planeHi', 0, 0.012, -0.45, 0, 0, 0, 5.4, 1, 3.8, {
-      color: [1, 1, 1, 1],
-      texKey: 'cs_rug',
-      uvScale: [1, 1],
-      roughness: 0.88,
-      displacement: 0.008
-    });
+    // Soft Grounded Furniture Shadows (Couch, Stool, Umbrella, Ring-Light, Wardrobe Rack, Suitcase!)
+    engine.drawPart('plane', -0.18, 0.016, -2.42, 0, 0, 0, 4.45, 1, 1.85, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.24 : 0.56], roughness: 1.0, alphaMask: 1.0 });
+    engine.drawPart('plane', -0.14, 0.017, -0.96, 0, 0, 0, 2.30, 1, 1.24, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.20 : 0.46], roughness: 1.0, alphaMask: 1.0 });
+    engine.drawPart('plane', -1.22, 0.017, 1.26, 0, 0, 0, 0.72, 1, 0.72, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.24 : 0.42], roughness: 1.0, alphaMask: 1.0 });
+    engine.drawPart('plane', 2.45, 0.017, 0.65, 0, 0, 0, 1.10, 1, 1.10, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.20 : 0.42], roughness: 1.0, alphaMask: 1.0 });
+    engine.drawPart('plane', -2.08, 0.017, 1.58, 0, 0, 0, 0.90, 1, 0.90, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.18 : 0.38], roughness: 1.0, alphaMask: 1.0 });
+    engine.drawPart('plane', 3.92, 0.017, -2.18, 0, 0, 0, 1.65, 1, 0.92, { color: [0.012, 0.008, 0.022, isWhiteStudio ? 0.18 : 0.44], roughness: 1.0, alphaMask: 1.0 });
 
-    // Soft Grounded Furniture Shadows (Couch, Marble Table, Tripods, Camera, Plant!)
-    engine.drawPart('plane', -0.18, 0.016, -2.42, 0, 0, 0, 4.45, 1, 1.85, { color: [0.012, 0.008, 0.022, 0.56], roughness: 1.0, alphaMask: 1.0 });
-    engine.drawPart('plane', -0.14, 0.017, -0.96, 0, 0, 0, 2.30, 1, 1.24, { color: [0.012, 0.008, 0.022, 0.48], roughness: 1.0, alphaMask: 1.0 });
-    engine.drawPart('plane', -3.26, 0.017, -2.58, 0, 0, 0, 1.15, 1, 1.15, { color: [0.012, 0.008, 0.022, 0.46], roughness: 1.0, alphaMask: 1.0 });
-    engine.drawPart('plane', 2.52, 0.017, 1.70, 0, 0, 0, 0.95, 1, 0.95, { color: [0.012, 0.008, 0.022, 0.42], roughness: 1.0, alphaMask: 1.0 });
-    [-3.6, 3.6].forEach((sx) => {
-      engine.drawPart('plane', sx - 0.12, 0.017, -1.25, 0, 0, 0, 1.05, 1, 1.05, { color: [0.012, 0.008, 0.022, 0.42], roughness: 1.0, alphaMask: 1.0 });
-    });
-
+    // 2. Studio Walls & Authentic Seamless Curved Photo Cyclorama Backdrop (Photos 2 & 10!)
+    const wallTint = isWhiteStudio ? [0.96, 0.96, 0.98, 1] : [0.92, 0.88, 0.96, 1];
     engine.drawPart('box', 0, 2.4, -3.55, 0, 0, 0, 11.8, 4.8, 0.25, {
-      color: [0.92, 0.88, 0.96, 1],
-      texKey: 'cs_wall',
+      color: wallTint,
+      texKey: isWhiteStudio ? null : 'cs_wall',
       uvScale: [3, 1],
       roughness: 0.72
     });
     engine.drawPart('box', -5.8, 2.4, 0.2, 0, 0, 0, 0.25, 4.8, 8.2, {
-      color: [0.85, 0.80, 0.92, 1],
-      texKey: 'cs_wall',
+      color: wallTint,
+      texKey: isWhiteStudio ? null : 'cs_wall',
       uvScale: [2, 1],
       roughness: 0.76
     });
     engine.drawPart('box', 5.8, 2.4, 0.2, 0, 0, 0, 0.25, 4.8, 8.2, {
-      color: [0.85, 0.80, 0.92, 1],
-      texKey: 'cs_wall',
+      color: wallTint,
+      texKey: isWhiteStudio ? null : 'cs_wall',
       uvScale: [2, 1],
       roughness: 0.76
     });
 
-    [-3.85, 3.85].forEach((cx) => {
-      engine.drawPart('box', cx, 2.25, -3.32, 0, 0, 0, 2.35, 4.45, 0.22, {
-        color: [0.36, 0.07, 0.18, 1],
-        roughness: 0.74,
-        flow: 0.35,
-        displacement: 0.025
-      });
+    // Seamless Paper Photo Cyclorama Backdrop + Aluminum Studio Backdrop Stand Crossbar!
+    const metalDark = [0.14, 0.15, 0.19, 1];
+    const chromeCol = [0.88, 0.90, 0.95, 1];
+    const brassCol = [0.92, 0.76, 0.36, 1];
+    engine.drawPart('box', 0, 2.05, -3.26, 0, 0, 0, 5.2, 4.05, 0.06, {
+      color: lm.cycCol,
+      roughness: 0.62,
+      emissive: isWhiteStudio ? 0.24 : 0.08
+    });
+    // Seamless curved floor sweep at base of cyclorama
+    engine.drawPart('plane', 0, 0.015, -2.18, 0, 0, 0, 5.18, 1, 2.15, {
+      color: lm.cycCol,
+      roughness: 0.52,
+      emissive: isWhiteStudio ? 0.14 : 0.04
+    });
+    // Photo Backdrop Top Roll & Twin Aluminum C-Stands!
+    engine.drawPart('cyl', 0, 4.06, -3.20, 0, 0, Math.PI * 0.5, 0.10, 5.45, 0.10, { color: lm.cycCol, roughness: 0.55 });
+    [-2.75, 2.75].forEach((bx) => {
+      engine.drawPart('cyl', bx, 2.05, -3.20, 0, 0, 0, 0.055, 4.15, 0.055, { color: metalDark, roughness: 0.30, metalness: 0.80 });
     });
 
-    engine.drawPart('box', 0, 2.92, -3.36, 0, 0, 0, 3.6, 0.86, 0.12, {
+    if (!isWhiteStudio) {
+      [-4.15, 4.15].forEach((cx) => {
+        engine.drawPart('box', cx, 2.25, -3.32, 0, 0, 0, 1.95, 4.45, 0.22, {
+          color: lightingModeId === 'pink_glam' ? [0.58, 0.10, 0.34, 1] : [0.36, 0.07, 0.18, 1],
+          roughness: 0.72,
+          flow: 0.35,
+          displacement: 0.025
+        });
+      });
+    }
+
+    // Glowing Marquee Sign Overhead
+    engine.drawPart('box', 0, 3.24, -3.14, 0, 0, 0, 3.6, 0.78, 0.12, {
       color: [1, 1, 1, 1],
       texKey: 'cs_marquee',
       emissive: 1.15,
       roughness: 0.2
     });
 
-    const velvetCol = [0.46, 0.08, 0.20, 1];
-    const velvetHi = [0.54, 0.11, 0.24, 1];
+    // 3. Plush Glam Tufted Velvet Casting Couch
     const woodDark = [0.18, 0.10, 0.06, 1];
-    const brassCol = [0.88, 0.72, 0.34, 1];
-
     engine.drawPart('box', 0, 0.22, -2.25, 0, 0, 0, 3.65, 0.18, 1.05, { color: woodDark, roughness: 0.45 });
     [[-1.68, -2.65], [1.68, -2.65], [-1.68, -1.85], [1.68, -1.85]].forEach(([lx, lz]) => {
-      engine.drawPart('cyl', lx, 0.08, lz, 0, 0, 0, 0.08, 0.16, 0.08, { color: brassCol, roughness: 0.28, metalness: 0.75 });
+      engine.drawPart('cyl', lx, 0.08, lz, 0, 0, 0, 0.08, 0.16, 0.08, { color: brassCol, roughness: 0.24, metalness: 0.82 });
     });
-
     [-1.12, 0.0, 1.12].forEach((sx) => {
-      engine.drawPart(M.cushion, sx, 0.42, -2.18, 0, 0, 0, 1.08, 0.86, 1.06, { color: velvetHi, roughness: 0.72 });
-      engine.drawPart(M.cushion, sx, 0.88, -2.62, -0.18, 0, 0, 1.08, 1.65, 0.44, { color: velvetCol, roughness: 0.76 });
+      engine.drawPart(M.cushion, sx, 0.42, -2.18, 0, 0, 0, 1.08, 0.86, 1.06, { color: lm.sofaHi, roughness: 0.56, procTex: 6.0 });
+      engine.drawPart(M.cushion, sx, 0.88, -2.62, -0.18, 0, 0, 1.08, 1.65, 0.44, { color: lm.sofaBase, roughness: 0.60, procTex: 6.0 });
     });
     [-1.78, 1.78].forEach((ax) => {
-      engine.drawPart(M.cushion, ax, 0.62, -2.25, 0, 0, 0, 0.34, 1.45, 1.15, { color: velvetCol, roughness: 0.74 });
-      engine.drawPart(M.cushion, ax * 0.82, 0.72, -2.35, 0.15, ax > 0 ? -0.35 : 0.35, 0, 0.42, 0.82, 0.24, { color: [0.88, 0.68, 0.28, 1], roughness: 0.62 });
+      engine.drawPart(M.cushion, ax, 0.62, -2.25, 0, 0, 0, 0.34, 1.45, 1.15, { color: lm.sofaBase, roughness: 0.60, procTex: 6.0 });
+      engine.drawPart(M.cushion, ax * 0.82, 0.72, -2.35, 0.15, ax > 0 ? -0.35 : 0.35, 0, 0.42, 0.82, 0.24, { color: [0.98, 0.84, 0.52, 1], roughness: 0.46, procTex: 6.0 });
     });
 
+    // Marble Casting Coffee Table with Audition Script & Slate Clapperboard
     engine.drawPart('box', 0, 0.44, -0.82, 0, 0, 0, 1.85, 0.07, 0.82, {
-      color: [0.95, 0.93, 0.92, 1],
+      color: [0.97, 0.95, 0.94, 1],
       texKey: 'cs_marble',
-      roughness: 0.22,
+      roughness: 0.20,
       metalness: 0.12
     });
     [[-0.78, -1.12], [0.78, -1.12], [-0.78, -0.52], [0.78, -0.52]].forEach(([tx, tz]) => {
-      engine.drawPart('cyl', tx, 0.22, tz, 0, 0, 0, 0.045, 0.44, 0.045, { color: brassCol, roughness: 0.25, metalness: 0.8 });
+      engine.drawPart('cyl', tx, 0.22, tz, 0, 0, 0, 0.045, 0.44, 0.045, { color: brassCol, roughness: 0.22, metalness: 0.84 });
     });
-    engine.drawPart('box', -0.34, 0.49, -0.80, 0, 0.18, 0, 0.32, 0.03, 0.42, { color: [0.96, 0.94, 0.90, 1], roughness: 0.85 });
+    engine.drawPart('box', -0.34, 0.49, -0.80, 0, 0.18, 0, 0.32, 0.03, 0.42, { color: [0.98, 0.96, 0.94, 1], roughness: 0.85 });
     engine.drawPart('box', 0.36, 0.50, -0.86, 0, -0.22, 0, 0.28, 0.04, 0.22, { color: [0.10, 0.10, 0.14, 1], roughness: 0.4 });
     engine.drawPart('box', 0.36, 0.53, -0.94, 0, -0.22, 0, 0.28, 0.03, 0.04, { color: [0.96, 0.96, 0.98, 1], roughness: 0.3 });
 
-    const metalDark = [0.14, 0.15, 0.19, 1];
+    // 4. Photo 10: Authentic Wooden Model Casting Posing Stool near Camera Mark!
+    const stoolX = -1.26, stoolZ = 1.28;
+    const warmWood = [0.76, 0.56, 0.34, 1];
+    engine.drawPart('cyl', stoolX, 0.66, stoolZ, 0, 0, 0, 0.36, 0.055, 0.36, { color: warmWood, roughness: 0.42 });
+    [0.5, 2.07, 3.64, 5.21].forEach((a) => {
+      engine.drawPart('cyl', stoolX + Math.cos(a) * 0.13, 0.33, stoolZ + Math.sin(a) * 0.13, Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12, 0.036, 0.66, 0.036, { color: warmWood, roughness: 0.48 });
+    });
+    engine.drawPart('cyl', stoolX, 0.22, stoolZ, 0, 0, 0, 0.30, 0.028, 0.30, { color: warmWood, roughness: 0.48 });
+
+    // 5. Photo 10: Black Octagonal Studio Photoshoot Umbrella Diffuser Softbox (Angled cleanly at Right Stage!)
+    const umbX = 2.95, umbZ = -0.25, umbYaw = -0.96;
+    engine.drawPart('cyl', umbX, 1.05, umbZ, 0, 0, 0, 0.048, 2.10, 0.048, { color: metalDark, roughness: 0.32, metalness: 0.78 });
+    [0, 2.1, 4.2].forEach((a) => {
+      engine.drawPart('cyl', umbX + Math.cos(a) * 0.26, 0.34, umbZ + Math.sin(a) * 0.26, Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45, 0.034, 0.80, 0.034, { color: metalDark, roughness: 0.35, metalness: 0.75 });
+    });
+    // Deep black octagonal diffuser dome + soft radiant white studio bounce face (emissive < 1.35 so zero spark flare!)
+    engine.drawPart('cyl', umbX, 1.98, umbZ, 0.16, umbYaw, Math.PI * 0.5, 1.04, 0.28, 1.04, { color: [0.08, 0.08, 0.11, 1], roughness: 0.52, metalness: 0.20 });
+    engine.drawPart('cyl', umbX - 0.14, 1.96, umbZ - 0.09, 0.16, umbYaw, Math.PI * 0.5, 0.96, 0.04, 0.96, {
+      color: [1.0, 0.99, 0.96, 1],
+      emissive: 1.12,
+      roughness: 0.14
+    });
+
+    // 6. Sleek Continuous 3D Torus Hollywood Ring-Light on Tripod (Front-Left — ZERO disjoint dots or spark blobs!)
+    const rlX = -2.35, rlZ = 1.15, rlYaw = 0.62;
+    engine.drawPart('cyl', rlX, 0.74, rlZ, 0, 0, 0, 0.040, 1.48, 0.040, { color: metalDark, roughness: 0.32, metalness: 0.78 });
+    [0, 2.1, 4.2].forEach((a) => {
+      engine.drawPart('cyl', rlX + Math.cos(a) * 0.22, 0.30, rlZ + Math.sin(a) * 0.22, Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45, 0.030, 0.72, 0.030, { color: metalDark, roughness: 0.35, metalness: 0.75 });
+    });
+    engine.drawPart(M.ringLight, rlX, 1.72, rlZ, 0, rlYaw, 0, 1.0, 1.0, 1.0, {
+      color: lm.ringCol,
+      emissive: 1.18,
+      roughness: 0.10
+    });
+    // Smartphone / casting lens holder right in the middle of the Ring-Light!
+    engine.drawPart('box', rlX, 1.72, rlZ, 0, rlYaw, 0, 0.09, 0.15, 0.025, { color: [0.10, 0.10, 0.14, 1], roughness: 0.25, metalness: 0.70 });
+
+    // 7. Full-Length Illuminated Hollywood Vanity Mirror (Left Side Wall — clean glowing bulbs!)
+    const mirX = -4.25, mirZ = -1.65, mirYaw = 0.54;
+    engine.drawPart('box', mirX, 1.48, mirZ, 0, mirYaw, 0, 1.18, 2.38, 0.10, { color: [0.96, 0.94, 0.96, 1], roughness: 0.25, metalness: 0.25 });
+    engine.drawPart('box', mirX + 0.05, 1.48, mirZ + 0.04, 0, mirYaw, 0, 0.96, 2.14, 0.04, { color: [0.80, 0.88, 0.96, 1], roughness: 0.04, metalness: 0.92 });
+    for (let bi = 0; bi < 6; bi++) {
+      const by = 0.56 + bi * 0.37;
+      [-0.50, 0.50].forEach((bxOff) => {
+        const bx = mirX + bxOff * Math.cos(mirYaw) + 0.06;
+        const bz = mirZ - bxOff * Math.sin(mirYaw) + 0.05;
+        engine.drawPart('sphere', bx, by, bz, 0, 0, 0, 0.062, 0.062, 0.062, {
+          color: [1.0, 0.94, 0.80, 1],
+          emissive: 1.15,
+          roughness: 0.10
+        });
+      });
+    }
+
+    // 8. High-Fashion Couture Wardrobe Clothing Rack + Photo 2 Pink Rolling Model Suitcase (Right Side)!
+    const rackX = 3.85, rackZ = -2.15, rackYaw = -0.36;
+    engine.drawPart('cyl', rackX, 1.88, rackZ, 0, rackYaw, Math.PI * 0.5, 0.042, 1.56, 0.042, { color: brassCol, roughness: 0.18, metalness: 0.90 });
+    [-0.72, 0.72].forEach((ox) => {
+      const px = rackX + ox * Math.cos(rackYaw);
+      const pz = rackZ - ox * Math.sin(rackYaw);
+      engine.drawPart('cyl', px, 0.94, pz, 0, 0, 0, 0.042, 1.88, 0.042, { color: brassCol, roughness: 0.20, metalness: 0.88 });
+    });
+    const rackColors = [
+      [0.98, 0.34, 0.66, 1], // hot pink velvet
+      [0.86, 0.08, 0.22, 1], // ruby sequin
+      [0.98, 0.98, 1.00, 1], // icy white fur glam
+      [0.09, 0.09, 0.12, 1], // black vinyl couture
+      [0.96, 0.92, 0.86, 1], // ivory satin blazer
+      [0.94, 0.78, 0.34, 1]  // red-carpet gold gala
+    ];
+    rackColors.forEach((col, ri) => {
+      const ox = -0.52 + ri * 0.21;
+      const dx = rackX + ox * Math.cos(rackYaw);
+      const dz = rackZ - ox * Math.sin(rackYaw);
+      engine.drawPart('box', dx, 1.24, dz, 0, rackYaw, 0, 0.14, 1.05, 0.36, { color: col, roughness: 0.28, metalness: 0.14, procTex: 6.0 });
+    });
+    // Cute Photo 2 Glossy Hot-Pink Rolling Model Casting Suitcase!
+    const bagX = 3.15, bagZ = -1.65;
+    engine.drawPart('box', bagX, 0.36, bagZ, 0, -0.45, 0, 0.44, 0.58, 0.24, { color: [0.98, 0.36, 0.68, 1], roughness: 0.22, metalness: 0.18, procTex: 6.0 });
+    engine.drawPart('cyl', bagX, 0.80, bagZ, 0, -0.45, 0, 0.025, 0.42, 0.025, { color: chromeCol, roughness: 0.15, metalness: 0.92 });
+    engine.drawPart('box', bagX, 1.02, bagZ, 0, -0.45, 0, 0.22, 0.04, 0.04, { color: [0.96, 0.30, 0.62, 1], roughness: 0.24, procTex: 6.0 });
+
+    // Overhead Softboxes + Cinema Camera on Tripod (clean studio glow, zero fire sparks!)
     [[-3.6, -1.15, 0.72], [3.6, -1.15, -0.72]].forEach(([sx, sz, sYaw]) => {
       engine.drawPart('cyl', sx, 1.35, sz, 0, 0, 0, 0.05, 2.55, 0.05, { color: metalDark, roughness: 0.32, metalness: 0.78 });
       [0, 2.1, 4.2].forEach((a) => {
@@ -2113,9 +2383,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       });
       engine.drawPart('box', sx, 2.58, sz, 0.28, sYaw, 0, 0.76, 0.62, 0.26, { color: metalDark, roughness: 0.45, metalness: 0.5 });
       engine.drawPart('box', sx + Math.sin(sYaw) * 0.14, 2.55, sz + Math.cos(sYaw) * 0.14, 0.28, sYaw, 0, 0.68, 0.54, 0.04, {
-        color: [1.0, 0.95, 0.82, 1],
-        emissive: 1.85,
-        roughness: 0.1
+        color: [1.0, 0.97, 0.90, 1],
+        emissive: 1.15,
+        roughness: 0.12
       });
     });
 
@@ -2125,28 +2395,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     engine.drawPart('cyl', camX - 0.22, 1.48, camZ - 0.22, Math.PI * 0.5, -0.78, 0, 0.16, 0.24, 0.16, { color: [0.06, 0.08, 0.12, 1], roughness: 0.12, metalness: 0.9 });
     engine.drawPart('sphere', camX + 0.08, 1.62, camZ, 0, 0, 0, 0.055, 0.055, 0.055, {
       color: [1.0, 0.12, 0.18, 1],
-      emissive: Math.sin(t * 5) > 0 ? 2.1 : 0.4
+      emissive: Math.sin(t * 5) > 0 ? 1.22 : 0.35
     });
-
-    const px = -3.15, pz = -2.45;
-    engine.drawPart('cyl', px, 0.26, pz, 0, 0, 0, 0.42, 0.52, 0.34, { color: [0.76, 0.66, 0.54, 1], roughness: 0.62 });
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.2;
-      engine.drawPart('plane', px + Math.cos(a) * 0.26, 0.85 + (i % 2) * 0.22, pz + Math.sin(a) * 0.26, 0.55, a, 0.15, 0.65, 1, 0.65, {
-        color: [0.22, 0.62, 0.30, 1],
-        texKey: 'cs_foliage',
-        alphaMask: 3.0,
-        alphaCutout: 0.35,
-        roughness: 0.6
-      });
-    }
 
     if (floorRing && floorRing.life > 0) {
       const sc = 0.55 + (1 - floorRing.life) * 0.65;
-      engine.drawPart('plane', floorRing.x, 0.032, floorRing.z, 0, t * 2.5, 0, sc, 1, sc, {
-        color: [0.98, 0.84, 0.36, floorRing.life * 0.9],
-        emissive: 1.5,
-        alphaMask: 2.0
+      engine.drawPart(M.spotRing, floorRing.x, 0.030, floorRing.z, 0, t * 2.5, 0, sc, 1, sc, {
+        color: [0.98, 0.84, 0.36, floorRing.life * 0.92],
+        emissive: 1.10,
+        roughness: 0.15
       });
     }
   }
@@ -2289,28 +2546,29 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         if (floorRing.life <= 0) floorRing = null;
       }
 
-      if (Math.random() < 0.16 && engine.emitParticle) {
+      if (Math.random() < 0.06 && engine.emitParticle) {
         engine.emitParticle({
           x: (Math.random() - 0.5) * 6.5,
-          y: 0.6 + Math.random() * 2.6,
-          z: -2.4 + Math.random() * 3.8,
-          vx: (Math.random() - 0.5) * 0.12,
-          vy: 0.08 + Math.random() * 0.14,
-          vz: (Math.random() - 0.5) * 0.12,
-          color: [1.0, 0.90, 0.62, 0.45],
-          size: 1.6,
-          life: 2.4,
+          y: 0.8 + Math.random() * 2.4,
+          z: -2.4 + Math.random() * 3.4,
+          vx: (Math.random() - 0.5) * 0.08,
+          vy: 0.04 + Math.random() * 0.08,
+          vz: (Math.random() - 0.5) * 0.08,
+          color: [1.0, 0.92, 0.78, 0.22],
+          size: 0.45,
+          life: 2.2,
           ambient: false
         });
       }
     }
 
     const eye = getCameraEye();
+    const activeLightMode = STUDIO_LIGHTING_MODES[lightingModeId] || STUDIO_LIGHTING_MODES.pink_glam;
     engine.beginFrame(eye, [cam.targetX, cam.targetY, cam.targetZ], {
       fovDeg: 48,
       near: 0.16,
       far: 60,
-      clearRgb: [0.08, 0.05, 0.12]
+      clearRgb: activeLightMode.clearRgb
     });
 
     drawStudioRoom(t);
