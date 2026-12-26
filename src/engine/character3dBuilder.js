@@ -862,11 +862,12 @@ function buildSculptedHeadGeom({ feminine = true, morph = {}, charId = '' } = {}
       rz -= philtrumDip * 0.0022;
       rz += philtrumCols * 0.0014;
 
-      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.27 * (0.80 + 0.20 * lipFull)) * Math.pow(cosT, 3.0);
-      const oralPocket = gauss(v, 0.340, 0.030) * mouthMask;
-      const upperBorder = gauss(v, 0.376, 0.016) * mouthMask * Math.min(1.35, lipFull);
-      const lowerBorder = gauss(v, 0.292, 0.018) * mouthMask * Math.min(1.35, lipFull);
-      rz += upperBorder * 0.0036 + lowerBorder * 0.0032 - oralPocket * 0.0128;
+      const mouthOuterMask = gauss(Math.abs(sinT), 0.0, 0.26 * (0.82 + 0.18 * lipFull)) * Math.pow(cosT, 3.0);
+      const oralApertureMask = gauss(Math.abs(sinT), 0.0, 0.175 * (0.85 + 0.15 * lipFull)) * Math.pow(cosT, 3.8);
+      const oralPocket = gauss(v, 0.336, 0.017) * oralApertureMask;
+      const upperCutaneous = gauss(v, 0.366, 0.020) * mouthOuterMask;
+      const lowerCutaneous = gauss(v, 0.300, 0.020) * mouthOuterMask;
+      rz += upperCutaneous * 0.0046 + lowerCutaneous * 0.0038 - oralPocket * 0.0082;
     }
 
     return { x: sinT * rx, y, z: cosT * rz };
@@ -1099,10 +1100,13 @@ function buildUnifiedMouthGeom({
   const poutZ = Math.max(0, -effWidth) * (feminine ? 0.0032 : 0.0014);
 
   for (let r = 0; r <= segV; r++) {
-    const v = r / segV; // 0 = tucked deep inside oral cavity, 0.5 = lip crest, 1.0 = outer vermilion border flush with cheek/chin!
-    const psi = v * Math.PI;
+    const v = r / segV; // 0..0.18 inner mucosa, 0.18..0.78 plush vermilion pillow, 0.78..1.0 anchored root skirt embedded cleanly inside face skin!
+    const isSkirt = v > 0.78;
+    const bodyV = isSkirt ? 1.0 : (v / 0.78);
+    const psi = bodyV * Math.PI;
     const sinV = Math.sin(psi);
     const cosV = Math.cos(psi);
+    const skirtT = isSkirt ? (v - 0.78) / 0.22 : 0.0;
     for (let s = 0; s <= segU; s++) {
       const u = s / segU;
       const phi = u * Math.PI * 2;
@@ -1116,13 +1120,14 @@ function buildUnifiedMouthGeom({
       const wRight = Math.max(0, cP);
       const sideOpenL = Math.max(0, openLeft) * wLeft * Math.pow(absS, 0.72);
       const sideOpenR = Math.max(0, openRight) * wRight * Math.pow(absS, 0.72);
-      const cornerLift = (smile * 0.0044 + openLeft * 0.0042 * wLeft * wLeft + openRight * 0.0042 * wRight * wRight) * (1.0 - absS * 0.68);
+      const cornerLift = (smile * 0.0040 + openLeft * 0.0040 * wLeft * wLeft + openRight * 0.0040 * wRight * wRight) * (1.0 - absS * 0.68);
 
       const xBase = cP * halfW;
-      // Inner lip aperture boundary (upper & lower meet seamlessly at BOTH corners!)
+      // Inner lip aperture boundary (upper & lower meet seamlessly at BOTH corners — closed slit when openCenter<=0.04!)
+      const effOpenC = openCenter > 0.045 ? (openCenter - 0.045) / 0.955 : 0.0;
       const yAper = sP >= 0
-        ? (0.0003 + openCenter * 0.0052 * wCenter + sideOpenL * 0.0056 + sideOpenR * 0.0056) + cornerLift
-        : -(0.0003 + openCenter * 0.0225 * wCenter + sideOpenL * 0.0135 + sideOpenR * 0.0135) + cornerLift;
+        ? (0.0001 + effOpenC * 0.0052 * wCenter + sideOpenL * 0.0056 + sideOpenR * 0.0056) + cornerLift
+        : -(0.0001 + effOpenC * 0.0220 * wCenter + sideOpenL * 0.0135 + sideOpenR * 0.0135) + cornerLift;
 
       // Sculpted Cupid's bow (feminine) vs firmer, straighter, broader masculine lips!
       const bow = sP >= 0
@@ -1130,21 +1135,22 @@ function buildUnifiedMouthGeom({
           ? (1.0 - 0.25 * gauss(cP, 0.0, 0.14) + 0.22 * gauss(Math.abs(cP), 0.26, 0.17))
           : (1.0 - 0.10 * gauss(cP, 0.0, 0.16) + 0.08 * gauss(Math.abs(cP), 0.28, 0.20)))
         : (1.0 + (feminine ? 0.16 : 0.06) * gauss(cP, 0.0, 0.38));
-      const cornerTaper = 0.22 + 0.78 * Math.pow(absS, feminine ? 0.54 : 0.44);
-      const evBoost = 1.0 + Math.max(0, lipEvert) * 0.34;
-      const lipThickY = (feminine ? (sP >= 0 ? 0.0062 : 0.0076) : (sP >= 0 ? 0.0034 : 0.0044)) * lipFull * bow * cornerTaper * (0.94 + Math.max(0, lipEvert) * 0.16);
-      const lipThickX = (feminine ? 0.0044 : 0.0032) * lipFull * (0.45 + 0.55 * (1.0 - absS));
-      const lipDepthZ = (feminine ? (sP >= 0 ? 0.0066 : 0.0068) : (sP >= 0 ? 0.0034 : 0.0036)) * lipFull * evBoost * (0.36 + 0.64 * cornerTaper) + poutZ;
+      const cornerTaper = 0.20 + 0.80 * Math.pow(absS, feminine ? 0.56 : 0.46);
+      const evBoost = 1.0 + Math.max(0, lipEvert) * 0.28;
+      const lipThickY = (feminine ? (sP >= 0 ? 0.0058 : 0.0072) : (sP >= 0 ? 0.0033 : 0.0043)) * lipFull * bow * cornerTaper * (0.94 + Math.max(0, lipEvert) * 0.14);
+      const lipThickX = (feminine ? 0.0040 : 0.0030) * lipFull * (0.45 + 0.55 * (1.0 - absS));
+      const lipDepthZ = (feminine ? (sP >= 0 ? 0.0056 : 0.0060) : (sP >= 0 ? 0.0030 : 0.0033)) * lipFull * evBoost * (0.34 + 0.66 * cornerTaper) + poutZ;
 
-      // Smooth radial sweep with authentic outward vermilion eversion roll + natural maxillary upper-lip forward projection!
-      const radialT = (1.0 - cosV) * 0.5; // 0 inside mouth -> 1 at outer vermilion border
-      const evertRoll = Math.sin(radialT * Math.PI) * Math.max(0, lipEvert) * 0.0046 * Math.pow(absS, 0.68);
-      const upperFwd = sP > 0 ? Math.pow(sP, 0.72) * (feminine ? 0.0042 : 0.0032) : 0;
-      const x = xBase + cP * lipThickX * radialT;
-      const y = yAper + sP * (lipThickY * radialT + evertRoll * 0.35);
-      // Exact facial cylinder curvature so corners wrap back seamlessly into cheeks (ZERO side-profile duck-beak or buried upper lip!)
-      const faceCurveZ = Math.cos(Math.min(1.08, Math.abs(x) / 0.044) * Math.PI * 0.5) * 0.0156 - 0.0018;
-      const zPillow = sinV * lipDepthZ + evertRoll + upperFwd - (1.0 - radialT) * 0.0048 - radialT * radialT * 0.0016;
+      // Smooth radial sweep + anchored root skirt plunging 10.5mm into the face mesh (ZERO floating lips or side-profile air gap!)
+      const radialT = (1.0 - cosV) * 0.5; // 0 inside mouth -> 1 at vermilion outer border
+      const evertRoll = Math.sin(radialT * Math.PI) * Math.max(0, lipEvert) * 0.0034 * Math.pow(absS, 0.68);
+      const x = xBase + cP * lipThickX * radialT * (1.0 - skirtT * 0.14);
+      const y = yAper + sP * (lipThickY * radialT + evertRoll * 0.30) * (1.0 - skirtT * 0.10);
+      // Exact 3D facial surface curvature in BOTH X (cheek wrap) AND Y (maxillary-to-chin slope) so lips seat 100% flush from dead-on 90° side profile!
+      const faceCurveZ = Math.cos(Math.min(1.08, Math.abs(x) / 0.044) * Math.PI * 0.5) * 0.0142 + y * 0.34;
+      const innerTuck = Math.pow(1.0 - radialT, 1.35) * 0.0085;
+      const outerSkirtEmbed = skirtT * skirtT * 0.0108 + radialT * 0.0014;
+      const zPillow = sinV * lipDepthZ + evertRoll - innerTuck - outerSkirtEmbed;
       const z = faceCurveZ + zPillow;
 
       pos.push(x, y, z);
@@ -8309,7 +8315,7 @@ export function drawDetailedCharacter3D(engine, profile, {
   const lipEvert = fem ? (profile.lipEvert ?? hProf.lipEvert ?? 0.20) : Math.max(0, (profile.lipEvert ?? hProf.lipEvert ?? 0.15) * 0.65);
   const mouthWidth = profile.mouthWidth || hProf.mouthWidth || 1.0;
   const mouthY = -0.055 - ((profile.morph?.faceLen || 1.0) - 1.0) * 0.024;
-  const mouthZ = (fem ? 0.0792 : 0.0842) + ((profile.morph?.midfaceProj || 1.0) - 1.0) * 0.028;
+  const mouthZ = (fem ? 0.0762 : 0.0812) + ((profile.morph?.midfaceProj || 1.0) - 1.0) * 0.028;
 
   // Dedicated smooth photoreal satin-gloss / latex / metallic lip shader synced to ALL 12 makeup styles!
   const lipColorEff = !fem
@@ -8387,35 +8393,32 @@ export function drawDetailedCharacter3D(engine, profile, {
   }
 
   const effWidthScale = (0.94 + Math.max(-0.3, Math.min(0.4, (manualWidth + mouthSmile * 0.5) * 0.22))) * Math.max(0.84, Math.min(1.22, mouthWidth));
-  // ALWAYS render dark inner oral backing behind lips (NEVER exposes bare face skin inside the mouth!), plus crisp pearly teeth & 3D tongue!
-  {
-    const openDrop = effectiveOpenAny * 0.0215;
-    const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0055;
-    const cavH = effectiveOpenAny > 0.08 ? (0.009 + openDrop * 1.15) : (0.0045 + effectiveOpenAny * 0.05);
-    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.34, mouthZ + 0.0042, 0, 0, 0, 0.044 * effWidthScale, cavH, 0.015, cavityMat);
-  }
-  if (effectiveOpenAny > 0.07) {
-    const openDrop = effectiveOpenAny * 0.0215;
-    const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0055;
-    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0032, mouthZ + 0.0046, 0, 0, 0, 0.96 * effWidthScale, 0.88, 0.90);
+  // Tightly conformed dark oral cavity, arched teeth & 3D tongue ONLY when mouth actually opens (tucked strictly INSIDE lip corners — ZERO black blob peeking out in side profile!)
+  if (effectiveOpenAny > 0.055) {
+    const effOpenVis = (effectiveOpenAny - 0.045) / 0.955;
+    const openDrop = effOpenVis * 0.0215;
+    const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0045;
+    const cavH = Math.min(0.026, 0.0035 + openDrop * 0.92);
+    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.38, mouthZ + 0.0004, 0, 0, 0, 0.031 * effWidthScale, cavH, 0.009, cavityMat);
+    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0024, mouthZ - 0.0012, 0, 0, 0, 0.88 * effWidthScale, 0.84, 0.88);
     engine.drawMesh(M.teeth, _mJoint, teethMat);
     if (effectiveOpenAny > 0.22) {
-      mulTRS(_mJoint, _mHead, 0, mouthY - openDrop * 0.82, mouthZ + 0.0038, 0.08, 0, 0, 0.90 * effWidthScale, 0.82, 0.86);
+      mulTRS(_mJoint, _mHead, 0, mouthY - openDrop * 0.80, mouthZ - 0.0020, 0.08, 0, 0, 0.82 * effWidthScale, 0.78, 0.84);
       engine.drawMesh(M.teeth, _mJoint, teethMat);
     }
     const tongueLift = Math.sin(time * 14.0) * 0.0018 * (speaking ? 1 : 0.2);
     if (manualTongue > 0.35 && M.tongueLong) {
       const extT = Math.min(1.0, (manualTongue - 0.35) / 0.65);
       const tScaleZ = 0.66 + extT * 0.44;
-      const tScaleX = (1.02 + extT * 0.14) * Math.max(0.86, effWidthScale);
+      const tScaleX = (0.98 + extT * 0.14) * Math.max(0.84, effWidthScale);
       const tPitch = 0.16 + extT * 0.20;
-      const tFwd = 0.004 + extT * 0.006;
-      mulTRS(_mJoint, _mHead, sideBiasX * 0.65, mouthY - openDrop * 0.46 + tongueLift, mouthZ + tFwd, tPitch, 0, 0, tScaleX, 0.98, tScaleZ);
+      const tFwd = 0.001 + extT * 0.006;
+      mulTRS(_mJoint, _mHead, sideBiasX * 0.65, mouthY - openDrop * 0.46 + tongueLift, mouthZ + tFwd, tPitch, 0, 0, tScaleX, 0.96, tScaleZ);
       engine.drawMesh(M.tongueLong, _mJoint, tongueMat);
     } else {
       const tongueFwd = manualTongue * 0.0145;
       const tongueDip = manualTongue * 0.0038;
-      mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.50 + tongueLift - tongueDip, mouthZ + 0.0042 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.94 * effWidthScale, 0.96, 1.0 + manualTongue * 0.35);
+      mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.50 + tongueLift - tongueDip, mouthZ + 0.0006 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.88 * effWidthScale, 0.92, 0.96 + manualTongue * 0.35);
       engine.drawMesh(M.tongue, _mJoint, tongueMat);
     }
   }
