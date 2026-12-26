@@ -78,6 +78,98 @@ function extractNeuralVoiceLangCode(nv = '') {
   return pref || 'en';
 }
 
+// Sweet Filipina-Asian Phonetic Bridge for German: lets real native Filipina neural voice (`fil-PH-BlessicaNeural`)
+// pronounce German sentences clearly with an adorable, warm, authentic Filipina-Asian accent while UI shows real German!
+function phoneticizeGermanForFilipinaVoice(text = '') {
+  let s = String(text || '');
+  if (!s.trim()) return s;
+  const wordMap = [
+    [/\bgraxdre\b/gi, 'Graks-Dri'],
+    [/\bregisseur\b/gi, 'Reh-gi-syor'],
+    [/\bstudio\b/gi, 'Shtudyo'],
+    [/\bszene\b/gi, 'Stsene'],
+    [/\bszenen\b/gi, 'Stsenen'],
+    [/\bzentimeter\b/gi, 'Tsentimeter'],
+    [/\bhigh\s+heels\b/gi, 'Hay Hils'],
+    [/\bclose[- ]?up\b/gi, 'Klos-Ap'],
+    [/\bspotlight\b/gi, 'Spotlayt'],
+    [/\btake\b/gi, 'Teyk'],
+    [/\bglamourös\w*/gi, 'glamuroes'],
+    [/\bich\b/gi, 'ish'],
+    [/\bdich\b/gi, 'dish'],
+    [/\bmich\b/gi, 'mish'],
+    [/\bsich\b/gi, 'sish'],
+    [/\bnicht\b/gi, 'nisht'],
+    [/\beuch\b/gi, 'oysh'],
+    [/\bauch\b/gi, 'awkh'],
+    [/\bnoch\b/gi, 'nokh'],
+    [/\bdoch\b/gi, 'dokh'],
+    [/\bnach\b/gi, 'nakh'],
+    [/\bfür\b/gi, 'fyur'],
+    [/\büber\b/gi, 'yuber'],
+    [/\bsüß\b/gi, 'syus'],
+    [/\bsüße\b/gi, 'syuse'],
+    [/\bsüßer\b/gi, 'syuser'],
+    [/\bsüßes\b/gi, 'syuses'],
+    [/\bschön\b/gi, 'shoen'],
+    [/\bschöne\b/gi, 'shoene'],
+    [/\bwunderschön\b/gi, 'vundershoen'],
+    [/\bmöchte\b/gi, 'moeshte'],
+    [/\bmöchtest\b/gi, 'moeshtest'],
+    [/\bglücklich\b/gi, 'glyuklish'],
+    [/\bwirklich\b/gi, 'virklish'],
+    [/\bnatürlich\b/gi, 'natyurlish'],
+    [/\blächeln\b/gi, 'lesheln'],
+    [/\blächle\b/gi, 'leshle'],
+    [/\bnächste\b/gi, 'nekshte'],
+    [/\bnächsten\b/gi, 'nekshten'],
+    [/\bhübsch\b/gi, 'hyubsh'],
+    [/\bgefühlvolle\b/gi, 'gefyulfole'],
+    [/\bgefühl\b/gi, 'gefyul'],
+    [/\bvon\b/gi, 'fon'],
+    [/\bvor\b/gi, 'for'],
+    [/\bviel\b/gi, 'fil'],
+    [/\bviele\b/gi, 'file'],
+    [/\bvielen\b/gi, 'filen'],
+    [/\bvielleicht\b/gi, 'filaysht'],
+    [/\bvoll\b/gi, 'fol'],
+    [/\bvolle\b/gi, 'fole'],
+    [/\bvoller\b/gi, 'foler'],
+    [/\bvorsichtig\b/gi, 'forsishtish']
+  ];
+  wordMap.forEach(([re, rep]) => {
+    s = s.replace(re, rep);
+  });
+  // General German orthography -> crisp Tagalog/Filipino vowel & consonant phonetics
+  s = s
+    .replace(/\bver([a-zäöüß]+)/gi, 'fer$1')
+    .replace(/tsch/gi, 'ch')
+    .replace(/sch/gi, 'sh')
+    .replace(/tz/gi, 'ts')
+    .replace(/ck/gi, 'k')
+    .replace(/ß/g, 's')
+    .replace(/äu|eu/gi, 'oy')
+    .replace(/ei|ai/gi, 'ay')
+    .replace(/ie/gi, 'i')
+    .replace(/au/gi, 'aw')
+    .replace(/\bsp/gi, 'shp')
+    .replace(/\bst/gi, 'sht')
+    .replace(/([aou])ch/gi, '$1kh')
+    .replace(/ch/gi, 'sh')
+    .replace(/ä/gi, 'e')
+    .replace(/ö/gi, 'oe')
+    .replace(/ü/gi, 'yu')
+    .replace(/qu/gi, 'kv')
+    .replace(/ph/gi, 'f')
+    .replace(/w/gi, 'v')
+    .replace(/j/gi, 'y')
+    .replace(/z/gi, 'ts')
+    // Drop German silent lengthening 'h' after vowels (sehr->ser, mehr->mer, ihr->ir, nah->na, strahl->stral)
+    .replace(/([aeiou])h(?=[lmnr.,!?—-]|\b)/gi, '$1')
+    .replace(/([aeiou])h(?=[bcdfgkpstv])/gi, '$1');
+  return s;
+}
+
 // Verify that the chosen neuralVoice will sound authentic for the ACTUAL spoken text language
 // AND strictly respects the user's selected Spoken Languages!
 // - NEVER sends English text to ANY monolingual non-English voice (ja-JP-NanamiNeural, ko-KR, zh-CN, ru-RU, de-DE, fr-FR, es-MX, etc.)!
@@ -122,7 +214,23 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
         _detectedLang: 'de'
       };
     }
-    // Bespoke GraxDRE / Multilingual German Voice (warm, affectionate, bright delivery!)
+    // Bespoke GraxDRE Sweet Filipina-Asian German Voice: REAL native Filipina voice (`fil-PH-BlessicaNeural`)
+    // with German->Filipina phonetic bridge, bright sweet pitch (+7Hz), gentle melodic pace & silky warm EQ!
+    if (rawId === 'graxdre' || profile.isSweetFilipinaDe) {
+      return {
+        ...profile,
+        neuralVoice: profile.deNeuralVoice || 'fil-PH-BlessicaNeural',
+        isSweetFilipinaDe: true,
+        phoneticFilipinaDe: true,
+        sweetPbRate: profile.sweetPbRate || 1.04,
+        neuralRate: profile.deNeuralRate || '-3%',
+        neuralPitch: profile.deNeuralPitch || '+7Hz',
+        neuralVolume: profile.deNeuralVolume || '+2%',
+        sapiVoice: 'Hedda',
+        _detectedLang: 'de'
+      };
+    }
+    // Bespoke Multilingual German Voice (other multilingual cast)
     if (profile.deNeuralVoice) {
       return {
         ...profile,
@@ -299,6 +407,21 @@ function applyEmotionToProfile(profile, emo, { fast = false } = {}) {
       bassBoost: Math.max(7.5, Number(profile.bassBoost) || 8.0)
     };
   }
+  const isSweetFilipinaDe = Boolean(profile.isSweetFilipinaDe);
+  if (isSweetFilipinaDe) {
+    // Sweet, melodic, adorable Filipina-Asian German cadence (clear & expressive — NEVER rushed!)
+    const fRate = Math.max(-10, Math.min(4, baseRate + Math.round(emoRate * 0.38)));
+    const fPitch = Math.max(3, Math.min(13, basePitch + Math.round(emoPitch * 0.42)));
+    const fVol = Math.max(-4, Math.min(10, Math.round(emoVol * 0.45) + 2));
+    return {
+      ...profile,
+      neuralRate: `${fRate >= 0 ? '+' : ''}${fRate}%`,
+      neuralPitch: `${fPitch >= 0 ? '+' : ''}${fPitch}Hz`,
+      neuralVolume: `${fVol >= 0 ? '+' : ''}${fVol}%`,
+      sapiRate: 0,
+      bassBoost: 1.8
+    };
+  }
   const isSultryWhisper = Boolean(profile.isSultryWhisper);
   if (isSultryWhisper) {
     // Mysteriously Asian, softly submissive & sultry velvet whisper delivery (NO +16% fast baseLift!)
@@ -351,16 +474,19 @@ const VOICE_PROFILES = {
     gender: 'male'
   },
   graxdre: {
-    dialectLabel: 'Iloilo Filipina (DE / TL / Ilonggo / EN)',
+    dialectLabel: 'Iloilo Filipina (Sweet DE / TL / Ilonggo / EN)',
     neuralVoice: 'en-PH-RosaNeural',
-    deNeuralVoice: 'en-US-EmmaMultilingualNeural', // Warm, bright, affectionate Filipina-German multilingual voice!
-    deNeuralRate: '-4%',
-    deNeuralPitch: '+3Hz',
+    deNeuralVoice: 'fil-PH-BlessicaNeural', // Authentic sweet Filipina neural voice speaking phoneticized German!
+    isSweetFilipinaDe: true,
+    sweetPbRate: 1.04,
+    deNeuralRate: '-3%',
+    deNeuralPitch: '+7Hz',
+    deNeuralVolume: '+2%',
     tlNeuralVoice: 'fil-PH-BlessicaNeural', // Native Tagalog & Iloilo Ilonggo/Hiligaynon pronunciation!
     tlNeuralRate: '-2%',
-    tlNeuralPitch: '+2Hz',
+    tlNeuralPitch: '+4Hz',
     neuralRate: '+0%',
-    neuralPitch: '+2Hz',
+    neuralPitch: '+3Hz',
     sapiVoice: 'Zira',
     sapiRate: 0,
     gender: 'female'
@@ -1072,9 +1198,26 @@ function resolveVoicePriority(priority, fallback = VOICE_PRIORITY.MEDIUM) {
 function buildVoiceEqNodes(ctx, sfxCue = '', seg = null) {
   const isZombie = Boolean(seg?.profile?.isZombieVoice);
   const isSultryWhisper = Boolean(seg?.profile?.isSultryWhisper);
-  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || (!sfxCue && !isZombie && !isSultryWhisper)) return [];
+  const isSweetFilipinaDe = Boolean(seg?.profile?.isSweetFilipinaDe);
+  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || (!sfxCue && !isZombie && !isSultryWhisper && !isSweetFilipinaDe)) return [];
   const nodes = [];
   try {
+    if (isSweetFilipinaDe) {
+      // Sweet Bright Filipina Silk EQ: warm affectionate body, smooth feminine sparkle & crystal clarity!
+      const warm = ctx.createBiquadFilter();
+      warm.type = 'lowshelf';
+      warm.frequency.value = 280;
+      warm.gain.value = 1.8;
+      const sweetSparkle = ctx.createBiquadFilter();
+      sweetSparkle.type = 'highshelf';
+      sweetSparkle.frequency.value = 4600;
+      sweetSparkle.gain.value = 3.2;
+      const cleanLp = ctx.createBiquadFilter();
+      cleanLp.type = 'lowpass';
+      cleanLp.frequency.value = 10800;
+      nodes.push(warm, sweetSparkle, cleanLp);
+      return nodes;
+    }
     if (isSultryWhisper) {
       // Intimate Velvet Asian Whisper EQ: warm low-mid closeness, softened harsh mids, silky breathy air shimmer!
       const warm = ctx.createBiquadFilter();
@@ -1576,6 +1719,12 @@ class CharacterVoiceEngine {
       const qBump = this.speechQueue.length >= 2 ? 0.06 : 0;
       return Math.max(0.52, Math.min(0.76, zBase + qBump));
     }
+    if (seg?.profile?.isSweetFilipinaDe) {
+      // Sweet melodic Filipina-Asian German cadence (1.04x — warm, clear, cute!)
+      const fBase = Number(seg.profile.sweetPbRate) || 1.04;
+      const qBump = this.speechQueue.length >= 2 ? 0.07 : 0;
+      return Math.max(0.98, Math.min(1.14, fBase + qBump));
+    }
     if (seg?.profile?.isSultryWhisper) {
       // Slow, lingering, breathy mysterious whisper pace (0.93x base — never rushed!)
       const sBase = Number(seg.profile.sultryPbRate) || 0.93;
@@ -1865,7 +2014,7 @@ class CharacterVoiceEngine {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          text: seg.text,
+          text: p.phoneticFilipinaDe ? phoneticizeGermanForFilipinaVoice(seg.text) : seg.text,
           neuralVoice: p.neuralVoice,
           neuralRate: p.neuralRate,
           neuralPitch: p.neuralPitch,
@@ -1952,7 +2101,7 @@ class CharacterVoiceEngine {
           let eqNodes = [];
           let panner = null;
           let gainNode = null;
-          if (ctx && (targetPan !== 0 || cueType || seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
+          if (ctx && (targetPan !== 0 || cueType || seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper || seg?.profile?.isSweetFilipinaDe) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
             try {
               mediaSource = ctx.createMediaElementSource(audioEl);
               eqNodes = buildVoiceEqNodes(ctx, cueType, seg);
@@ -2061,8 +2210,8 @@ class CharacterVoiceEngine {
 
           const source = ctx.createBufferSource();
           source.buffer = decoded;
-          source.playbackRate.value = (seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper)
-            ? Math.max(0.55, Math.min(1.10, targetRate))
+          source.playbackRate.value = (seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper || seg?.profile?.isSweetFilipinaDe)
+            ? Math.max(0.55, Math.min(1.16, targetRate))
             : Math.max(1.12, Math.min(1.32, targetRate));
           const eqNodes = buildVoiceEqNodes(ctx, cueType, seg);
           const gain = ctx.createGain();

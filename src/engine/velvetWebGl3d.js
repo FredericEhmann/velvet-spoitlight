@@ -592,8 +592,9 @@ const FRAG_SRC = `
     }
 
     // Automatic Winter / Christmas sparkling fractal snow dusting on upward-facing 3D environment surfaces (NEVER on character skin/hair/clothes/lips/lashes!)
+    bool isCharSurface = (isCharSkin || isCharHair || isCharCloth || isCharLipGloss || isCharMatteBlack);
     float snowFactor = 0.0;
-    if (uSeasonSnow > 0.01 && uAlphaMask < 0.5 && !isCharSkin && !isCharHair && !isCharCloth && !isCharLipGloss && !isCharMatteBlack) {
+    if (uSeasonSnow > 0.01 && uAlphaMask < 0.5 && !isCharSurface) {
       float sparkle = pow(fHash(floor(vWorldPos.xz * 7.0 + vWorldPos.y * 4.0)), 14.0);
       float snowMask = uSeasonSnow * smoothstep(0.56, 0.90, N.y) * (1.0 - clamp(uEmissive * 2.0, 0.0, 1.0));
       snowMask *= (0.76 + 0.42 * fracVal);
@@ -602,9 +603,10 @@ const FRAG_SRC = `
     }
 
     // 5 + 6. AUTOMATIC MULTI-CASTER DIRECTIONAL SOFT SHADOWS (PCF PENUMBRA) & PROXIMITY AO!
+    // NEVER classify curved upward-facing character chests/shoulders/knees as a reflective studio floor!
     float softShadow = 1.0;
     float casterAO = 1.0;
-    bool isFloor = (N.y > 0.68 && vWorldPos.y < 1.85 && uAlphaMask < 0.5 && uEmissive < 0.35);
+    bool isFloor = (!isCharSurface && N.y > 0.68 && vWorldPos.y < 1.85 && uAlphaMask < 0.5 && uEmissive < 0.35);
     if (isFloor && uFxLevel > 0.35 && uCasterCount > 0) {
       vec3 sunInv = L / max(0.35, L.y);
       for (int i = 0; i < 12; i++) {

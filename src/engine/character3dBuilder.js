@@ -714,10 +714,15 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     noseBridge = 1.0,
     noseTipRound = 1.0,
     noseTipUp = 1.0,
+    noseAquiline = 0.0,
     lipFull = 1.0,
     jawSoft = 1.0,
     eyeTilt = 0.0,
     faceWidth = 1.0,
+    faceLen = 1.0,
+    foreheadH = 1.0,
+    midfaceProj = 1.0,
+    browRidge = 1.0,
     epicanthicFold = 0.0
   } = morph;
 
@@ -728,40 +733,40 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
 
-    // Sleek delicate oval/heart supermodel head (female) vs chiseled square-jawed masculine head (male)!
+    // Sub-regional authentic skull proportions: faceWidth, faceLen (longer East African/Nordic/Persian vs rounder Filipina/Southern African) & foreheadH!
     let rx = (feminine ? 0.085 : 0.098) * faceWidth * cosP;
     let rz = (feminine ? 0.100 : 0.111) * cosP;
-    let y = (feminine ? 0.114 : 0.120) * sinP;
+    let y = (feminine ? 0.114 : 0.120) * faceLen * sinP;
+    if (v > 0.58 && foreheadH !== 1.0) {
+      const fT = (v - 0.58) / 0.42;
+      y += (foreheadH - 1.0) * 0.015 * fT * fT;
+    }
 
-    // Graceful tapered V-line jawline (female) vs strong squared masculine gonial jawline!
+    // Graceful tapered V-line jawline (Japanese/Korean/Celtic) vs stronger sculpted jaw (Mongolian/Slavic/Polynesian/Southern African/men)!
     const jawTaper = gauss(v, 0.195, 0.140);
-    rx *= 1.0 - jawTaper * (feminine ? 0.235 * jawSoft : 0.055);
+    rx *= 1.0 - jawTaper * (feminine ? 0.235 * jawSoft : 0.055 * (0.65 + 0.35 * jawSoft));
     const lowerCheekSlim = gauss(v, 0.290, 0.092) * gauss(Math.abs(sinT), 0.72, 0.24);
-    rx -= lowerCheekSlim * (feminine ? 0.0056 : 0.0028);
+    rx -= lowerCheekSlim * (feminine ? 0.0056 * jawSoft : 0.0028);
     const jawCorner = gauss(Math.abs(sinT), 0.74, 0.17) * gauss(v, 0.262, 0.064);
-    rx += jawCorner * (feminine ? 0.0024 / jawSoft : 0.0155);
+    rx += jawCorner * (feminine ? (0.0032 / Math.max(0.75, jawSoft)) : (0.0155 / Math.max(0.78, jawSoft)));
 
     // REALISTIC ANATOMICAL SIDE-PROFILE CHIN & CRISP SUBMENTAL JAWLINE (ZERO hanging double-chin / recessed egg throat!)
-    // 1. Lift the lower sphere pole (v < 0.20) into a clean, taut horizontal submental underside sweeping smoothly into the neck!
     if (v < 0.20) {
       const subT = (0.20 - v) / 0.20;
       const subLift = Math.pow(subT, 1.35) * (feminine ? 0.032 : 0.028);
       y += subLift;
-      // Gently tuck the far back/underneath base so the throat sits cleanly behind the chin!
       if (cosT < 0.25) {
         rz *= 1.0 - subT * 0.18;
       }
     }
-    // 2. Sculpt a graceful concave labiomental fold right below lower lip + naturally rounded chin tip (delicately tucked on women!)
     const frontFace = Math.max(0, cosT);
     const labioCrease = gauss(v, 0.260, 0.024) * Math.pow(frontFace, 3.8);
     const chinTip = gauss(v, 0.194, 0.056) * Math.pow(frontFace, feminine ? 2.4 : 1.85);
     const chinUnderTuck = gauss(v, 0.118, 0.046) * Math.pow(frontFace, 1.8);
-    // Mandibular jaw sweep connecting chin cleanly back toward jaw angle below ears!
     const mandSweep = gauss(v, 0.218, 0.044) * gauss(Math.abs(sinT), 0.44, 0.34) * Math.pow(Math.max(0, cosT + 0.18), 1.3);
     y -= chinTip * (feminine ? 0.0044 : 0.0074) + mandSweep * (feminine ? 0.0024 : 0.0046);
     rz += chinTip * (feminine ? 0.0128 : 0.0260) + mandSweep * (feminine ? 0.0052 : 0.0115) - labioCrease * (feminine ? 0.0036 : 0.0048) - chinUnderTuck * 0.0022;
-    rx += mandSweep * (feminine ? 0.0018 : 0.0064);
+    rx += mandSweep * (feminine ? (0.0020 / Math.max(0.78, jawSoft)) : 0.0064);
 
     // Fuller back cranium (occiput)
     if (cosT < 0) {
@@ -769,52 +774,60 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     }
 
     if (cosT > 0) {
-      // High-fashion sculpted zygomatic cheekbones (prominent & high for Mongolian/African/Slavic/Filipina, sleek contour underneath!)
+      // Natural midface / maxillary profile: flatter harmonious midface (Han Chinese/Korean/Mongolian) vs orthognathic (East African/Euro) vs fuller midface (West/Central African)!
+      if (Math.abs(midfaceProj - 1.0) > 0.01) {
+        const mfMask = gauss(v, 0.368, 0.095) * gauss(Math.abs(sinT), 0.0, 0.44) * Math.pow(cosT, 2.0);
+        rz += (midfaceProj - 1.0) * 0.0115 * mfMask;
+      }
+
+      // High-fashion sculpted zygomatic cheekbones (very high & broad for Mongolian/Southern African/West African/Indigenous/Slavic/Korean!)
       const cheekSide = gauss(Math.abs(sinT), 0.56, 0.20) * gauss(v, 0.474, 0.068);
       const malarFront = gauss(Math.abs(sinT), 0.40, 0.18) * gauss(v, 0.464, 0.056) * Math.pow(cosT, 1.5);
-      rx += cheekSide * (feminine ? 0.0096 : 0.0086) * cheekBoost;
-      rz += (cheekSide * (feminine ? 0.0076 : 0.0064) + malarFront * 0.0044 * Math.max(0, cheekBoost - 0.92)) * cheekBoost;
+      rx += cheekSide * (feminine ? 0.0098 : 0.0088) * cheekBoost;
+      rz += (cheekSide * (feminine ? 0.0078 : 0.0066) + malarFront * 0.0048 * Math.max(0, cheekBoost - 0.90)) * cheekBoost;
 
       const cheekHollow = gauss(Math.abs(sinT), 0.60, 0.16) * gauss(v, 0.340, 0.062);
-      rx -= cheekHollow * (feminine ? 0.0050 : 0.0054);
-      rz -= cheekHollow * (feminine ? 0.0025 : 0.0024);
+      rx -= cheekHollow * (feminine ? (0.0050 / Math.max(0.85, cheekBoost * 0.85)) : 0.0054);
+      rz -= cheekHollow * (feminine ? 0.0024 : 0.0024);
 
-      // Gentle brow bone (female) vs strong heavy masculine supraorbital brow ridge (softer brow-to-lid plane on epicanthic heritages!)
+      // Supraorbital brow bone (delicate on East Asian/Mongolian women vs stronger brow ridge on Central African/Aboriginal/Polynesian/MENA/South Euro men!)
       const brow = gauss(v, 0.588, 0.038) * Math.pow(cosT, 1.65);
-      rz += brow * (feminine ? (0.0048 * (1.0 - epicanthicFold * 0.35)) : (0.0142 * (1.0 - epicanthicFold * 0.22)));
+      rz += brow * browRidge * (feminine ? (0.0048 * (1.0 - epicanthicFold * 0.35)) : (0.0145 * (1.0 - epicanthicFold * 0.22)));
 
       const tiltedV = v - Math.abs(sinT) * eyeTilt * 0.044;
       const eyeSocket = gauss(Math.abs(sinT), 0.39, 0.156) * gauss(tiltedV, 0.508, 0.056) * Math.pow(cosT, 1.95);
       const upperLidFold = gauss(Math.abs(sinT), 0.39, 0.152) * gauss(tiltedV, 0.562, 0.022) * Math.pow(cosT, 2.05);
-      // Gentler orbital depth + plush upper lid plane for authentic Mongolian & East Asian epicanthic contours!
-      rz -= eyeSocket * (feminine ? (0.0215 * (1.0 - epicanthicFold * 0.24)) : (0.0245 * (1.0 - epicanthicFold * 0.20)));
-      rz += upperLidFold * (0.0026 + epicanthicFold * 0.0048);
+      // Gentler orbital depth + plush upper lid plane for authentic Mongolian/East Asian/Khoisan epicanthic contours vs deeper-set Levantine/Euro sockets!
+      const deepSocketBoost = (noseAquiline > 0.25 && epicanthicFold < 0.05) ? 1.12 : 1.0;
+      rz -= eyeSocket * deepSocketBoost * (feminine ? (0.0215 * (1.0 - epicanthicFold * 0.26)) : (0.0245 * (1.0 - epicanthicFold * 0.22)));
+      rz += upperLidFold * (0.0026 + epicanthicFold * 0.0052);
 
-      // AUTHENTIC HERITAGE-SCULPTED 3D NOSE (distinct bridge height, nostril wing width & rounded tip per ethnicity!)
-      const nw = Math.max(0.76, noseWidth * (feminine ? 1.0 : 1.12));
-      const ntr = Math.max(0.78, noseTipRound);
-      const bridgeProfile = gauss(Math.abs(sinT), 0.0, 0.072 * (0.72 + 0.28 * nw)) * Math.pow(cosT, 2.8);
-      const tipProfile = gauss(Math.abs(sinT), 0.0, 0.088 * ntr) * Math.pow(cosT, 3.2);
+      // AUTHENTIC SUB-REGIONAL 3D NOSE (bridge height, aquiline dorsal curve, alar width & rounded/narrow tip!)
+      const nw = Math.max(0.74, noseWidth * (feminine ? 1.0 : 1.12));
+      const ntr = Math.max(0.76, noseTipRound);
+      const bridgeProfile = gauss(Math.abs(sinT), 0.0, 0.070 * (0.72 + 0.28 * nw)) * Math.pow(cosT, 2.8);
+      const tipProfile = gauss(Math.abs(sinT), 0.0, 0.086 * ntr) * Math.pow(cosT, 3.2);
       const noseBridgeAmt = gauss(v, 0.494, 0.058) * bridgeProfile * noseBridge;
+      const aquilinePeak = noseAquiline > 0.01 ? gauss(v, 0.498, 0.028) * bridgeProfile * noseAquiline : 0;
       const noseTip = gauss(v, 0.428, 0.025 * (0.85 + 0.15 * ntr)) * tipProfile;
       const noseUnder = gauss(v, 0.400, 0.012) * gauss(Math.abs(sinT), 0.0, 0.072 * nw) * Math.pow(cosT, 4.0);
-      const noseWings = gauss(Math.abs(sinT), 0.122 * nw, 0.052 * nw) * gauss(v, 0.420, 0.022) * Math.pow(cosT, 5.2);
+      const noseWings = gauss(Math.abs(sinT), 0.122 * nw, 0.052 * nw) * gauss(v, 0.420, 0.022) * Math.pow(cosT, 5.0);
       const alarGroove = gauss(Math.abs(sinT), 0.172 * nw, 0.028 * nw) * gauss(v, 0.422, 0.022) * Math.pow(cosT, 5.5);
-      rz += noseBridgeAmt * (feminine ? 0.0124 : 0.0156) + noseTip * (feminine ? (0.0148 * (0.86 + 0.14 * noseBridge)) : 0.0168) + noseWings * 0.0074 * nw - alarGroove * 0.0022 - noseUnder * 0.0030;
-      rx += noseWings * 0.0042 * Math.max(0, nw - 0.90);
+      rz += noseBridgeAmt * (feminine ? 0.0128 : 0.0160) + aquilinePeak * 0.0068 + noseTip * (feminine ? (0.0148 * (0.84 + 0.16 * noseBridge)) : 0.0168) + noseWings * 0.0078 * nw - alarGroove * 0.0022 - noseUnder * 0.0030;
+      rx += noseWings * 0.0046 * Math.max(0, nw - 0.88);
       if (feminine) y += noseTip * 0.0022 * noseTipUp;
 
-      // Delicate smooth philtrum & wide natural oral contour seamlessly seating fuller/slender sculpted 3D lips!
+      // Delicate smooth philtrum & wide natural oral contour seamlessly seating full everted vs slender sculpted 3D lips!
       const philtrumDip = gauss(v, 0.378, 0.016) * gauss(Math.abs(sinT), 0.0, 0.036) * Math.pow(cosT, 5.0);
       const philtrumCols = gauss(Math.abs(sinT), 0.058, 0.024) * gauss(v, 0.378, 0.018) * Math.pow(cosT, 6.0);
       rz -= philtrumDip * 0.0020;
       rz += philtrumCols * 0.0012;
 
-      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.25 * (0.90 + 0.10 * lipFull)) * Math.pow(cosT, 4.0);
+      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.25 * (0.88 + 0.12 * lipFull)) * Math.pow(cosT, 3.8);
       const oralPocket = gauss(v, 0.334, 0.020) * mouthMask;
       const upperRidge = gauss(v, 0.358, 0.017) * mouthMask * lipFull;
       const lowerRidge = gauss(v, 0.308, 0.019) * mouthMask * lipFull;
-      rz += upperRidge * 0.0076 + lowerRidge * 0.0072 - oralPocket * 0.0076;
+      rz += upperRidge * 0.0080 + lowerRidge * 0.0076 - oralPocket * 0.0076;
     }
 
     return { x: sinT * rx, y, z: cosT * rz };
@@ -1976,104 +1989,282 @@ export const STUDIO_PERSONALITIES = {
   }
 };
 
+// =========================================================================
+// 27 AUTHENTIC SUB-REGIONAL ETHNIC & RACIAL 3D HERITAGE ARCHETYPES
+// Sub-Saharan Africa (West, East, Southern, Central), MENA (North African, Levantine, Gulf, Persian),
+// Europe (Nordic, Southern Euro, Slavic, Celtic, Western), East Asia (Han, S.Chinese/Viet, Japanese, Korean, Mongolian),
+// South Asia (North Indian, South Indian, Bengali), Southeast Asia (Thai/Mainland, Filipino/Malay),
+// Americas & Oceania (Indigenous American, Polynesian, Aboriginal Australian, Latina)!
+// =========================================================================
 export const HERITAGE_PROFILES = {
+  // Sub-Saharan Africa (4 distinct regional architectures!)
+  west_african: {
+    id: 'west_african',
+    label: 'West African (Nigeria/Ghana/Senegal)',
+    eyeStyle: 'standard',
+    browScaleY: 1.14,
+    morph: { cheekBoost: 1.44, noseWidth: 1.50, noseBridge: 0.48, noseTipRound: 1.46, noseTipUp: 0.70, noseAquiline: 0.0, lipFull: 1.54, jawSoft: 0.90, eyeTilt: 0.02, faceWidth: 1.05, faceLen: 1.00, foreheadH: 1.02, midfaceProj: 1.24, browRidge: 1.12, epicanthicFold: 0.0 },
+    curveScale: 1.15,
+    eyeTiltRad: 0.02
+  },
+  east_african: {
+    id: 'east_african',
+    label: 'East African (Ethiopia/Kenya/Somalia)',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.08,
+    morph: { cheekBoost: 1.36, noseWidth: 1.06, noseBridge: 1.02, noseTipRound: 1.04, noseTipUp: 0.86, noseAquiline: 0.14, lipFull: 1.32, jawSoft: 1.02, eyeTilt: 0.08, faceWidth: 0.96, faceLen: 1.06, foreheadH: 1.12, midfaceProj: 0.96, browRidge: 0.98, epicanthicFold: 0.0 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.06
+  },
+  southern_african: {
+    id: 'southern_african',
+    label: 'Southern African (Zulu/Xhosa/Tswana)',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.06,
+    morph: { cheekBoost: 1.50, noseWidth: 1.38, noseBridge: 0.56, noseTipRound: 1.34, noseTipUp: 0.74, noseAquiline: 0.0, lipFull: 1.42, jawSoft: 0.88, eyeTilt: 0.10, faceWidth: 1.05, faceLen: 0.96, foreheadH: 1.00, midfaceProj: 1.12, browRidge: 1.08, epicanthicFold: 0.22 },
+    curveScale: 1.14,
+    eyeTiltRad: 0.07
+  },
+  central_african: {
+    id: 'central_african',
+    label: 'Central African (Congo/Cameroon/Angola)',
+    eyeStyle: 'standard',
+    browScaleY: 1.14,
+    morph: { cheekBoost: 1.38, noseWidth: 1.48, noseBridge: 0.50, noseTipRound: 1.44, noseTipUp: 0.70, noseAquiline: 0.0, lipFull: 1.50, jawSoft: 0.88, eyeTilt: 0.02, faceWidth: 1.07, faceLen: 0.99, foreheadH: 1.00, midfaceProj: 1.22, browRidge: 1.28, epicanthicFold: 0.0 },
+    curveScale: 1.14,
+    eyeTiltRad: 0.02
+  },
+
+  // North Africa & Middle East (4 distinct profiles!)
+  north_african: {
+    id: 'north_african',
+    label: 'North African (Maghreb/Egypt)',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.12,
+    morph: { cheekBoost: 1.18, noseWidth: 1.00, noseBridge: 1.18, noseTipRound: 0.98, noseTipUp: 0.86, noseAquiline: 0.18, lipFull: 1.22, jawSoft: 0.98, eyeTilt: 0.07, faceWidth: 1.00, faceLen: 1.02, foreheadH: 1.02, midfaceProj: 1.00, browRidge: 1.22, epicanthicFold: 0.0 },
+    curveScale: 1.08,
+    eyeTiltRad: 0.06
+  },
+  levantine_arab: {
+    id: 'levantine_arab',
+    label: 'Levantine Arab (Lebanon/Syria/Jordan)',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.16,
+    morph: { cheekBoost: 1.14, noseWidth: 0.90, noseBridge: 1.30, noseTipRound: 0.92, noseTipUp: 0.82, noseAquiline: 0.35, lipFull: 1.16, jawSoft: 0.94, eyeTilt: 0.07, faceWidth: 0.98, faceLen: 1.04, foreheadH: 1.02, midfaceProj: 0.98, browRidge: 1.16, epicanthicFold: 0.0 },
+    curveScale: 1.07,
+    eyeTiltRad: 0.06
+  },
+  gulf_arab: {
+    id: 'gulf_arab',
+    label: 'Gulf Arab / Bedouin',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.18,
+    morph: { cheekBoost: 1.16, noseWidth: 0.96, noseBridge: 1.34, noseTipRound: 0.94, noseTipUp: 0.76, noseAquiline: 0.45, lipFull: 1.18, jawSoft: 0.88, eyeTilt: 0.06, faceWidth: 0.98, faceLen: 1.06, foreheadH: 1.04, midfaceProj: 1.00, browRidge: 1.24, epicanthicFold: 0.0 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.05
+  },
+  persian: {
+    id: 'persian',
+    label: 'Iranian / Persian',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.16,
+    morph: { cheekBoost: 1.24, noseWidth: 0.88, noseBridge: 1.32, noseTipRound: 0.90, noseTipUp: 0.84, noseAquiline: 0.24, lipFull: 1.14, jawSoft: 0.98, eyeTilt: 0.08, faceWidth: 0.97, faceLen: 1.05, foreheadH: 1.04, midfaceProj: 0.96, browRidge: 1.12, epicanthicFold: 0.0 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.06
+  },
+
+  // Europe (5 distinct profiles!)
+  nordic: {
+    id: 'nordic',
+    label: 'Northern European / Nordic',
+    eyeStyle: 'standard',
+    browScaleY: 0.82,
+    morph: { cheekBoost: 1.12, noseWidth: 0.80, noseBridge: 1.22, noseTipRound: 0.86, noseTipUp: 1.04, noseAquiline: 0.0, lipFull: 0.90, jawSoft: 0.94, eyeTilt: 0.01, faceWidth: 0.97, faceLen: 1.05, foreheadH: 1.10, midfaceProj: 0.96, browRidge: 1.04, epicanthicFold: 0.0 },
+    curveScale: 1.02,
+    eyeTiltRad: 0.0
+  },
+  southern_european: {
+    id: 'southern_european',
+    label: 'Southern European (Italy/Spain/Greece)',
+    eyeStyle: 'standard',
+    browScaleY: 1.04,
+    morph: { cheekBoost: 1.14, noseWidth: 0.95, noseBridge: 1.18, noseTipRound: 0.96, noseTipUp: 0.92, noseAquiline: 0.22, lipFull: 1.16, jawSoft: 0.98, eyeTilt: 0.04, faceWidth: 1.00, faceLen: 1.02, foreheadH: 1.00, midfaceProj: 1.00, browRidge: 1.18, epicanthicFold: 0.0 },
+    curveScale: 1.08,
+    eyeTiltRad: 0.03
+  },
+  slavic: {
+    id: 'slavic',
+    label: 'Eastern European / Slavic',
+    eyeStyle: 'standard',
+    browScaleY: 0.90,
+    morph: { cheekBoost: 1.34, noseWidth: 0.92, noseBridge: 1.06, noseTipRound: 0.92, noseTipUp: 1.18, noseAquiline: 0.0, lipFull: 1.08, jawSoft: 0.92, eyeTilt: 0.07, faceWidth: 1.04, faceLen: 0.99, foreheadH: 1.00, midfaceProj: 0.96, browRidge: 1.06, epicanthicFold: 0.0 },
+    curveScale: 1.05,
+    eyeTiltRad: 0.05
+  },
+  celtic: {
+    id: 'celtic',
+    label: 'British / Irish / Celtic',
+    eyeStyle: 'standard',
+    browScaleY: 0.84,
+    morph: { cheekBoost: 1.10, noseWidth: 0.82, noseBridge: 1.16, noseTipRound: 0.90, noseTipUp: 1.08, noseAquiline: 0.0, lipFull: 0.92, jawSoft: 1.14, eyeTilt: 0.02, faceWidth: 1.00, faceLen: 1.00, foreheadH: 1.04, midfaceProj: 0.96, browRidge: 0.96, epicanthicFold: 0.0 },
+    curveScale: 1.04,
+    eyeTiltRad: 0.01
+  },
+  western: {
+    id: 'western',
+    label: 'Central European / Western',
+    eyeStyle: 'standard',
+    browScaleY: 0.88,
+    morph: { cheekBoost: 1.08, noseWidth: 0.88, noseBridge: 1.10, noseTipRound: 0.92, noseTipUp: 1.04, noseAquiline: 0.0, lipFull: 1.02, jawSoft: 1.02, eyeTilt: 0.02, faceWidth: 0.99, faceLen: 1.01, foreheadH: 1.02, midfaceProj: 0.98, browRidge: 1.02, epicanthicFold: 0.0 },
+    curveScale: 1.04,
+    eyeTiltRad: 0.01
+  },
+
+  // East Asia (5 distinct profiles!)
+  han_chinese: {
+    id: 'han_chinese',
+    label: 'Han Chinese',
+    eyeStyle: 'epicanthic',
+    browScaleY: 0.86,
+    morph: { cheekBoost: 1.24, noseWidth: 0.88, noseBridge: 0.62, noseTipRound: 0.94, noseTipUp: 0.88, noseAquiline: 0.0, lipFull: 0.98, jawSoft: 1.14, eyeTilt: 0.18, faceWidth: 1.00, faceLen: 1.00, foreheadH: 1.00, midfaceProj: 0.86, browRidge: 0.84, epicanthicFold: 0.80 },
+    curveScale: 0.98,
+    eyeTiltRad: 0.14
+  },
+  southern_chinese_viet: {
+    id: 'southern_chinese_viet',
+    label: 'Southern Chinese / Vietnamese',
+    eyeStyle: 'almond_lush',
+    browScaleY: 0.92,
+    morph: { cheekBoost: 1.28, noseWidth: 0.98, noseBridge: 0.70, noseTipRound: 1.06, noseTipUp: 0.88, noseAquiline: 0.0, lipFull: 1.08, jawSoft: 1.12, eyeTilt: 0.15, faceWidth: 1.01, faceLen: 0.99, foreheadH: 1.00, midfaceProj: 0.92, browRidge: 0.88, epicanthicFold: 0.52 },
+    curveScale: 1.00,
+    eyeTiltRad: 0.11
+  },
+  japanese: {
+    id: 'japanese',
+    label: 'Japanese',
+    eyeStyle: 'epicanthic',
+    browScaleY: 0.84,
+    morph: { cheekBoost: 1.18, noseWidth: 0.82, noseBridge: 0.66, noseTipRound: 0.88, noseTipUp: 0.96, noseAquiline: 0.0, lipFull: 0.94, jawSoft: 1.28, eyeTilt: 0.16, faceWidth: 0.95, faceLen: 0.99, foreheadH: 1.02, midfaceProj: 0.90, browRidge: 0.84, epicanthicFold: 0.74 },
+    curveScale: 0.97,
+    eyeTiltRad: 0.13
+  },
+  korean: {
+    id: 'korean',
+    label: 'Korean',
+    eyeStyle: 'epicanthic',
+    browScaleY: 0.86,
+    morph: { cheekBoost: 1.32, noseWidth: 0.84, noseBridge: 0.74, noseTipRound: 0.90, noseTipUp: 0.94, noseAquiline: 0.0, lipFull: 0.98, jawSoft: 1.18, eyeTilt: 0.19, faceWidth: 0.99, faceLen: 1.01, foreheadH: 1.02, midfaceProj: 0.88, browRidge: 0.84, epicanthicFold: 0.78 },
+    curveScale: 0.99,
+    eyeTiltRad: 0.14
+  },
   mongolian: {
     id: 'mongolian',
     label: 'Mongolian / Central Asian',
     eyeStyle: 'epicanthic',
-    morph: { cheekBoost: 1.48, noseWidth: 1.04, noseBridge: 0.62, noseTipRound: 1.12, noseTipUp: 0.78, lipFull: 1.04, jawSoft: 0.96, eyeTilt: 0.24, faceWidth: 1.07, epicanthicFold: 0.88 },
-    curveScale: 1.02,
-    eyeTiltRad: 0.16
+    browScaleY: 0.94,
+    morph: { cheekBoost: 1.54, noseWidth: 1.04, noseBridge: 0.60, noseTipRound: 1.12, noseTipUp: 0.78, noseAquiline: 0.0, lipFull: 1.04, jawSoft: 0.86, eyeTilt: 0.26, faceWidth: 1.09, faceLen: 0.98, foreheadH: 0.98, midfaceProj: 0.88, browRidge: 0.96, epicanthicFold: 0.94 },
+    curveScale: 1.03,
+    eyeTiltRad: 0.17
   },
-  filipina: {
-    id: 'filipina',
-    label: 'Filipina / Ilonggo',
+
+  // South Asia (3 distinct profiles!)
+  north_indian: {
+    id: 'north_indian',
+    label: 'North Indian / Punjabi / Pakistani',
     eyeStyle: 'almond_lush',
-    morph: { cheekBoost: 1.30, noseWidth: 1.22, noseBridge: 0.66, noseTipRound: 1.28, noseTipUp: 0.82, lipFull: 1.24, jawSoft: 1.12, eyeTilt: 0.12, faceWidth: 1.03, epicanthicFold: 0.24 },
-    curveScale: 1.06,
-    eyeTiltRad: 0.08
-  },
-  east_asian: {
-    id: 'east_asian',
-    label: 'East Asian',
-    eyeStyle: 'epicanthic',
-    morph: { cheekBoost: 1.24, noseWidth: 0.86, noseBridge: 0.72, noseTipRound: 0.96, noseTipUp: 0.92, lipFull: 0.98, jawSoft: 1.22, eyeTilt: 0.20, faceWidth: 0.98, epicanthicFold: 0.76 },
-    curveScale: 0.98,
-    eyeTiltRad: 0.14
-  },
-  southeast_asian: {
-    id: 'southeast_asian',
-    label: 'Southeast Asian',
-    eyeStyle: 'almond_lush',
-    morph: { cheekBoost: 1.22, noseWidth: 1.14, noseBridge: 0.72, noseTipRound: 1.18, noseTipUp: 0.86, lipFull: 1.18, jawSoft: 1.08, eyeTilt: 0.14, faceWidth: 1.01, epicanthicFold: 0.34 },
-    curveScale: 1.05,
-    eyeTiltRad: 0.09
-  },
-  african: {
-    id: 'african',
-    label: 'African / Black',
-    eyeStyle: 'standard',
-    morph: { cheekBoost: 1.38, noseWidth: 1.44, noseBridge: 0.56, noseTipRound: 1.42, noseTipUp: 0.72, lipFull: 1.48, jawSoft: 0.94, eyeTilt: 0.03, faceWidth: 1.04, epicanthicFold: 0.0 },
-    curveScale: 1.14,
-    eyeTiltRad: 0.02
-  },
-  south_asian: {
-    id: 'south_asian',
-    label: 'South Asian',
-    eyeStyle: 'almond_lush',
-    morph: { cheekBoost: 1.12, noseWidth: 1.04, noseBridge: 1.18, noseTipRound: 1.04, noseTipUp: 0.86, lipFull: 1.20, jawSoft: 1.02, eyeTilt: 0.06, faceWidth: 0.99, epicanthicFold: 0.0 },
+    browScaleY: 1.18,
+    morph: { cheekBoost: 1.16, noseWidth: 0.96, noseBridge: 1.24, noseTipRound: 0.94, noseTipUp: 0.86, noseAquiline: 0.32, lipFull: 1.22, jawSoft: 0.94, eyeTilt: 0.06, faceWidth: 0.98, faceLen: 1.03, foreheadH: 1.02, midfaceProj: 0.98, browRidge: 1.14, epicanthicFold: 0.0 },
     curveScale: 1.06,
     eyeTiltRad: 0.05
+  },
+  south_indian: {
+    id: 'south_indian',
+    label: 'South Indian / Tamil / Sri Lankan',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.16,
+    morph: { cheekBoost: 1.24, noseWidth: 1.22, noseBridge: 0.88, noseTipRound: 1.20, noseTipUp: 0.82, noseAquiline: 0.0, lipFull: 1.32, jawSoft: 1.14, eyeTilt: 0.06, faceWidth: 1.03, faceLen: 0.98, foreheadH: 1.00, midfaceProj: 1.04, browRidge: 1.06, epicanthicFold: 0.0 },
+    curveScale: 1.08,
+    eyeTiltRad: 0.05
+  },
+  bengali: {
+    id: 'bengali',
+    label: 'Bengali / East Indian',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.12,
+    morph: { cheekBoost: 1.26, noseWidth: 1.06, noseBridge: 0.98, noseTipRound: 1.08, noseTipUp: 0.86, noseAquiline: 0.0, lipFull: 1.26, jawSoft: 1.12, eyeTilt: 0.07, faceWidth: 1.02, faceLen: 0.99, foreheadH: 1.00, midfaceProj: 1.00, browRidge: 1.00, epicanthicFold: 0.08 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.05
+  },
+
+  // Southeast Asia (2 distinct profiles!)
+  thai_mainland_sea: {
+    id: 'thai_mainland_sea',
+    label: 'Thai / Lao / Cambodian',
+    eyeStyle: 'almond_lush',
+    browScaleY: 0.98,
+    morph: { cheekBoost: 1.24, noseWidth: 1.10, noseBridge: 0.72, noseTipRound: 1.16, noseTipUp: 0.86, noseAquiline: 0.0, lipFull: 1.20, jawSoft: 1.14, eyeTilt: 0.14, faceWidth: 1.01, faceLen: 0.99, foreheadH: 1.00, midfaceProj: 0.96, browRidge: 0.90, epicanthicFold: 0.42 },
+    curveScale: 1.04,
+    eyeTiltRad: 0.10
+  },
+  filipino_malay: {
+    id: 'filipino_malay',
+    label: 'Filipina / Indonesian / Malay',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.06,
+    morph: { cheekBoost: 1.32, noseWidth: 1.26, noseBridge: 0.62, noseTipRound: 1.30, noseTipUp: 0.82, noseAquiline: 0.0, lipFull: 1.26, jawSoft: 1.16, eyeTilt: 0.11, faceWidth: 1.04, faceLen: 0.97, foreheadH: 0.99, midfaceProj: 1.02, browRidge: 0.94, epicanthicFold: 0.22 },
+    curveScale: 1.07,
+    eyeTiltRad: 0.08
+  },
+
+  // Americas & Oceania (4 distinct profiles!)
+  indigenous_american: {
+    id: 'indigenous_american',
+    label: 'Indigenous American / Andean',
+    eyeStyle: 'almond_lush',
+    browScaleY: 1.08,
+    morph: { cheekBoost: 1.48, noseWidth: 1.16, noseBridge: 1.08, noseTipRound: 1.12, noseTipUp: 0.82, noseAquiline: 0.22, lipFull: 1.24, jawSoft: 0.86, eyeTilt: 0.14, faceWidth: 1.07, faceLen: 1.00, foreheadH: 0.98, midfaceProj: 1.00, browRidge: 1.16, epicanthicFold: 0.36 },
+    curveScale: 1.08,
+    eyeTiltRad: 0.10
+  },
+  polynesian: {
+    id: 'polynesian',
+    label: 'Polynesian / Pacific Islander',
+    eyeStyle: 'standard',
+    browScaleY: 1.14,
+    morph: { cheekBoost: 1.42, noseWidth: 1.34, noseBridge: 0.72, noseTipRound: 1.32, noseTipUp: 0.78, noseAquiline: 0.0, lipFull: 1.38, jawSoft: 0.84, eyeTilt: 0.06, faceWidth: 1.07, faceLen: 1.01, foreheadH: 1.00, midfaceProj: 1.08, browRidge: 1.26, epicanthicFold: 0.12 },
+    curveScale: 1.15,
+    eyeTiltRad: 0.05
+  },
+  aboriginal_australian: {
+    id: 'aboriginal_australian',
+    label: 'Aboriginal Australian',
+    eyeStyle: 'standard',
+    browScaleY: 1.18,
+    morph: { cheekBoost: 1.34, noseWidth: 1.46, noseBridge: 0.60, noseTipRound: 1.42, noseTipUp: 0.72, noseAquiline: 0.0, lipFull: 1.40, jawSoft: 0.84, eyeTilt: 0.02, faceWidth: 1.06, faceLen: 1.01, foreheadH: 1.12, midfaceProj: 1.18, browRidge: 1.40, epicanthicFold: 0.0 },
+    curveScale: 1.10,
+    eyeTiltRad: 0.02
   },
   latina: {
     id: 'latina',
     label: 'Latina / Hispanic',
     eyeStyle: 'standard',
-    morph: { cheekBoost: 1.24, noseWidth: 1.04, noseBridge: 0.98, noseTipRound: 1.06, noseTipUp: 0.96, lipFull: 1.28, jawSoft: 1.04, eyeTilt: 0.06, faceWidth: 1.01, epicanthicFold: 0.0 },
+    browScaleY: 1.06,
+    morph: { cheekBoost: 1.26, noseWidth: 1.06, noseBridge: 0.96, noseTipRound: 1.06, noseTipUp: 0.94, noseAquiline: 0.08, lipFull: 1.30, jawSoft: 1.02, eyeTilt: 0.06, faceWidth: 1.01, faceLen: 1.00, foreheadH: 1.00, midfaceProj: 1.00, browRidge: 1.06, epicanthicFold: 0.0 },
     curveScale: 1.13,
     eyeTiltRad: 0.05
-  },
-  middle_eastern: {
-    id: 'middle_eastern',
-    label: 'Middle Eastern / N. African',
-    eyeStyle: 'almond_lush',
-    morph: { cheekBoost: 1.14, noseWidth: 0.92, noseBridge: 1.28, noseTipRound: 0.94, noseTipUp: 0.80, lipFull: 1.20, jawSoft: 1.00, eyeTilt: 0.08, faceWidth: 0.98, epicanthicFold: 0.0 },
-    curveScale: 1.07,
-    eyeTiltRad: 0.06
-  },
-  slavic: {
-    id: 'slavic',
-    label: 'Slavic / Eastern Euro',
-    eyeStyle: 'standard',
-    morph: { cheekBoost: 1.30, noseWidth: 0.86, noseBridge: 1.08, noseTipRound: 0.90, noseTipUp: 1.22, lipFull: 1.10, jawSoft: 1.12, eyeTilt: 0.08, faceWidth: 1.01, epicanthicFold: 0.0 },
-    curveScale: 1.04,
-    eyeTiltRad: 0.06
-  },
-  nordic: {
-    id: 'nordic',
-    label: 'Nordic / Northern Euro',
-    eyeStyle: 'standard',
-    morph: { cheekBoost: 1.12, noseWidth: 0.84, noseBridge: 1.18, noseTipRound: 0.88, noseTipUp: 1.04, lipFull: 0.94, jawSoft: 0.92, eyeTilt: 0.01, faceWidth: 0.99, epicanthicFold: 0.0 },
-    curveScale: 1.02,
-    eyeTiltRad: 0.0
-  },
-  mediterranean: {
-    id: 'mediterranean',
-    label: 'Mediterranean',
-    eyeStyle: 'standard',
-    morph: { cheekBoost: 1.10, noseWidth: 0.94, noseBridge: 1.14, noseTipRound: 0.96, noseTipUp: 0.94, lipFull: 1.12, jawSoft: 1.00, eyeTilt: 0.04, faceWidth: 1.00, epicanthicFold: 0.0 },
-    curveScale: 1.08,
-    eyeTiltRad: 0.03
-  },
-  western: {
-    id: 'western',
-    label: 'European / Western',
-    eyeStyle: 'standard',
-    morph: { cheekBoost: 1.06, noseWidth: 0.90, noseBridge: 1.08, noseTipRound: 0.92, noseTipUp: 1.04, lipFull: 1.04, jawSoft: 1.04, eyeTilt: 0.02, faceWidth: 0.99, epicanthicFold: 0.0 },
-    curveScale: 1.04,
-    eyeTiltRad: 0.01
   }
 };
+
+const AFRICAN_HERITAGES = new Set(['west_african', 'east_african', 'southern_african', 'central_african']);
+const EAST_ASIAN_HERITAGES = new Set(['han_chinese', 'southern_chinese_viet', 'japanese', 'korean', 'mongolian']);
+const SE_ASIAN_HERITAGES = new Set(['thai_mainland_sea', 'filipino_malay']);
+const SOUTH_ASIAN_HERITAGES = new Set(['north_indian', 'south_indian', 'bengali']);
+const MENA_HERITAGES = new Set(['north_african', 'levantine_arab', 'gulf_arab', 'persian']);
+const OCEANIC_INDIG_HERITAGES = new Set(['indigenous_american', 'polynesian', 'aboriginal_australian']);
+const DARK_HAIR_HERITAGES = new Set([
+  ...AFRICAN_HERITAGES, ...EAST_ASIAN_HERITAGES, ...SE_ASIAN_HERITAGES,
+  ...SOUTH_ASIAN_HERITAGES, ...MENA_HERITAGES, ...OCEANIC_INDIG_HERITAGES
+]);
 
 export const STUDIO_MALE_ACCESSORIES = [
   { id: 'auto', icon: '✨', label: 'Suit Match', desc: 'Gentleman styling automatically matched to his active suit or casual outfit' },
@@ -2192,7 +2383,8 @@ function inferCharacterDefaults(charDef) {
   const h2 = hashStr(`${charDef?.id || 'star'}_dna`);
   const isFemale = String(charDef?.gender || 'female').toLowerCase() !== 'male';
 
-  // 1. Authentic Ethnic / Regional Heritage & Skin Tone (ALWAYS respect explicit African / Mongolian / Filipina / Asian / Latin roots even for diaspora stars born in Europe/USA!)
+  // 1. Authentic 27 Sub-Regional Ethnic / Racial Heritages & Melanin/Undertone Palettes
+  // (ALWAYS respect explicit African / Asian / MENA / South Asian / Indigenous / Oceanic / Euro roots even for diaspora stars!)
   const charIdLow = String(charDef?.id || '').toLowerCase();
   const origTxt = `${charDef?.origin || ''} ${charDef?.city || ''} ${charDef?.countryCode || ''} ${charDef?.continent || ''} ${charDef?.name || ''}`.toLowerCase();
   const bioRootsTxt = `${origTxt} ${charDef?.bio || ''} ${charDef?.archetype || ''} ${charDef?.role || ''}`.toLowerCase();
@@ -2202,55 +2394,136 @@ function inferCharacterDefaults(charDef) {
   let heritageId = 'western';
   let skin = [0.90, 0.74, 0.62];
 
-  const isNorthAfricanOnly = /(morocco|marrakech|egypt|cairo|tunisia|algeria|libya)/i.test(origTxt);
-  const hasAfricanRoots = !isNorthAfricanOnly && (
-    /(nigeria|lagos|abuja|kenya|nairobi|ghana|accra|ghanaisch|ethiopia|addis|eritrea|senegal|dakar|south africa|cape town|cameroon|douala|uganda|kampala|jamaica|haiti|tanzania|zanzibar|angola|luanda|zimbabwe|congo|rwanda|kigali|botswana|gaborone|namibia|windhoek|ivory coast|côte d'ivoire|abidjan|wakanda|ororo|shuri|saba tekle|afro-soul|afrobeat|west african|east african|black heritage)/i.test(bioRootsTxt) ||
-    /\b(amara|zuri|imani|selam|aya|naledi|neema|ineza|soraya|namono|mireille|tangi|adaeze|esinam)\b/i.test(charIdLow) ||
-    (String(charDef?.continent || '').toLowerCase() === 'africa' && !isNorthAfricanOnly)
+  const isNorthAfricanOnly = /(morocco|marrakech|casablanca|rabat|egypt|cairo|alexandria|tunisia|tunis|algeria|algiers|libya|tripoli|maghreb|berber|\bkenza\b)/i.test(origTxt);
+  const isWestAfrican = !isNorthAfricanOnly && (
+    /(nigeria|lagos|abuja|yoruba|igbo|hausa|ghana|accra|ghanaisch|senegal|dakar|ivory coast|côte d'ivoire|abidjan|mali|bamako|benin|togo|sierra leone|liberia|gambia|jamaica|kingston|haiti|west african|afrobeat)/i.test(bioRootsTxt) ||
+    /\b(amara|imani|aya|adaeze|esinam)\b/i.test(charIdLow)
+  );
+  const isEastAfrican = !isNorthAfricanOnly && (
+    /(ethiopia|addis|amhara|oromo|eritrea|asmara|somalia|mogadishu|kenya|nairobi|mombasa|uganda|kampala|tanzania|zanzibar|dar es salaam|rwanda|kigali|burundi|sudan|khartoum|east african|saba tekle)/i.test(bioRootsTxt) ||
+    /\b(selam|zuri|neema|ineza|namono)\b/i.test(charIdLow)
+  );
+  const isSouthernAfrican = !isNorthAfricanOnly && (
+    /(south africa|cape town|johannesburg|pretoria|durban|zulu|xhosa|tswana|khoisan|botswana|gaborone|namibia|windhoek|zimbabwe|harare|zambia|lusaka|malawi|lesotho|eswatini|mozambique|maputo|southern african)/i.test(bioRootsTxt) ||
+    /\b(naledi|tangi)\b/i.test(charIdLow)
+  );
+  const isCentralAfrican = !isNorthAfricanOnly && (
+    /(congo|kinshasa|brazzaville|cameroon|douala|yaounde|gabon|libreville|angola|luanda|central african|equatorial guinea|chad|wakanda|ororo|shuri)/i.test(bioRootsTxt) ||
+    /\b(mireille|soraya)\b/i.test(charIdLow)
+  );
+  const isGenericSubSaharan = !isNorthAfricanOnly && (
+    /(afro-soul|black heritage|sub-saharan)/i.test(bioRootsTxt) ||
+    String(charDef?.continent || '').toLowerCase() === 'africa'
   );
 
-  if (hasAfricanRoots) {
-    heritageId = 'african';
-    const shades = [[0.34, 0.20, 0.13], [0.42, 0.25, 0.16], [0.27, 0.16, 0.10], [0.49, 0.31, 0.20]];
-    skin = charIdLow === 'amara' ? [0.36, 0.21, 0.13] : shades[h % shades.length];
-  } else if (charIdLow === 'hale' || /(mongolia|mongolian|ulaanbaatar|steppe|altani|kazakh|almaty|buryat|kyrgyz|uzbek)/i.test(bioRootsTxt)) {
+  if (isWestAfrican) {
+    heritageId = 'west_african';
+    const shades = [[0.21, 0.12, 0.072], [0.25, 0.145, 0.088], [0.29, 0.17, 0.105], [0.18, 0.105, 0.064]];
+    skin = charIdLow === 'amara' ? [0.24, 0.135, 0.082] : shades[h % shades.length];
+  } else if (isEastAfrican) {
+    heritageId = 'east_african';
+    const shades = [[0.38, 0.22, 0.14], [0.33, 0.185, 0.115], [0.43, 0.26, 0.17], [0.30, 0.17, 0.105]];
+    skin = charIdLow === 'selam' ? [0.38, 0.22, 0.14] : shades[h % shades.length];
+  } else if (isSouthernAfrican) {
+    heritageId = 'southern_african';
+    const shades = [[0.31, 0.18, 0.11], [0.36, 0.22, 0.14], [0.26, 0.15, 0.095]];
+    skin = shades[h % shades.length];
+  } else if (isCentralAfrican) {
+    heritageId = 'central_african';
+    const shades = [[0.18, 0.105, 0.065], [0.22, 0.13, 0.08], [0.155, 0.09, 0.056]];
+    skin = shades[h % shades.length];
+  } else if (isGenericSubSaharan) {
+    heritageId = ['west_african', 'east_african', 'southern_african', 'central_african'][h % 4];
+    const shades = [[0.24, 0.14, 0.085], [0.36, 0.21, 0.13], [0.31, 0.18, 0.11], [0.19, 0.11, 0.068]];
+    skin = shades[h % shades.length];
+  } else if (charIdLow === 'hale' || /(mongolia|mongolian|ulaanbaatar|steppe|altani|kazakh|almaty|astana|buryat|kyrgyz|bishkek|uzbek|tashkent|turkmen)/i.test(bioRootsTxt)) {
     heritageId = 'mongolian';
-    const shades = [[0.92, 0.80, 0.68], [0.89, 0.75, 0.63], [0.93, 0.82, 0.70]];
-    skin = charIdLow === 'hale' ? [0.92, 0.80, 0.69] : shades[h % shades.length];
-  } else if (charIdLow === 'graxdre' || /_ph$/i.test(charIdLow) || /(philippines|filipino|filipina|iloilo|ilonggo|hiligaynon|bacolod|manila|cebu|davao|makati|baguio|palawan|graxdre)/i.test(bioRootsTxt)) {
-    heritageId = 'filipina';
-    const shades = [[0.78, 0.57, 0.42], [0.73, 0.52, 0.37], [0.82, 0.62, 0.46]];
-    skin = charIdLow === 'graxdre' ? [0.79, 0.58, 0.43] : shades[h % shades.length];
-  } else if (/(japan|korea|china|taiwan|hong kong|tokyo|seoul|shanghai|osaka|kyoto|busan|beijing|taipei)/i.test(hSrc) || /_(jp|kr|cn|tw)$/i.test(charIdLow)) {
-    heritageId = 'east_asian';
-    const shades = [[0.95, 0.84, 0.76], [0.92, 0.80, 0.70], [0.94, 0.83, 0.74]];
+    const shades = [[0.91, 0.78, 0.65], [0.87, 0.73, 0.59], [0.92, 0.80, 0.67]];
+    skin = charIdLow === 'hale' ? [0.91, 0.79, 0.67] : shades[h % shades.length];
+  } else if (charIdLow === 'graxdre' || /_(ph|id|my)$/i.test(charIdLow) || /(philippines|filipino|filipina|iloilo|ilonggo|hiligaynon|bacolod|manila|cebu|davao|makati|baguio|palawan|graxdre|indonesia|jakarta|bali|surabaya|java|malaysia|kuala lumpur|penang|malay|brunei)/i.test(bioRootsTxt)) {
+    heritageId = 'filipino_malay';
+    const shades = [[0.77, 0.56, 0.40], [0.71, 0.50, 0.35], [0.81, 0.61, 0.45]];
+    skin = charIdLow === 'graxdre' ? [0.78, 0.57, 0.41] : shades[h % shades.length];
+  } else if (/(japan|japanese|tokyo|osaka|kyoto|akihabara|kabukicho|yokohama|sapporo|fukuoka|okinawa|nagoya)/i.test(hSrc) || /_jp$/i.test(charIdLow)) {
+    heritageId = 'japanese';
+    const shades = [[0.96, 0.86, 0.80], [0.94, 0.84, 0.78], [0.95, 0.85, 0.79]];
     skin = shades[h % shades.length];
-  } else if (/(vietnam|thailand|indonesia|malaysia|singapore|cambodia|myanmar|laos|saigon|hanoi|bangkok|jakarta|bali)/i.test(hSrc) || /_(vn|th|id|my|sg|kh|mm)$/i.test(charIdLow)) {
-    heritageId = 'southeast_asian';
-    const shades = [[0.81, 0.62, 0.47], [0.76, 0.57, 0.43], [0.85, 0.67, 0.52]];
+  } else if (/(korea|korean|seoul|busan|gangnam|hongdae|incheon|jeju|daegu|suwon)/i.test(hSrc) || /_kr$/i.test(charIdLow)) {
+    heritageId = 'korean';
+    const shades = [[0.95, 0.85, 0.77], [0.93, 0.82, 0.73], [0.96, 0.86, 0.79]];
     skin = shades[h % shades.length];
-  } else if (/(india|pakistan|sri lanka|bangladesh|nepal|tamil|mumbai|delhi|bollywood|colombo|kathmandu)/i.test(bioRootsTxt)) {
-    heritageId = 'south_asian';
-    const shades = [[0.64, 0.43, 0.30], [0.56, 0.37, 0.25], [0.72, 0.51, 0.36]];
+  } else if (/(vietnam|vietnamese|saigon|ho chi minh|hanoi|da nang|cantonese|hong kong|guangzhou|shenzhen|macau)/i.test(hSrc) || /_vn$/i.test(charIdLow)) {
+    heritageId = 'southern_chinese_viet';
+    const shades = [[0.88, 0.73, 0.59], [0.84, 0.68, 0.54], [0.91, 0.77, 0.64]];
     skin = shades[h % shades.length];
-  } else if (/(brazil|mexico|colombia|argentina|chile|peru|venezuela|cuba|puerto rico|dominican|latina|hispanic|rio|bogota|medell)/i.test(hSrc)) {
+  } else if (/(china|chinese|beijing|shanghai|taiwan|taipei|chengdu|nanjing|chongqing|wuhan|singapore)/i.test(hSrc) || /_(cn|tw|sg)$/i.test(charIdLow)) {
+    heritageId = 'han_chinese';
+    const shades = [[0.94, 0.83, 0.69], [0.91, 0.79, 0.65], [0.95, 0.85, 0.72]];
+    skin = shades[h % shades.length];
+  } else if (/(thailand|thai|bangkok|chiang mai|phuket|laos|vientiane|cambodia|phnom penh|myanmar|yangon)/i.test(hSrc) || /_(th|kh|la|mm)$/i.test(charIdLow)) {
+    heritageId = 'thai_mainland_sea';
+    const shades = [[0.83, 0.65, 0.48], [0.78, 0.60, 0.43], [0.86, 0.70, 0.53]];
+    skin = shades[h % shades.length];
+  } else if (/(tamil|chennai|telugu|hyderabad|kerala|malayali|kochi|bangalore|bengaluru|karnataka|sri lanka|colombo|maldives|south india)/i.test(bioRootsTxt)) {
+    heritageId = 'south_indian';
+    const shades = [[0.54, 0.35, 0.23], [0.47, 0.30, 0.19], [0.61, 0.41, 0.28]];
+    skin = shades[h % shades.length];
+  } else if (/(bengal|bengali|kolkata|calcutta|bangladesh|dhaka|assam|odisha|east india)/i.test(bioRootsTxt)) {
+    heritageId = 'bengali';
+    const shades = [[0.64, 0.44, 0.30], [0.58, 0.39, 0.26], [0.69, 0.49, 0.34]];
+    skin = shades[h % shades.length];
+  } else if (/(india|indian|mumbai|delhi|punjab|punjabi|rajasthan|jaipur|bollywood|pakistan|lahore|karachi|islamabad|nepal|kathmandu|afghanistan|kabul|bhutan)/i.test(bioRootsTxt)) {
+    heritageId = 'north_indian';
+    const shades = [[0.72, 0.52, 0.37], [0.66, 0.46, 0.32], [0.77, 0.57, 0.42]];
+    skin = shades[h % shades.length];
+  } else if (isNorthAfricanOnly) {
+    heritageId = 'north_african';
+    const shades = [[0.78, 0.59, 0.45], [0.83, 0.65, 0.50], [0.73, 0.54, 0.40]];
+    skin = shades[h % shades.length];
+  } else if (/(iran|iranian|persia|persian|tehran|isfahan|shiraz|kurdish|azerbaijan|baku|armenia|georgia)/i.test(bioRootsTxt)) {
+    heritageId = 'persian';
+    const shades = [[0.86, 0.70, 0.56], [0.81, 0.64, 0.50], [0.88, 0.73, 0.60]];
+    skin = shades[h % shades.length];
+  } else if (/(dubai|uae|emirates|saudi|riyadh|jeddah|qatar|doha|kuwait|oman|muscat|bahrain|yemen|bedouin|gulf arab)/i.test(bioRootsTxt)) {
+    heritageId = 'gulf_arab';
+    const shades = [[0.77, 0.58, 0.43], [0.82, 0.64, 0.49], [0.73, 0.54, 0.39]];
+    skin = shades[h % shades.length];
+  } else if (/(lebanon|beirut|syria|damascus|palestine|jordan|amman|iraq|baghdad|levant|turkey|turkish|istanbul|ankara|izmir|arab|israel|tel aviv)/i.test(bioRootsTxt)) {
+    heritageId = 'levantine_arab';
+    const shades = [[0.85, 0.69, 0.56], [0.81, 0.64, 0.50], [0.87, 0.72, 0.59]];
+    skin = shades[h % shades.length];
+  } else if (/(aboriginal|yolngu|arrernte|noongar|indigenous australian|torres strait)/i.test(bioRootsTxt)) {
+    heritageId = 'aboriginal_australian';
+    const shades = [[0.32, 0.20, 0.13], [0.26, 0.16, 0.10], [0.38, 0.24, 0.16]];
+    skin = shades[h % shades.length];
+  } else if (/(samoa|tonga|hawaii|honolulu|maori|fiji|tahiti|polynesia|polynesian|pacific island|cook island|vanuatu|papua)/i.test(bioRootsTxt)) {
+    heritageId = 'polynesian';
+    const shades = [[0.64, 0.45, 0.32], [0.57, 0.39, 0.27], [0.70, 0.50, 0.36]];
+    skin = shades[h % shades.length];
+  } else if (/(native american|indigenous|cherokee|navajo|sioux|lakota|inuit|greenland|andean|quechua|bolivia|la paz|cusco|guatemala|mayan|amazonian|ecuador|quito)/i.test(bioRootsTxt)) {
+    heritageId = 'indigenous_american';
+    const shades = [[0.71, 0.51, 0.37], [0.65, 0.45, 0.32], [0.76, 0.56, 0.41]];
+    skin = shades[h % shades.length];
+  } else if (/(brazil|mexico|colombia|argentina|chile|peru|venezuela|cuba|puerto rico|dominican|panama|costa rica|uruguay|paraguay|latina|hispanic|rio|bogota|medell)/i.test(hSrc)) {
     heritageId = 'latina';
     const shades = [[0.81, 0.61, 0.46], [0.75, 0.55, 0.40], [0.86, 0.68, 0.54]];
     skin = shades[h % shades.length];
-  } else if (/(morocco|egypt|arab|lebanon|beirut|turkey|iran|persia|jordan|dubai|tunisia|algeria|istanbul|cairo|marrakech|levant)/i.test(bioRootsTxt)) {
-    heritageId = 'middle_eastern';
-    const shades = [[0.80, 0.61, 0.47], [0.85, 0.67, 0.53]];
-    skin = shades[h % shades.length];
-  } else if (/(russia|ukraine|poland|czech|serbia|croatia|bulgaria|belarus|moscow|kyiv|warsaw|slavic|morozova)/i.test(hSrc) || /_ru$/i.test(charIdLow)) {
+  } else if (/(russia|ukraine|poland|czech|slovakia|serbia|croatia|bulgaria|bosnia|slovenia|montenegro|macedonia|belarus|romania|lithuania|latvia|estonia|hungary|moscow|kyiv|warsaw|prague|belgrade|slavic|morozova)/i.test(hSrc) || /_ru$/i.test(charIdLow)) {
     heritageId = 'slavic';
-    const shades = [[0.95, 0.82, 0.75], [0.93, 0.79, 0.71]];
+    const shades = [[0.95, 0.82, 0.75], [0.93, 0.79, 0.71], [0.96, 0.84, 0.78]];
     skin = shades[h % shades.length];
-  } else if (/(sweden|norway|denmark|finland|iceland|nordic|stockholm|oslo|helsinki)/i.test(hSrc)) {
+  } else if (/(sweden|norway|denmark|finland|iceland|netherlands|amsterdam|nordic|stockholm|oslo|copenhagen|helsinki|reykjavik|hamburg|bremen|kiel)/i.test(hSrc)) {
     heritageId = 'nordic';
-    skin = [0.96, 0.83, 0.76];
-  } else if (/(italy|spain|greece|portugal|sicily|rome|madrid|athens|lisbon|mediterranean)/i.test(hSrc)) {
-    heritageId = 'mediterranean';
-    skin = [0.86, 0.68, 0.54];
+    const shades = [[0.96, 0.84, 0.78], [0.95, 0.82, 0.75]];
+    skin = shades[h % shades.length];
+  } else if (/(ireland|irish|dublin|cork|scotland|scottish|edinburgh|glasgow|wales|welsh|cardiff|britain|british|england|english|london|manchester|celtic|gaelic)/i.test(hSrc) || /_(ie|gb|uk)$/i.test(charIdLow)) {
+    heritageId = 'celtic';
+    const shades = [[0.97, 0.85, 0.80], [0.95, 0.82, 0.76]];
+    skin = shades[h % shades.length];
+  } else if (/(italy|italian|spain|spanish|greece|greek|portugal|portuguese|sicily|rome|milan|naples|madrid|barcelona|athens|lisbon|malta|cyprus|mediterranean)/i.test(hSrc)) {
+    heritageId = 'southern_european';
+    const shades = [[0.86, 0.69, 0.55], [0.83, 0.65, 0.51], [0.88, 0.72, 0.58]];
+    skin = shades[h % shades.length];
   } else if (/(goth|vampire|undead|luna|raven|night)/i.test(hSrc)) {
     heritageId = 'western';
     skin = [0.92, 0.84, 0.80];
@@ -2265,24 +2538,25 @@ function inferCharacterDefaults(charDef) {
   const cmMatch = txt.match(/\b(1[4-9]\d|20\d)\s*cm\b/i);
   let buildId;
   if (!isFemale) {
-    if (/(titan|thanos|doom|hulk|broad|warrior|heavy|gladiator|boxer|wrestl)/i.test(txt)) buildId = 'male_titan';
+    if (/(titan|thanos|doom|hulk|broad|warrior|heavy|gladiator|boxer|wrestl)/i.test(txt) || heritageId === 'polynesian') buildId = 'male_titan';
     else if (/(lean|slim|poet|violin|nerd|hacker|elf|rogue)/i.test(txt)) buildId = 'male_lean';
     else buildId = ['male_athletic', 'male_lean', 'male_titan'][h % 3];
   } else {
     const highDance = (charDef?.stats?.dance || 0) >= 88;
     if ((cmMatch && Number(cmMatch[1]) <= 156) || /(petite|149cm|15\dcm|tiny|kawaii|idol|songbird|cute)/i.test(txt)) {
       buildId = 'petite_graceful';
-    } else if (/(curvy|voluptuous|bimbo|pinup|burlesque|samba|brazil|thick|busty|goddess)/i.test(txt)) {
+    } else if (/(curvy|voluptuous|bimbo|pinup|burlesque|samba|brazil|thick|busty|goddess)/i.test(txt) || heritageId === 'polynesian') {
       buildId = 'voluptuous_curvy';
     } else if (/(warrior|fighter|athlete|boxer|widow|supergirl|wonder|amazon|soldier|martial|rogue|heroine)/i.test(txt) || (highDance && h % 2 === 0)) {
       buildId = 'athletic_toned';
-    } else if (/(tall|statuesque|runway|supermodel|nordic|sweden|norway|russia|diva|sovereign|queen|vogue)/i.test(txt)) {
+    } else if (/(tall|statuesque|runway|supermodel|nordic|sweden|norway|russia|diva|sovereign|queen|vogue)/i.test(txt) || heritageId === 'east_african') {
       buildId = h % 2 === 0 ? 'tall_statuesque' : 'slim_runway';
     } else if (/(ballerina|ballet|slim|slender|paris|french|goth|vampire|elf)/i.test(txt)) {
       buildId = 'slim_runway';
     } else {
       const fBuilds = ['hourglass_glam', 'voluptuous_curvy', 'slim_runway', 'athletic_toned', 'tall_statuesque', 'petite_graceful'];
-      buildId = fBuilds[(h + (heritageId === 'latina' || heritageId === 'african' ? 1 : heritageId === 'east_asian' ? 5 : 0)) % fBuilds.length];
+      const buildBias = (heritageId === 'latina' || AFRICAN_HERITAGES.has(heritageId)) ? 1 : (EAST_ASIAN_HERITAGES.has(heritageId) || SE_ASIAN_HERITAGES.has(heritageId)) ? 5 : 0;
+      buildId = fBuilds[(h + buildBias) % fBuilds.length];
     }
   }
   const buildPreset = BODY_BUILD_PRESETS[buildId] || (isFemale ? BODY_BUILD_PRESETS.hourglass_glam : BODY_BUILD_PRESETS.male_athletic);
@@ -2293,22 +2567,27 @@ function inferCharacterDefaults(charDef) {
       : Math.round(178 * buildPreset.heightMul + ((h2 % 11) - 5));
   const heightScale = Math.max(0.87, Math.min(1.13, heightCm / 170));
 
-  // Per-character unique 3D Facial DNA layered on top of authentic regional heritage morphs!
+  // Per-character unique 3D Facial DNA layered on top of all 27 sub-regional heritage morphs!
   // Tighter jitter keeps each heritage's distinct racial facial anatomy immediately unmistakable while still unique per star!
   const jitter = (shift, span) => (((h2 >> shift) & 15) / 15 - 0.5) * 2 * span;
-  const isSignatureStar = charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara';
-  const jScale = isSignatureStar ? 0.25 : 1.0;
+  const isSignatureStar = charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara' || charIdLow === 'selam' || charIdLow === 'naledi' || charIdLow === 'mireille';
+  const jScale = isSignatureStar ? 0.25 : 0.85;
   const baseM = heritage.morph || {};
   const morph = {
-    cheekBoost: (baseM.cheekBoost || 1.04) + jitter(0, 0.08 * jScale),
-    noseWidth: (baseM.noseWidth || 0.98) + jitter(4, 0.07 * jScale),
-    noseBridge: (baseM.noseBridge || 1.02) + jitter(8, 0.08 * jScale),
-    noseTipRound: (baseM.noseTipRound || 1.00) + jitter(10, 0.06 * jScale),
-    noseTipUp: (baseM.noseTipUp || 1.00) + jitter(14, 0.06 * jScale),
-    lipFull: (baseM.lipFull || 1.06) + jitter(12, 0.09 * jScale),
-    jawSoft: (baseM.jawSoft || 1.04) + jitter(16, 0.09 * jScale),
-    eyeTilt: (baseM.eyeTilt || 0.02) + jitter(20, 0.03 * jScale),
-    faceWidth: (baseM.faceWidth || 1.00) + jitter(24, 0.035 * jScale),
+    cheekBoost: (baseM.cheekBoost || 1.04) + jitter(0, 0.07 * jScale),
+    noseWidth: (baseM.noseWidth || 0.98) + jitter(4, 0.06 * jScale),
+    noseBridge: (baseM.noseBridge || 1.02) + jitter(8, 0.07 * jScale),
+    noseTipRound: (baseM.noseTipRound || 1.00) + jitter(10, 0.05 * jScale),
+    noseTipUp: (baseM.noseTipUp || 1.00) + jitter(14, 0.05 * jScale),
+    noseAquiline: Math.max(0, (baseM.noseAquiline || 0.0) + jitter(2, 0.04 * jScale)),
+    lipFull: (baseM.lipFull || 1.06) + jitter(12, 0.08 * jScale),
+    jawSoft: (baseM.jawSoft || 1.04) + jitter(16, 0.07 * jScale),
+    eyeTilt: (baseM.eyeTilt || 0.02) + jitter(20, 0.025 * jScale),
+    faceWidth: (baseM.faceWidth || 1.00) + jitter(24, 0.028 * jScale),
+    faceLen: (baseM.faceLen || 1.00) + jitter(6, 0.022 * jScale),
+    foreheadH: (baseM.foreheadH || 1.00) + jitter(18, 0.025 * jScale),
+    midfaceProj: (baseM.midfaceProj || 1.00) + jitter(22, 0.025 * jScale),
+    browRidge: (baseM.browRidge || 1.00) + jitter(26, 0.045 * jScale),
     epicanthicFold: baseM.epicanthicFold || 0.0
   };
 
@@ -2334,24 +2613,40 @@ function inferCharacterDefaults(charDef) {
   }
   const personality = STUDIO_PERSONALITIES[personalityId] || STUDIO_PERSONALITIES.warm_charming;
 
-  // 4. Hair color + Secondary Highlight / Dip-Dye Tips!
+  // 4. Hair color + Secondary Highlight / Dip-Dye Tips (sub-regional natural pigments!)
   let hair = [0.14, 0.10, 0.09];
   let twoToneHair = null;
   if (/(harley|giggles)/i.test(txt)) {
     hair = [0.88, 0.76, 0.44];
     twoToneHair = [0.92, 0.20, 0.56]; // iconic Harley pink/blue vibe!
-  } else if (/(blonde|supergirl|golden hair|nordic|sweden|norway|barbie|paris)/i.test(txt)) hair = [0.85, 0.70, 0.38];
-  else if (/(redhead|ginger|crimson hair|black widow|batgirl|barbara|jean grey|wanda|poison ivy|scarlet witch|ireland|scottish)/i.test(txt)) hair = [0.68, 0.21, 0.14];
-  else if (/(silver hair|white hair|platinum hair|platinum blonde|ororo|snow queen|watcher|storm)/i.test(txt)) hair = [0.84, 0.86, 0.92];
-  else if (/(pink hair|pastel hair|kawaii idol)/i.test(txt)) hair = [0.90, 0.40, 0.66];
-  else if (/(blue hair|cyberpunk|jinx)/i.test(txt)) { hair = [0.22, 0.48, 0.88]; twoToneHair = [0.58, 0.22, 0.86]; }
-  else if (/(purple hair|violet hair|raven|amethyst)/i.test(txt)) hair = [0.44, 0.22, 0.66];
-  else if (/(brown hair|brunette|chestnut)/i.test(txt)) hair = [0.30, 0.19, 0.13];
-  else if (heritageId === 'mongolian' || heritageId === 'filipina' || heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian') {
-    const darkHairs = [[0.06, 0.05, 0.055], [0.09, 0.065, 0.055], [0.14, 0.09, 0.07]];
-    hair = (charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara' || heritageId === 'african' || heritageId === 'mongolian')
-      ? [0.06, 0.048, 0.050]
+  } else if (/(blonde|supergirl|golden hair|barbie|paris)/i.test(txt) || (heritageId === 'nordic' && h % 3 !== 2)) {
+    hair = heritageId === 'nordic' ? [[0.86, 0.74, 0.44], [0.76, 0.62, 0.36]][h % 2] : [0.85, 0.70, 0.38];
+  } else if (/(redhead|ginger|crimson hair|black widow|batgirl|barbara|jean grey|wanda|poison ivy|scarlet witch)/i.test(txt) || (heritageId === 'celtic' && h % 3 === 0)) {
+    hair = [0.68, 0.21, 0.14];
+  } else if (/(silver hair|white hair|platinum hair|platinum blonde|ororo|snow queen|watcher|storm)/i.test(txt)) {
+    hair = [0.84, 0.86, 0.92];
+  } else if (/(pink hair|pastel hair|kawaii idol)/i.test(txt)) {
+    hair = [0.90, 0.40, 0.66];
+  } else if (/(blue hair|cyberpunk|jinx)/i.test(txt)) {
+    hair = [0.22, 0.48, 0.88]; twoToneHair = [0.58, 0.22, 0.86];
+  } else if (/(purple hair|violet hair|raven|amethyst)/i.test(txt)) {
+    hair = [0.44, 0.22, 0.66];
+  } else if (/(brown hair|brunette|chestnut)/i.test(txt)) {
+    hair = [0.30, 0.19, 0.13];
+  } else if (DARK_HAIR_HERITAGES.has(heritageId)) {
+    const darkHairs = [[0.06, 0.048, 0.050], [0.09, 0.065, 0.055], [0.13, 0.085, 0.065]];
+    hair = (charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara' || AFRICAN_HERITAGES.has(heritageId) || heritageId === 'mongolian' || heritageId === 'aboriginal_australian')
+      ? [0.055, 0.044, 0.046]
       : darkHairs[h % darkHairs.length];
+  } else if (heritageId === 'southern_european') {
+    const medHairs = [[0.10, 0.075, 0.065], [0.17, 0.11, 0.085], [0.24, 0.15, 0.10]];
+    hair = medHairs[h % medHairs.length];
+  } else if (heritageId === 'slavic') {
+    const slavHairs = [[0.56, 0.42, 0.24], [0.36, 0.24, 0.15], [0.74, 0.58, 0.34], [0.26, 0.17, 0.11]];
+    hair = slavHairs[h % slavHairs.length];
+  } else if (heritageId === 'celtic') {
+    const celtHairs = [[0.64, 0.25, 0.14], [0.34, 0.21, 0.13], [0.72, 0.54, 0.30]];
+    hair = celtHairs[h % celtHairs.length];
   } else {
     const hairs = [[0.11, 0.09, 0.09], [0.26, 0.16, 0.11], [0.40, 0.25, 0.15], [0.60, 0.42, 0.22], [0.78, 0.60, 0.32]];
     hair = hairs[h % hairs.length];
@@ -2362,14 +2657,14 @@ function inferCharacterDefaults(charDef) {
     Math.min(1, hair[2] * 1.16 + 0.03)
   ];
 
-  // 5. Heritage, Role & Subculture-Matched Complex 3D Hairstyle!
+  // 5. Heritage, Role & Subculture-Matched Complex 3D Hairstyle (4C–4B coily/braided vs straight East Asian vs wavy MENA/South Euro/South Indian!)
   let hairstyle = isFemale ? 'long_wavy' : 'gentleman_part';
   if (!isFemale) {
-    if (heritageId === 'african' && !/\b(long\s*hair|dread|loc)/i.test(txt)) hairstyle = 'buzz_fade';
-    else if (/\b(long\s*hair|long-haired|metalhead|heavy\s*metal|wizard|samurai|viking|geralt)\b/i.test(txt)) hairstyle = 'ponytail';
+    if (AFRICAN_HERITAGES.has(heritageId) && !/\b(long\s*hair|dread|loc)/i.test(txt)) hairstyle = 'buzz_fade';
+    else if (/\b(long\s*hair|long-haired|metalhead|heavy\s*metal|wizard|samurai|viking|geralt)\b/i.test(txt) || heritageId === 'polynesian') hairstyle = 'ponytail';
     else if (/(ceo|boss|showrunner|executive|suit|aristocrat|paris|royal|gentleman|freder|julian|damien|viktor)/i.test(txt)) hairstyle = h % 2 === 0 ? 'exec_slick' : 'gentleman_part';
     else if (/(athlete|boxer|soldier|tactical|military|marine|gym|fighter|wrestl)/i.test(txt)) hairstyle = 'buzz_fade';
-    else if (/(surf|latino|actor|artist|musician|poet|casual|romantic|rafael|mateo|leo)/i.test(txt)) hairstyle = 'rugged_wavy';
+    else if (/(surf|latino|actor|artist|musician|poet|casual|romantic|rafael|mateo|leo)/i.test(txt) || MENA_HERITAGES.has(heritageId) || heritageId === 'southern_european') hairstyle = 'rugged_wavy';
     else hairstyle = ['exec_slick', 'gentleman_part', 'short_styled', 'rugged_wavy'][h % 4];
   } else if (charIdLow === 'hale') {
     hairstyle = 'long_wavy';
@@ -2377,15 +2672,21 @@ function inferCharacterDefaults(charDef) {
     hairstyle = 'long_wavy';
   } else if (charIdLow === 'amara') {
     hairstyle = 'braided_crown';
-  } else if (heritageId === 'african' && !/(straight|bob)/i.test(txt)) {
-    const afStyles = ['braided_crown', 'curly_voluminous', 'afro_puffs', 'twin_braids'];
+  } else if (AFRICAN_HERITAGES.has(heritageId) && !/(straight|bob)/i.test(txt)) {
+    const afStyles = heritageId === 'east_african'
+      ? ['curly_voluminous', 'braided_crown', 'twin_braids', 'afro_puffs']
+      : ['braided_crown', 'curly_voluminous', 'afro_puffs', 'twin_braids'];
     hairstyle = afStyles[h % afStyles.length];
+  } else if (heritageId === 'aboriginal_australian' || heritageId === 'south_indian') {
+    hairstyle = ['curly_voluminous', 'long_wavy', 'glam_blowout'][h % 3];
   } else if (/(punk|mohawk|anarchy|metalhead)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'punk_spikes' : 'wolf_shag';
   } else if (/(goth|emo|rock|witch|vampire|raven|alt|cyber)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'wolf_shag' : 'goth_bangs';
-  } else if ((heritageId === 'east_asian' || heritageId === 'mongolian') && /(anime|tokyo|kyoto|geisha|kawaii|shrine|samurai|cosplay|idol)/i.test(txt)) {
+  } else if (EAST_ASIAN_HERITAGES.has(heritageId) && /(anime|tokyo|kyoto|geisha|kawaii|shrine|samurai|cosplay|idol)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'hime_cut' : 'twintails';
+  } else if (EAST_ASIAN_HERITAGES.has(heritageId) && h % 3 === 0) {
+    hairstyle = ['hime_cut', 'sleek_bob', 'long_wavy'][h % 3];
   } else if (/(paris|french|cabaret|jazz|opera|broadway|aristocrat|classical)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'french_twist' : 'sleek_bob';
   } else if (/(bimbo|y2k|barbie|glam|supermodel|diva|princess|queen)/i.test(txt)) {
@@ -2407,17 +2708,24 @@ function inferCharacterDefaults(charDef) {
 
   // 6. Heritage-appropriate natural eye colors + vibrant fantasy/hero overrides!
   const deepDarkEyePalette = [[0.14, 0.08, 0.05], [0.20, 0.11, 0.06], [0.26, 0.15, 0.08]];
+  const nordicCelticEyePalette = [[0.18, 0.50, 0.84], [0.26, 0.56, 0.66], [0.18, 0.58, 0.38], [0.42, 0.56, 0.72]];
+  const slavicEyePalette = [[0.18, 0.52, 0.80], [0.20, 0.56, 0.38], [0.46, 0.38, 0.18], [0.30, 0.22, 0.14]];
   const variedEyePalette = [[0.26, 0.16, 0.10], [0.16, 0.48, 0.80], [0.16, 0.56, 0.36], [0.48, 0.32, 0.14], [0.48, 0.26, 0.72]];
-  const useDarkEyes = (heritageId === 'mongolian' || heritageId === 'filipina' || heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian' || heritageId === 'middle_eastern') && !/(cyber|anime|magic|elf|witch|cosplay)/i.test(txt);
+  const isFantasyEye = /(cyber|anime|magic|elf|witch|cosplay)/i.test(txt);
+  const useDarkEyes = (DARK_HAIR_HERITAGES.has(heritageId) || heritageId === 'southern_european') && !isFantasyEye;
   const eyes = charIdLow === 'hale'
     ? [0.14, 0.08, 0.05]
     : charIdLow === 'graxdre'
       ? [0.20, 0.11, 0.06]
-      : charIdLow === 'amara'
+      : charIdLow === 'amara' || charIdLow === 'selam'
         ? [0.15, 0.08, 0.05]
         : useDarkEyes
           ? deepDarkEyePalette[h % deepDarkEyePalette.length]
-          : variedEyePalette[h % variedEyePalette.length];
+          : (heritageId === 'nordic' || heritageId === 'celtic') && !isFantasyEye
+            ? nordicCelticEyePalette[h % nordicCelticEyePalette.length]
+            : heritageId === 'slavic' && !isFantasyEye
+              ? slavicEyePalette[h % slavicEyePalette.length]
+              : variedEyePalette[h % variedEyePalette.length];
 
   // 7. Distinct Makeup, Lip Tone, Freckles, Beauty Mark & Trait-Matched Default Couture!
   const isAltDark = /(goth|punk|metal|vampire|witch|assassin|noir|dark|emo|leather|rock)/i.test(txt);
@@ -2434,10 +2742,10 @@ function inferCharacterDefaults(charDef) {
       ? [0.76, 0.36, 0.34]
       : charIdLow === 'hale'
         ? [0.78, 0.35, 0.34]
-        : heritageId === 'african' && !isAltDark
-          ? [0.52, 0.23, 0.22]
-          : heritageId === 'filipina' && !isAltDark
-            ? [0.74, 0.36, 0.35]
+        : (AFRICAN_HERITAGES.has(heritageId) || heritageId === 'aboriginal_australian') && !isAltDark
+          ? [0.50, 0.22, 0.21]
+          : (SE_ASIAN_HERITAGES.has(heritageId) || SOUTH_ASIAN_HERITAGES.has(heritageId)) && !isAltDark
+            ? [0.72, 0.35, 0.34]
             : femLipShades[h % femLipShades.length])
     : [skin[0] * 0.88, skin[1] * 0.78, skin[2] * 0.74];
 
@@ -2469,9 +2777,9 @@ function inferCharacterDefaults(charDef) {
       autoOutfitId = mDefaults[h % mDefaults.length];
       autoAccessory = ['gentleman_watch', 'classic_tie_bar', 'exec_shades', 'auto'][h % 4];
     }
-    autoMakeup = /(beard|viking|rugged|warrior|biker|titan|older|mature)/i.test(txt)
+    autoMakeup = (/(beard|viking|rugged|warrior|biker|titan|older|mature)/i.test(txt) || heritageId === 'gulf_arab' || (MENA_HERITAGES.has(heritageId) && h % 2 === 0))
       ? 'trimmed_beard'
-      : /(ceo|clean|boyband|idol|prince|young|korean|japanese)/i.test(txt)
+      : (/(ceo|clean|boyband|idol|prince|young)/i.test(txt) || EAST_ASIAN_HERITAGES.has(heritageId))
         ? 'clean_shave'
         : ['designer_stubble', 'clean_shave', 'trimmed_beard'][h % 3];
   } else if (charDef?.id === 'hale') {
@@ -2535,13 +2843,14 @@ function inferCharacterDefaults(charDef) {
     ? nailShades[h % nailShades.length]
     : [skin[0] * 0.96, skin[1] * 0.90, skin[2] * 0.88];
 
-  const hasFreckles = /(redhead|ginger|freckl|ireland|scottish|country|summer|barbara|batgirl)/i.test(txt) || (heritageId === 'nordic' && h % 3 === 0);
+  const hasFreckles = /(redhead|ginger|freckl|ireland|scottish|country|summer|barbara|batgirl)/i.test(txt) || (heritageId === 'celtic' && h % 2 === 0) || (heritageId === 'nordic' && h % 3 === 0);
 
   return {
     isFemale,
     heritageId,
     heritageLabel: heritage.label,
     eyeStyle: heritage.eyeStyle || 'standard',
+    browScaleY: heritage.browScaleY || 0.90,
     buildId,
     buildLabel: buildPreset.label,
     bodyMorph: buildPreset,
@@ -2549,7 +2858,7 @@ function inferCharacterDefaults(charDef) {
     heightScale,
     morph,
     curveScale: Math.max(heritage.curveScale || 1.0, isFemale ? 1.02 : 1.0),
-    eyeTiltRad: heritage.eyeTiltRad + jitter(28, 0.03),
+    eyeTiltRad: heritage.eyeTiltRad + jitter(28, 0.025),
     personalityId,
     personality,
     skin,
@@ -2663,35 +2972,36 @@ function samplePortraitColors(img, fallback) {
     const sampledOutfitAcc = quantileAvg(satOutfitPts, 0.62, 0.92, 10);
 
     const mix = (a, b, t) => [a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t, a[2] * (1 - t) + b[2] * t];
-    // Preserve authentic heritage melanin anchor & dark natural hair while letting 2D portraits drive rich fidelity!
+    // Preserve authentic sub-regional heritage melanin anchor & dark natural hair while letting 2D portraits drive rich fidelity!
     const hId = fallback.heritageId || 'western';
-    const isDarkSkinHeritage = hId === 'african' || hId === 'south_asian';
-    const isMorenaHeritage = hId === 'filipina' || hId === 'southeast_asian';
-    const skinWeight = hId === 'african' ? 0.36 : isMorenaHeritage ? 0.44 : hId === 'mongolian' ? 0.48 : 0.68;
+    const isDeepAfrican = hId === 'west_african' || hId === 'central_african' || hId === 'aboriginal_australian';
+    const isWarmAfrican = hId === 'east_african' || hId === 'southern_african';
+    const isDeepSouthAsian = hId === 'south_indian';
+    const isMediumBrown = hId === 'bengali' || hId === 'north_indian' || hId === 'polynesian' || hId === 'indigenous_american';
+    const isMorenaHeritage = SE_ASIAN_HERITAGES.has(hId);
+    const skinWeight = isDeepAfrican ? 0.32 : isWarmAfrican ? 0.36 : isMorenaHeritage ? 0.44 : hId === 'mongolian' ? 0.48 : 0.66;
     let finalSkin = sampledSkin ? mix(fallback.skin, sampledSkin, skinWeight) : fallback.skin;
-    // Prevent bright theatre spotlights from bleaching deep African melanin or warm Filipina morena skin pale!
-    if (hId === 'african') {
-      const l = lumaOf(finalSkin);
-      if (l > 0.42) {
-        const sc = 0.40 / Math.max(0.01, l);
-        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
-      }
-    } else if (hId === 'filipina') {
-      const l = lumaOf(finalSkin);
-      if (l > 0.68) {
-        const sc = 0.64 / Math.max(0.01, l);
-        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc * 0.97, finalSkin[2] * sc * 0.93];
-      }
-    } else if (isDarkSkinHeritage) {
-      const l = lumaOf(finalSkin);
-      if (l > 0.58) {
-        const sc = 0.56 / Math.max(0.01, l);
-        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
-      }
+    // Prevent bright theatre spotlights from bleaching sub-regional melanin tones pale!
+    const l = lumaOf(finalSkin);
+    if (isDeepAfrican && l > 0.27) {
+      const sc = 0.25 / Math.max(0.01, l);
+      finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
+    } else if (isWarmAfrican && l > 0.39) {
+      const sc = 0.37 / Math.max(0.01, l);
+      finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
+    } else if (isDeepSouthAsian && l > 0.48) {
+      const sc = 0.49 / Math.max(0.01, l);
+      finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
+    } else if (hId === 'filipino_malay' && l > 0.66) {
+      const sc = 0.63 / Math.max(0.01, l);
+      finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc * 0.97, finalSkin[2] * sc * 0.93];
+    } else if (isMediumBrown && l > 0.64) {
+      const sc = 0.61 / Math.max(0.01, l);
+      finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
     }
 
-    // Prevent warm golden theatre lamps on portrait crowns from turning jet-black Mongolian/Filipina/African/Asian hair light brown!
-    const isNaturalDarkHairHeritage = (hId === 'mongolian' || hId === 'filipina' || hId === 'african' || hId === 'east_asian' || hId === 'southeast_asian' || hId === 'south_asian') && !fallback.twoToneHair && lumaOf(fallback.hair) < 0.16;
+    // Prevent warm golden theatre lamps on portrait crowns from turning natural jet-black hair light brown!
+    const isNaturalDarkHairHeritage = DARK_HAIR_HERITAGES.has(hId) && !fallback.twoToneHair && lumaOf(fallback.hair) < 0.16;
     const hairWeight = isNaturalDarkHairHeritage ? 0.28 : 0.74;
     let finalHair = sampledHair ? mix(fallback.hair, sampledHair, hairWeight) : fallback.hair;
     if (isNaturalDarkHairHeritage && lumaOf(finalHair) > 0.14) {
@@ -2992,7 +3302,7 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
     const isRichMelanin = skinLuma < 0.46;
     const isWarmMorena = skinLuma >= 0.46 && skinLuma < 0.68;
     const hId = profile.heritageId || 'western';
-    const isEpiFace = hId === 'mongolian' || hId === 'east_asian';
+    const isEpiFace = EAST_ASIAN_HERITAGES.has(hId);
 
     // Melanin-aware Runway Contour (rich espresso contour on deep skin, warm cocoa on morena, soft bronze on light skin!)
     const contourAlpha = isGlam ? 0.32 : isEdit ? 0.26 : 0.14;
@@ -4511,19 +4821,28 @@ function getOutfitPalette(profile, outfitId = 'portrait_signature') {
       : { top: [0.58, 0.24, 0.16], bottom: [0.18, 0.32, 0.56], jacket: null, shoes: [0.46, 0.26, 0.14], trim: [0.94, 0.78, 0.36], skirt: null, denim: true, boots: 'ankle', countryHatDefault: true, longSleeves: true, roughness: 0.56 };
   }
 
-  // 10G. Cultural Heritage Silk Couture (Tuned to each star's authentic heritage & region!)
+  // 10G. Cultural Heritage Silk Couture (Tuned to all 27 authentic regional heritages!)
   if (oid === 'cultural_silk') {
-    const hPal = {
-      east_asian: [0.84, 0.12, 0.22],
-      southeast_asian: [0.92, 0.56, 0.16],
-      south_asian: [0.86, 0.10, 0.38],
-      african: [0.88, 0.62, 0.10],
-      latina: [0.92, 0.16, 0.24],
-      middle_eastern: [0.08, 0.52, 0.44],
-      slavic: [0.64, 0.10, 0.24],
-      nordic: [0.18, 0.38, 0.66],
-      mediterranean: [0.14, 0.34, 0.68]
-    }[profile.heritageId] || [0.76, 0.14, 0.34];
+    const hid = profile.heritageId || 'western';
+    const hPal = EAST_ASIAN_HERITAGES.has(hid)
+      ? [0.84, 0.12, 0.22]
+      : SE_ASIAN_HERITAGES.has(hid)
+        ? [0.92, 0.56, 0.16]
+        : SOUTH_ASIAN_HERITAGES.has(hid)
+          ? [0.86, 0.10, 0.38]
+          : AFRICAN_HERITAGES.has(hid)
+            ? [0.88, 0.62, 0.10]
+            : MENA_HERITAGES.has(hid)
+              ? [0.08, 0.52, 0.44]
+              : OCEANIC_INDIG_HERITAGES.has(hid)
+                ? [0.12, 0.56, 0.52]
+                : ({
+                    latina: [0.92, 0.16, 0.24],
+                    slavic: [0.64, 0.10, 0.24],
+                    nordic: [0.18, 0.38, 0.66],
+                    celtic: [0.10, 0.46, 0.26],
+                    southern_european: [0.14, 0.34, 0.68]
+                  }[hid] || [0.76, 0.14, 0.34]);
     return profile.isFemale
       ? {
           top: hPal,
@@ -5907,11 +6226,12 @@ export function drawDetailedCharacter3D(engine, profile, {
     (isKneeling ? 0.08 : 0.0);
   const gazeUpRad = Math.max(-0.36, Math.min(0.56, emoGazeUp + manualGazeY * 0.48));
 
-  const hEyeStyle = profile.eyeStyle || (profile.heritageId === 'mongolian' || profile.heritageId === 'east_asian' ? 'epicanthic' : (profile.heritageId === 'filipina' || profile.heritageId === 'southeast_asian' || profile.heritageId === 'south_asian' || profile.heritageId === 'middle_eastern') ? 'almond_lush' : 'standard');
+  const hIdEye = profile.heritageId || 'western';
+  const hEyeStyle = profile.eyeStyle || (EAST_ASIAN_HERITAGES.has(hIdEye) ? 'epicanthic' : (SE_ASIAN_HERITAGES.has(hIdEye) || SOUTH_ASIAN_HERITAGES.has(hIdEye) || MENA_HERITAGES.has(hIdEye) || hIdEye === 'east_african' || hIdEye === 'southern_african' || hIdEye === 'indigenous_american') ? 'almond_lush' : 'standard');
   const isEpiEye = hEyeStyle === 'epicanthic';
   const isLushEye = hEyeStyle === 'almond_lush';
-  const hEyeSpacing = isEpiEye ? 0.0018 : (profile.heritageId === 'african' ? 0.0012 : 0.0);
-  const hBrowScaleY = (profile.heritageId === 'south_asian' || profile.heritageId === 'middle_eastern' || profile.heritageId === 'filipina' || profile.heritageId === 'african') ? 1.04 : (isEpiEye ? 0.88 : 0.85);
+  const hEyeSpacing = isEpiEye ? 0.0018 : (AFRICAN_HERITAGES.has(hIdEye) || OCEANIC_INDIG_HERITAGES.has(hIdEye) ? 0.0012 : 0.0);
+  const hBrowScaleY = profile.browScaleY || (HERITAGE_PROFILES[hIdEye]?.browScaleY) || 0.90;
 
   [-1, 1].forEach((sd) => {
     const shut = forceEyesShut || isBlinking || (isWinking && sd > 0) || (emotion === 'playful_tongue' && sd > 0 && manualEyeClose < 0.05 && Math.abs(manualGazeY) < 0.1);
@@ -6281,7 +6601,7 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.drawChild('sphere', _mHead, 0, 0.098, 0.112, 0, 0, 0, 0.018, 0.018, 0.012, turquoiseMat);
   } else if (fem && effectiveAcc === 'heritage_crown') {
     const hId = profile.heritageId || 'western';
-    if (hId === 'south_asian' || hId === 'middle_eastern') {
+    if (SOUTH_ASIAN_HERITAGES.has(hId) || MENA_HERITAGES.has(hId)) {
       // Gold Maang Tikka forehead drop jewel + jeweled gold chain along crown!
       engine.drawChild('sphere', _mHead, 0, 0.062, 0.094, 0, 0, 0, 0.014, 0.018, 0.008, goldMat);
       engine.drawChild('sphere', _mHead, 0, 0.062, 0.098, 0, 0, 0, 0.008, 0.010, 0.006, silkRopeMat);
@@ -6289,14 +6609,14 @@ export function drawDetailedCharacter3D(engine, profile, {
         const a = ti * 0.24;
         engine.drawChild('sphere', _mHead, Math.sin(a) * 0.096, 0.094 + Math.cos(a) * 0.022, 0.036 + Math.cos(a) * 0.048, 0, 0, 0, 0.011, 0.011, 0.011, goldMat);
       }
-    } else if (hId === 'latina' || hId === 'southeast_asian' || hId === 'filipina') {
+    } else if (hId === 'latina' || SE_ASIAN_HERITAGES.has(hId) || hId === 'polynesian') {
       // Vibrant Tropical Floral Crown (Crimson Roses & Golden Orchids!)
       const flCols = [silkRopeMat, pinkGlamMat, goldMat];
       for (let fi = -4; fi <= 4; fi++) {
         const a = fi * 0.28;
         engine.drawChild('sphereHi', _mHead, Math.sin(a) * 0.102, 0.096 + Math.cos(a) * 0.022, 0.038 + Math.cos(a) * 0.048, 0, 0, 0, 0.024, 0.022, 0.020, flCols[Math.abs(fi) % 3]);
       }
-    } else if (hId === 'east_asian' || hId === 'mongolian') {
+    } else if (EAST_ASIAN_HERITAGES.has(hId)) {
       // Traditional Ornate Gold & Jade Hairpin Kanzashi with Floral Blossoms!
       engine.drawChild('cyl', _mHead, 0.056, 0.112, -0.024, 0, 0, 0.62, 0.008, 0.195, 0.008, goldMat);
       engine.drawChild('sphereHi', _mHead, 0.094, 0.132, -0.016, 0, 0, 0, 0.024, 0.024, 0.020, silkRopeMat);
