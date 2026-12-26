@@ -104,7 +104,7 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
       chosen = isMale ? 'de-AT-JonasNeural' : 'de-AT-IngridNeural';
     } else if (cc === 'CH' || rawId.startsWith('ch_') || /\b(switzerland|schweiz|zürich|zurich|bern|basel|luzern)\b/.test(orig)) {
       chosen = isMale ? 'de-CH-JanNeural' : 'de-CH-LeniNeural';
-    } else if (cc === 'DE' || rawId.startsWith('de_') || rawId === 'freder' || /\b(germany|deutschland|berlin|münchen|munich|hamburg|köln)\b/.test(orig)) {
+    } else if (cc === 'DE' || rawId.startsWith('de_') || rawId === 'freder' || rawId === 'hale' || /\b(germany|deutschland|berlin|münchen|munich|hamburg|köln)\b/.test(orig)) {
       chosen = isMale ? 'de-DE-ChristophNeural' : 'de-DE-TanjaNeural';
     } else {
       const dePool = isMale
@@ -426,7 +426,7 @@ const VOICE_PROFILES = {
   clarissa: { dialectLabel: 'Singaporean', neuralVoice: 'en-SG-LunaNeural', neuralRate: '-4%', neuralPitch: '-1Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   champa: { dialectLabel: 'Luang Prabang Lao', neuralVoice: 'km-KH-SreymomNeural', neuralRate: '-5%', neuralPitch: '+4Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   aigerim: { dialectLabel: 'Almaty Kazakh', neuralVoice: 'kk-KZ-AigulNeural', neuralRate: '-3%', neuralPitch: '+0Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
-  hale: { dialectLabel: 'Ulaanbaatar Mongolian', neuralVoice: 'mn-MN-YesuiNeural', neuralRate: '-2%', neuralPitch: '+3Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
+  hale: { dialectLabel: 'Ulaanbaatar Mongolian & Deutsch', neuralVoice: 'mn-MN-YesuiNeural', neuralRate: '-2%', neuralPitch: '+3Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
 
   // Global Expansion 5 — Submissive Cosplayers & Harley-Style Chaos Queens
   mika: { dialectLabel: 'Akihabara Tokyo Cosplayer', neuralVoice: 'ja-JP-NanamiNeural', neuralRate: '+2%', neuralPitch: '+6Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },

@@ -22,6 +22,10 @@ import {
   STUDIO_EMOTIONS,
   STUDIO_HAIRSTYLES,
   STUDIO_MAKEUP_STYLES,
+  STUDIO_MALE_ACCESSORIES,
+  STUDIO_MALE_GROOMING,
+  STUDIO_MALE_HAIRSTYLES,
+  STUDIO_MALE_OUTFITS,
   STUDIO_SFW_OUTFITS,
   createCharacter3dProfile,
   drawDetailedCharacter3D,
@@ -432,6 +436,8 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
   const isBondage = outfitId === 'shibari_couture' || accId === 'classy_bondage' || actor.leashActive;
   const isCosplay = outfitId === 'cosplay_magical' || accId === 'cosplay_neko' || pid === 'nerdy_quirky';
   const isCountry = outfitId === 'country_glam' || accId === 'country_hat';
+  const isMale = actor.profile ? !actor.profile.isFemale : String(actor.charDef?.gender || '').toLowerCase() === 'male';
+  const isGentSuit = isMale && (outfitId === 'male_bespoke_navy' || outfitId === 'male_charcoal_ceo' || outfitId === 'male_tuxedo' || outfitId === 'male_ivory_gentleman' || outfitId === 'male_smart_business' || outfitId === 'male_turtleneck_exec' || outfitId === 'male_portrait');
 
   if (!Array.isArray(actor._recentLines)) actor._recentLines = [];
   const pickFresh = (pool) => {
@@ -452,7 +458,12 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         `Servus aus ${origin}! ${first} meldet sich am Set—sag mir einfach deine Vision für diese Szene!`,
         `Endlich im Scheinwerferlicht! Ich bin ${first}, bereit für große Gefühle, wilde Posen und echte Leidenschaft!`
       ],
-      audition: [
+      audition: isMale ? [
+        `Maßgeschneiderter Anzug, starker Auftritt—${first} aus ${origin} ist bereit für eine erstklassige Executive-Szene, Regisseur!`,
+        `Das Licht hier im Studio betont die Schultern perfekt—willst du heute Gentleman-Eleganz, Business-Power oder lässigen Casual-Look?`,
+        `Klare Haltung, ruhiger Blick, fester Stand auf dem Parkett—gib mir dein nächstes Kommando, Regisseur!`,
+        `Ob Smoking, Nadelstreifen oder Lederjacke—${first} liefert vor der Kamera genau die Präsenz, die du brauchst!`
+      ] : [
         `Das Licht hier im Velvet Studio ist magisch, Regisseur—willst du heute sanfte Romantik, düsteren Goth-Glamour oder pures Feuer?`,
         `Meine Absätze klicken schon ungeduldig auf dem Parkett—gib mir eine neue Anweisung oder eine Stimmung!`,
         `Schau genau in meine Augen, Regisseur... ich kann unschuldig, frech, verführerisch oder absolut dramatisch spielen!`,
@@ -518,7 +529,10 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         `Was für eine edle Alt-Couture-Inszenierung—zieh sanft an der Kette, ich folge dir!`,
         `Verstanden, Regisseur—ich gehe Schritt für Schritt genau wohin du mich leitest.`
       ],
-      land: [
+      land: isMale ? [
+        `Saubere Landung auf den Ledersohlen—steht wie ein Fels in der Brandung!`,
+        `Zack—perfekte Balance und kein einziger Knitter im Sakko!`
+      ] : [
         `Huch! Was für eine elegante Landung in diesen High Heels!`,
         `Zack—perfektes Gleichgewicht trotz voller Schwerkraft!`,
         `Sanft gelandet—kein einziges Haar verrutscht!`
@@ -649,7 +663,11 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
 
   // Rich English Pools with Subculture, Outfit, Heritage, Personality & Emotion Flavor!
   if (kind === 'land') {
-    return pickFresh([
+    return pickFresh(isMale ? [
+      `Solid touchdown right onto leather soles—not a single crease in the tailoring!`,
+      `Clean athletic landing—rock-steady balance and ready for the next cue!`,
+      `Smooth landing on my mark, Director—let's keep rolling!`
+    ] : [
       `Whoa! Stuck that landing straight onto my stiletto tips—pure model balance!`,
       `Eek! Good thing these heels have serious grip on the studio floor!`,
       `Smooth touchdown right on my mark, Director—didn't even mess up my lashes!`,
@@ -728,12 +746,19 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         canFlirt ? `Look closely through the lens... the studio wind, the silence, and all my attention on you.` : `Poised, hypnotic high-fashion presence—freezing the whole room with one look.`,
         `Half a whisper, a slow tilt of the chin, and pure cinema magic.`
       ],
-      happy: [
+      happy: isMale ? [
+        `Warm genuine gentleman smile straight into the camera—let's nail this shoot, Director!`,
+        `Great energy on set today—ready to capture a flagship cover frame!`,
+        `Charisma from ${origin} right through the lens—roll camera!`
+      ] : [
         `Here comes my brightest, warmest smile straight into the main lens!`,
         `Oh I'm loving this wind fan and these heels—every second on this set feels electric!`,
         `Radiant joy from ${origin} straight to your screen—snap that frame, Director!`
       ],
-      flirty: [
+      flirty: isMale ? [
+        canFlirt ? `Giving the lens a confident slow smirk—careful, Director, this angle steals every scene.` : `Sharp charm and effortless gentleman poise—how's that frame?`,
+        canFlirt ? `Relaxed shoulders, steady gaze—tell me which executive angle you like best.` : `Effortless leading-man charisma right on cue!`
+      ] : [
         canFlirt ? `Ooh, giving the camera a mischievous little smirk—careful, Director, I bite in close-ups!` : `A cheeky playful wink right into the lens—how's that charm?`,
         canFlirt ? `Tell me honestly... are you watching the monitor or watching me?` : `Playful spin, sparkling eyes, pure star charisma!`,
         canFlirt ? `Catch this playful pout before the studio wind blows my hair away!` : `Lighthearted teasing energy—ready for a fun take!`
@@ -743,7 +768,11 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         canFlirt ? `Eyes up to you, posture poised and obedient... tell me exactly how you want me to pose.` : `Completely focused on your direction—guide me however you wish.`,
         `Soft, attentive, and hanging on your every word, Director.`
       ],
-      confident: [
+      confident: isMale ? [
+        `Broad-shouldered executive presence—chin up, tailored to perfection, owning the entire studio!`,
+        `Nobody commands a flagship campaign shoot like ${first}! Roll the main camera!`,
+        `Pure Savile Row confidence from ${origin}—every single frame is cover-worthy.`
+      ] : [
         `Full supermodel presence—chin up, heels clicking loud, owning every inch of this floor!`,
         `Nobody commands the Velvet Studio spotlight like ${first}! Roll the main camera!`,
         `Pure runway royalty from ${origin}—every single frame is cover-worthy.`
@@ -777,6 +806,16 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
   }
 
   // Default Rich Audition & Subculture Variety Pool!
+  if (isMale) {
+    return pickFresh([
+      isGentSuit ? `Savile Row tailoring, crisp silk tie, broad-shouldered presence—${first} is ready for a GQ cover shoot, Director!` : null,
+      `Lights up on ${first} from ${origin}! Switch me between bespoke executive suits, black-tie tuxedos, biker leather, or casual wear anytime.`,
+      `Strong posture, sharp jawline, calm gentleman authority—give me an emotion or exact line and watch me command the frame.`,
+      `Check the lighting across the lapels and watch, Director—this set looks straight out of a flagship luxury commercial!`,
+      `From boardroom executive charisma to rugged casual off-duty shoots, tell ${first} the mood you want next.`,
+      (actor.effort || 65) >= 82 ? `Peak executive focus locked in—${first} is delivering 100% leading-man presence on every take!` : null
+    ]);
+  }
   return pickFresh([
     `Lights up on ${first} from ${origin}! Try the new mouth controls, wind fan, or ask me to switch into gothic, cosplay, or silk couture!`,
     `Hear that deep click of my heels on the hardwood? Give me a dramatic line or rate my take, Director!`,
@@ -987,6 +1026,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           <button type="button" class="btn btn-primary btn-xs" id="cs3d-wind-btn" style="padding:3px 7px;" title="Cycle Studio Runway Wind Fan (floats hair & drapes dresses realistically!)">💨 Wind: Breeze</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-leash-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Attach/remove 3D Collar Chain Leash — drag the 3D leash handle to pull her around!">⛓️ Leash: OFF</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Lift & drop active star with studio gravity!">⬆️ Hop</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-undo-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;opacity:0.55;" title="Undo last move, drag, pose or outfit change (Strg+Z / Ctrl+Z)">↩️ Undo (Ctrl+Z)</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Reset custom limb adjustments">♻️</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➕</button>
           <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➖</button>
@@ -1073,6 +1113,102 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const ragdollModeBtn = root.querySelector('#cs3d-ragdoll-mode');
   const windBtn = root.querySelector('#cs3d-wind-btn');
   const leashBtn = root.querySelector('#cs3d-leash-btn');
+  const undoBtn = root.querySelector('#cs3d-undo-btn');
+
+  // =========================================================================
+  // STRG+Z / CTRL+Z MULTI-STEP UNDO HISTORY (DRAGS, MOVES, POSES, OUTFITS, MOUTH!)
+  // =========================================================================
+  const undoStack = [];
+  const MAX_UNDO = 40;
+  let sliderUndoCaptured = false;
+
+  function captureStudioSnapshot(label = 'Move') {
+    return {
+      label,
+      selectedSlot,
+      actors: actors.map((a) => ({
+        x: a.x,
+        y: a.y,
+        z: a.z,
+        targetX: a.targetX,
+        targetZ: a.targetZ,
+        yaw: a.yaw,
+        targetYaw: a.targetYaw,
+        pose: a.pose,
+        arrivedPose: a.arrivedPose,
+        emotion: a.emotion,
+        outfitId: a.outfitId,
+        hairOverride: a.hairOverride,
+        accessoryOverride: a.accessoryOverride,
+        makeupStyle: a.makeupStyle,
+        leashActive: a.leashActive,
+        leashEnd: a.leashEnd ? { ...a.leashEnd } : null,
+        dragPose: { ...(a.dragPose || makeEmptyDragPose()) },
+        mouth: { ...(a.mouth || makeEmptyMouthControl()) }
+      }))
+    };
+  }
+
+  function syncUndoButton() {
+    if (!undoBtn) return;
+    const n = undoStack.length;
+    undoBtn.textContent = n > 0 ? `↩️ Undo (${n})` : '↩️ Undo (Ctrl+Z)';
+    undoBtn.style.opacity = n > 0 ? '1' : '0.55';
+    undoBtn.className = `btn ${n > 0 ? 'btn-gold' : 'btn-ghost'} btn-xs`;
+    if (n === 0) undoBtn.style.background = 'rgba(12,8,24,0.82)';
+    else undoBtn.style.background = '';
+  }
+
+  function pushUndoSnapshot(label = 'Move', preSnap = null) {
+    const snap = preSnap ? { ...preSnap, label: label || preSnap.label } : captureStudioSnapshot(label);
+    undoStack.push(snap);
+    if (undoStack.length > MAX_UNDO) undoStack.shift();
+    syncUndoButton();
+  }
+
+  function performUndo() {
+    if (!undoStack.length) {
+      setSubtitle('↩️ Nothing left to undo!');
+      return false;
+    }
+    const snap = undoStack.pop();
+    selectedSlot = clamp(snap.selectedSlot ?? selectedSlot, 0, actors.length - 1);
+    (snap.actors || []).forEach((st, idx) => {
+      const a = actors[idx];
+      if (!a || !st) return;
+      const prevMakeup = a.makeupStyle;
+      a.x = st.x;
+      a.y = st.y;
+      a.vy = 0;
+      a.isLifted = false;
+      a.z = st.z;
+      a.targetX = st.targetX;
+      a.targetZ = st.targetZ;
+      a.yaw = st.yaw;
+      a.targetYaw = st.targetYaw;
+      a.pose = st.pose;
+      a.arrivedPose = st.arrivedPose;
+      a.emotion = st.emotion;
+      a.outfitId = st.outfitId;
+      a.hairOverride = st.hairOverride;
+      a.accessoryOverride = st.accessoryOverride;
+      a.makeupStyle = st.makeupStyle;
+      a.leashActive = Boolean(st.leashActive);
+      if (st.leashEnd) a.leashEnd = { ...st.leashEnd };
+      a.dragPose = { ...(st.dragPose || makeEmptyDragPose()) };
+      a.mouth = { ...(st.mouth || makeEmptyMouthControl()) };
+      a.rag = makeEmptyRagdoll();
+      if (prevMakeup !== a.makeupStyle && a.profile) {
+        updateCharacterMakeupTexture(engine, a.profile, a.makeupStyle);
+      }
+    });
+    audio.playClick();
+    syncUndoButton();
+    syncPhysicsToolbarButtons();
+    renderControlsDeck();
+    setSubtitle(`↩️ Undid: ${snap.label} (${undoStack.length} step${undoStack.length === 1 ? '' : 's'} remaining)`);
+    return true;
+  }
 
   let engine;
   try {
@@ -1124,8 +1260,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
     if (!a.profile?.isFemale) {
       a.hairOverride = 'auto';
-      a.accessoryOverride = 'auto';
-      a.outfitId = a.profile.autoOutfitId || 'portrait_signature';
+      a.accessoryOverride = a.profile.autoAccessory || 'gentleman_watch';
+      a.outfitId = a.profile.autoOutfitId || 'male_bespoke_navy';
+      a.makeupStyle = a.profile.autoMakeup || 'designer_stubble';
+      a.profile.makeupStyle = a.makeupStyle;
     }
   });
 
@@ -1168,8 +1306,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     return 1.56 * hRatio;
   }
 
-  function applyActorPose(act, pid, { silent = false } = {}) {
+  function applyActorPose(act, pid, { silent = false, skipUndo = false } = {}) {
     if (!act || !pid) return;
+    if (!skipUndo) pushUndoSnapshot(`Pose → ${pid}`);
     const wasTable = TABLE_POSE_IDS.has(act.pose);
     const wasStool = act.pose === 'stool_pose';
     const wasCouch = act.pose === 'seated' || act.pose === 'couch_lounge' || act.pose === 'couch_recline' || act.pose === 'diva_lounge';
@@ -1237,8 +1376,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
   }
 
-  function sendActorToSpot(actor, spot) {
+  function sendActorToSpot(actor, spot, { skipUndo = false } = {}) {
     if (!actor || !spot) return;
+    if (!skipUndo) pushUndoSnapshot(`Move to ${spot.label}`);
     actor.targetX = spot.x;
     actor.targetZ = spot.z;
     actor.targetYaw = spot.yaw;
@@ -1275,8 +1415,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
   }
 
-  function setActorLeash(actor, active, { announce = true, crouch = false } = {}) {
+  function setActorLeash(actor, active, { announce = true, crouch = false, skipUndo = false } = {}) {
     if (!actor) return;
+    if (!skipUndo) pushUndoSnapshot(active ? 'Attach Leash' : 'Remove Leash');
     actor.leashActive = Boolean(active);
     if (actor.leashActive) {
       // Auto-equip an O-ring leather collar if she doesn't already wear one!
@@ -1318,6 +1459,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   function triggerRagdollFlop(actor) {
     if (!actor) return;
+    pushUndoSnapshot('Ragdoll Flop');
     const r = actor.rag || (actor.rag = makeEmptyRagdoll());
     if (actor.pose === 'seated' || actor.pose === 'couch_lounge') {
       actor.pose = 'standing';
@@ -1358,6 +1500,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   function triggerGravityHop(actor) {
     if (!actor) return;
+    pushUndoSnapshot('Gravity Hop');
     if (actor.pose === 'seated' || actor.pose === 'couch_lounge') {
       actor.pose = 'standing';
       actor.arrivedPose = 'standing';
@@ -1555,6 +1698,11 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       speakActorLine(act, sayMatch[1].trim(), act.emotion);
       return;
     }
+    if (/\b(undo|rückgängig|zurück)\b/i.test(low)) {
+      performUndo();
+      return;
+    }
+    pushUndoSnapshot(`Order: ${text.slice(0, 26)}`);
 
     let targets = [actors[selectedSlot] || actors[0]];
     if (/\b(all|everyone|everybody|alle|zusammen|all 3|all three)\b/i.test(low)) {
@@ -1697,6 +1845,26 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(portrait\s*look|portrait\s*signature|signature\s*outfit|own\s*outfit|original\s*outfit)\b/i.test(low)) { act.outfitId = 'portrait_signature'; actions.push('wearing her signature 2D portrait outfit'); }
       else if (/\b(lingerie|underwear|bra|briefs|dessous|unterwäsche)\b/i.test(low)) { act.outfitId = 'couture_lingerie'; actions.push('modeling the sculpted French Chantilly couture lingerie set'); }
       else if (/\b(pink velvet|velvet|paris|y2k|hot pink|bimbo|barbie)\b/i.test(low)) { act.outfitId = 'pink_velvet'; actions.push('slipping into Y2K Pink Velvet'); }
+      // 5. Outfits (Gender-aware: Gentleman/Business & Casual Menswear for Men + Couture for Women!)
+      if (!act.profile?.isFemale) {
+        if (/\b(tuxedo|smoking|black\s*tie|bow\s*tie)\b/i.test(low)) { act.outfitId = 'male_tuxedo'; actions.push('putting on the Black-Tie Tuxedo'); }
+        else if (/\b(ivory|white\s*suit|monaco|dinner\s*jacket)\b/i.test(low)) { act.outfitId = 'male_ivory_gentleman'; actions.push('wearing the Monaco Ivory Dinner Suit'); }
+        else if (/\b(charcoal|pinstripe|ceo|executive|nadelstreifen)\b/i.test(low)) { act.outfitId = 'male_charcoal_ceo'; actions.push('wearing the Charcoal CEO Pinstripe Suit'); }
+        else if (/\b(navy|savile|gentleman|anzug|suit|business)\b/i.test(low)) { act.outfitId = 'male_bespoke_navy'; actions.push('wearing the Savile Row Navy Suit'); }
+        else if (/\b(smart\s*casual|sport\s*coat|camel|blazer|sakko)\b/i.test(low)) { act.outfitId = 'male_smart_business'; actions.push('styling Business Smart-Casual'); }
+        else if (/\b(turtleneck|rollkragen|architect|overcoat|coat)\b/i.test(low)) { act.outfitId = 'male_turtleneck_exec'; actions.push('wearing the Architect Turtleneck Coat'); }
+        else if (/\b(biker|leather|moto|lederjacke)\b/i.test(low)) { act.outfitId = 'male_leather_biker'; actions.push('putting on the Black Leather Biker Jacket'); }
+        else if (/\b(henley|chinos|olive)\b/i.test(low)) { act.outfitId = 'male_henley_chinos'; actions.push('wearing the Fitted Henley & Chinos'); }
+        else if (/\b(bomber|street|hoodie|urban)\b/i.test(low)) { act.outfitId = 'male_street_hoodie'; actions.push('wearing the Urban Bomber & Denim'); }
+        else if (/\b(gym|tank|athletic|muscle|workout|sport)\b/i.test(low)) { act.outfitId = 'male_gym_athletic'; actions.push('wearing Athletic Tank & Joggers'); }
+        else if (/\b(casual|tee|t-shirt|jeans|denim)\b/i.test(low)) { act.outfitId = 'male_casual_denim'; actions.push('wearing Muscle Tee & Denim'); }
+        if (/\b(beard|bart|executive\s*beard)\b/i.test(low)) { act.makeupStyle = 'trimmed_beard'; updateCharacterMakeupTexture(engine, act.profile, 'trimmed_beard'); actions.push('grooming a sharp Executive Beard'); }
+        else if (/\b(stubble|dreitagebart)\b/i.test(low)) { act.makeupStyle = 'designer_stubble'; updateCharacterMakeupTexture(engine, act.profile, 'designer_stubble'); actions.push('rocking Designer Stubble'); }
+        else if (/\b(clean\s*shave|shave|rasiert)\b/i.test(low)) { act.makeupStyle = 'clean_shave'; updateCharacterMakeupTexture(engine, act.profile, 'clean_shave'); actions.push('going Clean-Shaven'); }
+        if (/\b(fedora|hat|hut)\b/i.test(low)) { act.accessoryOverride = 'fedora_gent'; actions.push('tipping a Classic Gentleman Fedora'); }
+        else if (/\b(watch|uhr|tie\s*clip|tie\s*bar)\b/i.test(low)) { act.accessoryOverride = 'gentleman_watch'; actions.push('fastening a Luxury Steel Watch'); }
+        else if (/\b(aviator|shades|sunglasses|sonnenbrille)\b/i.test(low)) { act.accessoryOverride = 'exec_shades'; actions.push('putting on Executive Aviators'); }
+      }
       else if (/\b(fishnet|studs|studded|punk outfit|goth outfit|netz)\b/i.test(low)) { act.outfitId = 'fishnet_studs'; actions.push('wearing Fishnet & Studs alt couture'); }
       else if (/\b(leather|corset.*black|black corset|glasses|office|pencil)\b/i.test(low)) { act.outfitId = 'leather_corset'; actions.push('wearing the Black Leather Corset'); }
       else if (/\b(sequin|sparkl|ruby|red dress|glitter)\b/i.test(low)) { act.outfitId = 'sequin_mini'; actions.push('shining in the Ruby Sequin Mini'); }
@@ -2006,6 +2174,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       <div class="stack" style="gap:4px;">
         <button type="button" class="btn btn-primary btn-xs" data-cs3d-ctx="give_line" style="justify-content:flex-start;">🗣️ Give Exact Line to Say...</button>
         <button type="button" class="btn btn-gold btn-xs" data-cs3d-ctx="audition" style="justify-content:flex-start;">🎙️ Speak Audition Line (Lip-Sync)</button>
+        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-ctx="undo" style="justify-content:flex-start;${undoStack.length ? '' : 'opacity:0.5;'}">↩️ Undo Last Move (Ctrl+Z)</button>
 
         <div style="font-size:0.62rem;color:#cbd5e1;font-weight:800;margin-top:3px;">🎭 SET EMOTION:</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
@@ -2129,28 +2298,36 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         ).join('')}
       </div>
 
-      <!-- Row 4: 11 High-Fashion Model & Glam Outfits + 3 Live Makeup Looks + 12 3D Hairstyles -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.82);border:1px solid rgba(244,114,182,0.22);">
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">💄 GLAM MAKEUP:</span>
-        ${STUDIO_MAKEUP_STYLES.map(
-          (mk) => `<button type="button" class="btn ${(act.makeupStyle || 'full_glam') === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
+      <!-- Row 4: Gender-Matched Grooming/Makeup, 3D Hair & Gentleman/Business vs Couture Wardrobe! -->
+      ${(() => {
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        const groomList = isMaleAct ? STUDIO_MALE_GROOMING : STUDIO_MAKEUP_STYLES;
+        const outfitList = isMaleAct ? STUDIO_MALE_OUTFITS : STUDIO_SFW_OUTFITS;
+        const accList = isMaleAct ? STUDIO_MALE_ACCESSORIES : STUDIO_ACCESSORIES;
+        const curGroom = act.makeupStyle || (isMaleAct ? 'designer_stubble' : 'full_glam');
+        return `
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.82);border:1px solid ${isMaleAct ? 'rgba(96,165,250,0.32)' : 'rgba(244,114,182,0.22)'};">
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? '🪒 GROOMING:' : '💄 GLAM MAKEUP:'}</span>
+        ${groomList.map(
+          (mk) => `<button type="button" class="btn ${curGroom === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
         ).join('')}
         <span style="opacity:0.35;">|</span>
-        <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair" title="Cycle 3D Hair Geometry (Y2K Tiara Ponytail, Big Glam Blowout & more)">💇 Hair: ${esc(curHair)}</button>
+        <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair" title="Cycle 3D Hair Geometry">${isMaleAct ? '💈' : '💇'} Hair: ${esc(curHair)}</button>
         <span style="opacity:0.35;">|</span>
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">👗 COUTURE & CASTING (${STUDIO_SFW_OUTFITS.length}):</span>
-        ${STUDIO_SFW_OUTFITS.map(
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? `👔 MENSWEAR & GENTLEMAN (${outfitList.length}):` : `👗 COUTURE & CASTING (${outfitList.length}):`}</span>
+        ${outfitList.map(
           (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
         ).join('')}
       </div>
 
-      <!-- Row 5: Neck Chokers & Alternative / Bimbo Model Accessories -->
+      <!-- Row 5: Gentleman & Masculine Accessories vs Chokers & Alt Model Accessories -->
       <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(28,12,38,0.84);border:1px solid rgba(250,204,21,0.26);">
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">⛓️ CHOKERS & ALT ACCESSORIES:</span>
-        ${STUDIO_ACCESSORIES.map(
+        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? '⌚ GENTLEMAN & MASCULINE ACCESSORIES:' : '⛓️ CHOKERS & ALT ACCESSORIES:'}</span>
+        ${accList.map(
           (ac) => `<button type="button" class="btn ${(act.accessoryOverride || 'auto') === ac.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-acc="${ac.id}" title="${esc(ac.desc)}">${ac.icon} ${esc(ac.label)}</button>`
         ).join('')}
-      </div>
+      </div>`;
+      })()}
     `;
   }
 
@@ -2259,6 +2436,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     e.preventDefault();
     const hitLeash = findHitLeashHandle(e.clientX, e.clientY);
     if (hitLeash >= 0) {
+      const preDragSnap = captureStudioSnapshot(`Leash Pull (${actors[hitLeash].charDef.name.split(' ')[0]})`);
       selectedSlot = hitLeash;
       autoOrbit = false;
       glCanvas.style.cursor = 'grabbing';
@@ -2266,6 +2444,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         id: e.pointerId,
         mode: 'drag_leash',
         actorIdx: hitLeash,
+        preDragSnap,
         startX: e.clientX,
         startY: e.clientY,
         lastX: e.clientX,
@@ -2283,17 +2462,19 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
     const hitHandle = showHandles ? findHitBodyHandle(e.clientX, e.clientY) : null;
     if (hitHandle) {
+      const preDragSnap = captureStudioSnapshot(`Drag ${HANDLE_LABELS[hitHandle.part] || hitHandle.part}`);
       selectedSlot = hitHandle.actorIdx;
       autoOrbit = false;
       glCanvas.style.cursor = 'grabbing';
       // Grabbing the Collar O-Ring directly clips & grabs the 3D Collar Leash instantly!
       if (hitHandle.part === 'collar') {
         const act = actors[hitHandle.actorIdx];
-        if (!act.leashActive) setActorLeash(act, true, { announce: false });
+        if (!act.leashActive) setActorLeash(act, true, { announce: false, skipUndo: true });
         pointerState = {
           id: e.pointerId,
           mode: 'drag_leash',
           actorIdx: hitHandle.actorIdx,
+          preDragSnap,
           startX: e.clientX,
           startY: e.clientY,
           lastX: e.clientX,
@@ -2302,13 +2483,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           velY: 0,
           moved: false
         };
-        setSubtitle(`⛓️ Grabbed ${act.charDef.name.split(' ')[0]}'s Collar — pull anywhere to lead her with the 3D leash!`);
+        setSubtitle(`⛓️ Grabbed ${act.charDef.name.split(' ')[0]}'s Collar — pull anywhere to lead with the 3D leash!`);
       } else {
         pointerState = {
           id: e.pointerId,
           mode: 'drag_part',
           actorIdx: hitHandle.actorIdx,
           part: hitHandle.part,
+          preDragSnap,
           startX: e.clientX,
           startY: e.clientY,
           lastX: e.clientX,
@@ -2538,6 +2720,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (prev.mode === 'drag_leash') {
       const act = actors[prev.actorIdx];
       if (act && prev.moved) {
+        if (prev.preDragSnap) pushUndoSnapshot(prev.preDragSnap.label, prev.preDragSnap);
         renderControlsDeck();
       }
       return;
@@ -2546,6 +2729,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (prev.mode === 'drag_part') {
       const act = actors[prev.actorIdx];
       if (act) {
+        if (prev.moved && prev.preDragSnap) {
+          pushUndoSnapshot(prev.preDragSnap.label, prev.preDragSnap);
+        }
         const wasLifted = act.isLifted;
         act.isLifted = false;
         // Impart real ragdoll release toss momentum from flick velocity!
@@ -2595,6 +2781,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           const seatSpot = clampedX < -0.5 ? STUDIO_SPOTS[0] : clampedX > 0.5 ? STUDIO_SPOTS[2] : STUDIO_SPOTS[1];
           sendActorToSpot(act, seatSpot);
         } else {
+          pushUndoSnapshot(`Walk ${act.charDef.name.split(' ')[0]}`);
           act.targetX = clampedX;
           act.targetZ = clampedZ;
           act.targetYaw = Math.atan2(cam.targetX - clampedX, 3.2 - clampedZ) * 0.4;
@@ -2668,6 +2855,18 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   };
 
   const onKeyDown = (e) => {
+    // Strg+Z / Ctrl+Z / Cmd+Z — Undo last studio move, drag, pose, mouth or outfit change!
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && String(e.key || '').toLowerCase() === 'z') {
+      const tag = String(document.activeElement?.tagName || '').toUpperCase();
+      const inpType = String(document.activeElement?.type || '').toLowerCase();
+      const typingText = (tag === 'TEXTAREA') || (tag === 'INPUT' && inpType !== 'range' && inpType !== 'button' && inpType !== 'checkbox');
+      if (!typingText && pickerOpenForSlot === null) {
+        e.preventDefault();
+        e.stopPropagation();
+        performUndo();
+        return;
+      }
+    }
     if (e.key === 'Escape') {
       if (ctxMenuState) { closeContextMenu(); return; }
       if (pickerOpenForSlot !== null) {
@@ -2689,6 +2888,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       closeContextMenu();
       if (act && eid) {
+        pushUndoSnapshot(`Emotion → ${eid}`);
         act.emotion = eid;
         renderControlsDeck();
         speakActorLine(act, buildPersonalityLine(act, 'emotion', eid), eid);
@@ -2708,6 +2908,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         setSubtitle(`🗣️ Type ANY exact line in the pink Script Box for ${act.charDef.name} to speak with lip-sync!`);
       } else if (actName === 'audition') {
         speakActorLine(act);
+      } else if (actName === 'undo') {
+        performUndo();
       } else if (actName === 'praise') {
         rateActorPerformance(act, 'praise', 5);
       } else if (actName === 'push') {
@@ -2744,12 +2946,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         act.dragPose.headYaw = 0;
         act.dragPose.chinYaw = 0;
       } else if (actName === 'reset_limbs') {
+        pushUndoSnapshot('Reset Pose');
         act.dragPose = makeEmptyDragPose();
         act.rag = makeEmptyRagdoll();
         setSubtitle(`♻️ Reset custom limb & ragdoll offsets for ${act.charDef.name}!`);
       } else if (actName === 'swap_cast') {
         openCastPicker(selectedSlot);
       } else if (actName === 'walk_here' && savedFloor) {
+        pushUndoSnapshot(`Walk ${act.charDef.name.split(' ')[0]}`);
         act.targetX = clamp(savedFloor.x, -3.5, 3.5);
         act.targetZ = clamp(savedFloor.z, -2.2, 2.3);
         act.pose = 'standing';
@@ -2862,9 +3066,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       triggerGravityHop(actors[selectedSlot]);
       return;
     }
+    if (t.closest('#cs3d-undo-btn')) {
+      performUndo();
+      return;
+    }
     if (t.closest('#cs3d-reset-limbs')) {
       const act = actors[selectedSlot];
       if (act) {
+        pushUndoSnapshot('Reset Limbs & Mouth');
         act.dragPose = makeEmptyDragPose();
         act.mouth = makeEmptyMouthControl();
         act.rag = makeEmptyRagdoll();
@@ -2879,6 +3088,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const mp = mouthPresetBtn.getAttribute('data-cs3d-mouth-preset');
       if (act) {
+        pushUndoSnapshot(`Mouth → ${mp}`);
         const presets = {
           closed: { center: 0, left: 0, right: 0, width: 0, tongue: 0 },
           parted: { center: 0.28, left: 0.08, right: 0.08, width: -0.10, tongue: 0.08 },
@@ -2964,6 +3174,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const eid = emoBtn.getAttribute('data-cs3d-emotion');
       if (act && eid) {
+        pushUndoSnapshot(`Emotion → ${eid}`);
         act.emotion = eid;
         audio.playClick();
         renderControlsDeck();
@@ -2982,6 +3193,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const val = turnBtn.getAttribute('data-cs3d-turn');
       if (act) {
+        pushUndoSnapshot('Turn Character');
         if (val === 'face') {
           act.targetYaw = cam.yaw;
           act.dragPose.headYaw = 0;
@@ -3016,11 +3228,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const mid = makeupBtn.getAttribute('data-cs3d-makeup');
       if (act && mid) {
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        pushUndoSnapshot(isMaleAct ? `Grooming → ${mid}` : `Makeup → ${mid}`);
         act.makeupStyle = mid;
         updateCharacterMakeupTexture(engine, act.profile, mid);
         audio.playSpark();
-        const mDef = STUDIO_MAKEUP_STYLES.find((m) => m.id === mid);
-        setSubtitle(`💄 ${act.charDef.name} Glam Makeup: ${mDef?.icon || ''} ${mDef?.label || mid}!`);
+        const mList = isMaleAct ? STUDIO_MALE_GROOMING : STUDIO_MAKEUP_STYLES;
+        const mDef = mList.find((m) => m.id === mid);
+        setSubtitle(`${isMaleAct ? '🪒' : '💄'} ${act.charDef.name} ${isMaleAct ? 'Grooming' : 'Glam Makeup'}: ${mDef?.icon || ''} ${mDef?.label || mid}!`);
         renderControlsDeck();
       }
       return;
@@ -3030,10 +3245,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const acid = accBtn.getAttribute('data-cs3d-acc');
       if (act && acid) {
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        pushUndoSnapshot(`Accessories → ${acid}`);
         act.accessoryOverride = acid;
         audio.playSpark();
-        const aDef = STUDIO_ACCESSORIES.find((x) => x.id === acid);
-        setSubtitle(`⛓️ ${act.charDef.name} Accessories: ${aDef?.icon || ''} ${aDef?.label || acid}!`);
+        const aList = isMaleAct ? STUDIO_MALE_ACCESSORIES : STUDIO_ACCESSORIES;
+        const aDef = aList.find((x) => x.id === acid);
+        setSubtitle(`${isMaleAct ? '⌚' : '⛓️'} ${act.charDef.name} Accessories: ${aDef?.icon || ''} ${aDef?.label || acid}!`);
         renderControlsDeck();
       }
       return;
@@ -3043,10 +3261,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const oid = outfitBtn.getAttribute('data-cs3d-outfit');
       if (act && oid) {
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        pushUndoSnapshot(`Outfit → ${oid}`);
         act.outfitId = oid;
         audio.playSpark();
-        const oDef = STUDIO_SFW_OUTFITS.find((o) => o.id === oid);
-        setSubtitle(`👗 ${act.charDef.name} changed into ${oDef?.icon || ''} ${oDef?.label || oid}!`);
+        const oList = isMaleAct ? STUDIO_MALE_OUTFITS : STUDIO_SFW_OUTFITS;
+        const oDef = oList.find((o) => o.id === oid);
+        setSubtitle(`${isMaleAct ? '👔' : '👗'} ${act.charDef.name} changed into ${oDef?.icon || ''} ${oDef?.label || oid}!`);
         renderControlsDeck();
       }
       return;
@@ -3054,11 +3275,14 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (t.closest('#cs3d-cycle-hair')) {
       const act = actors[selectedSlot];
       if (act) {
-        const idx = STUDIO_HAIRSTYLES.findIndex((h) => h.id === act.hairOverride);
-        const nxt = STUDIO_HAIRSTYLES[(idx + 1) % STUDIO_HAIRSTYLES.length];
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        const hList = isMaleAct ? STUDIO_MALE_HAIRSTYLES : STUDIO_HAIRSTYLES;
+        pushUndoSnapshot('Change Hairstyle');
+        const idx = hList.findIndex((h) => h.id === act.hairOverride);
+        const nxt = hList[(idx + 1) % hList.length];
         act.hairOverride = nxt.id;
         audio.playClick();
-        setSubtitle(`💇 ${act.charDef.name} 3D Hairstyle: ${nxt.label}`);
+        setSubtitle(`${isMaleAct ? '💈' : '💇'} ${act.charDef.name} 3D Hairstyle: ${nxt.label}`);
         renderControlsDeck();
       }
       return;
@@ -3071,6 +3295,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!sl) return;
     const act = actors[selectedSlot];
     if (!act) return;
+    if (!sliderUndoCaptured) {
+      pushUndoSnapshot('Mouth Slider');
+      sliderUndoCaptured = true;
+    }
     if (!act.mouth) act.mouth = makeEmptyMouthControl();
     const key = sl.getAttribute('data-cs3d-mouth-slider');
     const val = Number(sl.value) / 100;
@@ -3078,7 +3306,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       act.mouth[key] = val;
     }
   };
+  const onRootChange = (e) => {
+    if (e.target?.closest?.('[data-cs3d-mouth-slider]')) {
+      sliderUndoCaptured = false;
+    }
+  };
   root.addEventListener('input', onRootInput);
+  root.addEventListener('change', onRootChange);
 
   const unbindQol = bindMgQolToolbar(root, {
     gameId: 'arcade_casting_studio_3d',
@@ -3104,8 +3338,10 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       speakActorLine(actors[selectedSlot]);
     } else if (btn === 'X') {
       const act = actors[selectedSlot];
-      const idx = STUDIO_SFW_OUTFITS.findIndex((o) => o.id === act.outfitId);
-      act.outfitId = STUDIO_SFW_OUTFITS[(idx + 1) % STUDIO_SFW_OUTFITS.length].id;
+      const oList = (act.profile && !act.profile.isFemale) ? STUDIO_MALE_OUTFITS : STUDIO_SFW_OUTFITS;
+      pushUndoSnapshot('Cycle Outfit');
+      const idx = oList.findIndex((o) => o.id === act.outfitId);
+      act.outfitId = oList[(idx + 1) % oList.length].id;
       audio.playSpark();
       renderControlsDeck();
     } else if (btn === 'Y') {
@@ -3967,6 +4203,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     window.removeEventListener('keydown', onKeyDown);
     root.removeEventListener('click', onRootClick);
     root.removeEventListener('input', onRootInput);
+    root.removeEventListener('change', onRootChange);
     try { unbindQol?.(); } catch {}
     gamepad.setMinigameHandler(null);
     try { engine?.dispose?.(); } catch {}

@@ -251,9 +251,14 @@ export function getCharacterSpokenLanguages(charObj = null) {
   const originTxt = `${charObj.origin || ''} ${charObj.city || ''} ${charObj.country || ''}`.toLowerCase();
   const voiceStr = String(charObj.voiceProfile?.neuralVoice || charObj.voice || '').toLowerCase();
 
-  // 1. Co-founder Freder is natively German + fluent English
+  // 1. Co-founder Freder is natively German + fluent English; Hale Batbayar is fluent in German, English & Mongolian!
   if (rawId === 'freder') {
     const res = ['de', 'en'];
+    _charLangMemo.set(memoKey, res);
+    return res;
+  }
+  if (rawId === 'hale') {
+    const res = ['de', 'en', 'mn'];
     _charLangMemo.set(memoKey, res);
     return res;
   }
