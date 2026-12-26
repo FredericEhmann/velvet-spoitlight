@@ -726,16 +726,16 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
         rz *= 1.0 - subT * 0.18;
       }
     }
-    // 2. Sculpt a graceful concave labiomental fold right below lower lip + naturally rounded chin tip (mentum)!
+    // 2. Sculpt a graceful concave labiomental fold right below lower lip + naturally rounded chin tip (delicately tucked on women!)
     const frontFace = Math.max(0, cosT);
     const labioCrease = gauss(v, 0.260, 0.024) * Math.pow(frontFace, 3.8);
     const chinTip = gauss(v, 0.194, 0.056) * Math.pow(frontFace, feminine ? 2.4 : 1.85);
     const chinUnderTuck = gauss(v, 0.118, 0.046) * Math.pow(frontFace, 1.8);
     // Mandibular jaw sweep connecting chin cleanly back toward jaw angle below ears!
     const mandSweep = gauss(v, 0.218, 0.044) * gauss(Math.abs(sinT), 0.44, 0.34) * Math.pow(Math.max(0, cosT + 0.18), 1.3);
-    y -= chinTip * (feminine ? 0.0056 : 0.0074) + mandSweep * (feminine ? 0.0030 : 0.0046);
-    rz += chinTip * (feminine ? 0.0202 : 0.0260) + mandSweep * (feminine ? 0.0078 : 0.0115) - labioCrease * 0.0048 - chinUnderTuck * 0.0024;
-    rx += mandSweep * (feminine ? 0.0020 : 0.0064);
+    y -= chinTip * (feminine ? 0.0044 : 0.0074) + mandSweep * (feminine ? 0.0024 : 0.0046);
+    rz += chinTip * (feminine ? 0.0128 : 0.0260) + mandSweep * (feminine ? 0.0052 : 0.0115) - labioCrease * (feminine ? 0.0036 : 0.0048) - chinUnderTuck * 0.0022;
+    rx += mandSweep * (feminine ? 0.0018 : 0.0064);
 
     // Fuller back cranium (occiput)
     if (cosT < 0) {
@@ -1003,8 +1003,8 @@ function buildUnifiedMouthGeom({
       const xBase = cP * halfW;
       // Inner lip aperture boundary (upper & lower meet seamlessly at BOTH corners!)
       const yAper = sP >= 0
-        ? (0.0003 + openCenter * 0.0040 * wCenter + sideOpenL * 0.0052 + sideOpenR * 0.0052) + cornerLift
-        : -(0.0003 + openCenter * 0.0155 * wCenter + sideOpenL * 0.0112 + sideOpenR * 0.0112) + cornerLift;
+        ? (0.0003 + openCenter * 0.0052 * wCenter + sideOpenL * 0.0056 + sideOpenR * 0.0056) + cornerLift
+        : -(0.0003 + openCenter * 0.0225 * wCenter + sideOpenL * 0.0135 + sideOpenR * 0.0135) + cornerLift;
 
       // Sculpted Cupid's bow (feminine) vs firmer, straighter, broader masculine lips!
       const bow = sP >= 0
@@ -1075,14 +1075,36 @@ function buildTeethArchGeom() {
 
 // SCULPTED 3D PINK TONGUE (VISIBLE INSIDE OPEN MOUTH DURING SPEECH / SURPRISE / LAUGH!)
 function buildTongueGeom() {
-  return buildLoftGeom(8, 12, (theta, _u, v) => {
+  return buildLoftGeom(10, 14, (theta, _u, v) => {
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
-    const z = -0.008 + v * 0.024;
-    const w = 0.0135 * Math.sin(Math.pow(v, 0.65) * Math.PI * 0.92 + 0.15);
-    const h = 0.0046 * (1 - 0.45 * v);
-    const groove = cosT > 0 ? -0.0012 * (1 - sinT * sinT) : 0;
+    const z = -0.008 + v * 0.026;
+    const w = 0.0142 * Math.sin(Math.pow(v, 0.65) * Math.PI * 0.92 + 0.15);
+    const h = 0.0048 * (1 - 0.42 * v);
+    const groove = cosT > 0 ? -0.0014 * (1 - sinT * sinT) : 0;
     return { x: sinT * w, y: cosT * h + groove, z };
+  });
+}
+
+// EXPRESSIVE EXTENDED 3D TONGUE (BROAD, PLUSH, U-ROUNDED TIP CURVING NATURALLY OVER LOWER LIP — ZERO POINTY TRIANGLE!)
+function buildTongueExtendedGeom() {
+  return buildLoftGeom(22, 22, (theta, _u, v) => {
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    // Broad soft anatomical silhouette: full width along body (v=0..0.66), then smooth semicircular U-rounded tip (v=0.66..1.0)!
+    const tipT = v > 0.66 ? Math.min(0.995, (v - 0.66) / 0.34) : 0;
+    const tipRound = Math.sqrt(Math.max(0.012, 1.0 - tipT * tipT));
+    const rootEase = v < 0.12 ? (0.82 + 0.18 * Math.sin((v / 0.12) * Math.PI * 0.5)) : 1.0;
+    const bodyTaper = 1.0 - 0.08 * Math.min(1.0, v / 0.66);
+    const w = 0.0152 * rootEase * bodyTaper * tipRound;
+    // Cushioned fleshy height (stays softly plump out to the rounded U-tip!)
+    const h = 0.0058 * (1.0 - 0.28 * v) * Math.pow(tipRound, 0.42);
+    // Organic forward reach + graceful downward curve resting softly over the lower lip
+    const z = -0.008 + v * 0.038 - Math.pow(v, 2.4) * 0.004;
+    const yArc = -Math.pow(Math.max(0, v - 0.16) / 0.84, 1.65) * 0.0175;
+    // Subtle anatomical median dorsal groove down the center of the tongue
+    const groove = cosT > 0 ? -0.0019 * Math.pow(1 - sinT * sinT, 2.0) * Math.sin(Math.min(1, v * 1.08) * Math.PI) : 0;
+    return { x: sinT * w, y: yArc + cosT * h + groove, z };
   });
 }
 
@@ -1656,6 +1678,7 @@ export function ensureCharacter3dMeshes(engine) {
     lipLower: engine.uploadMesh(buildSculptedLipGeom({ upper: false })),
     teeth: engine.uploadMesh(buildTeethArchGeom()),
     tongue: engine.uploadMesh(buildTongueGeom()),
+    tongueLong: engine.uploadMesh(buildTongueExtendedGeom()),
     spike: engine.uploadMesh(buildSpikeConeGeom(0.0052, 0.0165)),
     neck: engine.uploadMesh(buildAnatomicalNeckGeom({ feminine: true })),
     neckM: engine.uploadMesh(buildAnatomicalNeckGeom({ feminine: false })),
@@ -1685,6 +1708,7 @@ export function ensureCharacter3dMeshes(engine) {
     stilettoSpike: engine.uploadMesh(buildStilettoSpikeGeom()),
     hoop: engine.uploadMesh(buildHoopEarringGeom(0.021, 0.0026)),
     glassRim: engine.uploadMesh(buildTorusRingGeom(0.0215, 0.00175, { flatXZ: false })),
+    glassRimBig: engine.uploadMesh(buildTorusRingGeom(0.0285, 0.00180, { flatXZ: false })),
     cowboyHat: engine.uploadMesh(buildCowboyHatGeom()),
     maleFedora: engine.uploadMesh(buildMaleFedoraGeom()),
     maleTie: engine.uploadMesh(buildMaleNecktieGeom()),
@@ -1771,12 +1795,16 @@ export const STUDIO_EMOTIONS = [
   { id: 'happy', icon: '😊', label: 'Happy', voiceEmo: 'joyful_excited' },
   { id: 'flirty', icon: '😏', label: 'Flirty', voiceEmo: 'playful_tease' },
   { id: 'submissive', icon: '🎀', label: 'Submissive', voiceEmo: 'pleading_vulnerable' },
+  { id: 'bliss_closed', icon: '😌', label: 'Closed Blush', voiceEmo: 'whisper_passionate' },
+  { id: 'upward_awe', icon: '🥺', label: 'Upward Gasp', voiceEmo: 'pleading_vulnerable' },
+  { id: 'pleading', icon: '🥹', label: 'Pleading', voiceEmo: 'sad_melancholic' },
+  { id: 'playful_tongue', icon: '😜', label: 'Tongue Out', voiceEmo: 'playful_tease' },
   { id: 'confident', icon: '😎', label: 'Confident', voiceEmo: 'dominant_command' },
   { id: 'surprised', icon: '😮', label: 'Surprised', voiceEmo: 'surprised_gasp' },
-  { id: 'shy', icon: '🥺', label: 'Shy', voiceEmo: 'pleading_vulnerable' },
+  { id: 'shy', icon: '🫣', label: 'Shy', voiceEmo: 'pleading_vulnerable' },
   { id: 'angry', icon: '😠', label: 'Fierce', voiceEmo: 'angry_fierce' },
   { id: 'sad', icon: '😢', label: 'Emotional', voiceEmo: 'sad_melancholic' },
-  { id: 'neutral', icon: '😌', label: 'Calm', voiceEmo: 'tender_love' }
+  { id: 'neutral', icon: '🙂', label: 'Calm', voiceEmo: 'tender_love' }
 ];
 
 export const STUDIO_ACCESSORIES = [
@@ -2391,6 +2419,7 @@ function inferCharacterDefaults(charDef) {
     outfitTrim: [0.98, 0.88, 0.56],
     nailCol,
     usesSkirt: Boolean(portraitCut.skirt),
+    bigRoundGlasses: charDef?.id === 'hale',
     roundGlasses: charDef?.id === 'hale' || /\b(round\s*glasses|gold[- ]rimmed\s*glasses|wire[- ]rimmed\s*glasses|circle\s*glasses)\b/i.test(txt),
     glasses: charDef?.id === 'hale' || /(nerd|glasses|scientist|professor|coder|librarian|oracle|barbara)/i.test(txt)
   };
@@ -5565,7 +5594,7 @@ export function drawDetailedCharacter3D(engine, profile, {
   // 4. NECK + PHOTOREALISTIC 52×60 HEAD + FLESH EYELIDS + 9 EMOTIONS + PROPORTIONAL LIPS & LIP-SYNC!
   engine.drawMesh(fem ? M.neck : M.neckM, _mNeck, skinMat);
 
-  const emoHeadTilt = (isTableSide ? -0.92 : pose === 'couch_recline' ? -0.78 : emotion === 'submissive' ? 0.16 : emotion === 'alluring' ? -0.11 : emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0) + (dp.neckRoll || 0) + (rg.headRoll || 0);
+  const emoHeadTilt = (isTableSide ? -0.92 : pose === 'couch_recline' ? -0.78 : emotion === 'submissive' ? 0.16 : emotion === 'pleading' ? 0.08 : emotion === 'bliss_closed' ? 0.12 : emotion === 'playful_tongue' ? -0.14 : emotion === 'alluring' ? -0.11 : emotion === 'shy' ? 0.14 : emotion === 'flirty' ? -0.10 : emotion === 'sad' ? 0.06 : 0) + (dp.neckRoll || 0) + (rg.headRoll || 0);
   const emoHeadPitch = isCrawling
     ? -1.42
     : isTableLean
@@ -5576,7 +5605,7 @@ export function drawDetailedCharacter3D(engine, profile, {
           ? -0.98
           : isTableBack
             ? 0.20
-            : (emotion === 'submissive' ? 0.14 : emotion === 'alluring' ? 0.08 : emotion === 'sad' ? 0.12 : emotion === 'shy' ? 0.08 : emotion === 'confident' ? -0.06 : (isKneeling ? -0.14 : 0));
+            : (emotion === 'upward_awe' ? -0.26 : emotion === 'bliss_closed' ? 0.22 : emotion === 'pleading' ? 0.06 : emotion === 'submissive' ? 0.14 : emotion === 'alluring' ? 0.08 : emotion === 'sad' ? 0.12 : emotion === 'shy' ? 0.08 : emotion === 'confident' ? -0.06 : (isKneeling ? -0.14 : 0));
   const headNod = (speaking ? Math.sin(time * 9.0) * 0.044 : Math.sin(time * 1.3) * 0.018) + emoHeadPitch + (dp.headPitch || 0) + (dp.chinPitch || 0) + (dp.neckPitch || 0) + (rg.headPitch || 0);
   const headTurn = (pose === 'over_shoulder' ? 0.64 : isTableBack ? -0.46 : isTableFront ? -0.42 : pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.060 * persSway) + (dp.headYaw || 0) + (dp.chinYaw || 0) + (rg.headYaw || 0);
   mulTRS(_mHead, _mTorso, 0, 0.780, 0.008, headNod, headTurn, emoHeadTilt, 1, 1, 1);
@@ -5619,29 +5648,50 @@ export function drawDetailedCharacter3D(engine, profile, {
   const lowerLidMat = { color: [profile.skin[0] * 0.92, profile.skin[1] * 0.84, profile.skin[2] * 0.80, 1], roughness: 0.48, procTex: 5.0 };
   const browMat = { color: [profile.hair[0] * 0.54, profile.hair[1] * 0.54, profile.hair[2] * 0.54, 1], roughness: 0.52, procTex: 8.0 };
 
-  // Sultry half-lidded alluring gaze vs bright awake happy / surprised / fierce expressions — single coherent lid pivot!
+  // Live facial expression overrides from Face & Mouth dock (gazeY, gazeX, eyeClose, browFurrow, blush)!
+  const mc = mouthControl || {};
+  const manualGazeY = Math.max(-1.0, Math.min(1.0, mc.gazeY || 0));
+  const manualGazeX = Math.max(-1.0, Math.min(1.0, mc.gazeX || 0));
+  const manualEyeClose = Math.max(0.0, Math.min(1.0, mc.eyeClose || 0));
+  const manualBrowFurrow = Math.max(-1.0, Math.min(1.0, mc.browFurrow || 0));
+  const manualBlush = Math.max(0.0, Math.min(1.0, mc.blush || 0));
+
   const lidPitchBase =
     emotion === 'surprised' ? -0.14 :
+    emotion === 'upward_awe' ? -0.10 :
+    emotion === 'bliss_closed' ? 0.58 :
+    emotion === 'pleading' ? 0.04 :
+    emotion === 'playful_tongue' ? 0.08 :
     emotion === 'alluring' ? 0.11 :
     emotion === 'flirty' ? 0.12 :
     emotion === 'submissive' ? 0.03 :
     emotion === 'happy' ? -0.01 :
     emotion === 'sad' ? 0.08 :
     emotion === 'angry' ? 0.13 : 0.03;
-  const gazeYaw = Math.sin(time * 0.7) * 0.035;
-  const gazePitch = (emotion === 'submissive' || emotion === 'alluring' || isCrawling || isTableLean) ? -0.06 : (isKneeling ? -0.05 : 0.0);
+  const effLidPitch = manualEyeClose > 0.02
+    ? (lidPitchBase + (0.58 - lidPitchBase) * manualEyeClose)
+    : lidPitchBase;
+  const forceEyesShut = emotion === 'bliss_closed' || manualEyeClose >= 0.88;
+  const gazeYaw = Math.sin(time * 0.7) * 0.035 + manualGazeX * 0.34;
+  const emoGazeUp =
+    emotion === 'upward_awe' ? 0.48 :
+    emotion === 'playful_tongue' ? 0.26 :
+    (emotion === 'submissive' || emotion === 'alluring' || isCrawling || isTableLean) ? 0.10 :
+    (isKneeling ? 0.08 : 0.0);
+  const gazeUpRad = Math.max(-0.36, Math.min(0.56, emoGazeUp + manualGazeY * 0.48));
 
   [-1, 1].forEach((sd) => {
-    const shut = isBlinking || (isWinking && sd > 0);
+    const shut = forceEyesShut || isBlinking || (isWinking && sd > 0) || (emotion === 'playful_tongue' && sd > 0 && manualEyeClose < 0.05 && Math.abs(manualGazeY) < 0.1);
     const tiltZ = sd * (profile.eyeTiltRad || 0.025);
     const eyeYaw = sd * 0.12;
-    const lidPitch = shut ? 0.58 : lidPitchBase;
-    const lidRoll = -sd * 0.02 + tiltZ + (emotion === 'angry' ? -sd * 0.10 : (emotion === 'sad' || emotion === 'submissive') ? sd * 0.10 : 0);
+    const lidPitch = shut ? 0.58 : effLidPitch;
+    // Right-hand Z roll: -sd raises inner corner / softens outer corner (pleading/vulnerable), +sd lifts outer corner (fierce/angry)!
+    const lidRoll = -sd * 0.02 + tiltZ + (emotion === 'angry' ? sd * 0.09 : (emotion === 'sad' || emotion === 'submissive' || emotion === 'pleading' || emotion === 'upward_awe' || emotion === 'bliss_closed') ? -sd * 0.08 : 0);
 
     // 1. Single recessed spherical 3D eyeball (larger expressive eyes for female, sharper piercing eyes for male!)
     const eyeDia = fem ? 0.0318 : 0.0282;
     const eyeScl = fem ? 1.0 : 0.89;
-    engine.drawChild('sphereHi', _mHead, sd * eyeX, eyeY, eyeZ, 0, Math.PI * 0.5 + gazeYaw, -gazePitch, eyeDia, shut ? 0.004 : eyeDia, eyeDia, eyeMat);
+    engine.drawChild('sphereHi', _mHead, sd * eyeX, eyeY, eyeZ, 0, Math.PI * 0.5 + gazeYaw, gazeUpRad, eyeDia, shut ? 0.004 : eyeDia, eyeDia, eyeMat);
 
     // 2. Single unified flesh upper eyelid + lashline (dramatic 27-lash top-model fan for female vs clean subtle natural lashline for male!)
     mulTRS(_mJoint, _mHead, sd * eyeX, eyeY, eyeZ, lidPitch + (fem ? 0 : 0.04), eyeYaw, lidRoll, eyeScl, eyeScl, eyeScl);
@@ -5658,18 +5708,26 @@ export function drawDetailedCharacter3D(engine, profile, {
       engine.drawMesh(sd < 0 ? M.lowerLashL : M.lowerLashR, _mJoint, lashMat);
     }
 
-    // 4. Sculpted Animated Eyebrow (sleek arched brow for female vs thicker straighter rugged masculine brow for male!)
+    // 4. Sculpted Animated Eyebrow (right-hand Z roll: -sd raises INNER brow into authentic vulnerable/pleading / \ arch; +sd angles inward-down for fierce V!)
     let browY = fem ? 0.0230 : 0.0195;
     let browRoll = tiltZ * 0.6;
+    let browPinchX = 0;
     if (emotion === 'surprised') browY = fem ? 0.0285 : 0.0245;
-    else if (emotion === 'alluring') { browY = fem ? 0.0242 : 0.0200; browRoll = sd * 0.04; }
-    else if (emotion === 'submissive') { browY = fem ? 0.0264 : 0.0220; browRoll = sd * 0.24; }
+    else if (emotion === 'upward_awe') { browY = fem ? 0.0274 : 0.0232; browRoll = -sd * 0.26; browPinchX = -0.0024; }
+    else if (emotion === 'pleading') { browY = fem ? 0.0258 : 0.0220; browRoll = -sd * 0.28; browPinchX = -0.0030; }
+    else if (emotion === 'bliss_closed') { browY = fem ? 0.0246 : 0.0208; browRoll = -sd * 0.16; browPinchX = -0.0018; }
+    else if (emotion === 'playful_tongue') { browY = fem ? 0.0262 : 0.0220; browRoll = -sd * 0.10; }
+    else if (emotion === 'alluring') { browY = fem ? 0.0242 : 0.0200; browRoll = -sd * 0.03; }
+    else if (emotion === 'submissive') { browY = fem ? 0.0262 : 0.0220; browRoll = -sd * 0.20; }
     else if (emotion === 'happy') browY = fem ? 0.0250 : 0.0212;
-    else if (emotion === 'angry') { browY = fem ? 0.0196 : 0.0165; browRoll = -sd * 0.22; }
-    else if (emotion === 'sad' || emotion === 'shy') { browY = fem ? 0.0246 : 0.0212; browRoll = sd * 0.18; }
+    else if (emotion === 'angry') { browY = fem ? 0.0196 : 0.0165; browRoll = sd * 0.24; browPinchX = -0.0020; }
+    else if (emotion === 'sad' || emotion === 'shy') { browY = fem ? 0.0246 : 0.0212; browRoll = -sd * 0.18; }
     else if (emotion === 'flirty' || emotion === 'confident') { browY = sd > 0 ? (fem ? 0.0268 : 0.0226) : (fem ? 0.0226 : 0.0190); browRoll = sd > 0 ? 0.09 : -0.05; }
+    browRoll += -sd * manualBrowFurrow * 0.24;
+    browY += manualBrowFurrow * 0.0026;
+    browPinchX -= Math.abs(manualBrowFurrow) * 0.0022;
 
-    mulTRS(_mJoint, _mHead, sd * (eyeX + 0.001), browY, eyeZ + (fem ? 0.014 : 0.017), 0, sd * 0.24, browRoll, 1.0, fem ? 0.85 : 1.18, 1.0);
+    mulTRS(_mJoint, _mHead, sd * (eyeX + 0.001 + browPinchX), browY, eyeZ + (fem ? 0.014 : 0.017), 0, sd * 0.24, browRoll, 1.0, fem ? 0.85 : 1.18, 1.0);
     engine.drawMesh(fem ? M.brow : M.browMale, _mJoint, browMat);
   });
 
@@ -5685,45 +5743,76 @@ export function drawDetailedCharacter3D(engine, profile, {
     }
   }
 
-  // Soft 3D Rosy Cheek Blush Glow for Submissive / Shy / Happy / Flirty emotions!
-  if (fem && (emotion === 'submissive' || emotion === 'shy' || emotion === 'happy' || emotion === 'flirty')) {
-    const blushA = emotion === 'submissive' ? 0.36 : emotion === 'shy' ? 0.32 : 0.18;
+  // Soft Luminous Rosy Cheek Blush Glow (vivid rosy flush for Closed Blush, Upward Gasp, Tongue Out, Submissive, Shy & custom Blush slider!)
+  const emoBlush =
+    emotion === 'bliss_closed' ? 0.82 :
+    emotion === 'upward_awe' ? 0.76 :
+    emotion === 'playful_tongue' ? 0.60 :
+    emotion === 'submissive' ? 0.44 :
+    emotion === 'pleading' ? 0.34 :
+    emotion === 'shy' ? 0.42 :
+    (emotion === 'happy' || emotion === 'flirty') ? 0.20 : 0.0;
+  const effBlush = Math.max(emoBlush, manualBlush);
+  if (fem && effBlush > 0.05) {
     [-1, 1].forEach((sd) => {
-      engine.drawChild('sphere', _mHead, sd * 0.048, -0.018, 0.074, 0, 0, 0, 0.024, 0.014, 0.007, {
-        color: [0.92, 0.42, 0.52, blushA],
-        roughness: 0.65,
+      engine.drawChild('sphere', _mHead, sd * 0.042, -0.014, 0.079, 0, sd * 0.34, -sd * 0.14, 0.036, 0.021, 0.009, {
+        color: [0.97, 0.34, 0.50, Math.min(0.68, effBlush * 0.60)],
+        roughness: 0.74,
         procTex: 5.0
       });
+      if (effBlush > 0.40) {
+        engine.drawChild('sphere', _mHead, sd * 0.053, -0.016, 0.071, 0, sd * 0.54, -sd * 0.10, 0.031, 0.020, 0.009, {
+          color: [0.97, 0.38, 0.54, Math.min(0.48, (effBlush - 0.26) * 0.54)],
+          roughness: 0.78,
+          procTex: 5.0
+        });
+      }
     });
   }
 
-  // 4B. REAL CONTINUOUS CLOSED-CORNER 3D HUMAN MOUTH (MULTI-ZONE OPENING: CENTER, LEFT, RIGHT, POUT & TONGUE!)
-  const mc = mouthControl || {};
+  // 4B. REAL CONTINUOUS CLOSED-CORNER 3D HUMAN MOUTH (MULTI-ZONE OPENING: CENTER, LEFT, RIGHT, POUT & EXTENDED TONGUE!)
   const emoMouthOpen =
+    emotion === 'upward_awe' ? 0.88 :
+    emotion === 'playful_tongue' ? 0.76 :
+    emotion === 'bliss_closed' ? 0.62 :
     emotion === 'surprised' ? 0.54 :
     emotion === 'angry' ? 0.24 :
     emotion === 'alluring' ? 0.10 :
     emotion === 'happy' ? 0.08 :
     emotion === 'submissive' ? 0.08 :
-    emotion === 'flirty' ? 0.06 : 0.02;
+    emotion === 'flirty' ? 0.06 :
+    emotion === 'pleading' ? 0.04 : 0.02;
+  const emoTongue =
+    emotion === 'playful_tongue' ? 0.96 :
+    emotion === 'bliss_closed' ? 0.94 :
+    emotion === 'upward_awe' ? 0.78 : 0.0;
+  const emoWidth =
+    emotion === 'upward_awe' ? -0.34 :
+    emotion === 'pleading' ? -0.22 :
+    emotion === 'bliss_closed' ? -0.18 : 0.0;
+
   const liveLip = Math.max(0, Math.min(1, lipSync || (speaking ? (0.35 + 0.35 * Math.sin(time * 16.5) + 0.2 * Math.sin(time * 25.0)) : 0)));
   const manualCenter = Math.max(0, Math.min(1, mc.center || 0));
   const manualLeft = Math.max(-0.6, Math.min(1.0, mc.left || 0));
   const manualRight = Math.max(-0.6, Math.min(1.0, mc.right || 0));
-  const manualWidth = Math.max(-0.9, Math.min(1.0, mc.width || 0));
-  const manualTongue = Math.max(0, Math.min(1.0, mc.tongue || 0));
+  const manualWidth = Math.max(-0.9, Math.min(1.0, (mc.width || 0) + emoWidth));
+  const manualTongue = Math.max(emoTongue, Math.max(0, Math.min(1.0, mc.tongue || 0)));
 
-  const mouthOpen = Math.min(1.0, Math.max(emoMouthOpen, liveLip * 0.92, manualCenter));
+  const mouthOpen = Math.min(1.0, Math.max(emoMouthOpen, liveLip * 0.92, manualCenter, manualTongue * 0.68));
   const mouthSmile =
     (emotion === 'happy' ? 0.24 :
-    emotion === 'alluring' ? 0.14 :
     emotion === 'flirty' ? 0.18 :
-    emotion === 'submissive' ? 0.10 :
+    emotion === 'playful_tongue' ? 0.16 :
+    emotion === 'alluring' ? 0.14 :
     emotion === 'confident' ? 0.12 :
-    emotion === 'sad' ? -0.18 :
+    emotion === 'submissive' ? 0.10 :
+    emotion === 'shy' ? 0.08 :
+    emotion === 'bliss_closed' ? -0.02 :
+    emotion === 'upward_awe' ? -0.06 :
     emotion === 'angry' ? -0.14 :
-    emotion === 'shy' ? 0.08 : 0.04);
-  const effectiveOpenAny = Math.max(mouthOpen, Math.max(0, manualLeft) * 0.85, Math.max(0, manualRight) * 0.85, manualTongue * 0.65);
+    emotion === 'sad' ? -0.18 :
+    emotion === 'pleading' ? -0.22 : 0.04);
+  const effectiveOpenAny = Math.max(mouthOpen, Math.max(0, manualLeft) * 0.85, Math.max(0, manualRight) * 0.85, manualTongue * 0.72);
   const glamPlump = !fem ? 0.88 : makeupMode === 'full_glam' ? 1.12 : makeupMode === 'editorial' ? 1.05 : 0.98;
   const lipFull = (profile.morph?.lipFull || 1.0) * glamPlump;
   const mouthY = -0.056;
@@ -5745,10 +5834,10 @@ export function drawDetailedCharacter3D(engine, profile, {
     procTex: 10.0
   };
   const tongueMat = {
-    color: [0.86, 0.36, 0.46, 1],
-    roughness: 0.20,
-    metalness: 0.03,
-    emissive: 0.02,
+    color: [0.92, 0.44, 0.54, 1],
+    roughness: 0.14,
+    metalness: 0.04,
+    emissive: 0.03,
     procTex: 10.0
   };
   const cavityMat = {
@@ -5774,20 +5863,30 @@ export function drawDetailedCharacter3D(engine, profile, {
   const effWidthScale = 0.94 + Math.max(-0.3, Math.min(0.4, (manualWidth + mouthSmile * 0.5) * 0.22));
   // Recessed dark inner oral cavity, pearly arched upper/lower teeth & extendable animated pink 3D tongue!
   if (effectiveOpenAny > 0.08) {
-    const openDrop = effectiveOpenAny * 0.0155;
+    const openDrop = effectiveOpenAny * 0.0215;
     const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0055;
-    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.35, mouthZ + 0.004, 0, 0, 0, 0.044 * effWidthScale, 0.008 + openDrop * 1.15, 0.016, cavityMat);
-    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0022, mouthZ + 0.001, 0, 0, 0, 0.96 * effWidthScale, 0.88, 0.88);
+    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.36, mouthZ + 0.003, 0, 0, 0, 0.044 * effWidthScale, 0.009 + openDrop * 1.15, 0.016, cavityMat);
+    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0026, mouthZ + 0.001, 0, 0, 0, 0.96 * effWidthScale, 0.88, 0.88);
     engine.drawMesh(M.teeth, _mJoint, teethMat);
     if (effectiveOpenAny > 0.22) {
       mulTRS(_mJoint, _mHead, 0, mouthY - openDrop * 0.84, mouthZ + 0.0004, 0.08, 0, 0, 0.90 * effWidthScale, 0.82, 0.84);
       engine.drawMesh(M.teeth, _mJoint, teethMat);
     }
     const tongueLift = Math.sin(time * 14.0) * 0.0018 * (speaking ? 1 : 0.2);
-    const tongueFwd = manualTongue * 0.0145;
-    const tongueDip = manualTongue * 0.0038;
-    mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.52 + tongueLift - tongueDip, mouthZ + 0.001 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.94 * effWidthScale, 0.96, 1.0 + manualTongue * 0.35);
-    engine.drawMesh(M.tongue, _mJoint, tongueMat);
+    if (manualTongue > 0.35 && M.tongueLong) {
+      const extT = Math.min(1.0, (manualTongue - 0.35) / 0.65);
+      const tScaleZ = 0.66 + extT * 0.44;
+      const tScaleX = (1.02 + extT * 0.14) * Math.max(0.86, effWidthScale);
+      const tPitch = 0.16 + extT * 0.20;
+      const tFwd = 0.002 + extT * 0.006;
+      mulTRS(_mJoint, _mHead, sideBiasX * 0.65, mouthY - openDrop * 0.46 + tongueLift, mouthZ + tFwd, tPitch, 0, 0, tScaleX, 0.98, tScaleZ);
+      engine.drawMesh(M.tongueLong, _mJoint, tongueMat);
+    } else {
+      const tongueFwd = manualTongue * 0.0145;
+      const tongueDip = manualTongue * 0.0038;
+      mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.52 + tongueLift - tongueDip, mouthZ + 0.001 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.94 * effWidthScale, 0.96, 1.0 + manualTongue * 0.35);
+      engine.drawMesh(M.tongue, _mJoint, tongueMat);
+    }
   }
 
   // Draw the single continuous closed-corner anatomical 3D mouth seated flush into the facial contours!
@@ -5858,21 +5957,24 @@ export function drawDetailedCharacter3D(engine, profile, {
 
   if (glMode === 'wire_round' || glMode === 'goth_round') {
     const isGothShade = glMode === 'goth_round';
+    const useBigRound = Boolean(profile.bigRoundGlasses) && !isGothShade;
     const rimMat = isGothShade ? silverMat : goldMat;
     const lensMat = isGothShade
       ? { color: [0.05, 0.03, 0.08, 0.88], roughness: 0.04, metalness: 0.65, procTex: 6.0 }
-      : { color: [0.88, 0.96, 1.0, 0.22], roughness: 0.04, metalness: 0.20, procTex: 6.0 };
+      : { color: [0.88, 0.96, 1.0, 0.20], roughness: 0.04, metalness: 0.20, procTex: 6.0 };
+    const rCenterX = useBigRound ? 0.039 : 0.036;
+    const rCenterY = useBigRound ? 0.002 : 0.005;
+    const rCenterZ = useBigRound ? 0.1085 : 0.106;
+    const lensDia = useBigRound ? 0.055 : 0.041;
+    const rimMesh = (useBigRound && M.glassRimBig) ? M.glassRimBig : M.glassRim;
     [-1, 1].forEach((sd) => {
-      // Crisp 3D Circular Wire Rim Torus + Translucent/Tinted Circular Lens!
-      mulTRS(_mJoint, _mHead, sd * 0.036, 0.005, 0.106, 0, -sd * 0.10, 0, 1.0, 1.0, 1.0);
-      engine.drawMesh(M.glassRim, _mJoint, rimMat);
-      engine.drawChild('sphere', _mHead, sd * 0.036, 0.005, 0.106, 0, -sd * 0.10, 0, 0.041, 0.041, 0.004, lensMat);
-      // Tiny nose pad resting smoothly on nose bridge!
-      engine.drawChild('sphere', _mHead, sd * 0.014, 0.006, 0.104, 0, 0, 0, 0.005, 0.007, 0.004, rimMat);
+      mulTRS(_mJoint, _mHead, sd * rCenterX, rCenterY, rCenterZ, 0, -sd * 0.10, 0, 1.0, 1.0, 1.0);
+      engine.drawMesh(rimMesh, _mJoint, rimMat);
+      engine.drawChild('sphere', _mHead, sd * rCenterX, rCenterY, rCenterZ, 0, -sd * 0.10, 0, lensDia, lensDia, 0.004, lensMat);
+      engine.drawChild('sphere', _mHead, sd * 0.013, 0.006, 0.104, 0, 0, 0, 0.005, 0.007, 0.004, rimMat);
     });
-    // Arched circular-glasses nose bridge!
-    engine.drawChild('box', _mHead, 0, 0.010, 0.109, 0, 0, 0, 0.028, 0.0036, 0.0036, rimMat);
-    drawEarSeatedTempleArms(rimMat, 0.058, 0.008, 0.103);
+    engine.drawChild('box', _mHead, 0, useBigRound ? 0.011 : 0.010, useBigRound ? 0.111 : 0.109, 0, 0, 0, useBigRound ? 0.024 : 0.028, 0.0034, 0.0036, rimMat);
+    drawEarSeatedTempleArms(rimMat, useBigRound ? 0.066 : 0.058, useBigRound ? 0.007 : 0.008, useBigRound ? 0.104 : 0.103);
   } else if (glMode === 'aviator' || glMode === 'y2k_pink') {
     const isPink = glMode === 'y2k_pink';
     const lensMat = isPink

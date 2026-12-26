@@ -66,7 +66,7 @@ function normAngle(a) {
 }
 
 function makeEmptyMouthControl() {
-  return { center: 0, left: 0, right: 0, width: 0, tongue: 0 };
+  return { center: 0, left: 0, right: 0, width: 0, tongue: 0, gazeY: 0, gazeX: 0, eyeClose: 0, browFurrow: 0, blush: 0 };
 }
 
 function makeEmptyDragPose() {
@@ -481,6 +481,21 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         `Ja, mein Regisseur… ich gehorche dir ganz still und ohne Zögern… forme mich genau so, wie es dir gefällt…`,
         `Ganz brav und vollkommen dir ergeben… ein leises Wort von dir genügt, und ich folge dir sofort…`
       ],
+      bliss_closed: [
+        `Mmm… meine Augen bleiben ganz sanft geschlossen… ich lasse alles los und spüre nur deine ruhige Gegenwart…`,
+        `Ganz still, rote Wangen, leiser Atem… ich halte diesen Ausdruck nur für dich, mein Regisseur…`
+      ],
+      upward_awe: [
+        `Oh…! Mein Blick geht ganz weit nach oben zu dir… mein Herz schlägt bis zum Hals, mein Regisseur…`,
+        `Mmm… ich schaue ganz hingegeben zu dir auf… jedes deiner Worte lässt mich erröten…`
+      ],
+      pleading: [
+        `Bitte, mein Regisseur… schau mir genau in die Augen… sag mir, was ich tun darf, um dich stolz zu machen…`,
+        `Meine Augen lassen dich keinen Moment los… bitte sei sanft mit mir…`
+      ],
+      playful_tongue: [
+        `Hihi… schau mal, mein Regisseur… ein kleiner frecher Moment hinter meiner großen runden Brille…`
+      ],
       shy: [
         `Oh… wenn du mich so intensiv anschaust, erröte ich hinter meinen runden Gläsern… bitte führe mich sanft…`,
         `Ähm… mein Herz klopft so leise… ich gebe mir ganz viel Mühe, dir zu gefallen…`
@@ -580,6 +595,21 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         canFlirt ? `Ja, Regisseur... ich folge ganz sanft jeder deiner Anweisungen. Schau mich ruhig ganz genau an.` : `Sehr gerne, Regisseur—ich richte mich ganz nach deiner Führung!`,
         canFlirt ? `Ganz brav und aufmerksam für dich... sag mir einfach, wie ich mich als Nächstes für dich positionieren soll.` : `Ich vertraue deiner Regie voll und ganz—was kommt als Nächstes?`,
         `Deine Stimme gibt den Takt vor, Regisseur—ich höre auf jedes einzelne Wort.`
+      ],
+      bliss_closed: [
+        `Mmm… Augen sanft geschlossen, warme Wangen—fang genau diesen intensiven Ausdruck ein, Regisseur!`,
+        `Ganz vertieft in den Moment… geschlossene Augen und pures Gefühl für die Nahaufnahme!`
+      ],
+      upward_awe: [
+        `Oh…! Blick ganz weit nach oben, Mund staunend geöffnet—was für ein dramatischer Anime-Moment, Regisseur!`,
+        `Warte… schau diesen Blick nach oben in der Großaufnahme—volles Gefühl!`
+      ],
+      pleading: [
+        `Bitte, Regisseur… schau mir direkt in die Augen—diese verletzliche Szene kommt direkt aus dem Herzen.`,
+        `Ganz ernst, flehender Blick und volle Hingabe für die Hauptkamera…`
+      ],
+      playful_tongue: [
+        `Hihi, Zunge raus! Ein richtig frecher, verspielter Ausdruck direkt in dein Objektiv, Regisseur!`
       ],
       confident: [
         `Volle Star-Präsenz! Niemand nimmt ${first} heute dieses Rampenlicht weg!`,
@@ -881,6 +911,21 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         canFlirt ? `Yes, Director... whatever you ask of me. I'm waiting quietly for your next command.` : `Of course, Director—I follow your artistic lead completely.`,
         canFlirt ? `Eyes up to you, posture poised and obedient... tell me exactly how you want me to pose.` : `Completely focused on your direction—guide me however you wish.`,
         `Soft, attentive, and hanging on your every word, Director.`
+      ],
+      bliss_closed: [
+        `Mmm... eyes softly shut, cheeks glowing warm—capture this exact close-up, Director!`,
+        `Eyes gently closed, totally lost in the expression—how does this frame look?`
+      ],
+      upward_awe: [
+        `Oh...! Gazing all the way up with rosy cheeks—full expressive anime-cinema drama right on cue!`,
+        `Looking straight up at the spotlight with wide-eyed awe—lock this shot in, Director!`
+      ],
+      pleading: [
+        `Please, Director... look right into my eyes—pouring pure heartfelt vulnerability straight into the lens.`,
+        `Holding that soft, pleading cinema gaze—every brow detail tells the whole story.`
+      ],
+      playful_tongue: [
+        `Hehe, cheeky tongue-out close-up! Full playful model energy straight into your camera!`
       ],
       confident: isMale ? [
         `Broad-shouldered executive presence—chin up, tailored to perfection, owning the entire studio!`,
@@ -1594,8 +1639,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (voice.enabled) {
       const vCharId = actor.charDef.voiceCharId || actor.charDef.id;
       const isHaleAct = String(actor.charDef?.id || '').toLowerCase() === 'hale';
-      const resolvedVoiceEmo = isHaleAct && (emo === 'alluring' || emo === 'submissive' || emo === 'shy' || emo === 'flirty' || emo === 'neutral' || emo === 'happy')
-        ? (emo === 'submissive' || emo === 'shy' ? 'whisper_passionate' : 'mysterious_sultry')
+      const resolvedVoiceEmo = isHaleAct && (emo === 'alluring' || emo === 'submissive' || emo === 'bliss_closed' || emo === 'upward_awe' || emo === 'pleading' || emo === 'shy' || emo === 'flirty' || emo === 'neutral' || emo === 'happy')
+        ? (emo === 'submissive' || emo === 'shy' || emo === 'bliss_closed' || emo === 'upward_awe' || emo === 'pleading' ? 'whisper_passionate' : 'mysterious_sultry')
         : (emoDef?.voiceEmo || actor.profile?.personality?.voiceEmo || 'joyful_excited');
       try {
         voice.speak(vCharId, line, {
@@ -1976,7 +2021,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
     targets.forEach((act) => {
       // 1. Emotions (full English & German stems!)
-      if (/\b(allur\w*|seduc\w*|sultry|half[- ]?lidd\w*|parted lips|verführerisch|sinnlich)\b/i.test(low)) {
+      if (/\b(bliss|eyes\s*closed|close.*eyes|augen\s*zu|augen\s*geschlossen)\b/i.test(low)) {
+        act.emotion = 'bliss_closed'; orderedEmotion = 'bliss_closed'; actions.push('closing eyes with a rosy blush');
+      } else if (/\b(upward|look\s*up|eyes\s*up|gasp|nach\s*oben\s*schau|augen\s*nach\s*oben)\b/i.test(low)) {
+        act.emotion = 'upward_awe'; orderedEmotion = 'upward_awe'; actions.push('gazing upward dramatically');
+      } else if (/\b(plead\w*|vulnerab\w*|beg\w*|fleh\w*|verletzlich)\b/i.test(low)) {
+        act.emotion = 'pleading'; orderedEmotion = 'pleading'; actions.push('giving a soulful pleading gaze');
+      } else if (/\b(tongue\s*out|silly|ahegao|zunge\s*raus)\b/i.test(low)) {
+        act.emotion = 'playful_tongue'; orderedEmotion = 'playful_tongue'; actions.push('sticking out tongue playfully');
+      } else if (/\b(allur\w*|seduc\w*|sultry|half[- ]?lidd\w*|parted lips|verführerisch|sinnlich)\b/i.test(low)) {
         act.emotion = 'alluring'; orderedEmotion = 'alluring'; actions.push('giving an alluring half-lidded gaze');
       } else if (/\b(happy|smil\w*|grin\w*|laugh\w*|joy\w*|cheerful|lächel\w*|lächle|lach\w*|fröhlich|glücklich)\b/i.test(low)) {
         act.emotion = 'happy'; orderedEmotion = 'happy'; actions.push('smiling brightly');
@@ -2474,7 +2527,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       { id: 'direct', label: '🎭 Direct & Rate' },
       { id: 'poses', label: '💃 Poses & Spots' },
       { id: 'style', label: isMaleAct ? '👔 Menswear & Style' : '👗 Wardrobe & Style' },
-      { id: 'mouth', label: '💋 Mouth Zones' },
+      { id: 'mouth', label: '💋 Face & Mouth' },
       { id: 'stage', label: '🎥 Lighting & FX' }
     ];
 
@@ -2566,32 +2619,52 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         </div>`;
     } else if (activeDirectorTab === 'mouth') {
       tabBody = `
-        <div class="stack" style="gap:7px;padding:9px 11px;border-radius:10px;background:rgba(30,12,34,0.88);border:1px solid rgba(244,114,182,0.32);">
-          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
-            <span class="dim" style="font-size:0.64rem;font-weight:800;">💋 PRESETS:</span>
-            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="closed">😌 Closed</button>
-            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="parted">✨ Soft Part</button>
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(30,12,34,0.88);border:1px solid rgba(244,114,182,0.32);">
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">✨ EXPRESSION & MOUTH PRESETS:</span>
+            <button type="button" class="btn btn-primary btn-xs" data-cs3d-mouth-preset="bliss_tongue">😌 Closed + Tongue</button>
+            <button type="button" class="btn btn-primary btn-xs" data-cs3d-mouth-preset="upward_gasp">🥺 Upward Gasp</button>
+            <button type="button" class="btn btn-primary btn-xs" data-cs3d-mouth-preset="pleading_gaze">🥹 Pleading Gaze</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="tongue">😛 Full Tongue</button>
             <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="wide">😮 Wide Open</button>
             <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="left">😏 Left Open</button>
             <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="right">😉 Right Open</button>
             <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="pout">💋 Kiss Pout</button>
-            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="tongue">😛 Tongue</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="closed">♻️ Reset</button>
           </div>
-          <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;">
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Center
-              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.center || 0) * 100)}" data-cs3d-mouth-slider="center" style="width:82px;accent-color:#f472b6;" />
+          <div class="row" style="gap:9px;flex-wrap:wrap;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Open
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.center || 0) * 100)}" data-cs3d-mouth-slider="center" style="width:68px;accent-color:#f472b6;" />
             </label>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Left Side
-              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.left || 0) * 100)}" data-cs3d-mouth-slider="left" style="width:78px;accent-color:#f472b6;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Left
+              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.left || 0) * 100)}" data-cs3d-mouth-slider="left" style="width:62px;accent-color:#f472b6;" />
             </label>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Right Side
-              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.right || 0) * 100)}" data-cs3d-mouth-slider="right" style="width:78px;accent-color:#f472b6;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Right
+              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.right || 0) * 100)}" data-cs3d-mouth-slider="right" style="width:62px;accent-color:#f472b6;" />
             </label>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Pout↔Wide
-              <input type="range" min="-85" max="100" value="${Math.round((act.mouth?.width || 0) * 100)}" data-cs3d-mouth-slider="width" style="width:82px;accent-color:#facc15;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Pout↔Wide
+              <input type="range" min="-85" max="100" value="${Math.round((act.mouth?.width || 0) * 100)}" data-cs3d-mouth-slider="width" style="width:66px;accent-color:#facc15;" />
             </label>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Tongue
-              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.tongue || 0) * 100)}" data-cs3d-mouth-slider="tongue" style="width:74px;accent-color:#fb7185;" />
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Tongue
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.tongue || 0) * 100)}" data-cs3d-mouth-slider="tongue" style="width:68px;accent-color:#fb7185;" />
+            </label>
+          </div>
+          <div class="row" style="gap:9px;flex-wrap:wrap;align-items:center;padding-top:3px;border-top:1px solid rgba(255,255,255,0.08);">
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">👁️ EYES & BLUSH:</span>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fde68a;">Gaze ↓↑
+              <input type="range" min="-100" max="100" value="${Math.round((act.mouth?.gazeY || 0) * 100)}" data-cs3d-mouth-slider="gazeY" style="width:70px;accent-color:#facc15;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fde68a;">Gaze ←→
+              <input type="range" min="-100" max="100" value="${Math.round((act.mouth?.gazeX || 0) * 100)}" data-cs3d-mouth-slider="gazeX" style="width:64px;accent-color:#facc15;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fde68a;">Eye Close
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.eyeClose || 0) * 100)}" data-cs3d-mouth-slider="eyeClose" style="width:68px;accent-color:#c084fc;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fde68a;">Brow Furrow
+              <input type="range" min="-100" max="100" value="${Math.round((act.mouth?.browFurrow || 0) * 100)}" data-cs3d-mouth-slider="browFurrow" style="width:68px;accent-color:#c084fc;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.65rem;color:#fbcfe8;">Cheek Blush
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.blush || 0) * 100)}" data-cs3d-mouth-slider="blush" style="width:68px;accent-color:#fb7185;" />
             </label>
           </div>
         </div>`;
@@ -3425,20 +3498,28 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const act = actors[selectedSlot];
       const mp = mouthPresetBtn.getAttribute('data-cs3d-mouth-preset');
       if (act) {
-        pushUndoSnapshot(`Mouth → ${mp}`);
+        pushUndoSnapshot(`Expression → ${mp}`);
+        const base = makeEmptyMouthControl();
         const presets = {
-          closed: { center: 0, left: 0, right: 0, width: 0, tongue: 0 },
-          parted: { center: 0.28, left: 0.08, right: 0.08, width: -0.10, tongue: 0.08 },
-          wide:   { center: 0.88, left: 0.30, right: 0.30, width: -0.15, tongue: 0.28 },
-          left:   { center: 0.22, left: 0.90, right: -0.10, width: 0.28, tongue: 0.14 },
-          right:  { center: 0.22, left: -0.10, right: 0.90, width: 0.28, tongue: 0.14 },
-          pout:   { center: 0.14, left: -0.22, right: -0.22, width: -0.82, tongue: 0.0 },
-          tongue: { center: 0.68, left: 0.20, right: 0.20, width: -0.10, tongue: 0.95 }
+          closed: { ...base },
+          parted: { ...base, center: 0.28, left: 0.08, right: 0.08, width: -0.10, tongue: 0.08 },
+          wide:   { ...base, center: 0.88, left: 0.30, right: 0.30, width: -0.15, tongue: 0.28 },
+          left:   { ...base, center: 0.22, left: 0.90, right: -0.10, width: 0.28, tongue: 0.14 },
+          right:  { ...base, center: 0.22, left: -0.10, right: 0.90, width: 0.28, tongue: 0.14 },
+          pout:   { ...base, center: 0.14, left: -0.22, right: -0.22, width: -0.82, tongue: 0.0 },
+          tongue: { ...base, center: 0.72, left: 0.20, right: 0.20, width: -0.12, tongue: 1.0, blush: 0.65 },
+          bliss_tongue: { ...base, center: 0.64, width: -0.16, tongue: 0.98, eyeClose: 1.0, browFurrow: 0.65, blush: 0.92 },
+          upward_gasp:  { ...base, center: 0.92, width: -0.34, tongue: 0.84, gazeY: 0.95, eyeClose: 0.0, browFurrow: 0.88, blush: 0.85 },
+          pleading_gaze:{ ...base, center: 0.05, width: -0.24, tongue: 0.0, gazeY: 0.15, eyeClose: 0.05, browFurrow: 0.95, blush: 0.38 }
         };
-        act.mouth = { ...(presets[mp] || presets.closed) };
+        act.mouth = { ...(presets[mp] || base) };
+        if (mp === 'bliss_tongue') act.emotion = 'bliss_closed';
+        else if (mp === 'upward_gasp') act.emotion = 'upward_awe';
+        else if (mp === 'pleading_gaze') act.emotion = 'pleading';
+        else if (mp === 'closed') act.emotion = 'neutral';
         audio.playClick();
         renderControlsDeck();
-        setSubtitle(`💋 ${act.charDef.name} mouth zone → ${mp.toUpperCase()}!`);
+        setSubtitle(`💋 ${act.charDef.name} facial expression → ${mp.replace(/_/g, ' ').toUpperCase()}!`);
       }
       return;
     }
