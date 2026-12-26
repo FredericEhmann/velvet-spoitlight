@@ -591,9 +591,9 @@ const FRAG_SRC = `
       cavityAO = mix(0.84, 1.03, clamp(f0 * 0.65 + ridge * 0.35, 0.0, 1.0));
     }
 
-    // Automatic Winter / Christmas sparkling fractal snow dusting on upward-facing 3D surfaces!
+    // Automatic Winter / Christmas sparkling fractal snow dusting on upward-facing 3D environment surfaces (NEVER on character skin/hair/clothes/lips/lashes!)
     float snowFactor = 0.0;
-    if (uSeasonSnow > 0.01 && uAlphaMask < 0.5) {
+    if (uSeasonSnow > 0.01 && uAlphaMask < 0.5 && !isCharSkin && !isCharHair && !isCharCloth && !isCharLipGloss && !isCharMatteBlack) {
       float sparkle = pow(fHash(floor(vWorldPos.xz * 7.0 + vWorldPos.y * 4.0)), 14.0);
       float snowMask = uSeasonSnow * smoothstep(0.56, 0.90, N.y) * (1.0 - clamp(uEmissive * 2.0, 0.0, 1.0));
       snowMask *= (0.76 + 0.42 * fracVal);

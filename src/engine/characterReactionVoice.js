@@ -28,7 +28,7 @@ import {
 
 const ORIGIN_DIALECT_FLAVORS = [
   // Exact Country / City / Cultural Flavors (strict word boundaries + langCode so unselected foreign languages never leak!)
-  { langCode: 'tl', test: /\b(iloilo|bacolod|graxdre|ilonggo|claire_ph)\b/i, originTag: 'Iloilo / Bacolod', pet: ['palangga', 'langga', 'gwapo', 'mahal', 'babe'], domPet: ['my handsome prize', 'palangga', 'good boy', 'my captive'], exclaim: ['Aba!', 'Namit gid!', 'Ay sus!', 'Laban lang!', 'Grabe!', 'Ayos gid!'], soft: ['palangga ko', 'mahal', 'Master', 'my King', 'langga ko'] },
+  { langCode: 'hil', altLangCode: 'tl', test: /\b(iloilo|bacolod|graxdre|ilonggo|claire_ph)\b/i, originTag: 'Iloilo / Bacolod', pet: ['palangga', 'langga', 'gwapo', 'mahal', 'babe'], domPet: ['my handsome prize', 'palangga', 'good boy', 'my captive'], exclaim: ['Aba!', 'Namit gid!', 'Ay sus!', 'Laban lang!', 'Grabe!', 'Ayos gid!'], soft: ['palangga ko', 'mahal', 'Master', 'my King', 'langga ko'] },
   { langCode: 'tl', test: /\b(manila|marisol|philippines|filipin|cebu|davao|makati|baguio|palawan|bea_ph|tala_ph|kaye_ph|bianca_ph|joy_ph|danica_ph|marco_ph)\b/i, originTag: 'Philippines', pet: ['mahal', 'palangga', 'gwapo', 'babe', 'lodi'], domPet: ['my handsome prize', 'mahal', 'good boy', 'my captive'], exclaim: ['Grabe!', 'Astig!', 'Laban!', 'Ay sus!', 'Ang galing!', 'Solid!'], soft: ['mahal ko', 'palangga', 'Master', 'my King', 'mahal'] },
   { langCode: 'ru', test: /\b(russia|moscow|petersburg|novosibirsk|sochi|kazan|yekaterinburg|vladivostok|siberian|katya_ru|alina_ru|masha_ru|daria_ru|polina_ru|svetlana_ru|nastya_ru|dmitry_ru)\b/i, originTag: 'Russia', pet: ['moy korol', 'dorogoy', 'solnyshko', 'miloy', 'darling'], domPet: ['my obedient pet', 'dorogoy', 'good boy', 'my captive'], exclaim: ['Davai!', 'Bozhe moy!', 'Krasivo!', 'Ogon!', 'Ura!', 'Molodets!'], soft: ['moy korol', 'moy gospodin', 'Master', 'miloy'] },
   { langCode: 'mn', test: /\b(mongol|ulaanbaatar|steppe|altani|hale)\b/i, originTag: 'Ulaanbaatar', pet: ['hairaa', 'my Khan', 'darling', 'my warrior'], domPet: ['my captive', 'darling', 'little warrior', 'good pet'], exclaim: ['Aiyoo!', 'Steppe fire!', 'Whoa!', 'Sky thunder!', 'Unstoppable!'], soft: ['hairaa', 'my Khan', 'Master', 'my Lord'] },
@@ -119,7 +119,7 @@ export function getCharacterDialectFlavor(charObj = {}) {
       // Respect the user's selected Spoken Languages! If a character's native non-English language
       // (e.g. 'ja' for Kira Kurokawa) is NOT selected, never inject Japanese/foreign words like "Sugoi!" / "senpai" —
       // keep their exact personality in pure, crisp English instead!
-      if (row.langCode && row.langCode !== 'en' && !selectedLangs.includes(row.langCode)) {
+      if (row.langCode && row.langCode !== 'en' && !selectedLangs.includes(row.langCode) && (!row.altLangCode || !selectedLangs.includes(row.altLangCode))) {
         const isChaotic = /(kira_yandere|lola_kaboom|masha_ru|roxy_quinn|vex_psycho|harley|yandere|psycho|kaboom)/i.test(hay);
         const enPet = isChaotic ? ['darling', 'troublemaker', 'sweetheart', 'babe'] : ['babe', 'handsome', 'darling', 'sweetheart'];
         const enDomPet = isChaotic ? ['my favorite toy', 'troublemaker', 'darling', 'good boy'] : ['my obedient pet', 'darling', 'good boy', 'my prize'];

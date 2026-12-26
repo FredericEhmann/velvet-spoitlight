@@ -195,19 +195,23 @@ function evalTorsoSurfacePt(theta, v, {
 
   let rx, rz, zShift = 0;
   if (feminine) {
+    // Authentic supermodel hourglass: curvy hips, sleek sculpted waist (NEVER collapsed stick-pinch under bust!),
+    // solid anatomical thoracic ribcage supporting the lower breasts cleanly, and graceful shoulders!
     rx =
-      0.118 +
-      0.072 * bHip * gauss(v, 0.148, 0.150) -   // fuller hourglass hip swell
-      0.078 * (2.0 - bWaist) * gauss(v, 0.420, 0.115) + // cinched runway waist
-      0.036 * bSh * gauss(v, 0.720, 0.140) +    // ribcage
-      0.024 * bSh * gauss(v, 0.878, 0.085) -    // feminine clavicle shoulders
-      0.098 * gauss(v, 1.0, 0.080);             // slender neck base
+      0.120 +
+      0.070 * bHip * gauss(v, 0.148, 0.150) -             // fuller hourglass hip swell
+      0.056 * (2.0 - bWaist) * gauss(v, 0.375, 0.092) +   // realistic slim sculpted hourglass waist
+      0.025 * gauss(v, 0.558, 0.098) +                    // lower thoracic ribcage bell supporting underbust
+      0.030 * bSh * gauss(v, 0.730, 0.132) +              // upper ribcage
+      0.022 * bSh * gauss(v, 0.878, 0.085) -              // feminine clavicle shoulders
+      0.098 * gauss(v, 1.0, 0.080);                       // slender neck base
 
     rz =
-      0.080 +
-      0.038 * bHip * gauss(v, 0.148, 0.150) -
-      0.036 * (2.0 - bWaist) * gauss(v, 0.420, 0.115) +
-      0.026 * gauss(v, 0.700, 0.132) -
+      0.082 +
+      0.036 * bHip * gauss(v, 0.148, 0.150) -
+      0.024 * (2.0 - bWaist) * gauss(v, 0.375, 0.092) +
+      0.016 * gauss(v, 0.556, 0.092) +                    // forward ribcage support directly below breasts
+      0.022 * gauss(v, 0.712, 0.125) -
       0.046 * gauss(v, 1.0, 0.080);
 
     // Subtle natural feminine S-curve posture (pelvis aligned cleanly over thighs!)
@@ -235,45 +239,64 @@ function evalTorsoSurfacePt(theta, v, {
   let frontBump = 0;
   let backBump = 0;
   let xLat = 0;
+  const absSinT = Math.abs(sinT);
+  if (feminine) {
+    // Sculpted subtle lateral ribcage bone ridges (6th–9th ribs wrapping organically along the side ribcage above the waist!)
+    const latRibEnv = gauss(v, 0.508, 0.056) * gauss(absSinT, 0.68, 0.22) * Math.max(0.18, cosT + 0.42);
+    const ribWave = Math.sin((v - 0.430 + absSinT * 0.052) * 148.0);
+    const ribRelief = (0.72 + 0.28 * bAth) * (inflate < 0.004 ? 1.0 : 0.35);
+    rx += (0.0046 * gauss(v, 0.514, 0.042) * gauss(absSinT, 0.64, 0.26) + 0.0028 * ribWave * latRibEnv) * ribRelief;
+  }
   if (cosT > 0) {
     if (feminine) {
-      // ULTRA-ROUND PLUSH SPHERICAL SUPERMODEL BREASTS (broad spherical dome + C2 outer feather — ZERO pointy tips or narrow pears!)
-      const uB = (Math.abs(sinT) - 0.445) / 0.505;
-      const wRaw = (v - 0.652) / 0.162;
-      const wB = wRaw >= 0 ? wRaw * 0.86 : wRaw * 0.94;
+      // ULTRA-ROUND PLUSH SPHERICAL SUPERMODEL BREASTS WITH CLEAN INFRAMAMMARY FOLD (ZERO droopy cone overhang below bra!)
+      const uB = (absSinT - 0.442) / 0.495;
+      const wRaw = (v - 0.662) / 0.150;
+      const wB = wRaw >= 0 ? wRaw * 0.84 : wRaw * 1.24;
       const d2 = uB * uB + wB * wB;
       if (d2 < 1.0) {
         const s0 = 1.0 - d2;
         // True round hemisphere curvature (s0^0.46) gently feathered at perimeter (smoothstep) so fullness stays wide & round, NEVER conical!
-        const edgeFea = Math.min(1.0, s0 / 0.34);
+        const edgeFea = Math.min(1.0, s0 / 0.32);
         const smoothOuter = edgeFea * edgeFea * (3.0 - 2.0 * edgeFea);
-        const sphereDome = Math.pow(s0, 0.46);
-        const roundBust = sphereDome * (0.20 + 0.80 * smoothOuter);
+        const sphereDome = Math.pow(s0, 0.45);
+        const roundBust = sphereDome * (0.18 + 0.82 * smoothOuter);
         const upperFade = Math.max(0.0, Math.min(1.0, (0.94 - v) / 0.13));
         const bustVal = roundBust * upperFade * Math.pow(cosT, 0.22);
         frontBump += 0.068 * bBust * bustVal;
-        y -= 0.0038 * bustVal * (wRaw < 0 ? 1.0 : (1.0 - wRaw * 0.70));
-        xLat += Math.sign(sinT) * 0.0085 * bustVal;
+        y -= 0.0026 * bustVal * (wRaw < 0 ? 0.55 : (1.0 - wRaw * 0.72));
+        xLat += Math.sign(sinT) * 0.0078 * bustVal;
         // High-fashion runway clothed fabric-drape bust-apex contour (strictly on clothed garments inflate >= 0.0048, NEVER bare skin!)
         if (inflate >= 0.0048 && inflate <= 0.028) {
-          const apexCore = gauss(Math.abs(sinT), 0.448, 0.044) * gauss(v, 0.646, 0.021) * Math.pow(cosT, 2.6);
-          const apexHalo = gauss(Math.abs(sinT), 0.448, 0.088) * gauss(v, 0.646, 0.042) * Math.pow(cosT, 2.0);
+          const apexCore = gauss(absSinT, 0.445, 0.044) * gauss(v, 0.654, 0.021) * Math.pow(cosT, 2.6);
+          const apexHalo = gauss(absSinT, 0.445, 0.088) * gauss(v, 0.654, 0.042) * Math.pow(cosT, 2.0);
           frontBump += (0.0115 * apexCore + 0.0040 * apexHalo) * bBust;
         }
       }
+      // Crisp soft anatomical inframammary crease separating the rounded lower breast cleanly from the ribcage below!
+      if (inflate < 0.0045) {
+        const infraCrease = gauss(v, 0.538, 0.013) * gauss(absSinT, 0.44, 0.24) * Math.pow(cosT, 1.45);
+        frontBump -= 0.0048 * infraCrease;
+      }
       // Soft natural chest bridge across sternum so fitted fabric drapes organically instead of pinching inward!
-      const sternumBridge = gauss(Math.abs(sinT), 0.0, 0.26) * gauss(v, 0.648, 0.120) * Math.pow(cosT, 2.0);
+      const sternumBridge = gauss(absSinT, 0.0, 0.26) * gauss(v, 0.656, 0.115) * Math.pow(cosT, 2.0);
       frontBump += (inflate >= 0.009 ? 0.015 : 0.006) * bBust * sternumBridge;
 
-      // Sculpted anatomical collarbones (clavicles), sternal hollow, costal ribcage, obliques, iliac hip crest & navel!
-      const clavicle = gauss(v, 0.878, 0.020) * gauss(Math.abs(sinT), 0.42, 0.24) * Math.pow(cosT, 1.6);
-      const throatHollow = gauss(v, 0.892, 0.020) * gauss(Math.abs(sinT), 0.0, 0.11) * Math.pow(cosT, 3.0);
-      const ribArch = gauss(v, 0.505, 0.036) * gauss(Math.abs(sinT), 0.42, 0.22) * Math.pow(cosT, 1.8) * (0.65 + 0.35 * bAth);
-      const lineaAlba = gauss(Math.abs(sinT), 0.0, 0.08) * gauss(v, 0.37, 0.11) * Math.pow(cosT, 4.0) * (0.5 + 0.5 * bAth);
-      const abTone = gauss(Math.abs(sinT), 0.22, 0.12) * gauss(v, 0.35, 0.10) * Math.pow(cosT, 2.2) * bAth;
-      const iliacCrest = gauss(v, 0.225, 0.035) * gauss(Math.abs(sinT), 0.72, 0.18) * Math.pow(cosT, 1.4);
-      const navel = gauss(Math.abs(sinT), 0.0, 0.052) * gauss(v, 0.295, 0.018) * Math.pow(cosT, 6.0);
-      frontBump += 0.0075 * clavicle - 0.0065 * throatHollow + 0.0040 * ribArch - 0.0026 * lineaAlba + 0.0032 * abTone + 0.0040 * iliacCrest - 0.0040 * navel;
+      // Sculpted anatomical collarbones (clavicles), sternal hollow, CURVED COSTAL RIB ARCH + INDIVIDUAL RIBS, epigastric hollow, obliques, iliac crest & navel!
+      const clavicle = gauss(v, 0.878, 0.022) * gauss(absSinT, 0.42, 0.25) * Math.pow(cosT, 1.6);
+      const throatHollow = gauss(v, 0.892, 0.020) * gauss(absSinT, 0.0, 0.11) * Math.pow(cosT, 3.0);
+      const ribTone = (0.72 + 0.28 * bAth) * (inflate < 0.0045 ? 1.0 : 0.35);
+      // True sweeping anterior costal margin arch curving down & outward from central xiphoid around the lower ribcage!
+      const vCostalArch = 0.532 - 0.096 * Math.pow(Math.min(1.0, absSinT / 0.76), 1.25);
+      const costalArch = gauss(v, vCostalArch, 0.022) * gauss(absSinT, 0.42, 0.28) * Math.pow(cosT, 0.85);
+      const xiphoidHollow = gauss(absSinT, 0.0, 0.17) * gauss(v, 0.480, 0.044) * Math.pow(cosT, 2.2);
+      const antRibEnv = gauss(v, 0.506, 0.052) * gauss(absSinT, 0.58, 0.24) * Math.pow(cosT, 0.65);
+      const antRibRidges = Math.max(0, Math.sin((v - 0.430 + absSinT * 0.052) * 148.0)) * antRibEnv;
+      const lineaAlba = gauss(absSinT, 0.0, 0.08) * gauss(v, 0.365, 0.105) * Math.pow(cosT, 4.0) * (0.5 + 0.5 * bAth);
+      const abTone = gauss(absSinT, 0.22, 0.12) * gauss(v, 0.345, 0.10) * Math.pow(cosT, 2.2) * bAth;
+      const iliacCrest = gauss(v, 0.225, 0.036) * gauss(absSinT, 0.72, 0.19) * Math.pow(cosT, 1.4);
+      const navel = gauss(absSinT, 0.0, 0.052) * gauss(v, 0.295, 0.018) * Math.pow(cosT, 6.0);
+      frontBump += 0.0062 * clavicle - 0.0062 * throatHollow + (0.0076 * costalArch + 0.0026 * antRibRidges - 0.0044 * xiphoidHollow) * ribTone - 0.0024 * lineaAlba + 0.0030 * abTone + 0.0036 * iliacCrest - 0.0040 * navel;
       // Soft natural lower belly contour
       frontBump += 0.005 * gauss(v, 0.20, 0.09) * Math.pow(cosT, 1.2);
     } else {
@@ -521,16 +544,16 @@ function buildSculptedBraGeom({ inflate = 0.0052, curveScale = 1.0, bodyMorph = 
     const cosT = Math.cos(theta);
     const absS = Math.abs(sinT);
 
-    // Contoured underwire arch hugging cleanly beneath each rounded breast & narrowing to a sleek back clasp strap!
-    const underCup = cosT > 0 ? gauss(absS, 0.43, 0.26) * 0.034 * Math.pow(cosT, 0.7) : 0;
-    const backBandLift = cosT < 0 ? Math.pow(-cosT, 0.85) * 0.048 : 0;
-    const vBot = 0.562 - underCup + backBandLift;
+    // Contoured underwire arch cradling 100% of the rounded lower breast right along the inframammary crease (v~0.526) & narrowing to a sleek back clasp strap!
+    const underCup = cosT > 0 ? gauss(absS, 0.44, 0.27) * 0.030 * Math.pow(cosT, 0.65) : 0;
+    const backBandLift = cosT < 0 ? Math.pow(-cosT, 0.85) * 0.052 : 0;
+    const vBot = 0.556 - underCup + backBandLift;
 
     // Sculpted scalloped demi/balconette cup arch with plunging sweetheart center gore & slim back strap!
-    const cupTop = cosT > 0 ? gauss(absS, 0.43, 0.27) * 0.118 * Math.pow(cosT, 0.65) : 0;
+    const cupTop = cosT > 0 ? gauss(absS, 0.44, 0.27) * 0.120 * Math.pow(cosT, 0.65) : 0;
     const centerPlunge = cosT > 0 ? gauss(absS, 0.0, 0.14) * 0.048 * Math.pow(cosT, 2.2) : 0;
     const backSlim = cosT < 0 ? Math.pow(-cosT, 0.85) * 0.022 : 0;
-    const vTop = Math.max(vBot + 0.042, 0.654 + cupTop - centerPlunge - backSlim);
+    const vTop = Math.max(vBot + 0.044, 0.660 + cupTop - centerPlunge - backSlim);
 
     const v = vBot + (vTop - vBot) * vRaw;
     const edgeTuck = (vRaw > 0.92 || vRaw < 0.08) ? -0.0012 : 0;
@@ -689,10 +712,13 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     cheekBoost = 1.0,
     noseWidth = 1.0,
     noseBridge = 1.0,
+    noseTipRound = 1.0,
+    noseTipUp = 1.0,
     lipFull = 1.0,
     jawSoft = 1.0,
     eyeTilt = 0.0,
-    faceWidth = 1.0
+    faceWidth = 1.0,
+    epicanthicFold = 0.0
   } = morph;
 
   return buildLoftGeom(52, 60, (theta, _u, v) => {
@@ -743,48 +769,52 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     }
 
     if (cosT > 0) {
-      // High-fashion sculpted zygomatic cheekbones & gentle hollow contour underneath
-      const cheekSide = gauss(Math.abs(sinT), 0.56, 0.19) * gauss(v, 0.470, 0.066);
-      rx += cheekSide * (feminine ? 0.0086 : 0.0082) * cheekBoost;
-      rz += cheekSide * (feminine ? 0.0072 : 0.0062) * cheekBoost;
+      // High-fashion sculpted zygomatic cheekbones (prominent & high for Mongolian/African/Slavic/Filipina, sleek contour underneath!)
+      const cheekSide = gauss(Math.abs(sinT), 0.56, 0.20) * gauss(v, 0.474, 0.068);
+      const malarFront = gauss(Math.abs(sinT), 0.40, 0.18) * gauss(v, 0.464, 0.056) * Math.pow(cosT, 1.5);
+      rx += cheekSide * (feminine ? 0.0096 : 0.0086) * cheekBoost;
+      rz += (cheekSide * (feminine ? 0.0076 : 0.0064) + malarFront * 0.0044 * Math.max(0, cheekBoost - 0.92)) * cheekBoost;
 
       const cheekHollow = gauss(Math.abs(sinT), 0.60, 0.16) * gauss(v, 0.340, 0.062);
-      rx -= cheekHollow * (feminine ? 0.0052 : 0.0054);
-      rz -= cheekHollow * (feminine ? 0.0026 : 0.0024);
+      rx -= cheekHollow * (feminine ? 0.0050 : 0.0054);
+      rz -= cheekHollow * (feminine ? 0.0025 : 0.0024);
 
-      // Gentle brow bone (female) vs strong heavy masculine supraorbital brow ridge!
+      // Gentle brow bone (female) vs strong heavy masculine supraorbital brow ridge (softer brow-to-lid plane on epicanthic heritages!)
       const brow = gauss(v, 0.588, 0.038) * Math.pow(cosT, 1.65);
-      rz += brow * (feminine ? 0.0046 : 0.0142);
+      rz += brow * (feminine ? (0.0048 * (1.0 - epicanthicFold * 0.35)) : (0.0142 * (1.0 - epicanthicFold * 0.22)));
 
-      const tiltedV = v - Math.abs(sinT) * eyeTilt * 0.034;
-      const eyeSocket = gauss(Math.abs(sinT), 0.39, 0.156) * gauss(tiltedV, 0.508, 0.058) * Math.pow(cosT, 1.95);
-      const upperLidFold = gauss(Math.abs(sinT), 0.39, 0.148) * gauss(tiltedV, 0.566, 0.018) * Math.pow(cosT, 2.15);
-      rz -= eyeSocket * (feminine ? 0.0215 : 0.0245);
-      rz += upperLidFold * 0.0025;
+      const tiltedV = v - Math.abs(sinT) * eyeTilt * 0.044;
+      const eyeSocket = gauss(Math.abs(sinT), 0.39, 0.156) * gauss(tiltedV, 0.508, 0.056) * Math.pow(cosT, 1.95);
+      const upperLidFold = gauss(Math.abs(sinT), 0.39, 0.152) * gauss(tiltedV, 0.562, 0.022) * Math.pow(cosT, 2.05);
+      // Gentler orbital depth + plush upper lid plane for authentic Mongolian & East Asian epicanthic contours!
+      rz -= eyeSocket * (feminine ? (0.0215 * (1.0 - epicanthicFold * 0.24)) : (0.0245 * (1.0 - epicanthicFold * 0.20)));
+      rz += upperLidFold * (0.0026 + epicanthicFold * 0.0048);
 
-      // SMOOTH REALISTIC 3D NOSE (continuous Gaussian bridge & rounded tip — ZERO polygonal triangle pinch!)
+      // AUTHENTIC HERITAGE-SCULPTED 3D NOSE (distinct bridge height, nostril wing width & rounded tip per ethnicity!)
       const nw = Math.max(0.76, noseWidth * (feminine ? 1.0 : 1.12));
-      const bridgeProfile = gauss(Math.abs(sinT), 0.0, 0.072 * nw) * Math.pow(cosT, 3.0);
-      const tipProfile = gauss(Math.abs(sinT), 0.0, 0.088 * nw) * Math.pow(cosT, 3.5);
-      const noseBridgeAmt = gauss(v, 0.492, 0.056) * bridgeProfile * noseBridge;
-      const noseTip = gauss(v, 0.428, 0.024) * tipProfile;
-      const noseUnder = gauss(v, 0.402, 0.012) * gauss(Math.abs(sinT), 0.0, 0.070 * nw) * Math.pow(cosT, 4.0);
-      const noseWings = gauss(Math.abs(sinT), 0.118 * nw, 0.048 * nw) * gauss(v, 0.420, 0.020) * Math.pow(cosT, 6.0);
-      const alarGroove = gauss(Math.abs(sinT), 0.165 * nw, 0.028 * nw) * gauss(v, 0.422, 0.022) * Math.pow(cosT, 6.0);
-      rz += noseBridgeAmt * (feminine ? 0.0112 : 0.0148) + noseTip * (feminine ? 0.0152 : 0.0168) + noseWings * 0.0058 * nw - alarGroove * 0.0020 - noseUnder * 0.0030;
-      if (feminine) y += noseTip * 0.0020;
+      const ntr = Math.max(0.78, noseTipRound);
+      const bridgeProfile = gauss(Math.abs(sinT), 0.0, 0.072 * (0.72 + 0.28 * nw)) * Math.pow(cosT, 2.8);
+      const tipProfile = gauss(Math.abs(sinT), 0.0, 0.088 * ntr) * Math.pow(cosT, 3.2);
+      const noseBridgeAmt = gauss(v, 0.494, 0.058) * bridgeProfile * noseBridge;
+      const noseTip = gauss(v, 0.428, 0.025 * (0.85 + 0.15 * ntr)) * tipProfile;
+      const noseUnder = gauss(v, 0.400, 0.012) * gauss(Math.abs(sinT), 0.0, 0.072 * nw) * Math.pow(cosT, 4.0);
+      const noseWings = gauss(Math.abs(sinT), 0.122 * nw, 0.052 * nw) * gauss(v, 0.420, 0.022) * Math.pow(cosT, 5.2);
+      const alarGroove = gauss(Math.abs(sinT), 0.172 * nw, 0.028 * nw) * gauss(v, 0.422, 0.022) * Math.pow(cosT, 5.5);
+      rz += noseBridgeAmt * (feminine ? 0.0124 : 0.0156) + noseTip * (feminine ? (0.0148 * (0.86 + 0.14 * noseBridge)) : 0.0168) + noseWings * 0.0074 * nw - alarGroove * 0.0022 - noseUnder * 0.0030;
+      rx += noseWings * 0.0042 * Math.max(0, nw - 0.90);
+      if (feminine) y += noseTip * 0.0022 * noseTipUp;
 
-      // Delicate smooth philtrum & wide natural oral contour seamlessly seating the wider sculpted 3D lips!
+      // Delicate smooth philtrum & wide natural oral contour seamlessly seating fuller/slender sculpted 3D lips!
       const philtrumDip = gauss(v, 0.378, 0.016) * gauss(Math.abs(sinT), 0.0, 0.036) * Math.pow(cosT, 5.0);
       const philtrumCols = gauss(Math.abs(sinT), 0.058, 0.024) * gauss(v, 0.378, 0.018) * Math.pow(cosT, 6.0);
       rz -= philtrumDip * 0.0020;
       rz += philtrumCols * 0.0012;
 
-      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.25) * Math.pow(cosT, 4.2);
+      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.25 * (0.90 + 0.10 * lipFull)) * Math.pow(cosT, 4.0);
       const oralPocket = gauss(v, 0.334, 0.020) * mouthMask;
-      const upperRidge = gauss(v, 0.358, 0.016) * mouthMask * lipFull;
-      const lowerRidge = gauss(v, 0.308, 0.018) * mouthMask * lipFull;
-      rz += upperRidge * 0.0068 + lowerRidge * 0.0064 - oralPocket * 0.0076;
+      const upperRidge = gauss(v, 0.358, 0.017) * mouthMask * lipFull;
+      const lowerRidge = gauss(v, 0.308, 0.019) * mouthMask * lipFull;
+      rz += upperRidge * 0.0076 + lowerRidge * 0.0072 - oralPocket * 0.0076;
     }
 
     return { x: sinT * rx, y, z: cosT * rz };
@@ -796,21 +826,42 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
 // Larger expressive supermodel eyes (R_EYE=0.0159m, Iris ±30°, upper lid naturally
 // overlapping top of iris & lower lid kissing bottom iris edge — ZERO stacked/double eyes!).
 // =========================================================================
-function evalAlmondRimPhi(u, isUpper) {
-  // Larger expressive supermodel almond aperture meeting cleanly at EXACT same inner/outer corners (u = ±1, phi = +0.01)!
+function evalAlmondRimPhi(u, isUpper, eyeStyle = 'standard', side = 1) {
+  // Authentic per-heritage 3D eye aperture meeting cleanly at EXACT inner/outer corners (u = ±1)!
+  // side > 0 (+X = character's left eye): inner nose corner is u = -1, outer temple is u = +1.
+  // side < 0 (-X = character's right eye): inner nose corner is u = +1, outer temple is u = -1.
   const arch = Math.cos(u * Math.PI * 0.5);
-  return isUpper ? (0.34 * arch + 0.01) : (-0.36 * arch + 0.01);
+  const uFromInner = side > 0 ? u : -u; // -1 = inner nose corner, +1 = outer temple corner
+  if (eyeStyle === 'epicanthic') {
+    // Sleek authentic Mongolian / East Asian epicanthic almond eye: graceful lower inner hood + softly lifted outer almond sweep!
+    const innerDrop = Math.max(0, -uFromInner) * 0.095;
+    const outerLift = Math.max(0, uFromInner) * 0.055;
+    return isUpper
+      ? (0.242 * arch + 0.015 - innerDrop + outerLift)
+      : (-0.258 * arch + 0.010 - innerDrop * 0.45 + outerLift * 0.65);
+  }
+  if (eyeStyle === 'almond_lush') {
+    // Warm expressive Filipina / Southeast Asian / South Asian / Middle Eastern lush almond eye!
+    const innerSoft = Math.max(0, -uFromInner) * 0.032;
+    const outerLift = Math.max(0, uFromInner) * 0.032;
+    return isUpper
+      ? (0.312 * arch + 0.012 - innerSoft + outerLift)
+      : (-0.332 * arch + 0.010 + outerLift * 0.45);
+  }
+  return isUpper ? (0.345 * arch + 0.01) : (-0.365 * arch + 0.01);
 }
 
-function buildUpperLidFleshGeom() {
+function buildUpperLidFleshGeom(eyeStyle = 'standard', side = 1) {
+  const isEpi = eyeStyle === 'epicanthic';
   return buildGridShellGeom(20, 10, (s, t) => {
     const u = (s - 0.5) * 2.0; // -1..+1 inner->outer corner
-    const angX = u * 0.98;
-    const phiRim = evalAlmondRimPhi(u, true);
+    const angX = u * (isEpi ? 1.02 : 0.98);
+    const phiRim = evalAlmondRimPhi(u, true, eyeStyle, side);
     const phi = phiRim + t * (1.24 - phiRim); // sweeps cleanly upward into orbital brow bone
-    const r = 0.01665 + (1.0 - t) * 0.0005;
+    const epiFullness = isEpi ? (0.00085 * Math.sin(t * Math.PI) * (0.65 + 0.35 * Math.max(0, -(side > 0 ? u : -u)))) : 0;
+    const r = 0.01665 + (1.0 - t) * 0.0005 + epiFullness;
     return {
-      x: Math.sin(angX) * Math.cos(phi) * r * 1.13,
+      x: Math.sin(angX) * Math.cos(phi) * r * (isEpi ? 1.18 : 1.13),
       y: Math.sin(phi) * r,
       z: Math.cos(angX) * Math.cos(phi) * r
     };
@@ -818,18 +869,19 @@ function buildUpperLidFleshGeom() {
 }
 
 // UNIFIED LUSH LASHLINE & SLEEK CAT-EYE LINER RIBBON (FUSED DIRECTLY TO UPPER LID RIM — 0.0mm MISMATCH!)
-function buildEyelidArcGeom() {
+function buildEyelidArcGeom(eyeStyle = 'standard', side = 1) {
+  const isEpi = eyeStyle === 'epicanthic';
   return buildGridShellGeom(22, 6, (s, t) => {
     const u = (s - 0.5) * 2.0;
-    const angX = u * 1.03;
-    const phiRim = evalAlmondRimPhi(u, true);
-    const bandW = 0.145 + 0.085 * Math.pow(Math.abs(u), 1.4);
-    const phi = (phiRim - 0.03) + t * bandW;
+    const angX = u * (isEpi ? 1.06 : 1.03);
+    const phiRim = evalAlmondRimPhi(u, true, eyeStyle, side);
+    const bandW = (isEpi ? 0.125 : 0.145) + 0.085 * Math.pow(Math.abs(u), 1.4);
+    const phi = (phiRim - 0.028) + t * bandW;
     // Delicate curled mascara lash sweep seamlessly hugging upper lid rim
     const lashCurl = (1.0 - t) * (0.0014 + 0.0013 * Math.pow(Math.abs(u), 1.4));
     const r = 0.01715 + lashCurl;
     return {
-      x: Math.sin(angX) * Math.cos(phi) * r * 1.13,
+      x: Math.sin(angX) * Math.cos(phi) * r * (isEpi ? 1.18 : 1.13),
       y: Math.sin(phi) * r + (1.0 - t) * Math.pow(Math.abs(u), 2.0) * 0.0015,
       z: Math.cos(angX) * Math.cos(phi) * r
     };
@@ -837,15 +889,16 @@ function buildEyelidArcGeom() {
 }
 
 // UNIFIED LOWER FLESH EYELID CUSHION (MEETS UPPER LID AT EXACT SAME INNER & OUTER CANTHUS CORNERS!)
-function buildLowerEyelidGeom() {
+function buildLowerEyelidGeom(eyeStyle = 'standard', side = 1) {
+  const isEpi = eyeStyle === 'epicanthic';
   return buildGridShellGeom(20, 8, (s, t) => {
     const u = (s - 0.5) * 2.0;
-    const angX = u * 0.98;
-    const phiRim = evalAlmondRimPhi(u, false);
+    const angX = u * (isEpi ? 1.02 : 0.98);
+    const phiRim = evalAlmondRimPhi(u, false, eyeStyle, side);
     const phi = -1.14 + t * (phiRim - (-1.14)); // Bottom->Top for outward +Z normals!
     const r = 0.01655 + t * 0.00045;
     return {
-      x: Math.sin(angX) * Math.cos(phi) * r * 1.13,
+      x: Math.sin(angX) * Math.cos(phi) * r * (isEpi ? 1.18 : 1.13),
       y: Math.sin(phi) * r,
       z: Math.cos(angX) * Math.cos(phi) * r
     };
@@ -855,11 +908,12 @@ function buildLowerEyelidGeom() {
 // ULTRA-REFINED OVERSIZED TOP-MODEL 3D WISPY MINK EYELASH FAN (27 LAYERED FEATHERED CAT-EYE UPPER LASHES + 13 DAINTY LOWER LASHES!)
 // Alternating dramatic wispy editorial peaks + lush volume base hairs with needle-fine tapered tips & silky D-curl!
 // Mounted directly on the exact same upper/lower eyelid pivot so lashes blink & emote in 100% locked sync!
-function buildTopModelLashFanGeom(side = 1, { lower = false } = {}) {
+function buildTopModelLashFanGeom(side = 1, { lower = false, eyeStyle = 'standard' } = {}) {
   const pos = [];
   const norm = [];
   const uv = [];
   const idx = [];
+  const isEpi = eyeStyle === 'epicanthic';
   const count = lower ? 13 : 27;
   const segs = lower ? 5 : 7;
 
@@ -867,10 +921,10 @@ function buildTopModelLashFanGeom(side = 1, { lower = false } = {}) {
     const frac = i / (count - 1); // 0 = inner corner -> 1 = outer temple wing
     const uLocal = -0.88 + frac * 1.92; // inner(-0.88) -> sweeping outer cat-eye wing(+1.04)
     const u = side > 0 ? uLocal : -uLocal;
-    const angX = u * 1.00;
-    const phiRim = evalAlmondRimPhi(u, !lower);
+    const angX = u * (isEpi ? 1.04 : 1.00);
+    const phiRim = evalAlmondRimPhi(u, !lower, eyeStyle, side);
     const r0 = lower ? 0.01685 : 0.01730;
-    const bx = Math.sin(angX) * Math.cos(phiRim) * r0 * 1.13;
+    const bx = Math.sin(angX) * Math.cos(phiRim) * r0 * (isEpi ? 1.18 : 1.13);
     const by = Math.sin(phiRim) * r0 + (lower ? -0.00045 : 0.00028);
     const bz = Math.cos(angX) * Math.cos(phiRim) * r0;
 
@@ -925,16 +979,17 @@ function buildTopModelLashFanGeom(side = 1, { lower = false } = {}) {
 }
 
 // SUBTLE NATURAL MASCULINE LASHLINE (ZERO CAT-EYE WING, ZERO FLARED MASCARA CURL!)
-function buildMaleEyelidArcGeom() {
+function buildMaleEyelidArcGeom(eyeStyle = 'standard', side = 1) {
+  const isEpi = eyeStyle === 'epicanthic';
   return buildGridShellGeom(18, 4, (s, t) => {
     const u = (s - 0.5) * 2.0;
-    const angX = u * 0.96;
-    const phiRim = evalAlmondRimPhi(u, true);
+    const angX = u * (isEpi ? 1.00 : 0.96);
+    const phiRim = evalAlmondRimPhi(u, true, eyeStyle, side);
     const bandW = 0.068;
     const phi = (phiRim - 0.015) + t * bandW;
     const r = 0.01685;
     return {
-      x: Math.sin(angX) * Math.cos(phi) * r * 1.13,
+      x: Math.sin(angX) * Math.cos(phi) * r * (isEpi ? 1.18 : 1.13),
       y: Math.sin(phi) * r,
       z: Math.cos(angX) * Math.cos(phi) * r
     };
@@ -1663,14 +1718,34 @@ export function ensureCharacter3dMeshes(engine) {
     jacketM: engine.uploadMesh(buildAnatomicalTorsoGeom({ feminine: false, inflate: 0.028, clothFolds: 0.0036, vMin: 0.12, vMax: 0.93 })),
     buildCache: {},
     headCache: {},
-    upperLidFlesh: engine.uploadMesh(buildUpperLidFleshGeom()),
-    eyelid: engine.uploadMesh(buildEyelidArcGeom()),
-    eyelidMale: engine.uploadMesh(buildMaleEyelidArcGeom()),
-    eyelidLower: engine.uploadMesh(buildLowerEyelidGeom()),
-    lashFanL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: false })),
-    lashFanR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: false })),
-    lowerLashL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: true })),
-    lowerLashR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: true })),
+    upperLidFlesh: engine.uploadMesh(buildUpperLidFleshGeom('standard', 1)),
+    upperLidFleshEpiL: engine.uploadMesh(buildUpperLidFleshGeom('epicanthic', -1)),
+    upperLidFleshEpiR: engine.uploadMesh(buildUpperLidFleshGeom('epicanthic', 1)),
+    upperLidFleshLushL: engine.uploadMesh(buildUpperLidFleshGeom('almond_lush', -1)),
+    upperLidFleshLushR: engine.uploadMesh(buildUpperLidFleshGeom('almond_lush', 1)),
+    eyelid: engine.uploadMesh(buildEyelidArcGeom('standard', 1)),
+    eyelidEpiL: engine.uploadMesh(buildEyelidArcGeom('epicanthic', -1)),
+    eyelidEpiR: engine.uploadMesh(buildEyelidArcGeom('epicanthic', 1)),
+    eyelidLushL: engine.uploadMesh(buildEyelidArcGeom('almond_lush', -1)),
+    eyelidLushR: engine.uploadMesh(buildEyelidArcGeom('almond_lush', 1)),
+    eyelidMale: engine.uploadMesh(buildMaleEyelidArcGeom('standard', 1)),
+    eyelidMaleEpiL: engine.uploadMesh(buildMaleEyelidArcGeom('epicanthic', -1)),
+    eyelidMaleEpiR: engine.uploadMesh(buildMaleEyelidArcGeom('epicanthic', 1)),
+    eyelidLower: engine.uploadMesh(buildLowerEyelidGeom('standard', 1)),
+    eyelidLowerEpiL: engine.uploadMesh(buildLowerEyelidGeom('epicanthic', -1)),
+    eyelidLowerEpiR: engine.uploadMesh(buildLowerEyelidGeom('epicanthic', 1)),
+    eyelidLowerLushL: engine.uploadMesh(buildLowerEyelidGeom('almond_lush', -1)),
+    eyelidLowerLushR: engine.uploadMesh(buildLowerEyelidGeom('almond_lush', 1)),
+    lashFanL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: false, eyeStyle: 'standard' })),
+    lashFanR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: false, eyeStyle: 'standard' })),
+    lashFanEpiL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: false, eyeStyle: 'epicanthic' })),
+    lashFanEpiR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: false, eyeStyle: 'epicanthic' })),
+    lashFanLushL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: false, eyeStyle: 'almond_lush' })),
+    lashFanLushR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: false, eyeStyle: 'almond_lush' })),
+    lowerLashL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: true, eyeStyle: 'standard' })),
+    lowerLashR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: true, eyeStyle: 'standard' })),
+    lowerLashEpiL: engine.uploadMesh(buildTopModelLashFanGeom(-1, { lower: true, eyeStyle: 'epicanthic' })),
+    lowerLashEpiR: engine.uploadMesh(buildTopModelLashFanGeom(1, { lower: true, eyeStyle: 'epicanthic' })),
     brow: engine.uploadMesh(buildSculptedBrowGeom({ feminine: true })),
     browMale: engine.uploadMesh(buildSculptedBrowGeom({ feminine: false })),
     mouthRing: engine.uploadMesh(buildUnifiedMouthGeom()),
@@ -1902,73 +1977,99 @@ export const STUDIO_PERSONALITIES = {
 };
 
 export const HERITAGE_PROFILES = {
+  mongolian: {
+    id: 'mongolian',
+    label: 'Mongolian / Central Asian',
+    eyeStyle: 'epicanthic',
+    morph: { cheekBoost: 1.48, noseWidth: 1.04, noseBridge: 0.62, noseTipRound: 1.12, noseTipUp: 0.78, lipFull: 1.04, jawSoft: 0.96, eyeTilt: 0.24, faceWidth: 1.07, epicanthicFold: 0.88 },
+    curveScale: 1.02,
+    eyeTiltRad: 0.16
+  },
+  filipina: {
+    id: 'filipina',
+    label: 'Filipina / Ilonggo',
+    eyeStyle: 'almond_lush',
+    morph: { cheekBoost: 1.30, noseWidth: 1.22, noseBridge: 0.66, noseTipRound: 1.28, noseTipUp: 0.82, lipFull: 1.24, jawSoft: 1.12, eyeTilt: 0.12, faceWidth: 1.03, epicanthicFold: 0.24 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.08
+  },
   east_asian: {
     id: 'east_asian',
     label: 'East Asian',
-    morph: { cheekBoost: 1.15, noseWidth: 0.88, noseBridge: 0.86, lipFull: 0.98, jawSoft: 1.14, eyeTilt: 0.16, faceWidth: 0.98 },
+    eyeStyle: 'epicanthic',
+    morph: { cheekBoost: 1.24, noseWidth: 0.86, noseBridge: 0.72, noseTipRound: 0.96, noseTipUp: 0.92, lipFull: 0.98, jawSoft: 1.22, eyeTilt: 0.20, faceWidth: 0.98, epicanthicFold: 0.76 },
     curveScale: 0.98,
-    eyeTiltRad: 0.13
+    eyeTiltRad: 0.14
   },
   southeast_asian: {
     id: 'southeast_asian',
     label: 'Southeast Asian',
-    morph: { cheekBoost: 1.10, noseWidth: 1.04, noseBridge: 0.90, lipFull: 1.12, jawSoft: 1.06, eyeTilt: 0.09, faceWidth: 1.00 },
+    eyeStyle: 'almond_lush',
+    morph: { cheekBoost: 1.22, noseWidth: 1.14, noseBridge: 0.72, noseTipRound: 1.18, noseTipUp: 0.86, lipFull: 1.18, jawSoft: 1.08, eyeTilt: 0.14, faceWidth: 1.01, epicanthicFold: 0.34 },
     curveScale: 1.05,
-    eyeTiltRad: 0.07
+    eyeTiltRad: 0.09
   },
   african: {
     id: 'african',
     label: 'African / Black',
-    morph: { cheekBoost: 1.22, noseWidth: 1.24, noseBridge: 0.88, lipFull: 1.32, jawSoft: 0.96, eyeTilt: 0.02, faceWidth: 1.02 },
-    curveScale: 1.12,
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.38, noseWidth: 1.44, noseBridge: 0.56, noseTipRound: 1.42, noseTipUp: 0.72, lipFull: 1.48, jawSoft: 0.94, eyeTilt: 0.03, faceWidth: 1.04, epicanthicFold: 0.0 },
+    curveScale: 1.14,
     eyeTiltRad: 0.02
   },
   south_asian: {
     id: 'south_asian',
     label: 'South Asian',
-    morph: { cheekBoost: 1.06, noseWidth: 1.02, noseBridge: 1.08, lipFull: 1.12, jawSoft: 1.02, eyeTilt: 0.05, faceWidth: 0.99 },
-    curveScale: 1.05,
-    eyeTiltRad: 0.04
+    eyeStyle: 'almond_lush',
+    morph: { cheekBoost: 1.12, noseWidth: 1.04, noseBridge: 1.18, noseTipRound: 1.04, noseTipUp: 0.86, lipFull: 1.20, jawSoft: 1.02, eyeTilt: 0.06, faceWidth: 0.99, epicanthicFold: 0.0 },
+    curveScale: 1.06,
+    eyeTiltRad: 0.05
   },
   latina: {
     id: 'latina',
     label: 'Latina / Hispanic',
-    morph: { cheekBoost: 1.12, noseWidth: 1.00, noseBridge: 1.02, lipFull: 1.18, jawSoft: 1.04, eyeTilt: 0.05, faceWidth: 1.00 },
-    curveScale: 1.12,
-    eyeTiltRad: 0.04
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.24, noseWidth: 1.04, noseBridge: 0.98, noseTipRound: 1.06, noseTipUp: 0.96, lipFull: 1.28, jawSoft: 1.04, eyeTilt: 0.06, faceWidth: 1.01, epicanthicFold: 0.0 },
+    curveScale: 1.13,
+    eyeTiltRad: 0.05
   },
   middle_eastern: {
     id: 'middle_eastern',
     label: 'Middle Eastern / N. African',
-    morph: { cheekBoost: 1.08, noseWidth: 0.96, noseBridge: 1.14, lipFull: 1.14, jawSoft: 1.00, eyeTilt: 0.06, faceWidth: 0.99 },
-    curveScale: 1.06,
-    eyeTiltRad: 0.05
+    eyeStyle: 'almond_lush',
+    morph: { cheekBoost: 1.14, noseWidth: 0.92, noseBridge: 1.28, noseTipRound: 0.94, noseTipUp: 0.80, lipFull: 1.20, jawSoft: 1.00, eyeTilt: 0.08, faceWidth: 0.98, epicanthicFold: 0.0 },
+    curveScale: 1.07,
+    eyeTiltRad: 0.06
   },
   slavic: {
     id: 'slavic',
     label: 'Slavic / Eastern Euro',
-    morph: { cheekBoost: 1.18, noseWidth: 0.90, noseBridge: 1.04, lipFull: 1.06, jawSoft: 1.08, eyeTilt: 0.06, faceWidth: 1.01 },
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.30, noseWidth: 0.86, noseBridge: 1.08, noseTipRound: 0.90, noseTipUp: 1.22, lipFull: 1.10, jawSoft: 1.12, eyeTilt: 0.08, faceWidth: 1.01, epicanthicFold: 0.0 },
     curveScale: 1.04,
-    eyeTiltRad: 0.05
+    eyeTiltRad: 0.06
   },
   nordic: {
     id: 'nordic',
     label: 'Nordic / Northern Euro',
-    morph: { cheekBoost: 1.08, noseWidth: 0.90, noseBridge: 1.08, lipFull: 0.96, jawSoft: 0.95, eyeTilt: 0.01, faceWidth: 1.00 },
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.12, noseWidth: 0.84, noseBridge: 1.18, noseTipRound: 0.88, noseTipUp: 1.04, lipFull: 0.94, jawSoft: 0.92, eyeTilt: 0.01, faceWidth: 0.99, epicanthicFold: 0.0 },
     curveScale: 1.02,
     eyeTiltRad: 0.0
   },
   mediterranean: {
     id: 'mediterranean',
     label: 'Mediterranean',
-    morph: { cheekBoost: 1.08, noseWidth: 0.96, noseBridge: 1.10, lipFull: 1.10, jawSoft: 1.00, eyeTilt: 0.03, faceWidth: 1.00 },
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.10, noseWidth: 0.94, noseBridge: 1.14, noseTipRound: 0.96, noseTipUp: 0.94, lipFull: 1.12, jawSoft: 1.00, eyeTilt: 0.04, faceWidth: 1.00, epicanthicFold: 0.0 },
     curveScale: 1.08,
-    eyeTiltRad: 0.02
+    eyeTiltRad: 0.03
   },
   western: {
     id: 'western',
-    label: 'International',
-    morph: { cheekBoost: 1.04, noseWidth: 0.96, noseBridge: 1.02, lipFull: 1.04, jawSoft: 1.04, eyeTilt: 0.02, faceWidth: 1.00 },
+    label: 'European / Western',
+    eyeStyle: 'standard',
+    morph: { cheekBoost: 1.06, noseWidth: 0.90, noseBridge: 1.08, noseTipRound: 0.92, noseTipUp: 1.04, lipFull: 1.04, jawSoft: 1.04, eyeTilt: 0.02, faceWidth: 0.99, epicanthicFold: 0.0 },
     curveScale: 1.04,
     eyeTiltRad: 0.01
   }
@@ -2060,6 +2161,7 @@ export const STUDIO_HAIRSTYLES = [
   { id: 'twintails', label: 'Twin-Tails' },
   { id: 'sleek_bob', label: 'Sleek Parisian Bob' },
   { id: 'curly_voluminous', label: 'Natural Curls / Afro' },
+  { id: 'braided_crown', label: '👑 Braided Crown & Gold Cuffs' },
   { id: 'afro_puffs', label: 'Twin Curly Puffs' },
   { id: 'goth_bangs', label: 'Layered Waves & Bangs' },
   { id: 'short_styled', label: 'Short Styled' }
@@ -2090,47 +2192,65 @@ function inferCharacterDefaults(charDef) {
   const h2 = hashStr(`${charDef?.id || 'star'}_dna`);
   const isFemale = String(charDef?.gender || 'female').toLowerCase() !== 'male';
 
-  // 1. Authentic Ethnic / Regional Heritage & Skin Tone (prioritize origin/city/countryCode before scanning bio so e.g. German stars mentioning foreign partners stay European!)
+  // 1. Authentic Ethnic / Regional Heritage & Skin Tone (ALWAYS respect explicit African / Mongolian / Filipina / Asian / Latin roots even for diaspora stars born in Europe/USA!)
+  const charIdLow = String(charDef?.id || '').toLowerCase();
   const origTxt = `${charDef?.origin || ''} ${charDef?.city || ''} ${charDef?.countryCode || ''} ${charDef?.continent || ''} ${charDef?.name || ''}`.toLowerCase();
+  const bioRootsTxt = `${origTxt} ${charDef?.bio || ''} ${charDef?.archetype || ''} ${charDef?.role || ''}`.toLowerCase();
   const hSrc = /\b(germany|austria|switzerland|deutsch|berlin|munich|vienna|zurich|france|uk|london|usa|canada|australia|ireland|scotland|netherlands|europe|de|at|ch|gb|us)\b/i.test(origTxt)
     ? origTxt
     : `${origTxt} ${txt}`;
   let heritageId = 'western';
   let skin = [0.90, 0.74, 0.62];
-  if (/(nigeria|kenya|ghana|ethiopia|eritrea|senegal|south africa|cameroon|uganda|jamaica|haiti|tanzania|angola|zimbabwe|congo|black|afro|african|wakanda|ororo|shuri|saba tekle)/i.test(hSrc)) {
+
+  const isNorthAfricanOnly = /(morocco|marrakech|egypt|cairo|tunisia|algeria|libya)/i.test(origTxt);
+  const hasAfricanRoots = !isNorthAfricanOnly && (
+    /(nigeria|lagos|abuja|kenya|nairobi|ghana|accra|ghanaisch|ethiopia|addis|eritrea|senegal|dakar|south africa|cape town|cameroon|douala|uganda|kampala|jamaica|haiti|tanzania|zanzibar|angola|luanda|zimbabwe|congo|rwanda|kigali|botswana|gaborone|namibia|windhoek|ivory coast|côte d'ivoire|abidjan|wakanda|ororo|shuri|saba tekle|afro-soul|afrobeat|west african|east african|black heritage)/i.test(bioRootsTxt) ||
+    /\b(amara|zuri|imani|selam|aya|naledi|neema|ineza|soraya|namono|mireille|tangi|adaeze|esinam)\b/i.test(charIdLow) ||
+    (String(charDef?.continent || '').toLowerCase() === 'africa' && !isNorthAfricanOnly)
+  );
+
+  if (hasAfricanRoots) {
     heritageId = 'african';
-    const shades = [[0.42, 0.27, 0.19], [0.51, 0.34, 0.24], [0.35, 0.22, 0.16], [0.58, 0.40, 0.29]];
-    skin = shades[h % shades.length];
-  } else if (/(japan|korea|china|taiwan|hong kong|mongolia|ulaanbaatar|tokyo|seoul|shanghai|osaka|kyoto|busan|beijing|asian)/i.test(hSrc)) {
+    const shades = [[0.34, 0.20, 0.13], [0.42, 0.25, 0.16], [0.27, 0.16, 0.10], [0.49, 0.31, 0.20]];
+    skin = charIdLow === 'amara' ? [0.36, 0.21, 0.13] : shades[h % shades.length];
+  } else if (charIdLow === 'hale' || /(mongolia|mongolian|ulaanbaatar|steppe|altani|kazakh|almaty|buryat|kyrgyz|uzbek)/i.test(bioRootsTxt)) {
+    heritageId = 'mongolian';
+    const shades = [[0.92, 0.80, 0.68], [0.89, 0.75, 0.63], [0.93, 0.82, 0.70]];
+    skin = charIdLow === 'hale' ? [0.92, 0.80, 0.69] : shades[h % shades.length];
+  } else if (charIdLow === 'graxdre' || /_ph$/i.test(charIdLow) || /(philippines|filipino|filipina|iloilo|ilonggo|hiligaynon|bacolod|manila|cebu|davao|makati|baguio|palawan|graxdre)/i.test(bioRootsTxt)) {
+    heritageId = 'filipina';
+    const shades = [[0.78, 0.57, 0.42], [0.73, 0.52, 0.37], [0.82, 0.62, 0.46]];
+    skin = charIdLow === 'graxdre' ? [0.79, 0.58, 0.43] : shades[h % shades.length];
+  } else if (/(japan|korea|china|taiwan|hong kong|tokyo|seoul|shanghai|osaka|kyoto|busan|beijing|taipei)/i.test(hSrc) || /_(jp|kr|cn|tw)$/i.test(charIdLow)) {
     heritageId = 'east_asian';
-    const shades = [[0.93, 0.81, 0.72], [0.90, 0.76, 0.65], [0.94, 0.83, 0.75]];
+    const shades = [[0.95, 0.84, 0.76], [0.92, 0.80, 0.70], [0.94, 0.83, 0.74]];
     skin = shades[h % shades.length];
-  } else if (/(philippines|filipino|iloilo|ilonggo|manila|cebu|davao|graxdre|vietnam|thailand|indonesia|malaysia|singapore|cambodia|myanmar|laos)/i.test(hSrc)) {
+  } else if (/(vietnam|thailand|indonesia|malaysia|singapore|cambodia|myanmar|laos|saigon|hanoi|bangkok|jakarta|bali)/i.test(hSrc) || /_(vn|th|id|my|sg|kh|mm)$/i.test(charIdLow)) {
     heritageId = 'southeast_asian';
-    const shades = [[0.82, 0.63, 0.49], [0.77, 0.58, 0.44], [0.85, 0.68, 0.54]];
+    const shades = [[0.81, 0.62, 0.47], [0.76, 0.57, 0.43], [0.85, 0.67, 0.52]];
     skin = shades[h % shades.length];
-  } else if (/(india|pakistan|sri lanka|bangladesh|nepal|tamil|mumbai|delhi|bollywood)/i.test(hSrc)) {
+  } else if (/(india|pakistan|sri lanka|bangladesh|nepal|tamil|mumbai|delhi|bollywood|colombo|kathmandu)/i.test(bioRootsTxt)) {
     heritageId = 'south_asian';
-    const shades = [[0.68, 0.48, 0.35], [0.62, 0.43, 0.31], [0.74, 0.54, 0.40]];
+    const shades = [[0.64, 0.43, 0.30], [0.56, 0.37, 0.25], [0.72, 0.51, 0.36]];
     skin = shades[h % shades.length];
-  } else if (/(brazil|mexico|colombia|argentina|chile|peru|venezuela|cuba|puerto rico|dominican|latina|hispanic|rio|bogota)/i.test(hSrc)) {
+  } else if (/(brazil|mexico|colombia|argentina|chile|peru|venezuela|cuba|puerto rico|dominican|latina|hispanic|rio|bogota|medell)/i.test(hSrc)) {
     heritageId = 'latina';
-    const shades = [[0.83, 0.64, 0.50], [0.78, 0.58, 0.44], [0.87, 0.70, 0.57]];
+    const shades = [[0.81, 0.61, 0.46], [0.75, 0.55, 0.40], [0.86, 0.68, 0.54]];
     skin = shades[h % shades.length];
-  } else if (/(morocco|egypt|arab|lebanon|turkey|iran|persia|jordan|dubai|tunisia|algeria|istanbul|cairo)/i.test(hSrc)) {
+  } else if (/(morocco|egypt|arab|lebanon|beirut|turkey|iran|persia|jordan|dubai|tunisia|algeria|istanbul|cairo|marrakech|levant)/i.test(bioRootsTxt)) {
     heritageId = 'middle_eastern';
-    const shades = [[0.82, 0.64, 0.51], [0.86, 0.69, 0.56]];
+    const shades = [[0.80, 0.61, 0.47], [0.85, 0.67, 0.53]];
     skin = shades[h % shades.length];
-  } else if (/(russia|ukraine|poland|czech|serbia|croatia|bulgaria|belarus|moscow|kyiv|warsaw|slavic|morozova)/i.test(hSrc)) {
+  } else if (/(russia|ukraine|poland|czech|serbia|croatia|bulgaria|belarus|moscow|kyiv|warsaw|slavic|morozova)/i.test(hSrc) || /_ru$/i.test(charIdLow)) {
     heritageId = 'slavic';
-    const shades = [[0.94, 0.81, 0.73], [0.92, 0.78, 0.69]];
+    const shades = [[0.95, 0.82, 0.75], [0.93, 0.79, 0.71]];
     skin = shades[h % shades.length];
   } else if (/(sweden|norway|denmark|finland|iceland|nordic|stockholm|oslo|helsinki)/i.test(hSrc)) {
     heritageId = 'nordic';
-    skin = [0.95, 0.82, 0.74];
+    skin = [0.96, 0.83, 0.76];
   } else if (/(italy|spain|greece|portugal|sicily|rome|madrid|athens|lisbon|mediterranean)/i.test(hSrc)) {
     heritageId = 'mediterranean';
-    skin = [0.86, 0.69, 0.56];
+    skin = [0.86, 0.68, 0.54];
   } else if (/(goth|vampire|undead|luna|raven|night)/i.test(hSrc)) {
     heritageId = 'western';
     skin = [0.92, 0.84, 0.80];
@@ -2174,16 +2294,22 @@ function inferCharacterDefaults(charDef) {
   const heightScale = Math.max(0.87, Math.min(1.13, heightCm / 170));
 
   // Per-character unique 3D Facial DNA layered on top of authentic regional heritage morphs!
+  // Tighter jitter keeps each heritage's distinct racial facial anatomy immediately unmistakable while still unique per star!
   const jitter = (shift, span) => (((h2 >> shift) & 15) / 15 - 0.5) * 2 * span;
+  const isSignatureStar = charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara';
+  const jScale = isSignatureStar ? 0.25 : 1.0;
   const baseM = heritage.morph || {};
   const morph = {
-    cheekBoost: (baseM.cheekBoost || 1.04) + jitter(0, 0.14),
-    noseWidth: (baseM.noseWidth || 0.98) + jitter(4, 0.13),
-    noseBridge: (baseM.noseBridge || 1.02) + jitter(8, 0.14),
-    lipFull: (baseM.lipFull || 1.06) + jitter(12, 0.16),
-    jawSoft: (baseM.jawSoft || 1.04) + jitter(16, 0.15),
-    eyeTilt: (baseM.eyeTilt || 0.02) + jitter(20, 0.05),
-    faceWidth: (baseM.faceWidth || 1.00) + jitter(24, 0.065)
+    cheekBoost: (baseM.cheekBoost || 1.04) + jitter(0, 0.08 * jScale),
+    noseWidth: (baseM.noseWidth || 0.98) + jitter(4, 0.07 * jScale),
+    noseBridge: (baseM.noseBridge || 1.02) + jitter(8, 0.08 * jScale),
+    noseTipRound: (baseM.noseTipRound || 1.00) + jitter(10, 0.06 * jScale),
+    noseTipUp: (baseM.noseTipUp || 1.00) + jitter(14, 0.06 * jScale),
+    lipFull: (baseM.lipFull || 1.06) + jitter(12, 0.09 * jScale),
+    jawSoft: (baseM.jawSoft || 1.04) + jitter(16, 0.09 * jScale),
+    eyeTilt: (baseM.eyeTilt || 0.02) + jitter(20, 0.03 * jScale),
+    faceWidth: (baseM.faceWidth || 1.00) + jitter(24, 0.035 * jScale),
+    epicanthicFold: baseM.epicanthicFold || 0.0
   };
 
   // 3. Authentic Personality Archetype!
@@ -2221,35 +2347,44 @@ function inferCharacterDefaults(charDef) {
   else if (/(blue hair|cyberpunk|jinx)/i.test(txt)) { hair = [0.22, 0.48, 0.88]; twoToneHair = [0.58, 0.22, 0.86]; }
   else if (/(purple hair|violet hair|raven|amethyst)/i.test(txt)) hair = [0.44, 0.22, 0.66];
   else if (/(brown hair|brunette|chestnut)/i.test(txt)) hair = [0.30, 0.19, 0.13];
-  else if (heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian') {
-    const darkHairs = [[0.09, 0.07, 0.07], [0.14, 0.09, 0.07], [0.22, 0.13, 0.09]];
-    hair = darkHairs[h % darkHairs.length];
+  else if (heritageId === 'mongolian' || heritageId === 'filipina' || heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian') {
+    const darkHairs = [[0.06, 0.05, 0.055], [0.09, 0.065, 0.055], [0.14, 0.09, 0.07]];
+    hair = (charIdLow === 'hale' || charIdLow === 'graxdre' || charIdLow === 'amara' || heritageId === 'african' || heritageId === 'mongolian')
+      ? [0.06, 0.048, 0.050]
+      : darkHairs[h % darkHairs.length];
   } else {
     const hairs = [[0.11, 0.09, 0.09], [0.26, 0.16, 0.11], [0.40, 0.25, 0.15], [0.60, 0.42, 0.22], [0.78, 0.60, 0.32]];
     hair = hairs[h % hairs.length];
   }
   const hairHighlight = twoToneHair || [
-    Math.min(1, hair[0] * 1.24 + 0.06),
-    Math.min(1, hair[1] * 1.20 + 0.05),
-    Math.min(1, hair[2] * 1.16 + 0.04)
+    Math.min(1, hair[0] * 1.24 + 0.05),
+    Math.min(1, hair[1] * 1.20 + 0.04),
+    Math.min(1, hair[2] * 1.16 + 0.03)
   ];
 
   // 5. Heritage, Role & Subculture-Matched Complex 3D Hairstyle!
   let hairstyle = isFemale ? 'long_wavy' : 'gentleman_part';
   if (!isFemale) {
-    if (/\b(long\s*hair|long-haired|metalhead|heavy\s*metal|wizard|samurai|viking|geralt)\b/i.test(txt)) hairstyle = 'ponytail';
+    if (heritageId === 'african' && !/\b(long\s*hair|dread|loc)/i.test(txt)) hairstyle = 'buzz_fade';
+    else if (/\b(long\s*hair|long-haired|metalhead|heavy\s*metal|wizard|samurai|viking|geralt)\b/i.test(txt)) hairstyle = 'ponytail';
     else if (/(ceo|boss|showrunner|executive|suit|aristocrat|paris|royal|gentleman|freder|julian|damien|viktor)/i.test(txt)) hairstyle = h % 2 === 0 ? 'exec_slick' : 'gentleman_part';
     else if (/(athlete|boxer|soldier|tactical|military|marine|gym|fighter|wrestl)/i.test(txt)) hairstyle = 'buzz_fade';
     else if (/(surf|latino|actor|artist|musician|poet|casual|romantic|rafael|mateo|leo)/i.test(txt)) hairstyle = 'rugged_wavy';
     else hairstyle = ['exec_slick', 'gentleman_part', 'short_styled', 'rugged_wavy'][h % 4];
-  } else if (heritageId === 'african' && !/(straight|bob|bun)/i.test(txt)) {
-    const afStyles = ['curly_voluminous', 'afro_puffs', 'twin_braids', 'high_bun'];
+  } else if (charIdLow === 'hale') {
+    hairstyle = 'long_wavy';
+  } else if (charIdLow === 'graxdre') {
+    hairstyle = 'long_wavy';
+  } else if (charIdLow === 'amara') {
+    hairstyle = 'braided_crown';
+  } else if (heritageId === 'african' && !/(straight|bob)/i.test(txt)) {
+    const afStyles = ['braided_crown', 'curly_voluminous', 'afro_puffs', 'twin_braids'];
     hairstyle = afStyles[h % afStyles.length];
   } else if (/(punk|mohawk|anarchy|metalhead)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'punk_spikes' : 'wolf_shag';
   } else if (/(goth|emo|rock|witch|vampire|raven|alt|cyber)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'wolf_shag' : 'goth_bangs';
-  } else if (heritageId === 'east_asian' && /(anime|tokyo|kyoto|geisha|kawaii|shrine|samurai|cosplay|idol)/i.test(txt)) {
+  } else if ((heritageId === 'east_asian' || heritageId === 'mongolian') && /(anime|tokyo|kyoto|geisha|kawaii|shrine|samurai|cosplay|idol)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'hime_cut' : 'twintails';
   } else if (/(paris|french|cabaret|jazz|opera|broadway|aristocrat|classical)/i.test(txt)) {
     hairstyle = h % 2 === 0 ? 'french_twist' : 'sleek_bob';
@@ -2271,10 +2406,18 @@ function inferCharacterDefaults(charDef) {
   }
 
   // 6. Heritage-appropriate natural eye colors + vibrant fantasy/hero overrides!
-  const darkEyePalette = [[0.24, 0.14, 0.09], [0.34, 0.20, 0.11], [0.46, 0.28, 0.12]];
+  const deepDarkEyePalette = [[0.14, 0.08, 0.05], [0.20, 0.11, 0.06], [0.26, 0.15, 0.08]];
   const variedEyePalette = [[0.26, 0.16, 0.10], [0.16, 0.48, 0.80], [0.16, 0.56, 0.36], [0.48, 0.32, 0.14], [0.48, 0.26, 0.72]];
-  const useDarkEyes = (heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian') && !/(cyber|anime|magic|elf|witch|cosplay)/i.test(txt);
-  const eyes = useDarkEyes ? darkEyePalette[h % darkEyePalette.length] : variedEyePalette[h % variedEyePalette.length];
+  const useDarkEyes = (heritageId === 'mongolian' || heritageId === 'filipina' || heritageId === 'east_asian' || heritageId === 'southeast_asian' || heritageId === 'african' || heritageId === 'south_asian' || heritageId === 'middle_eastern') && !/(cyber|anime|magic|elf|witch|cosplay)/i.test(txt);
+  const eyes = charIdLow === 'hale'
+    ? [0.14, 0.08, 0.05]
+    : charIdLow === 'graxdre'
+      ? [0.20, 0.11, 0.06]
+      : charIdLow === 'amara'
+        ? [0.15, 0.08, 0.05]
+        : useDarkEyes
+          ? deepDarkEyePalette[h % deepDarkEyePalette.length]
+          : variedEyePalette[h % variedEyePalette.length];
 
   // 7. Distinct Makeup, Lip Tone, Freckles, Beauty Mark & Trait-Matched Default Couture!
   const isAltDark = /(goth|punk|metal|vampire|witch|assassin|noir|dark|emo|leather|rock)/i.test(txt);
@@ -2287,7 +2430,15 @@ function inferCharacterDefaults(charDef) {
         [0.76, 0.20, 0.30]  // classic runway crimson-rose
       ];
   const lip = isFemale
-    ? (heritageId === 'african' && !isAltDark ? [0.58, 0.24, 0.30] : femLipShades[h % femLipShades.length])
+    ? (charIdLow === 'graxdre'
+      ? [0.76, 0.36, 0.34]
+      : charIdLow === 'hale'
+        ? [0.78, 0.35, 0.34]
+        : heritageId === 'african' && !isAltDark
+          ? [0.52, 0.23, 0.22]
+          : heritageId === 'filipina' && !isAltDark
+            ? [0.74, 0.36, 0.35]
+            : femLipShades[h % femLipShades.length])
     : [skin[0] * 0.88, skin[1] * 0.78, skin[2] * 0.74];
 
   const acc = hexToRgb(charDef?.accent || '#f0b85b', 1).slice(0, 3);
@@ -2390,6 +2541,7 @@ function inferCharacterDefaults(charDef) {
     isFemale,
     heritageId,
     heritageLabel: heritage.label,
+    eyeStyle: heritage.eyeStyle || 'standard',
     buildId,
     buildLabel: buildPreset.label,
     bodyMorph: buildPreset,
@@ -2511,14 +2663,45 @@ function samplePortraitColors(img, fallback) {
     const sampledOutfitAcc = quantileAvg(satOutfitPts, 0.62, 0.92, 10);
 
     const mix = (a, b, t) => [a[0] * (1 - t) + b[0] * t, a[1] * (1 - t) + b[1] * t, a[2] * (1 - t) + b[2] * t];
-    // Preserve authentic heritage melanin anchor while letting the 2D portrait drive rich skin tone accuracy!
-    const skinWeight = fallback.heritageId === 'african' ? 0.58 : 0.72;
-    const finalSkin = sampledSkin ? mix(fallback.skin, sampledSkin, skinWeight) : fallback.skin;
-    const finalHair = sampledHair ? mix(fallback.hair, sampledHair, 0.78) : fallback.hair;
+    // Preserve authentic heritage melanin anchor & dark natural hair while letting 2D portraits drive rich fidelity!
+    const hId = fallback.heritageId || 'western';
+    const isDarkSkinHeritage = hId === 'african' || hId === 'south_asian';
+    const isMorenaHeritage = hId === 'filipina' || hId === 'southeast_asian';
+    const skinWeight = hId === 'african' ? 0.36 : isMorenaHeritage ? 0.44 : hId === 'mongolian' ? 0.48 : 0.68;
+    let finalSkin = sampledSkin ? mix(fallback.skin, sampledSkin, skinWeight) : fallback.skin;
+    // Prevent bright theatre spotlights from bleaching deep African melanin or warm Filipina morena skin pale!
+    if (hId === 'african') {
+      const l = lumaOf(finalSkin);
+      if (l > 0.42) {
+        const sc = 0.40 / Math.max(0.01, l);
+        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
+      }
+    } else if (hId === 'filipina') {
+      const l = lumaOf(finalSkin);
+      if (l > 0.68) {
+        const sc = 0.64 / Math.max(0.01, l);
+        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc * 0.97, finalSkin[2] * sc * 0.93];
+      }
+    } else if (isDarkSkinHeritage) {
+      const l = lumaOf(finalSkin);
+      if (l > 0.58) {
+        const sc = 0.56 / Math.max(0.01, l);
+        finalSkin = [finalSkin[0] * sc, finalSkin[1] * sc, finalSkin[2] * sc];
+      }
+    }
+
+    // Prevent warm golden theatre lamps on portrait crowns from turning jet-black Mongolian/Filipina/African/Asian hair light brown!
+    const isNaturalDarkHairHeritage = (hId === 'mongolian' || hId === 'filipina' || hId === 'african' || hId === 'east_asian' || hId === 'southeast_asian' || hId === 'south_asian') && !fallback.twoToneHair && lumaOf(fallback.hair) < 0.16;
+    const hairWeight = isNaturalDarkHairHeritage ? 0.28 : 0.74;
+    let finalHair = sampledHair ? mix(fallback.hair, sampledHair, hairWeight) : fallback.hair;
+    if (isNaturalDarkHairHeritage && lumaOf(finalHair) > 0.14) {
+      const sc = 0.11 / Math.max(0.01, lumaOf(finalHair));
+      finalHair = [finalHair[0] * sc, finalHair[1] * sc, finalHair[2] * sc];
+    }
     const finalHighlight = fallback.twoToneHair || [
-      Math.min(1, finalHair[0] * 1.22 + 0.04),
-      Math.min(1, finalHair[1] * 1.18 + 0.03),
-      Math.min(1, finalHair[2] * 1.14 + 0.03)
+      Math.min(1, finalHair[0] * 1.22 + 0.03),
+      Math.min(1, finalHair[1] * 1.18 + 0.025),
+      Math.min(1, finalHair[2] * 1.14 + 0.025)
     ];
 
     return {
@@ -2713,16 +2896,35 @@ function buildBodySkinUvCanvas(profile) {
   g.arc(592, 352, 72, Math.PI - 0.92, Math.PI + 0.58);
   g.stroke();
 
-  // Soft inframammary under-bust contour shadow
-  softRad(436, 446, 66, rgbArrToCss(skShade, 0.24));
-  softRad(588, 446, 66, rgbArrToCss(skShade, 0.24));
+  // Soft inframammary under-bust contour shadow + anatomical curved costal rib-arch & subtle lateral rib shading!
+  softRad(436, 444, 62, rgbArrToCss(skShade, 0.24));
+  softRad(588, 444, 62, rgbArrToCss(skShade, 0.24));
+  // Subtle sunlit costal arch highlight + soft epigastric hollow directly beneath the sternum!
+  softRad(512, 520, 44, rgbArrToCss(skShade, 0.18));
+  g.strokeStyle = 'rgba(255,244,230,0.12)';
+  g.lineWidth = 14;
+  g.beginPath();
+  g.moveTo(492, 476); g.quadraticCurveTo(432, 492, 376, 542);
+  g.moveTo(532, 476); g.quadraticCurveTo(592, 492, 648, 542);
+  g.stroke();
+  g.strokeStyle = rgbArrToCss(skShade, 0.14);
+  g.lineWidth = 10;
+  g.beginPath();
+  g.moveTo(486, 494); g.quadraticCurveTo(430, 512, 380, 560);
+  g.moveTo(538, 494); g.quadraticCurveTo(594, 512, 644, 560);
+  g.stroke();
+  // Subtle lateral lower rib contour grooves along sides of ribcage
+  [478, 508, 538].forEach((ry) => {
+    softRad(368, ry, 28, rgbArrToCss(skShade, 0.11));
+    softRad(656, ry, 28, rgbArrToCss(skShade, 0.11));
+  });
 
   // Soft golden beauty-dish highlight across upper bust curves (no bright shoulder spots that clash with arm skin!)
-  softRad(428, 290, 74, 'rgba(255,244,230,0.22)');
-  softRad(596, 290, 74, 'rgba(255,244,230,0.22)');
+  softRad(428, 290, 74, 'rgba(255,244,230,0.20)');
+  softRad(596, 290, 74, 'rgba(255,244,230,0.20)');
   // Slender hourglass waist-side contour & subtle navel indentation
-  softRad(344, 608, 82, rgbArrToCss(skShade, 0.20));
-  softRad(680, 608, 82, rgbArrToCss(skShade, 0.20));
+  softRad(344, 608, 76, rgbArrToCss(skShade, 0.18));
+  softRad(680, 608, 76, rgbArrToCss(skShade, 0.18));
   softRad(512, 686, 14, rgbArrToCss(skShade, 0.30));
   g.restore();
 
@@ -2786,50 +2988,75 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
   };
 
   if (profile.isFemale) {
-    // Sculpted Runway Bronzer Contour (cheek hollows, temples, jawline & slim nose bridge sides!)
-    const contourAlpha = isGlam ? 0.34 : isEdit ? 0.28 : 0.14;
-    drawSoftRadial(370, 595, 72, `rgba(92,42,26,${contourAlpha})`);
-    drawSoftRadial(654, 595, 72, `rgba(92,42,26,${contourAlpha})`);
-    drawSoftRadial(352, 420, 66, `rgba(98,48,30,${contourAlpha * 0.72})`);
-    drawSoftRadial(672, 420, 66, `rgba(98,48,30,${contourAlpha * 0.72})`);
-    drawSoftRadial(490, 548, 20, `rgba(82,38,26,${contourAlpha * 0.65})`);
-    drawSoftRadial(534, 548, 20, `rgba(82,38,26,${contourAlpha * 0.65})`);
+    const skinLuma = sk[0] * 0.299 + sk[1] * 0.587 + sk[2] * 0.114;
+    const isRichMelanin = skinLuma < 0.46;
+    const isWarmMorena = skinLuma >= 0.46 && skinLuma < 0.68;
+    const hId = profile.heritageId || 'western';
+    const isEpiFace = hId === 'mongolian' || hId === 'east_asian';
 
-    // Glamorous High-Swept Rose / Berry Doll Blush!
-    const blushCol = isGlam
-      ? 'rgba(242,78,134,0.40)'
-      : isEdit
-        ? 'rgba(224,96,92,0.34)'
-        : 'rgba(232,110,126,0.22)';
-    drawSoftRadial(410, 554, 78, blushCol);
-    drawSoftRadial(614, 554, 78, blushCol);
+    // Melanin-aware Runway Contour (rich espresso contour on deep skin, warm cocoa on morena, soft bronze on light skin!)
+    const contourAlpha = isGlam ? 0.32 : isEdit ? 0.26 : 0.14;
+    const contRgb = isRichMelanin ? '28,12,8' : isWarmMorena ? '68,30,18' : '92,42,26';
+    drawSoftRadial(370, 595, 72, `rgba(${contRgb},${contourAlpha})`);
+    drawSoftRadial(654, 595, 72, `rgba(${contRgb},${contourAlpha})`);
+    drawSoftRadial(352, 420, 66, `rgba(${contRgb},${contourAlpha * 0.72})`);
+    drawSoftRadial(672, 420, 66, `rgba(${contRgb},${contourAlpha * 0.72})`);
+    // Scale nose-bridge side contour spacing to match heritage noseWidth (broader for African/Filipina, sleeker for Euro/East Asian!)
+    const nwBridge = profile.morph?.noseWidth || 1.0;
+    const nOff = Math.round(20 + Math.max(0, nwBridge - 0.95) * 14);
+    drawSoftRadial(512 - nOff, 548, 19, `rgba(${contRgb},${contourAlpha * 0.58})`);
+    drawSoftRadial(512 + nOff, 548, 19, `rgba(${contRgb},${contourAlpha * 0.58})`);
 
-    // Shimmering Dewy Champagne Highlighter (upper cheekbones, nose bridge, nose tip, forehead, chin, Cupid's bow!)
-    const hiA = isGlam ? 0.44 : isEdit ? 0.36 : 0.22;
-    drawSoftRadial(404, 526, 52, `rgba(255,244,228,${hiA})`);
-    drawSoftRadial(620, 526, 52, `rgba(255,244,228,${hiA})`);
-    drawSoftRadial(512, 466, 58, `rgba(255,246,236,${hiA * 0.72})`);
-    drawSoftRadial(512, 546, 16, `rgba(255,248,238,${hiA * 0.95})`);
-    drawSoftRadial(512, 578, 20, `rgba(255,250,242,${hiA})`);
-    drawSoftRadial(512, 646, 18, `rgba(255,246,236,${hiA * 0.75})`);
-    drawSoftRadial(512, 746, 36, `rgba(255,244,234,${hiA * 0.62})`);
+    // Melanin-Respectful Blush (rich berry-terracotta on African skin, warm coral-rose on Filipina/Latina, soft pink-rose on light skin!)
+    const blushCol = isRichMelanin
+      ? (isGlam ? 'rgba(176,42,68,0.36)' : 'rgba(154,50,58,0.28)')
+      : isWarmMorena
+        ? (isGlam ? 'rgba(226,82,98,0.36)' : 'rgba(210,88,82,0.28)')
+        : isGlam
+          ? 'rgba(242,78,134,0.38)'
+          : isEdit
+            ? 'rgba(224,96,92,0.32)'
+            : 'rgba(232,110,126,0.22)';
+    drawSoftRadial(406, 552, 78, blushCol);
+    drawSoftRadial(618, 552, 78, blushCol);
 
-    // Glam Smoky Rose-Gold / Bronze Cut-Crease Eyeshadow sweeping out to cat-eye tail!
+    // Melanin-Aware Luminous Highlighter (radiant 24K golden-bronze glow on dark African skin — ZERO chalky white cast!)
+    const hiA = isRichMelanin
+      ? (isGlam ? 0.30 : isEdit ? 0.24 : 0.14)
+      : (isGlam ? 0.42 : isEdit ? 0.34 : 0.20);
+    const hiRgb = isRichMelanin ? '248,186,112' : isWarmMorena ? '255,222,176' : '255,244,228';
+    drawSoftRadial(400, 524, 54, `rgba(${hiRgb},${hiA})`);
+    drawSoftRadial(624, 524, 54, `rgba(${hiRgb},${hiA})`);
+    drawSoftRadial(512, 466, 56, `rgba(${hiRgb},${hiA * 0.68})`);
+    drawSoftRadial(512, 546, Math.round(14 + Math.max(0, nwBridge - 1.0) * 8), `rgba(${hiRgb},${hiA * 0.85})`);
+    drawSoftRadial(512, 578, Math.round(19 * Math.max(0.9, profile.morph?.noseTipRound || 1.0)), `rgba(${hiRgb},${hiA * 0.92})`);
+    drawSoftRadial(512, 646, 18, `rgba(${hiRgb},${hiA * 0.72})`);
+    drawSoftRadial(512, 746, 36, `rgba(${hiRgb},${hiA * 0.58})`);
+
+    // Glam Eyeshadow & Authentic Heritage Eye Framing (warm gold-bronze on dark/morena skin, subtle sleek almond contour on Mongolian/East Asian!)
     if (isGlam || isEdit) {
-      const shOuter = isGlam ? 'rgba(132,36,84,0.58)' : 'rgba(116,58,36,0.52)';
-      const shMid = isGlam ? 'rgba(226,112,158,0.44)' : 'rgba(196,128,84,0.40)';
-      const shInner = 'rgba(255,232,204,0.52)';
+      const shOuter = isRichMelanin
+        ? 'rgba(72,22,18,0.52)'
+        : isEpiFace
+          ? 'rgba(112,56,48,0.40)'
+          : isGlam ? 'rgba(132,36,84,0.54)' : 'rgba(116,58,36,0.50)';
+      const shMid = isRichMelanin
+        ? 'rgba(218,142,64,0.40)'
+        : isWarmMorena
+          ? 'rgba(208,118,86,0.38)'
+          : isGlam ? 'rgba(226,112,158,0.42)' : 'rgba(196,128,84,0.38)';
+      const shInner = `rgba(${hiRgb},0.46)`;
       [444, 580].forEach((ex, idx) => {
         const dir = idx === 0 ? -1 : 1;
-        drawSoftRadial(ex + dir * 24, 488, 56, shOuter);
-        drawSoftRadial(ex, 482, 44, shMid);
-        drawSoftRadial(ex - dir * 28, 502, 22, shInner);
-        // Brow-bone champagne shimmer highlight right below arch!
-        drawSoftRadial(ex + dir * 8, 452, 34, 'rgba(255,244,228,0.34)');
+        drawSoftRadial(ex + dir * 24, 488, 54, shOuter);
+        drawSoftRadial(ex, 482, 42, shMid);
+        drawSoftRadial(ex - dir * 28, 502, 20, shInner);
+        // Brow-bone shimmer highlight right below arch!
+        drawSoftRadial(ex + dir * 8, 452, 32, `rgba(${hiRgb},0.28)`);
       });
     } else {
-      drawSoftRadial(444, 498, 42, 'rgba(105,62,68,0.28)');
-      drawSoftRadial(580, 498, 42, 'rgba(105,62,68,0.28)');
+      drawSoftRadial(444, 498, 42, `rgba(${contRgb},0.26)`);
+      drawSoftRadial(580, 498, 42, `rgba(${contRgb},0.26)`);
     }
   } else {
     // Masculine Chiseled Face Shading (zero blush, zero eyeshadow, zero glam highlighter!)
@@ -5680,6 +5907,12 @@ export function drawDetailedCharacter3D(engine, profile, {
     (isKneeling ? 0.08 : 0.0);
   const gazeUpRad = Math.max(-0.36, Math.min(0.56, emoGazeUp + manualGazeY * 0.48));
 
+  const hEyeStyle = profile.eyeStyle || (profile.heritageId === 'mongolian' || profile.heritageId === 'east_asian' ? 'epicanthic' : (profile.heritageId === 'filipina' || profile.heritageId === 'southeast_asian' || profile.heritageId === 'south_asian' || profile.heritageId === 'middle_eastern') ? 'almond_lush' : 'standard');
+  const isEpiEye = hEyeStyle === 'epicanthic';
+  const isLushEye = hEyeStyle === 'almond_lush';
+  const hEyeSpacing = isEpiEye ? 0.0018 : (profile.heritageId === 'african' ? 0.0012 : 0.0);
+  const hBrowScaleY = (profile.heritageId === 'south_asian' || profile.heritageId === 'middle_eastern' || profile.heritageId === 'filipina' || profile.heritageId === 'african') ? 1.04 : (isEpiEye ? 0.88 : 0.85);
+
   [-1, 1].forEach((sd) => {
     const shut = forceEyesShut || isBlinking || (isWinking && sd > 0) || (emotion === 'playful_tongue' && sd > 0 && manualEyeClose < 0.05 && Math.abs(manualGazeY) < 0.1);
     const tiltZ = sd * (profile.eyeTiltRad || 0.025);
@@ -5688,29 +5921,53 @@ export function drawDetailedCharacter3D(engine, profile, {
     // Right-hand Z roll: -sd raises inner corner / softens outer corner (pleading/vulnerable), +sd lifts outer corner (fierce/angry)!
     const lidRoll = -sd * 0.02 + tiltZ + (emotion === 'angry' ? sd * 0.09 : (emotion === 'sad' || emotion === 'submissive' || emotion === 'pleading' || emotion === 'upward_awe' || emotion === 'bliss_closed') ? -sd * 0.08 : 0);
 
-    // 1. Single recessed spherical 3D eyeball (larger expressive eyes for female, sharper piercing eyes for male!)
-    const eyeDia = fem ? 0.0318 : 0.0282;
-    const eyeScl = fem ? 1.0 : 0.89;
-    engine.drawChild('sphereHi', _mHead, sd * eyeX, eyeY, eyeZ, 0, Math.PI * 0.5 + gazeYaw, gazeUpRad, eyeDia, shut ? 0.004 : eyeDia, eyeDia, eyeMat);
+    // 1. Single recessed spherical 3D eyeball (scaled organically to heritage eye aperture!)
+    const eyeDia = fem ? (isEpiEye ? 0.0306 : 0.0318) : 0.0282;
+    const eyeScl = fem ? (isEpiEye ? 0.97 : 1.0) : 0.89;
+    const exPos = sd * (eyeX + hEyeSpacing);
+    const ezPos = eyeZ + (isEpiEye ? 0.0022 : 0.0);
+    engine.drawChild('sphereHi', _mHead, exPos, eyeY, ezPos, 0, Math.PI * 0.5 + gazeYaw, gazeUpRad, eyeDia, shut ? 0.004 : eyeDia, eyeDia, eyeMat);
 
-    // 2. Single unified flesh upper eyelid + lashline (dramatic 27-lash top-model fan for female vs clean subtle natural lashline for male!)
-    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY, eyeZ, lidPitch + (fem ? 0 : 0.04), eyeYaw, lidRoll, eyeScl, eyeScl, eyeScl);
-    engine.drawMesh(M.upperLidFlesh, _mJoint, upperLidFleshMat);
-    engine.drawMesh(fem ? M.eyelid : M.eyelidMale, _mJoint, fem ? lashMat : { color: [0.09, 0.07, 0.06, 1], roughness: 0.92, metalness: 0.0, procTex: 9.0 });
+    // 2. Heritage-Authentic 3D Flesh Upper Eyelid (Epicanthic Almond / Lush Almond / Standard) + Matched Lashline!
+    const upFleshMesh = isEpiEye
+      ? (sd < 0 ? M.upperLidFleshEpiL : M.upperLidFleshEpiR)
+      : isLushEye
+        ? (sd < 0 ? M.upperLidFleshLushL : M.upperLidFleshLushR)
+        : M.upperLidFlesh;
+    const upRimMesh = fem
+      ? (isEpiEye ? (sd < 0 ? M.eyelidEpiL : M.eyelidEpiR) : isLushEye ? (sd < 0 ? M.eyelidLushL : M.eyelidLushR) : M.eyelid)
+      : (isEpiEye ? (sd < 0 ? M.eyelidMaleEpiL : M.eyelidMaleEpiR) : M.eyelidMale);
+    const upLashMesh = isEpiEye
+      ? (sd < 0 ? M.lashFanEpiL : M.lashFanEpiR)
+      : isLushEye
+        ? (sd < 0 ? M.lashFanLushL : M.lashFanLushR)
+        : (sd < 0 ? M.lashFanL : M.lashFanR);
+    const loFleshMesh = isEpiEye
+      ? (sd < 0 ? M.eyelidLowerEpiL : M.eyelidLowerEpiR)
+      : isLushEye
+        ? (sd < 0 ? M.eyelidLowerLushL : M.eyelidLowerLushR)
+        : M.eyelidLower;
+    const loLashMesh = isEpiEye
+      ? (sd < 0 ? M.lowerLashEpiL : M.lowerLashEpiR)
+      : (sd < 0 ? M.lowerLashL : M.lowerLashR);
+
+    mulTRS(_mJoint, _mHead, exPos, eyeY, ezPos, lidPitch + (fem ? 0 : 0.04), eyeYaw, lidRoll, eyeScl, eyeScl, eyeScl);
+    engine.drawMesh(upFleshMesh, _mJoint, upperLidFleshMat);
+    engine.drawMesh(upRimMesh, _mJoint, fem ? lashMat : { color: [0.09, 0.07, 0.06, 1], roughness: 0.92, metalness: 0.0, procTex: 9.0 });
     if (fem) {
-      engine.drawMesh(sd < 0 ? M.lashFanL : M.lashFanR, _mJoint, lashMat);
+      engine.drawMesh(upLashMesh, _mJoint, lashMat);
     }
 
-    // 3. Single unified flesh lower eyelid cushion + dainty editorial lower lashes (female only!)
-    mulTRS(_mJoint, _mHead, sd * eyeX, eyeY, eyeZ, 0.0, eyeYaw, tiltZ * 0.85, eyeScl, eyeScl, eyeScl);
-    engine.drawMesh(M.eyelidLower, _mJoint, lowerLidMat);
+    // 3. Heritage-Authentic 3D Flesh Lower Eyelid Cushion + Matched Lower Lashes (female only!)
+    mulTRS(_mJoint, _mHead, exPos, eyeY, ezPos, 0.0, eyeYaw, tiltZ * 0.85, eyeScl, eyeScl, eyeScl);
+    engine.drawMesh(loFleshMesh, _mJoint, lowerLidMat);
     if (fem) {
-      engine.drawMesh(sd < 0 ? M.lowerLashL : M.lowerLashR, _mJoint, lashMat);
+      engine.drawMesh(loLashMesh, _mJoint, lashMat);
     }
 
     // 4. Sculpted Animated Eyebrow (right-hand Z roll: -sd raises INNER brow into authentic vulnerable/pleading / \ arch; +sd angles inward-down for fierce V!)
     let browY = fem ? 0.0230 : 0.0195;
-    let browRoll = tiltZ * 0.6;
+    let browRoll = tiltZ * 0.55;
     let browPinchX = 0;
     if (emotion === 'surprised') browY = fem ? 0.0285 : 0.0245;
     else if (emotion === 'upward_awe') { browY = fem ? 0.0274 : 0.0232; browRoll = -sd * 0.26; browPinchX = -0.0024; }
@@ -5727,7 +5984,7 @@ export function drawDetailedCharacter3D(engine, profile, {
     browY += manualBrowFurrow * 0.0026;
     browPinchX -= Math.abs(manualBrowFurrow) * 0.0022;
 
-    mulTRS(_mJoint, _mHead, sd * (eyeX + 0.001 + browPinchX), browY, eyeZ + (fem ? 0.014 : 0.017), 0, sd * 0.24, browRoll, 1.0, fem ? 0.85 : 1.18, 1.0);
+    mulTRS(_mJoint, _mHead, sd * (eyeX + hEyeSpacing + 0.001 + browPinchX), browY, ezPos + (fem ? 0.014 : 0.017), 0, sd * 0.24, browRoll, 1.0, fem ? hBrowScaleY : 1.18, 1.0);
     engine.drawMesh(fem ? M.brow : M.browMale, _mJoint, browMat);
   });
 
@@ -6032,14 +6289,14 @@ export function drawDetailedCharacter3D(engine, profile, {
         const a = ti * 0.24;
         engine.drawChild('sphere', _mHead, Math.sin(a) * 0.096, 0.094 + Math.cos(a) * 0.022, 0.036 + Math.cos(a) * 0.048, 0, 0, 0, 0.011, 0.011, 0.011, goldMat);
       }
-    } else if (hId === 'latina' || hId === 'southeast_asian') {
+    } else if (hId === 'latina' || hId === 'southeast_asian' || hId === 'filipina') {
       // Vibrant Tropical Floral Crown (Crimson Roses & Golden Orchids!)
       const flCols = [silkRopeMat, pinkGlamMat, goldMat];
       for (let fi = -4; fi <= 4; fi++) {
         const a = fi * 0.28;
         engine.drawChild('sphereHi', _mHead, Math.sin(a) * 0.102, 0.096 + Math.cos(a) * 0.022, 0.038 + Math.cos(a) * 0.048, 0, 0, 0, 0.024, 0.022, 0.020, flCols[Math.abs(fi) % 3]);
       }
-    } else if (hId === 'east_asian') {
+    } else if (hId === 'east_asian' || hId === 'mongolian') {
       // Traditional Ornate Gold & Jade Hairpin Kanzashi with Floral Blossoms!
       engine.drawChild('cyl', _mHead, 0.056, 0.112, -0.024, 0, 0, 0.62, 0.008, 0.195, 0.008, goldMat);
       engine.drawChild('sphereHi', _mHead, 0.094, 0.132, -0.016, 0, 0, 0, 0.024, 0.024, 0.020, silkRopeMat);
@@ -6280,13 +6537,25 @@ export function drawDetailedCharacter3D(engine, profile, {
       }
     }
     [-1, 1].forEach((sd) => {
-      mulTRS(_mJoint, _mHead, sd * 0.090, 0.048, 0.024, 0.02 + hSidePitch * 0.75, sd * 0.34, -sd * 0.08 + hSideRoll(sd), 0.92, 1.04, 0.92);
+      mulTRS(_mJoint, _mHead, sd * 0.092, 0.048, 0.022, 0.02 + hSidePitch * 0.75, sd * 0.34, -sd * 0.08 + hSideRoll(sd), 0.94, 1.06, 0.92);
       engine.drawMesh(M.hairFront, _mJoint, hairMat);
-      mulTRS(_mJoint, _mHead, sd * 0.084, 0.052, 0.048, -0.04 + hSidePitch * 0.72, sd * 0.42, -sd * 0.12 + hSideRoll(sd), 0.84, 0.94, 0.84);
+      mulTRS(_mJoint, _mHead, sd * 0.086, 0.052, 0.044, -0.02 + hSidePitch * 0.72, sd * 0.42, -sd * 0.10 + hSideRoll(sd), 0.84, 0.94, 0.84);
       engine.drawMesh(M.hairSpiralShort, _mJoint, hairHiMat);
-      mulTRS(_mJoint, _mHead, sd * 0.048, 0.106, 0.072, -0.26, sd * 0.34, sd * 0.46, 0.90, hairStyle === 'goth_bangs' ? 0.96 : 0.82, 0.88);
-      engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
+      if (hairStyle === 'goth_bangs') {
+        mulTRS(_mJoint, _mHead, sd * 0.046, 0.098, 0.070, -0.14, sd * 0.34, sd * 0.32, 0.88, 0.94, 0.84);
+        engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
+      } else {
+        // Silky side-parted curtain sweep framing temples smoothly (ZERO protruding forehead cone horns!)
+        mulTRS(_mJoint, _mHead, sd * 0.060, 0.084, 0.064, -0.04, sd * 0.44, sd * 0.18, 0.82, 0.78, 0.74);
+        engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
+      }
     });
+    // Signature dainty pearl side hairclip for Hale & GraxDRE matching their 2D portraits!
+    if (profile.charId === 'hale' || profile.charId === 'graxdre') {
+      [0, 1, 2].forEach((pi) => {
+        engine.drawChild('sphereHi', _mHead, 0.086 - pi * 0.004, 0.058 + pi * 0.011, 0.036 - pi * 0.008, 0, 0, 0, 0.011 - pi * 0.001, 0.011 - pi * 0.001, 0.010, pearlMat);
+      });
+    }
   } else if (hairStyle === 'high_bun') {
     // True Helical Spiral-Twisted Chignon Bun (ZERO plain spheres!) + Gold Hairpin + Flowing Ragdoll Tendrils & Flyaways!
     mulTRS(_mJoint, _mHead, 0, 0.156, -0.038, 0.12, 0, 0, 1.06, 1.02, 1.06);
@@ -6345,26 +6614,66 @@ export function drawDetailedCharacter3D(engine, profile, {
       mulTRS(_mJoint, _mHead, sd * 0.048, 0.106, 0.072, -0.26, sd * 0.36, sd * 0.46, 0.86, 0.76, 0.82);
       engine.drawMesh(M.hairBang, _mJoint, hairBangMat);
     });
+  } else if (hairStyle === 'braided_crown') {
+    // Authentic Regal African Braided Crown Updo + Sculpted Cornrow Ridges + 18K Gold Hair Cuffs (inspired by Amara Okafor!)
+    const coilMat = { ...hairCapMat, roughness: 0.48, metalness: 0.02 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.44, metalness: 0.03 };
+    // High multi-tier braided crown halo perched royally on top of head!
+    mulTRS(_mJoint, _mHead, 0, 0.158, -0.026, 0.10, 0, 0, 1.38, 1.18, 1.36);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, coilMat);
+    mulTRS(_mJoint, _mHead, 0, 0.184, -0.030, 0.08, 0.85, 0, 1.06, 0.96, 1.06);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, coilHiMat);
+    // Braided perimeter wrap coils + gleaming 18K gold hair cuffs encircling the braided crown!
+    for (let bi = 0; bi < 8; bi++) {
+      const a = (bi / 8) * Math.PI * 2;
+      const bx = Math.sin(a) * 0.072;
+      const bz = Math.cos(a) * 0.068 - 0.022;
+      mulTRS(_mJoint, _mHead, bx, 0.146 + (bi % 2) * 0.016, bz, 0.25, a, 0.35, 0.56, 0.58, 0.56);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, bi % 2 === 0 ? coilMat : coilHiMat);
+      if (bi % 2 === 0) {
+        engine.drawChild('cyl', _mHead, bx * 1.12, 0.140 + (bi % 4 === 0 ? 0.026 : 0.004), bz * 1.08 + 0.008, 0.4, a, 0.5, 0.016, 0.014, 0.016, goldMat);
+      }
+    }
+    // Sleek sculpted cornrow crown braids sweeping back along hairline with tiny gold beads!
+    for (let ci = -3; ci <= 3; ci++) {
+      const cx = ci * 0.022;
+      engine.drawChild('cyl', _mHead, cx, 0.098 - Math.abs(ci) * 0.004, 0.044 - Math.abs(ci) * 0.006, 0.96, ci * 0.14, 0, 0.014, 0.092, 0.014, coilMat);
+    }
   } else if (hairStyle === 'afro_puffs') {
+    const coilMat = { ...hairCapMat, roughness: 0.56, metalness: 0.02 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.50, metalness: 0.03 };
     [-1, 1].forEach((sd) => {
-      engine.drawChild('cyl', _mHead, sd * 0.095, 0.118, -0.020, 0, 0, -sd * 0.65, 0.056, 0.018, 0.056, trimMat);
-      mulTRS(_mJoint, _mHead, sd * 0.132, 0.148, -0.025, 0.1, sd * 0.4, 0, 1.15, 1.18, 1.15);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
-      mulTRS(_mJoint, _mHead, sd * 0.156, 0.168, -0.012, 0.2, sd * 0.8, 0.4, 0.72, 0.76, 0.72);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, { ...hairHiMat, softFlex: null });
-      mulTRS(_mJoint, _mHead, sd * 0.118, 0.178, -0.046, -0.2, 0.3, -0.4, 0.68, 0.72, 0.68);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
+      engine.drawChild('cyl', _mHead, sd * 0.096, 0.118, -0.020, 0, 0, -sd * 0.65, 0.060, 0.020, 0.060, goldMat);
+      mulTRS(_mJoint, _mHead, sd * 0.138, 0.152, -0.024, 0.1, sd * 0.4, 0, 1.32, 1.34, 1.32);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, coilMat);
+      mulTRS(_mJoint, _mHead, sd * 0.164, 0.172, -0.012, 0.2, sd * 0.8, 0.4, 0.86, 0.90, 0.86);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, coilHiMat);
+      mulTRS(_mJoint, _mHead, sd * 0.120, 0.184, -0.048, -0.2, 0.3, -0.4, 0.82, 0.86, 0.82);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, coilMat);
+      mulTRS(_mJoint, _mHead, sd * 0.152, 0.132, -0.046, 0.3, -0.5, 0.3, 0.78, 0.80, 0.78);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, coilHiMat);
     });
   } else if (hairStyle === 'curly_voluminous') {
-    // Rich Layered Natural Curly Halo using helical spiral coils + sculpted curls (ZERO plain smooth balls!)
+    // Rich Voluminous Authentic Natural Coily Afro Halo (dense sculpted textured curl clusters framing crown & sides!)
+    const coilMat = { ...hairCapMat, roughness: 0.58, metalness: 0.02 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.52, metalness: 0.03 };
+    const coilFlowMat = { ...hairMat, roughness: 0.54, metalness: 0.02 };
     for (let i = -5; i <= 5; i++) {
-      const ang = i * 0.25;
-      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.114, 0.072 - Math.abs(i) * 0.004, -Math.cos(ang) * 0.098 - 0.012, 0.16 + hGravPitch * 0.45, ang * 0.9, Math.sign(i) * 0.16 + hGravRoll * 0.45, 1.24, 1.06, 1.24);
-      engine.drawMesh(M.hairSpiralShort, _mJoint, i % 2 === 0 ? hairMat : hairHiMat);
+      const ang = i * 0.26;
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.120, 0.082 - Math.abs(i) * 0.004, -Math.cos(ang) * 0.104 - 0.012, 0.14 + hGravPitch * 0.35, ang * 0.9, Math.sign(i) * 0.18 + hGravRoll * 0.38, 1.38, 1.12, 1.38);
+      engine.drawMesh(M.hairSpiralShort, _mJoint, i % 2 === 0 ? coilFlowMat : hairHiMat);
     }
-    [[-0.072, 0.132, -0.010], [0.072, 0.132, -0.010], [0.0, 0.146, -0.042], [-0.108, 0.088, 0.018], [0.108, 0.088, 0.018]].forEach(([cx, cy, cz], idx) => {
-      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.4, idx * 0.9, 0, 0.88, 0.84, 0.88);
-      engine.drawMesh(M.hairTwistedBun, _mJoint, idx % 2 === 0 ? hairCapMat : { ...hairHiMat, softFlex: null });
+    const afroClusters = [
+      [0.0, 0.158, -0.024, 1.16],
+      [-0.076, 0.144, -0.006, 1.04], [0.076, 0.144, -0.006, 1.04],
+      [-0.118, 0.098, 0.012, 1.02], [0.118, 0.098, 0.012, 1.02],
+      [-0.114, 0.048, -0.012, 0.94], [0.114, 0.048, -0.012, 0.94],
+      [-0.078, 0.128, -0.074, 1.00], [0.078, 0.128, -0.074, 1.00],
+      [0.0, 0.112, -0.108, 1.06]
+    ];
+    afroClusters.forEach(([cx, cy, cz, sc], idx) => {
+      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.5, idx * 0.95, idx * 0.3, sc, sc * 0.94, sc);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, idx % 2 === 0 ? coilMat : coilHiMat);
     });
   } else if (hairStyle === 'exec_slick') {
     // Sleek Executive Gentleman Slick-Back: swept-back contoured crown volume + crisp tapered temples!

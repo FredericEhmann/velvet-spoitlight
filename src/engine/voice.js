@@ -34,27 +34,41 @@ const EMOTION_PROSODY = {
 // Detect the actual language of the spoken utterance BEFORE selecting which neural voice speaks it!
 export function detectSpokenTextLanguage(text = '', hintLang = '') {
   const clean = String(text || '').trim();
-  if (!clean) return hintLang === 'de' ? 'de' : 'en';
+  const hLow = String(hintLang || '').toLowerCase();
+  if (!clean) return hLow === 'de' ? 'de' : hLow === 'hil' ? 'hil' : hLow === 'tl' ? 'tl' : 'en';
   const low = clean.toLowerCase();
 
   let deScore = 0;
   let enScore = 0;
+  let tlScore = 0;
+  let hilScore = 0;
 
   // Umlauts & Eszett are strong German signals
   if (/[äöüß]/i.test(clean)) deScore += 4;
   if (/(ä|ö|ü|ß).*(ä|ö|ü|ß)/i.test(clean)) deScore += 3;
 
-  const deWords = low.match(/\b(ich|du|wir|ihr|bist|bin|sind|nicht|kein|keine|und|oder|aber|mein|meine|meinen|dein|deine|deinen|dich|mich|dir|mir|euch|uns|jetzt|heute|nacht|bitte|danke|schatz|liebling|herr|könig|meister|knie|kniet|brav|gehorche|hammer|krass|wahnsinn|jawohl|oida|leiwand|servus|grüezi|huere|mega|sehr|gut|super|stark|los|komm|weiter|macht|hab|habe|hast|haben|wird|kann|will|muss|das|die|der|den|dem|ein|eine|einen|für|über|unter|gegen|noch|schon|hier|dort|alles|immer|ganz|genau|richtig|verdammt|unglaublich|spiel|karte|zug|turm|sieg|gewonnen|verloren|kumpel)\b/g);
+  const deWords = low.match(/\b(ich|du|wir|ihr|bist|bin|sind|nicht|kein|keine|und|oder|aber|mein|meine|meinen|dein|deine|deinen|dich|mich|dir|mir|euch|uns|jetzt|heute|nacht|bitte|danke|schatz|liebling|herr|könig|meister|knie|kniet|brav|gehorche|hammer|krass|wahnsinn|jawohl|oida|leiwand|servus|grüezi|huere|mega|sehr|gut|super|stark|los|komm|weiter|macht|hab|habe|hast|haben|wird|kann|will|muss|das|die|der|den|dem|ein|eine|einen|für|über|unter|gegen|noch|schon|hier|dort|alles|immer|ganz|genau|richtig|verdammt|unglaublich|spiel|karte|zug|turm|sieg|gewonnen|verloren|kumpel|lächle|lächeln|regisseur)\b/g);
   const enWords = low.match(/\b(i|you|your|you're|we|we're|they|are|is|am|not|don't|can't|won't|and|or|but|my|mine|me|us|now|tonight|please|thanks|darling|babe|baby|master|king|kneel|obey|good|great|awesome|amazing|nice|let's|come|go|play|card|turn|mana|attack|block|turret|damage|victory|win|won|lost|team|squad|buddy|bro|boss|ready|watch|that|this|with|from|for|have|has|will|just|right|here|there|all|always|never|so|very|really|move|strike|smash|crush|headshot|bomb|planted|defuse|supply|overlord)\b/g);
+  const hilWords = low.match(/\b(palangga|langga|namit|gid|maayong|adlaw|gab-i|gab-e|kamusta|ari|akon|imo|naton|kag|nga|ini|ina|dira|diri|hambala|panamion|masunod|kuha|yuhom|palihog|kasadya|tahum|katahum|manami|tani|bala|subong|huo|indi|salamat gid|guwapo|gwapo|batchoy|iloilo|ilonggo|hiligaynon)\b/g);
+  const tlWords = low.match(/\b(kumusta|salamat|mahal|direk|ako|ikaw|tayo|natin|dito|doon|ngayon|sige|opo|po|naman|talaga|grabe|ganda|maganda|saya|masaya|ngiti|mata|puso|eksena|kamera|susunod|handa|lahat|para|sa'yo|akin|iyong|mo|ko|ka|ang|mga|hindi|oo|naku|hala|uy|luhod|lumuhod|pakiusap|pasensya|tagalog)\b/g);
 
   if (deWords) deScore += deWords.length * 2;
   if (enWords) enScore += enWords.length * 2;
+  if (hilWords) hilScore += hilWords.length * 3;
+  if (tlWords) tlScore += tlWords.length * 2;
 
-  if (deScore >= 3 && deScore > enScore + 1) return 'de';
-  if (enScore >= 3 && enScore > deScore + 1) return 'en';
-  if (deScore > enScore) return 'de';
-  if (enScore > deScore) return 'en';
-  return String(hintLang || '').toLowerCase().startsWith('de') ? 'de' : 'en';
+  const maxScore = Math.max(deScore, enScore, tlScore, hilScore);
+  if (maxScore >= 2) {
+    if (hilScore === maxScore && hilScore >= 3) return 'hil';
+    if (tlScore === maxScore && tlScore >= 3 && tlScore > enScore) return 'tl';
+    if (deScore === maxScore && deScore > enScore) return 'de';
+    if (enScore === maxScore) return 'en';
+  }
+  if (deScore > enScore && deScore > 0) return 'de';
+  if (hilScore > 0) return 'hil';
+  if (tlScore > 0) return 'tl';
+  if (enScore > 0) return 'en';
+  return hLow.startsWith('de') ? 'de' : hLow === 'hil' ? 'hil' : hLow === 'tl' ? 'tl' : 'en';
 }
 
 function extractNeuralVoiceLangCode(nv = '') {
@@ -95,7 +109,7 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
   // CASE 1: Text is GERMAN -> MUST use a German (de-DE / de-AT / de-CH) or English/German Multilingual voice!
   if (textLang === 'de') {
     // Bespoke Hale Batbayar German Voice: silky, breathy, softly exotic Asian-accented multilingual whisper!
-    if (rawId === 'hale' || profile.deNeuralVoice) {
+    if (rawId === 'hale') {
       return {
         ...profile,
         neuralVoice: profile.deNeuralVoice || 'en-US-AvaMultilingualNeural',
@@ -105,6 +119,18 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
         neuralPitch: profile.deNeuralPitch || '+2Hz',
         neuralVolume: profile.deNeuralVolume || '-4%',
         sapiVoice: 'Hedda',
+        _detectedLang: 'de'
+      };
+    }
+    // Bespoke GraxDRE / Multilingual German Voice (warm, affectionate, bright delivery!)
+    if (profile.deNeuralVoice) {
+      return {
+        ...profile,
+        neuralVoice: profile.deNeuralVoice,
+        neuralRate: profile.deNeuralRate || '-4%',
+        neuralPitch: profile.deNeuralPitch || '+2Hz',
+        neuralVolume: profile.deNeuralVolume || '+0%',
+        sapiVoice: isMale ? 'Stefan' : 'Hedda',
         _detectedLang: 'de'
       };
     }
@@ -131,6 +157,18 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
       neuralVoice: chosen,
       sapiVoice: isMale ? 'Stefan' : 'Hedda',
       _detectedLang: 'de'
+    };
+  }
+
+  // CASE 1B: Text is TAGALOG or ILONGGO (HILIGAYNON) -> MUST use authentic Filipino Neural Voice (`fil-PH-BlessicaNeural` / `fil-PH-AngeloNeural`)!
+  if (textLang === 'tl' || textLang === 'hil') {
+    return {
+      ...profile,
+      neuralVoice: profile.tlNeuralVoice || (isMale ? 'fil-PH-AngeloNeural' : 'fil-PH-BlessicaNeural'),
+      neuralRate: profile.tlNeuralRate || profile.neuralRate || '+0%',
+      neuralPitch: profile.tlNeuralPitch || profile.neuralPitch || '+2Hz',
+      sapiVoice: isMale ? 'David' : 'Zira',
+      _detectedLang: textLang
     };
   }
 
@@ -313,8 +351,14 @@ const VOICE_PROFILES = {
     gender: 'male'
   },
   graxdre: {
-    dialectLabel: 'Iloilo Filipino',
+    dialectLabel: 'Iloilo Filipina (DE / TL / Ilonggo / EN)',
     neuralVoice: 'en-PH-RosaNeural',
+    deNeuralVoice: 'en-US-EmmaMultilingualNeural', // Warm, bright, affectionate Filipina-German multilingual voice!
+    deNeuralRate: '-4%',
+    deNeuralPitch: '+3Hz',
+    tlNeuralVoice: 'fil-PH-BlessicaNeural', // Native Tagalog & Iloilo Ilonggo/Hiligaynon pronunciation!
+    tlNeuralRate: '-2%',
+    tlNeuralPitch: '+2Hz',
     neuralRate: '+0%',
     neuralPitch: '+2Hz',
     sapiVoice: 'Zira',

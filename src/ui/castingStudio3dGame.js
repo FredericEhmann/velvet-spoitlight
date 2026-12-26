@@ -297,7 +297,7 @@ const HANDLE_KEYS = [
 const PICKER_REGIONS = [
   { id: 'all', label: '🌍 All Regions' },
   { id: 'sea', label: '🇵🇭 SE Asia', re: /(philippines|filipino|iloilo|ilonggo|manila|graxdre|vietnam|thailand|indonesia|malaysia|singapore|cambodia|myanmar|laos)/i },
-  { id: 'ea', label: '🇯🇵 East Asia', re: /(japan|korea|china|taiwan|tokyo|seoul|shanghai|hong kong|asian)/i },
+  { id: 'ea', label: '🇯🇵 East Asia', re: /(japan|korea|china|taiwan|mongolia|ulaanbaatar|hale|tokyo|seoul|shanghai|hong kong|asian)/i },
   { id: 'eu', label: '🇪🇺 Europe & DACH', re: /(germany|austria|switzerland|deutsch|wien|zürich|berlin|munich|france|italy|spain|uk|england|britain|ireland|russia|poland|sweden|norway|greece|ukraine|netherlands|europe)/i },
   { id: 'af', label: '🇳🇬 Africa', re: /(nigeria|kenya|ghana|ethiopia|eritrea|senegal|south africa|cameroon|uganda|jamaica|haiti|tanzania|african|wakanda|black|afro)/i },
   { id: 'am', label: '🇧🇷 Americas & Latina', re: /(usa|united states|american|canada|brazil|mexico|colombia|argentina|chile|peru|venezuela|cuba|latina|hispanic|puerto rico)/i },
@@ -411,11 +411,12 @@ function createStudioMarqueeCanvas() {
 function resolveActorDynamicLang(actor, explicitLang = null) {
   const prefs = getSpokenLanguagePrefs();
   const selected = Array.isArray(prefs?.selected) && prefs.selected.length > 0 ? prefs.selected : ['en'];
-  // If an explicit language (e.g. user typed German in chat) is enabled in Spoken Languages, honor it directly!
-  if (explicitLang && explicitLang !== 'auto' && selected.includes(explicitLang)) {
-    return explicitLang;
-  }
   const charLangs = getCharacterSpokenLanguages(actor.charDef);
+  // If an explicit language (e.g. user typed German, Tagalog, or Ilonggo in chat) is enabled (or hil when tl is enabled), honor it directly!
+  if (explicitLang && explicitLang !== 'auto') {
+    const allowedExplicit = selected.includes(explicitLang) || (explicitLang === 'hil' && (selected.includes('tl') || charLangs.includes('hil'))) || (charLangs.includes(explicitLang) && explicitLang === 'de');
+    if (allowedExplicit) return explicitLang;
+  }
   const overlap = charLangs.filter((l) => selected.includes(l));
   if (overlap.length === 0) {
     // STRICTLY honor the user's chosen Spoken Languages — NEVER leak an unselected language!
@@ -423,10 +424,13 @@ function resolveActorDynamicLang(actor, explicitLang = null) {
     if (selected.includes(fallback)) return fallback;
     return selected[0];
   }
-  const nativeNonEn = overlap.find((l) => l !== 'en');
-  if (nativeNonEn && overlap.includes('en')) {
-    // Prefer the actor's authentic enabled non-English language (~78% native enabled, ~22% English)
-    return Math.random() < 0.78 ? nativeNonEn : 'en';
+  const nativeNonEnList = overlap.filter((l) => l !== 'en');
+  if (nativeNonEnList.length > 0) {
+    if (overlap.includes('en') && Math.random() >= 0.80) return 'en';
+    // Rotate evenly across ALL enabled non-English languages this character speaks (e.g. GraxDRE rotating DE / TL / Ilonggo!)
+    const nextIdx = ((actor._langRotateIdx || 0) % nativeNonEnList.length);
+    actor._langRotateIdx = nextIdx + 1;
+    return nativeNonEnList[nextIdx];
   }
   return overlap[0];
 }
@@ -447,6 +451,7 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
   const isCountry = outfitId === 'country_glam' || accId === 'country_hat';
   const isMale = actor.profile ? !actor.profile.isFemale : String(actor.charDef?.gender || '').toLowerCase() === 'male';
   const isHale = String(actor.charDef?.id || '').toLowerCase() === 'hale';
+  const isGrax = String(actor.charDef?.id || '').toLowerCase() === 'graxdre';
   const isGentSuit = isMale && (outfitId === 'male_bespoke_navy' || outfitId === 'male_charcoal_ceo' || outfitId === 'male_tuxedo' || outfitId === 'male_ivory_gentleman' || outfitId === 'male_smart_business' || outfitId === 'male_turtleneck_exec' || outfitId === 'male_portrait');
 
   if (!Array.isArray(actor._recentLines)) actor._recentLines = [];
@@ -548,6 +553,95 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
     if (kind === 'emotion' && haleDePools[emo]?.length) return pickFresh(haleDePools[emo]);
     if (haleDePools[kind]?.length) return pickFresh(haleDePools[kind]);
     return pickFresh(haleDePools.audition);
+  }
+
+  // Bespoke 4-Language Iloilo Songbird Persona for GraxDRE (German, Ilonggo / Hiligaynon, Tagalog & English!)
+  if (isGrax && (lang === 'de' || lang === 'hil' || lang === 'tl')) {
+    const graxPools = {
+      de: {
+        intro: [
+          `Hallo mein Schatz! Ich bin deine GraxDRE aus Iloilo—ich spreche Deutsch, Tagalog, Ilonggo und Englisch nur für dich!`,
+          `Hey mein Liebling! GraxDRE ist bereit im Studio—sag mir einfach auf Deutsch, Tagalog, Ilonggo oder Englisch, welche Pose du möchtest!`
+        ],
+        audition: [
+          `Oh, das warme Licht im Studio ist so süß! Wie gefällt dir dein kleines Iloilo-Herzblatt heute vor der Kamera?`,
+          `Gospel-Stimme, warmes Herz und 149 Zentimeter pure Energie—sag mir deine nächste Szene, mein Schatz!`,
+          `Hihi, ich liebe es, wenn du Regie führst! Sollen wir romantisch, verspielt oder richtig glamourös drehen?`
+        ],
+        alluring: [`Schau mir ganz tief in die Augen, mein Schatz… dieses warme Lächeln gehört heute nur dir allein.`],
+        happy: [`Aww, ich bin so glücklich hier mit dir im Studio! Hier kommt mein strahlendstes Lächeln für dich!`],
+        flirty: [`Hihi, schaust du eigentlich auf die Kamera oder nur auf deine GraxDRE, mein Liebling?`],
+        submissive: [`Ja, mein Schatz… ich höre ganz lieb auf jedes Wort von dir—sag mir einfach, wie ich posieren soll.`],
+        bliss_closed: [`Mmm… Augen sanft geschlossen und warme rote Wangen—halt genau diesen süßen Moment fest, mein Schatz!`],
+        upward_awe: [`Oh…! Ich schaue ganz staunend zu dir auf—mein Herz klopft so warm für dich!`],
+        pleading: [`Bitte, mein Liebling… schau mir direkt in die Augen—ich gebe mein ganzes Herz in diese Szene.`],
+        playful_tongue: [`Hihi, Zunge raus! Na, ist das nicht total süß, mein Schatz?!`],
+        confident: [`Unterschätze niemals 149 Zentimeter Iloilo-Power—diese Bühne gehört heute uns beiden!`],
+        surprised: [`Huch!! Echt jetzt, mein Schatz?! Das ist ja total süß und überraschend!`],
+        shy: [`Aww… wenn du so nah ranzoomst, werden meine Wangen ganz rosa… gefällt es dir?`],
+        angry: [`Na warte—jetzt zeige ich dir mein echtes Feuer vor der Kamera, mein Schatz!`],
+        sad: [`Oh… diese gefühlvolle Szene geht mir richtig tief ins Herz… halte meine Hand.`],
+        neutral: [`Tief durchatmen, warmes Herz—bereit für deinen nächsten Einsatz, mein Liebling!`],
+        order_ack: [`Sehr gerne, mein Schatz! Sofort gemacht—schau mal, wie süß dieser Winkel aussieht!`, `Klar doch, Liebling! Deine GraxDRE setzt alles sofort um!`],
+        drag: [`Hihi, so vorsichtig richtest du meine Pose aus—genau so halte ich sie für dich, Schatz!`],
+        leash: [`Oh! Ganz stilvoll an der Kette—führ deine GraxDRE ruhig direkt ins warme Scheinwerferlicht, mein Schatz!`],
+        land: [`Zack! Perfekte kleine Landung in meinen High Heels—alles sitzt!`],
+        ragdoll: [`Huiii!! Zum Glück ist der Teppich hier so flauschig weich!`],
+        compliment: [`Aww, danke mein Schatz! Wenn du mich so lobst, schmilzt mein ganzes Herz dahin!`]
+      },
+      hil: {
+        intro: [
+          `Maayong adlaw, palangga! Ari na si GraxDRE halin sa Iloilo—hambala lang kon ano nga eksena ang gusto mo!`,
+          `Kamusta, langga ko! Handa na ang imo Iloilo songbird sa kamera—namit gid ini nga photoshoot!`
+        ],
+        audition: [
+          `Aba, katahum gid sang suga diri sa studio, palangga! Gusto mo malambing, masadya, o pang-glamour nga pose?`,
+          `Palangga ko, tan-awa bala ining anggulo ko—bagay gid sa spotlight, indi bala?`,
+          `Sige lang, langga! Hambala lang ang emosyon nga gusto mo kag panamion ko gid ini para sa imo!`
+        ],
+        alluring: [`Tulok lang sa akon mga mata, palangga… para lang gid sa imo ining mainit nga eksena.`],
+        happy: [`Aba, kasadya gid sa akon diri upod sa imo! Ari ang pinakamatam-is ko nga yuhom, palangga!`],
+        flirty: [`Ay sus, langga—ngaa amo gid sina ang imo tulok sa akon? Kinikilig gid ko ya!`],
+        submissive: [`Huo, palangga ko… masunod gid ko sa imo. Hambala lang kon paano ko mag-pose para sa imo.`],
+        bliss_closed: [`Mmm… piyong ang mata kag mapula ang guya—kuhaa gid ining malambing nga momento, palangga!`],
+        upward_awe: [`Ay…! Nagatangla gid ko sa imo nga may katingala—manami gid ini nga close-up, langga!`],
+        pleading: [`Palihog, palangga… tulok lang sa akon mga mata—halin gid ini sa akon tagipusuon.`],
+        playful_tongue: [`Hihi, guwa dila! Di bala katahum kag ka-cute sini, langga?!`],
+        confident: [`Indi gid pag-pakadiutayon ang 149cm nga Iloilo queen—aton gid ining bilog nga entablado!`],
+        surprised: [`Ay sus!! Matuod gid ina, palangga?! Nakibot gid ko sina!`],
+        shy: [`Aba, nahuya ko gamay kay tuman ka lapit ang kamera… pero para sa imo, langga ko!`],
+        angry: [`Sige, gusto mo sang matuod nga kalayo kag drama? Tan-awa ining kusog ni GraxDRE!`],
+        sad: [`Kasubo gid sini nga eksena… ramdam ko gid sa akon tagipusuon, palangga.`],
+        neutral: [`Ginhawa sing madalom, kalmado lang—handa na sa masunod nga kuha, langga.`],
+        order_ack: [`Sige gid, palangga! Ginhimo ko na dayon—manami bala ining pose ko sa kamera?`, `Huo, langga ko! Ari na, todo-bigay si GraxDRE para sa imo!`],
+        drag: [`Ay, ka-halong mo gid mag-ayos sang akon pose, palangga—amo gid ni ang gusto mo nga anggulo?`],
+        leash: [`Huo, palangga ko—sundan ta ka bisan diin sa studio, dahan-dahan lang sa kadena!`],
+        land: [`Aba, swabe gid ang akon landing bisan naka-heels! Ayos gid!`],
+        ragdoll: [`Ay sus!! Kaswerte kay mahumok gid ang alpombra diri sa studio!`],
+        compliment: [`Salamat gid, palangga ko! Kon dayawon mo ako, mas nagasanag gid ang akon tagipusuon! Palangga ta gid ka!`]
+      },
+      tl: {
+        intro: [
+          `Kumusta, mahal! Ako si GraxDRE mula sa Iloilo—marunong akong mag-Tagalog, Ilonggo, English, at German para sa'yo!`,
+          `Hello mahal ko! Handa na si GraxDRE sa harap ng kamera—sabihin mo lang ang eksena!`
+        ],
+        audition: [
+          `Ang ganda at ang cute ng ilaw dito sa studio, mahal! Gusto mo ba ng malambing, masaya, o pang-supermodel na pose?`,
+          `Nandito na ang 149cm Iloilo songbird mo—ibibigay ko ang buong puso ko sa bawat kuha!`
+        ],
+        bliss_closed: [`Mmm… nakapikit ang mga mata at namumula ang pisngi—kunan mo 'tong malambing na close-up, mahal!`],
+        upward_awe: [`Oh…! Nakatingala ako sa'yo nang buong paghanga—ang ganda ng anggulong 'to!`],
+        pleading: [`Pakiusap, mahal… tumingin ka lang sa mga mata ko—mula sa puso ang eksenang 'to.`],
+        playful_tongue: [`Hihi, labas dila! Ang cute naman ng pose na 'to, mahal!`],
+        order_ack: [`Masusunod, mahal ko! Ginawa ko na agad—bagay ba sa kamera?`],
+        compliment: [`Maraming salamat, mahal! Kinikilig at mas ginaganahan si GraxDRE kapag pinupuri mo ako!`]
+      }
+    };
+    const gp = graxPools[lang];
+    if (gp) {
+      if (kind === 'emotion' && gp[emo]?.length) return pickFresh(gp[emo]);
+      if (gp[kind]?.length) return pickFresh(gp[kind]);
+    }
   }
 
   // Native-language pools for ALL supported languages (only spoken when enabled in user's Spoken Languages!)
@@ -696,6 +790,10 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         `Opo, Direk... susunod po ako sa bawat utos mo. Sabihin mo lang kung ano ang gusto mo.`,
         `Nandito lang ako para sundin ang direksyon mo, Direk—ayos lang ba 'tong pose ko?`
       ],
+      bliss_closed: [`Mmm… nakapikit ang mga mata at namumula ang pisngi—kunan mo ang malambing na moment na 'to, Direk!`],
+      upward_awe: [`Oh…! Nakatingala sa ilaw at gulat na gulat—ang dramatic ng close-up na 'to, Direk!`],
+      pleading: [`Pakiusap, Direk… tumingin ka nang diretso sa mga mata ko—ramdam na ramdam ang emosyon.`],
+      playful_tongue: [`Hihi, labas dila! Ang kulit at ang cute ng expression na 'to para sa kamera!`],
       confident: [
         `Walang makakapigil kay ${first} ngayong gabi—akin ang buong entablado!`,
         `Taas-noo, Direk! Pang-international supermodel ang datingan natin ngayon!`
@@ -711,6 +809,39 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
       land: [`Woohoo! Ang galing ng landing kahit naka-mataas na heels!`, `Aray—biro lang! Swabeng-swabe ang lapag ni ${first}!`],
       ragdoll: [`Waaah!! Ang lambot ng alpombra sa studio—isa pa!!`],
       compliment: [`Maraming salamat, Direk! Lalo akong ginaganahan kapag pinupuri mo ako!`, `Talaga ba?! Mas gagalingan ko pa sa susunod na eksena para sa'yo!`]
+    },
+    hil: {
+      intro: [
+        `Maayong adlaw, Direk! Ako si ${first} halin sa ${origin}—handa na gid ko magpasikat sa harap sang kamera!`,
+        `Kamusta, palangga! Si ${first} ini—hambala lang ang eksena kag ihatag ko ang tanan!`
+      ],
+      order_ack: [
+        `Sige gid, Direk! Ginhimo ko na dayon—kamusta ang anggulo ko sa kamera?`,
+        `Huo, palangga! Todo-bigay si ${first} para sa sini nga eksena!`
+      ],
+      audition: [
+        `Katahum gid sang suga diri sa studio, Direk! Gusto mo malambing, matapang, o pang-magazine cover?`,
+        `Sige lang, palangga! Hambala lang kon ano nga emosyon ang gusto mo kag panamion ko gid!`
+      ],
+      alluring: [`Tulok lang sa akon mga mata, palangga… mainit kag malambing gid ini nga eksena.`],
+      happy: [`Aba, kasadya gid diri sa set! Ari ang akon pinakamatam-is nga yuhom para sa imo!`],
+      flirty: [`Ay sus, Direk—ngaa amo sina ang imo tulok? Kinikilig gid si ${first}!`],
+      submissive: [`Huo, Direk… masunod gid ako sa imo kada hambal. Ayos lang bala ining pose ko?`],
+      bliss_closed: [`Mmm… piyong ang mata kag mapula ang guya—kuhaa gid ining malambing nga close-up!`],
+      upward_awe: [`Ay…! Nagatangla gid ko sa spotlight—manami gid ini nga ekspresyon!`],
+      pleading: [`Palihog, palangga… tulok lang sa akon mga mata—halin gid ini sa akon tagipusuon.`],
+      playful_tongue: [`Hihi, guwa dila! Katahum kag ka-cute gid sini nga pose sa kamera!`],
+      confident: [`Walay makapugong kay ${first} subong nga gab-i—aton ang bilog nga entablado!`],
+      surprised: [`Ay sus!! Matuod gid ina?! Nakibot gid ko sina!`],
+      shy: [`Aba, nahuya ko gamay sa lapit sang close-up… pero para sa imo, palangga!`],
+      angry: [`Gusto mo sang matuod nga kalayo kag drama? Tan-awa ining kusog ni ${first}!`],
+      sad: [`Kasubo gid sini nga eksena… ramdam ko gid sa akon tagipusuon.`],
+      neutral: [`Ginhawa sing madalom, kalmado lang—handa na sa masunod nga kuha.`],
+      drag: [`Ka-halong mo gid mag-ayos sang akon ${extra || 'pose'}, Direk—manami bala ining anggulo?`],
+      leash: [`Huo, palangga—masunod gid ko sa kadena, giyahi lang ko sa spotlight!`],
+      land: [`Aba, swabe gid ang landing bisan naka-mataas nga heels!`],
+      ragdoll: [`Ay sus!! Mahumok gid ang alpombra diri sa studio!`],
+      compliment: [`Salamat gid, palangga! Lalo gid ko ginaganahan kon dayawon mo ako!`]
     },
     ja: {
       intro: [`監督、はじめまして！${origin}から来た${first}です。最高の表情をお見せしますね！`, `こんにちは監督！${first}です。カメラの前ではどんな役でも全力で演じます！`],
@@ -1669,6 +1800,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     const pid = actor.profile?.personalityId || 'warm_charming';
     const first = String(actor.charDef?.name || 'Star').split(' ')[0];
     const isHale = String(actor.charDef?.id || '').toLowerCase() === 'hale';
+    const isGrax = String(actor.charDef?.id || '').toLowerCase() === 'graxdre';
     const canFlirt = isFlirtAllowedForCharacter(actor.charDef);
     const lang = resolveActorDynamicLang(actor, explicitLang);
     const effectiveMode = stars !== null
@@ -1806,6 +1938,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         }
         return `Oh… bitte verzeih mir, mein Regisseur… nur ${deStars}… ich knie mich ganz still hin, schaue zu dir auf und verspreche dir, beim nächsten Mal noch viel braver und hingebungsvoller zu sein…`;
       }
+      if (isGrax && lang === 'de') {
+        if (effectiveMode === 'praise') return `Aww, ${deStars} von dir, mein Schatz?! Danke mein Liebling—dein Lob macht mein Herz so leicht und glücklich!`;
+        if (effectiveMode === 'push') return `Alles klar, mein Schatz! Ich drehe meine Iloilo-Energie noch weiter auf—schau dir die nächste Szene an!`;
+        return `Oh, nur ${deStars}, mein Liebling… es tut mir leid, Schatz! Ich strenge mich beim nächsten Take doppelt so sehr für dich an!`;
+      }
+      if (isGrax && lang === 'hil') {
+        if (effectiveMode === 'praise') return `Aba, ${starVal} stars, palangga?! Salamat gid, langga ko—mas ginapabaskog mo gid ang akon tagipusuon! Palangga ta gid ka!`;
+        if (effectiveMode === 'push') return `Sige gid, palangga! Dugangan ko pa ang akon kusog kag kasadya sa masunod nga kuha!`;
+        return `Ay, pasensya gid, palangga… ${starVal} stars lang? Hatagi pa ko isa ka tsansa—doble gid ang akon paninguha para sa imo!`;
+      }
 
       const RATING_I18N = {
         de: {
@@ -1858,6 +2000,21 @@ export function mountCastingStudio3dGame(container, opts = {}) {
             energetic_bubbly: `Whoa, okay okay! Tanggap ang pangaral—full turbo focus mode na si ${first}!`,
             cool_mysterious: `Matinding puna… sige, tinatanggap ko ang hamon. Ulitin natin—walang sablay ngayon.`,
             default: `Aray, malinaw po, Direk. Magpopokus ako nang husto at ibibigay ang puso ko sa next take!`
+          }
+        },
+        hil: {
+          praise: {
+            shy_sweet: `Ay, ${starVal} stars?! Salamat gid, palangga! Lalo gid ko nagakusog—panamion ko pa gid ang masunod para sa imo!`,
+            confident_diva: `${starVal} stars—siyempre gid! Amo gid ina kon matuod nga bida ang ara sa kamera!`,
+            playful_tease: `Ay sus, ${starVal} stars? Sige lang Direk, dayawa pa ko kag hatagan ta ka sang mas namit nga encore!`,
+            default: `Salamat gid sa ${starVal} stars, palangga! Ganado gid ko sa masunod nga eksena!`
+          },
+          push: {
+            default: `Sige gid, Direk! Pasakaon ko pa ang akon kusog kag emosyon sa ${actor.effort} percent!`
+          },
+          scold: {
+            shy_sweet: `Pasensya gid, palangga… kabalo ko nga mas maayo pa ko sa ${starVal} stars. Hatagi pa ko isa ka tsansa—doble gid ang akon paninguha!`,
+            default: `Aba, klaro gid, Direk. Magapokus gid ko kag ihatag ko ang akon bug-os nga tagipusuon sa masunod nga kuha!`
           }
         },
         ja: {
@@ -2008,8 +2165,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
 
     // Scold / Praise detection inside natural chat too (respects chosen Spoken Languages!)
-    if (/\b(terrible|awful|bad take|try harder|do better|not good enough|scold|schlecht|streng dich an|besser machen)\b/i.test(low)) {
-      rateActorPerformance(targets[0], 'scold', 1, lang === 'de' ? 'de' : 'auto');
+    const chatLangArg = (lang === 'de' || lang === 'tl' || lang === 'hil') ? lang : 'auto';
+    if (/\b(terrible|awful|bad take|try harder|do better|not good enough|scold|schlecht|streng dich an|besser machen|kulang pa|mas galingan|panamion pa)\b/i.test(low)) {
+      rateActorPerformance(targets[0], 'scold', 1, chatLangArg);
       return;
     }
     if (/\b(jump|hop|bounce|gravity|spring)\b/i.test(low)) {
@@ -2031,7 +2189,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         act.emotion = 'playful_tongue'; orderedEmotion = 'playful_tongue'; actions.push('sticking out tongue playfully');
       } else if (/\b(allur\w*|seduc\w*|sultry|half[- ]?lidd\w*|parted lips|verführerisch|sinnlich)\b/i.test(low)) {
         act.emotion = 'alluring'; orderedEmotion = 'alluring'; actions.push('giving an alluring half-lidded gaze');
-      } else if (/\b(happy|smil\w*|grin\w*|laugh\w*|joy\w*|cheerful|lächel\w*|lächle|lach\w*|fröhlich|glücklich)\b/i.test(low)) {
+      } else if (/\b(happy|smil\w*|grin\w*|laugh\w*|joy\w*|cheerful|lächel\w*|lächle|lach\w*|fröhlich|glücklich|ngiti|masaya|yuhom|kasadya)\b/i.test(low)) {
         act.emotion = 'happy'; orderedEmotion = 'happy'; actions.push('smiling brightly');
       } else if (/\b(flirt\w*|wink\w*|sexy|teas\w*|charm\w*|zwinker\w*)\b/i.test(low)) {
         act.emotion = 'flirty'; orderedEmotion = 'flirty'; actions.push('giving a flirty wink');
@@ -2098,7 +2256,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       else if (/\b(glamour\s*arch|arch\s*pose|s[- ]?curve|magazine\s*pose)\b/i.test(low)) { applyActorPose(act, 'glamour_arch', { silent: true }); actions.push('holding a glamour arch model pose'); }
       else if (/\b(recline|couch\s*side|hinleg\w*)\b/i.test(low)) { applyActorPose(act, 'couch_recline', { silent: true }); actions.push('reclining sideways on the velvet couch'); }
       else if (/\b(crawl\w*|all fours|on all fours|like a dog|puppy|krabbel\w*|auf allen vieren)\b/i.test(low)) { applyActorPose(act, 'crawl', { silent: true }); actions.push('getting down on all fours'); }
-      else if (/\b(kneel\w*|on your knees|get down|knien|knie\w*)\b/i.test(low)) { applyActorPose(act, 'kneel', { silent: true }); actions.push('kneeling gracefully on the floor'); }
+      else if (/\b(kneel\w*|on your knees|get down|knien|knie\w*|luhod|lumuhod)\b/i.test(low)) { applyActorPose(act, 'kneel', { silent: true }); actions.push('kneeling gracefully on the floor'); }
       else if (/\b(wave|hi|hello|winke|winken)\b/i.test(low)) { applyActorPose(act, 'wave', { silent: true }); actions.push('waving hello'); }
       else if (/\b(peace|victory|v sign)\b/i.test(low)) { applyActorPose(act, 'peace', { silent: true }); actions.push('flashing a peace sign'); }
       else if (/\b(ballet|dance|tanz|grace)\b/i.test(low)) { applyActorPose(act, 'ballet', { silent: true }); actions.push('striking a dance pose'); }
@@ -2217,7 +2375,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       } else if (/\b(open.*right|right\s*smirk|rechts.*mund)\b/i.test(low)) {
         act.mouth = { center: 0.25, left: 0.0, right: 0.85, width: 0.25, tongue: 0.1 };
         actions.push('opening the right side of her mouth');
-      } else if (/\b(tongue|zunge)\b/i.test(low)) {
+      } else if (/\b(tongue|zunge|dila)\b/i.test(low)) {
         act.mouth = { center: 0.65, left: 0.15, right: 0.15, width: -0.1, tongue: 0.95 };
         actions.push('playfully sticking out her tongue');
       } else if (/\b(kiss|pout|kussmund)\b/i.test(low)) {
@@ -2274,9 +2432,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
 
     const lead = targets[0];
-    const cmdLang = lang === 'de' ? 'de' : 'auto';
+    let cmdLang = chatLangArg;
+    if (/\b(ilonggo|hiligaynon)\b/i.test(low)) cmdLang = 'hil';
+    else if (/\b(tagalog|filipino)\b/i.test(low)) cmdLang = 'tl';
+    else if (/\b(deutsch|german)\b/i.test(low)) cmdLang = 'de';
+    else if (/\b(english|englisch)\b/i.test(low)) cmdLang = 'en';
     let reply = '';
-    if (/\b(who are you|introduce|about yourself|where.*from|stell dich vor|erzähl)\b/i.test(low)) {
+    if (/\b(who are you|introduce|about yourself|where.*from|stell dich vor|erzähl|sino ka|sin-o ka)\b/i.test(low)) {
       lead.emotion = 'happy';
       reply = buildPersonalityLine(lead, 'intro', '', cmdLang);
     } else if (actions.length > 0) {
@@ -2284,7 +2446,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       reply = orderedEmotion && actions.length === 1
         ? buildPersonalityLine(lead, 'emotion', orderedEmotion, cmdLang)
         : buildPersonalityLine(lead, 'order_ack', uniq.charAt(0).toUpperCase() + uniq.slice(1), cmdLang);
-    } else if (/\b(beautiful|gorgeous|pretty|amazing|cute|hot|love you|awesome|great job|hübsch|schön|wunderschön|toll gemacht)\b/i.test(low)) {
+    } else if (/\b(beautiful|gorgeous|pretty|amazing|cute|hot|love you|awesome|great job|hübsch|schön|wunderschön|toll gemacht|ang ganda|katahum|namit gid|palangga ta ka|mahal kita)\b/i.test(low)) {
       rateActorPerformance(lead, 'praise', 5, cmdLang);
       return;
     } else {

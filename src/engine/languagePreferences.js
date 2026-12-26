@@ -10,7 +10,8 @@ const LANG_PREFS_KEY = 'velvet_spoken_languages_v1';
 export const SPOKEN_LANGUAGE_CATALOG = [
   { code: 'en', flag: '🇬🇧', label: 'English', native: 'English' },
   { code: 'de', flag: '🇩🇪', label: 'German', native: 'Deutsch' },
-  { code: 'tl', flag: '🇵🇭', label: 'Filipino / Ilonggo', native: 'Tagalog / Hiligaynon' },
+  { code: 'tl', flag: '🇵🇭', label: 'Tagalog / Filipino', native: 'Tagalog / Filipino' },
+  { code: 'hil', flag: '🇵🇭', label: 'Ilonggo (Hiligaynon)', native: 'Hiligaynon / Ilonggo' },
   { code: 'fr', flag: '🇫🇷', label: 'French', native: 'Français' },
   { code: 'es', flag: '🇪🇸', label: 'Spanish', native: 'Español' },
   { code: 'ja', flag: '🇯🇵', label: 'Japanese', native: '日本語' },
@@ -71,7 +72,7 @@ export function detectUserRegionAndLanguage() {
       : [navigator?.language || 'en-US'];
     for (const raw of navLangs) {
       const base = String(raw || '').trim().toLowerCase().split(/[-_]/)[0];
-      const norm = base === 'fil' || base === 'hil' || base === 'ceb' ? 'tl' : base === 'ms' ? 'id' : base;
+      const norm = base === 'fil' || base === 'ceb' ? 'tl' : base === 'ms' ? 'id' : base;
       if (VALID_LANG_CODES.has(norm)) {
         if (homeLang === 'en' && norm !== 'en') {
           homeLang = norm;
@@ -251,9 +252,14 @@ export function getCharacterSpokenLanguages(charObj = null) {
   const originTxt = `${charObj.origin || ''} ${charObj.city || ''} ${charObj.country || ''}`.toLowerCase();
   const voiceStr = String(charObj.voiceProfile?.neuralVoice || charObj.voice || '').toLowerCase();
 
-  // 1. Co-founder Freder is natively German + fluent English; Hale Batbayar is fluent in German, English & Mongolian!
+  // 1. Co-founder Freder is natively German + fluent English; GraxDRE speaks German, Tagalog, Ilonggo & English; Hale speaks German, English & Mongolian!
   if (rawId === 'freder') {
     const res = ['de', 'en'];
+    _charLangMemo.set(memoKey, res);
+    return res;
+  }
+  if (rawId === 'graxdre') {
+    const res = ['de', 'tl', 'hil', 'en'];
     _charLangMemo.set(memoKey, res);
     return res;
   }
@@ -307,6 +313,11 @@ export function getCharacterSpokenLanguages(charObj = null) {
 
   if (nativeLang && VALID_LANG_CODES.has(nativeLang)) {
     langs.add(nativeLang);
+  }
+  // Iloilo / Bacolod / Hiligaynon cast members natively speak Ilonggo ('hil') in addition to Tagalog ('tl') & English!
+  if (/(iloilo|bacolod|ilonggo|hiligaynon)|claire_ph/.test(`${rawId} ${originTxt}`)) {
+    langs.add('hil');
+    langs.add('tl');
   }
   // International cast, hero classes, DC/Marvel, MOBA/SC2/WC3/MTG/HS & world stars also speak English
   // so anyone with English enabled can enjoy the global cast in English, while unchecking English hides them cleanly!
