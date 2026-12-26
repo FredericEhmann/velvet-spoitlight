@@ -2,7 +2,7 @@
 // Caches the entire game shell, ES modules, CSS, and cast portraits/backdrops
 // so players can keep playing completely offline and auto-sync once back on the server network!
 
-const CACHE_NAME = 'velvet-spotlight-offline-v83';
+const CACHE_NAME = 'velvet-spotlight-offline-v84';
 
 const CORE_ASSETS = [
   '/',

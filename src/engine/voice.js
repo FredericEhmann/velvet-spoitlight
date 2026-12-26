@@ -94,6 +94,20 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
 
   // CASE 1: Text is GERMAN -> MUST use a German (de-DE / de-AT / de-CH) or English/German Multilingual voice!
   if (textLang === 'de') {
+    // Bespoke Hale Batbayar German Voice: silky, breathy, softly exotic Asian-accented multilingual whisper!
+    if (rawId === 'hale' || profile.deNeuralVoice) {
+      return {
+        ...profile,
+        neuralVoice: profile.deNeuralVoice || 'en-US-AvaMultilingualNeural',
+        isSultryWhisper: true,
+        sultryPbRate: profile.sultryPbRate || 0.93,
+        neuralRate: profile.deNeuralRate || '-15%',
+        neuralPitch: profile.deNeuralPitch || '+2Hz',
+        neuralVolume: profile.deNeuralVolume || '-4%',
+        sapiVoice: 'Hedda',
+        _detectedLang: 'de'
+      };
+    }
     if (isGermanVoice || (isMultilingual && (isEnglishVoice || isGermanVoice))) {
       return { ...profile, _detectedLang: 'de' };
     }
@@ -104,7 +118,7 @@ export function ensureVoiceMatchesTextLanguage(profile, text = '', charIdOrObj =
       chosen = isMale ? 'de-AT-JonasNeural' : 'de-AT-IngridNeural';
     } else if (cc === 'CH' || rawId.startsWith('ch_') || /\b(switzerland|schweiz|zürich|zurich|bern|basel|luzern)\b/.test(orig)) {
       chosen = isMale ? 'de-CH-JanNeural' : 'de-CH-LeniNeural';
-    } else if (cc === 'DE' || rawId.startsWith('de_') || rawId === 'freder' || rawId === 'hale' || /\b(germany|deutschland|berlin|münchen|munich|hamburg|köln)\b/.test(orig)) {
+    } else if (cc === 'DE' || rawId.startsWith('de_') || rawId === 'freder' || /\b(germany|deutschland|berlin|münchen|munich|hamburg|köln)\b/.test(orig)) {
       chosen = isMale ? 'de-DE-ChristophNeural' : 'de-DE-TanjaNeural';
     } else {
       const dePool = isMale
@@ -245,6 +259,21 @@ function applyEmotionToProfile(profile, emo, { fast = false } = {}) {
       neuralVolume: '+18%',
       sapiRate: -4,
       bassBoost: Math.max(7.5, Number(profile.bassBoost) || 8.0)
+    };
+  }
+  const isSultryWhisper = Boolean(profile.isSultryWhisper);
+  if (isSultryWhisper) {
+    // Mysteriously Asian, softly submissive & sultry velvet whisper delivery (NO +16% fast baseLift!)
+    const sRate = Math.max(-22, Math.min(-4, baseRate + Math.round(emoRate * 0.42)));
+    const sPitch = Math.max(-4, Math.min(8, basePitch + Math.round(emoPitch * 0.40)));
+    const sVol = Math.max(-10, Math.min(4, Math.round(emoVol * 0.45) - 3));
+    return {
+      ...profile,
+      neuralRate: `${sRate >= 0 ? '+' : ''}${sRate}%`,
+      neuralPitch: `${sPitch >= 0 ? '+' : ''}${sPitch}Hz`,
+      neuralVolume: `${sVol >= 0 ? '+' : ''}${sVol}%`,
+      sapiRate: -2,
+      bassBoost: Math.max(2.6, (profile.bassBoost || 2.8))
     };
   }
   const baseLift = fast ? 22 : 16;
@@ -426,7 +455,21 @@ const VOICE_PROFILES = {
   clarissa: { dialectLabel: 'Singaporean', neuralVoice: 'en-SG-LunaNeural', neuralRate: '-4%', neuralPitch: '-1Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   champa: { dialectLabel: 'Luang Prabang Lao', neuralVoice: 'km-KH-SreymomNeural', neuralRate: '-5%', neuralPitch: '+4Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
   aigerim: { dialectLabel: 'Almaty Kazakh', neuralVoice: 'kk-KZ-AigulNeural', neuralRate: '-3%', neuralPitch: '+0Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
-  hale: { dialectLabel: 'Ulaanbaatar Mongolian & Deutsch', neuralVoice: 'mn-MN-YesuiNeural', neuralRate: '-2%', neuralPitch: '+3Hz', sapiVoice: 'Zira', sapiRate: 0, gender: 'female' },
+  hale: {
+    dialectLabel: 'Ulaanbaatar Velvet Asian-Deutsch',
+    neuralVoice: 'mn-MN-YesuiNeural',
+    deNeuralVoice: 'en-US-AvaMultilingualNeural', // Soft, breathy, silky exotic Asian-tinged German delivery (never harsh announcer German!)
+    deNeuralRate: '-15%',
+    deNeuralPitch: '+2Hz',
+    deNeuralVolume: '-4%',
+    isSultryWhisper: true,
+    sultryPbRate: 0.93,
+    neuralRate: '-12%',
+    neuralPitch: '+2Hz',
+    sapiVoice: 'Hedda',
+    sapiRate: -2,
+    gender: 'female'
+  },
 
   // Global Expansion 5 — Submissive Cosplayers & Harley-Style Chaos Queens
   mika: { dialectLabel: 'Akihabara Tokyo Cosplayer', neuralVoice: 'ja-JP-NanamiNeural', neuralRate: '+2%', neuralPitch: '+6Hz', sapiVoice: 'Zira', sapiRate: 1, gender: 'female' },
@@ -984,9 +1027,31 @@ function resolveVoicePriority(priority, fallback = VOICE_PRIORITY.MEDIUM) {
 
 function buildVoiceEqNodes(ctx, sfxCue = '', seg = null) {
   const isZombie = Boolean(seg?.profile?.isZombieVoice);
-  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || (!sfxCue && !isZombie)) return [];
+  const isSultryWhisper = Boolean(seg?.profile?.isSultryWhisper);
+  if (!ctx || typeof ctx.createBiquadFilter !== 'function' || (!sfxCue && !isZombie && !isSultryWhisper)) return [];
   const nodes = [];
   try {
+    if (isSultryWhisper) {
+      // Intimate Velvet Asian Whisper EQ: warm low-mid closeness, softened harsh mids, silky breathy air shimmer!
+      const warm = ctx.createBiquadFilter();
+      warm.type = 'lowshelf';
+      warm.frequency.value = 240;
+      warm.gain.value = 3.0;
+      const silkDip = ctx.createBiquadFilter();
+      silkDip.type = 'peaking';
+      silkDip.frequency.value = 2500;
+      silkDip.Q.value = 1.1;
+      silkDip.gain.value = -2.2;
+      const breathAir = ctx.createBiquadFilter();
+      breathAir.type = 'highshelf';
+      breathAir.frequency.value = 5800;
+      breathAir.gain.value = 4.6;
+      const softLp = ctx.createBiquadFilter();
+      softLp.type = 'lowpass';
+      softLp.frequency.value = 8200;
+      nodes.push(warm, silkDip, breathAir, softLp);
+      return nodes;
+    }
     if (isZombie) {
       // Deep Monstrous Undead Zombie Acoustic Filter (massive chest sub-bass, hollow undead throat & raspy growl!)
       const sub = ctx.createBiquadFilter();
@@ -1467,6 +1532,12 @@ class CharacterVoiceEngine {
       const qBump = this.speechQueue.length >= 2 ? 0.06 : 0;
       return Math.max(0.52, Math.min(0.76, zBase + qBump));
     }
+    if (seg?.profile?.isSultryWhisper) {
+      // Slow, lingering, breathy mysterious whisper pace (0.93x base — never rushed!)
+      const sBase = Number(seg.profile.sultryPbRate) || 0.93;
+      const qBump = this.speechQueue.length >= 2 ? 0.08 : 0;
+      return Math.max(0.88, Math.min(1.06, sBase + qBump));
+    }
     const emo = seg?.emotion || EMOTION_PROSODY.tender_love;
     const base = (emo.pbRate || 1.24) * (seg?.fast ? 1.06 : 1.02);
     const qLen = this.speechQueue.length;
@@ -1837,7 +1908,7 @@ class CharacterVoiceEngine {
           let eqNodes = [];
           let panner = null;
           let gainNode = null;
-          if (ctx && (targetPan !== 0 || cueType || seg?.profile?.isZombieVoice) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
+          if (ctx && (targetPan !== 0 || cueType || seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper) && ctx.state === 'running' && typeof ctx.createStereoPanner === 'function') {
             try {
               mediaSource = ctx.createMediaElementSource(audioEl);
               eqNodes = buildVoiceEqNodes(ctx, cueType, seg);
@@ -1946,8 +2017,10 @@ class CharacterVoiceEngine {
 
           const source = ctx.createBufferSource();
           source.buffer = decoded;
-          source.playbackRate.value = Math.max(1.12, Math.min(1.32, targetRate));
-          const eqNodes = buildVoiceEqNodes(ctx, cueType);
+          source.playbackRate.value = (seg?.profile?.isZombieVoice || seg?.profile?.isSultryWhisper)
+            ? Math.max(0.55, Math.min(1.10, targetRate))
+            : Math.max(1.12, Math.min(1.32, targetRate));
+          const eqNodes = buildVoiceEqNodes(ctx, cueType, seg);
           const gain = ctx.createGain();
           gain.gain.value = this.activeChannels.size >= 2 ? 0.84 : 1.02;
           let panner = null;

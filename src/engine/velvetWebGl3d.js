@@ -1070,7 +1070,8 @@ function buildSphereGeom(latBands = 10, lonBands = 14) {
     for (let lon = 0; lon < lonBands; lon++) {
       const first = lat * (lonBands + 1) + lon;
       const second = first + lonBands + 1;
-      idx.push(first, second, first + 1, second, second + 1, first + 1);
+      // True outward CCW winding so gl_FrontFacing is TRUE on outer sphere surface (fixes inverted lighting on joints, eyes & props!)
+      idx.push(first, first + 1, second, second, first + 1, second + 1);
     }
   }
   return { pos, norm, uv, idx };
@@ -1088,7 +1089,8 @@ function buildCylinderGeom(segs = 14, topR = 0.5, botR = 0.5) {
   }
   for (let i = 0; i < segs; i++) {
     const k = i * 2;
-    idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+    // True outward CCW winding on cylinder wall so gl_FrontFacing is TRUE (matches top/bottom caps & lofted meshes!)
+    idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
   }
   // Top cap
   const topCenter = pos.length / 3;

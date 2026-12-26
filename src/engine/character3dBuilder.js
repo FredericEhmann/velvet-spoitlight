@@ -254,11 +254,11 @@ function evalTorsoSurfacePt(theta, v, {
         frontBump += 0.068 * bBust * bustVal;
         y -= 0.0038 * bustVal * (wRaw < 0 ? 1.0 : (1.0 - wRaw * 0.70));
         xLat += Math.sign(sinT) * 0.0085 * bustVal;
-        // High-fashion runway clothed fabric-drape bust-apex contour (strictly on clothed garments inflate >= 0.008, NEVER bare skin!)
-        if (inflate >= 0.008 && inflate <= 0.025) {
-          const apexCore = gauss(Math.abs(sinT), 0.448, 0.044) * gauss(v, 0.646, 0.021) * Math.pow(cosT, 2.8);
-          const apexHalo = gauss(Math.abs(sinT), 0.448, 0.088) * gauss(v, 0.646, 0.042) * Math.pow(cosT, 2.2);
-          frontBump += (0.0074 * apexCore + 0.0026 * apexHalo) * bBust;
+        // High-fashion runway clothed fabric-drape bust-apex contour (strictly on clothed garments inflate >= 0.0048, NEVER bare skin!)
+        if (inflate >= 0.0048 && inflate <= 0.028) {
+          const apexCore = gauss(Math.abs(sinT), 0.448, 0.044) * gauss(v, 0.646, 0.021) * Math.pow(cosT, 2.6);
+          const apexHalo = gauss(Math.abs(sinT), 0.448, 0.088) * gauss(v, 0.646, 0.042) * Math.pow(cosT, 2.0);
+          frontBump += (0.0115 * apexCore + 0.0040 * apexHalo) * bBust;
         }
       }
       // Soft natural chest bridge across sternum so fitted fabric drapes organically instead of pinching inward!
@@ -708,18 +708,34 @@ function buildSculptedHeadGeom({ feminine = true, morph = {} } = {}) {
     let y = (feminine ? 0.114 : 0.120) * sinP;
 
     // Graceful tapered V-line jawline (female) vs strong squared masculine gonial jawline!
-    const jawTaper = gauss(v, 0.185, 0.145);
+    const jawTaper = gauss(v, 0.195, 0.140);
     rx *= 1.0 - jawTaper * (feminine ? 0.235 * jawSoft : 0.055);
-    const lowerCheekSlim = gauss(v, 0.285, 0.095) * gauss(Math.abs(sinT), 0.72, 0.24);
+    const lowerCheekSlim = gauss(v, 0.290, 0.092) * gauss(Math.abs(sinT), 0.72, 0.24);
     rx -= lowerCheekSlim * (feminine ? 0.0056 : 0.0028);
-    const jawCorner = gauss(Math.abs(sinT), 0.74, 0.17) * gauss(v, 0.258, 0.068);
+    const jawCorner = gauss(Math.abs(sinT), 0.74, 0.17) * gauss(v, 0.262, 0.064);
     rx += jawCorner * (feminine ? 0.0024 / jawSoft : 0.0155);
 
-    // Delicate sculpted feminine chin vs broader, squarer masculine chin!
-    const chinFactor = gauss(v, 0.146, 0.056) * Math.pow(Math.max(0, cosT), feminine ? 3.6 : 2.1);
-    const chinCrease = gauss(v, 0.242, 0.022) * Math.pow(Math.max(0, cosT), 5.5);
-    y -= chinFactor * (feminine ? 0.0054 : 0.0072);
-    rz += chinFactor * (feminine ? 0.0074 : 0.0112) - chinCrease * 0.0026;
+    // REALISTIC ANATOMICAL SIDE-PROFILE CHIN & CRISP SUBMENTAL JAWLINE (ZERO hanging double-chin / recessed egg throat!)
+    // 1. Lift the lower sphere pole (v < 0.20) into a clean, taut horizontal submental underside sweeping smoothly into the neck!
+    if (v < 0.20) {
+      const subT = (0.20 - v) / 0.20;
+      const subLift = Math.pow(subT, 1.35) * (feminine ? 0.032 : 0.028);
+      y += subLift;
+      // Gently tuck the far back/underneath base so the throat sits cleanly behind the chin!
+      if (cosT < 0.25) {
+        rz *= 1.0 - subT * 0.18;
+      }
+    }
+    // 2. Sculpt a graceful concave labiomental fold right below lower lip + naturally rounded chin tip (mentum)!
+    const frontFace = Math.max(0, cosT);
+    const labioCrease = gauss(v, 0.260, 0.024) * Math.pow(frontFace, 3.8);
+    const chinTip = gauss(v, 0.194, 0.056) * Math.pow(frontFace, feminine ? 2.4 : 1.85);
+    const chinUnderTuck = gauss(v, 0.118, 0.046) * Math.pow(frontFace, 1.8);
+    // Mandibular jaw sweep connecting chin cleanly back toward jaw angle below ears!
+    const mandSweep = gauss(v, 0.218, 0.044) * gauss(Math.abs(sinT), 0.44, 0.34) * Math.pow(Math.max(0, cosT + 0.18), 1.3);
+    y -= chinTip * (feminine ? 0.0056 : 0.0074) + mandSweep * (feminine ? 0.0030 : 0.0046);
+    rz += chinTip * (feminine ? 0.0202 : 0.0260) + mandSweep * (feminine ? 0.0078 : 0.0115) - labioCrease * 0.0048 - chinUnderTuck * 0.0024;
+    rx += mandSweep * (feminine ? 0.0020 : 0.0064);
 
     // Fuller back cranium (occiput)
     if (cosT < 0) {
@@ -1643,17 +1659,17 @@ export function ensureCharacter3dMeshes(engine) {
     spike: engine.uploadMesh(buildSpikeConeGeom(0.0052, 0.0165)),
     neck: engine.uploadMesh(buildAnatomicalNeckGeom({ feminine: true })),
     neckM: engine.uploadMesh(buildAnatomicalNeckGeom({ feminine: false })),
-    upperArmF: engine.uploadMesh(buildSculptedLimbGeom(0.268, 0.043, 0.039, 0.035, { kneeBulge: 0.005, muscleMode: 'arm' })),
-    upperArmM: engine.uploadMesh(buildSculptedLimbGeom(0.296, 0.056, 0.053, 0.044, { kneeBulge: 0.010, muscleMode: 'armM' })),
-    forearmF: engine.uploadMesh(buildSculptedLimbGeom(0.252, 0.035, 0.030, 0.021, { kneeBulge: 0.004, muscleMode: 'forearm' })),
-    forearmM: engine.uploadMesh(buildSculptedLimbGeom(0.272, 0.044, 0.040, 0.030, { kneeBulge: 0.008, muscleMode: 'forearmM' })),
+    upperArmF: engine.uploadMesh(buildSculptedLimbGeom(0.268, 0.044, 0.0395, 0.036, { kneeBulge: 0.005, muscleMode: 'arm' })),
+    upperArmM: engine.uploadMesh(buildSculptedLimbGeom(0.296, 0.057, 0.0535, 0.045, { kneeBulge: 0.010, muscleMode: 'armM' })),
+    forearmF: engine.uploadMesh(buildSculptedLimbGeom(0.252, 0.0345, 0.030, 0.021, { kneeBulge: 0.004, muscleMode: 'forearm' })),
+    forearmM: engine.uploadMesh(buildSculptedLimbGeom(0.272, 0.0435, 0.040, 0.030, { kneeBulge: 0.008, muscleMode: 'forearmM' })),
     palm: engine.uploadMesh(buildSculptedPalmGeom()),
     finger: engine.uploadMesh(buildSculptedFingerGeom()),
     nail: engine.uploadMesh(buildSculptedNailGeom()),
-    thighF: engine.uploadMesh(buildSculptedLimbGeom(0.415, 0.100, 0.079, 0.054, { kneeBulge: 0.011, forwardCurve: 0.012, muscleMode: 'thigh' })),
-    thighM: engine.uploadMesh(buildSculptedLimbGeom(0.415, 0.088, 0.078, 0.056, { kneeBulge: 0.010, forwardCurve: 0.008, muscleMode: 'thigh' })),
-    calfF: engine.uploadMesh(buildSculptedLimbGeom(0.378, 0.054, 0.052, 0.028, { kneeBulge: 0.011, forwardCurve: -0.010, anklePinch: 0.006, muscleMode: 'calf' })),
-    calfM: engine.uploadMesh(buildSculptedLimbGeom(0.378, 0.056, 0.056, 0.036, { kneeBulge: 0.010, forwardCurve: -0.008, anklePinch: 0.005, muscleMode: 'calf' })),
+    thighF: engine.uploadMesh(buildSculptedLimbGeom(0.415, 0.100, 0.079, 0.055, { kneeBulge: 0.011, forwardCurve: 0.012, muscleMode: 'thigh' })),
+    thighM: engine.uploadMesh(buildSculptedLimbGeom(0.415, 0.088, 0.078, 0.057, { kneeBulge: 0.010, forwardCurve: 0.008, muscleMode: 'thigh' })),
+    calfF: engine.uploadMesh(buildSculptedLimbGeom(0.378, 0.053, 0.052, 0.028, { kneeBulge: 0.011, forwardCurve: -0.010, anklePinch: 0.006, muscleMode: 'calf' })),
+    calfM: engine.uploadMesh(buildSculptedLimbGeom(0.378, 0.055, 0.056, 0.036, { kneeBulge: 0.010, forwardCurve: -0.008, anklePinch: 0.005, muscleMode: 'calf' })),
     skirtMini: engine.uploadMesh(buildSkirtGeom({ length: 0.35, topRx: 0.152, topRz: 0.124, botRx: 0.258, botRz: 0.220, pleats: 10, ruffle: 0.011, hourglassHug: true })),
     skirtBodycon: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.37, curveScale: 1.0 })),
     skirtPencil: engine.uploadMesh(buildBodyconMiniGeom({ length: 0.49, curveScale: 1.0 })),
@@ -1668,7 +1684,7 @@ export function ensureCharacter3dMeshes(engine) {
     stilettoSole: engine.uploadMesh(buildStilettoSoleGeom()),
     stilettoSpike: engine.uploadMesh(buildStilettoSpikeGeom()),
     hoop: engine.uploadMesh(buildHoopEarringGeom(0.021, 0.0026)),
-    glassRim: engine.uploadMesh(buildTorusRingGeom(0.0215, 0.0021, { flatXZ: false })),
+    glassRim: engine.uploadMesh(buildTorusRingGeom(0.0215, 0.00175, { flatXZ: false })),
     cowboyHat: engine.uploadMesh(buildCowboyHatGeom()),
     maleFedora: engine.uploadMesh(buildMaleFedoraGeom()),
     maleTie: engine.uploadMesh(buildMaleNecktieGeom()),
@@ -2057,7 +2073,7 @@ function inferCharacterDefaults(charDef) {
     heritageId = 'african';
     const shades = [[0.42, 0.27, 0.19], [0.51, 0.34, 0.24], [0.35, 0.22, 0.16], [0.58, 0.40, 0.29]];
     skin = shades[h % shades.length];
-  } else if (/(japan|korea|china|taiwan|hong kong|tokyo|seoul|shanghai|osaka|kyoto|busan|beijing|asian)/i.test(hSrc)) {
+  } else if (/(japan|korea|china|taiwan|hong kong|mongolia|ulaanbaatar|tokyo|seoul|shanghai|osaka|kyoto|busan|beijing|asian)/i.test(hSrc)) {
     heritageId = 'east_asian';
     const shades = [[0.93, 0.81, 0.72], [0.90, 0.76, 0.65], [0.94, 0.83, 0.75]];
     skin = shades[h % shades.length];
@@ -2279,6 +2295,10 @@ function inferCharacterDefaults(charDef) {
       : /(ceo|clean|boyband|idol|prince|young|korean|japanese)/i.test(txt)
         ? 'clean_shave'
         : ['designer_stubble', 'clean_shave', 'trimmed_beard'][h % 3];
+  } else if (charDef?.id === 'hale') {
+    autoOutfitId = 'portrait_signature';
+    autoAccessory = 'round_glasses';
+    autoMakeup = 'full_glam';
   } else if (charDef?.id === 'graxdre') {
     autoOutfitId = 'portrait_signature';
     autoAccessory = 'pearl_gold_glam';
@@ -2371,7 +2391,8 @@ function inferCharacterDefaults(charDef) {
     outfitTrim: [0.98, 0.88, 0.56],
     nailCol,
     usesSkirt: Boolean(portraitCut.skirt),
-    glasses: /(nerd|glasses|scientist|professor|coder|librarian|oracle|barbara)/i.test(txt)
+    roundGlasses: charDef?.id === 'hale' || /\b(round\s*glasses|gold[- ]rimmed\s*glasses|wire[- ]rimmed\s*glasses|circle\s*glasses)\b/i.test(txt),
+    glasses: charDef?.id === 'hale' || /(nerd|glasses|scientist|professor|coder|librarian|oracle|barbara)/i.test(txt)
   };
 }
 
@@ -4652,8 +4673,8 @@ export function drawDetailedCharacter3D(engine, profile, {
   mulTRS(_mJoint, _mTorso, 0.155, 0.10, 0.02, 0, 0, 0, 1, 1, 1);
   handles.hipR = matPos(_mJoint);
 
-  // Precompute articulated Neck matrix so chokers & collars ALWAYS track neck tilt/crawl/bend with ZERO clipping!
-  mulTRS(_mNeck, _mTorso, 0, 0.708, 0, (dp.neckPitch || 0) + (rg.headPitch || 0) * 0.35, 0, (dp.neckRoll || 0) + (rg.headRoll || 0) * 0.35, 1, 1, 1);
+  // Precompute articulated Neck matrix seated cleanly behind the sculpted jawline (zero double-chin bulge, zero gap!)
+  mulTRS(_mNeck, _mTorso, 0, 0.706, -0.008, (dp.neckPitch || 0) + (rg.headPitch || 0) * 0.35, 0, (dp.neckRoll || 0) + (rg.headRoll || 0) * 0.35, 1, 1, 1);
   handles.neck = matPos(_mNeck);
   mulTRS(_mJoint, _mNeck, 0, -0.064, 0.060, 0, 0, 0, 1, 1, 1);
   handles.collar = matPos(_mJoint);
@@ -5184,8 +5205,8 @@ export function drawDetailedCharacter3D(engine, profile, {
       engine.drawChild('cyl', _mTmp, 0, -0.20, 0.016, 0, 0, 0, 0.212, 0.026, 0.228, leatherBlkMat);
       engine.drawChild('sphere', _mTmp, 0, -0.20, 0.128, 0, 0, 0, 0.018, 0.018, 0.012, effectiveAcc === 'heart_choker' ? pinkGlamMat : pal.lingerieShowcase ? goldMat : silverMat);
     }
-    const kneeDia = (fem ? 0.108 : 0.116) * Math.max(1.0, limbW);
-    engine.drawChild('sphereHi', _mJoint, 0, -0.415, 0, 0, 0, 0, kneeDia, kneeDia, kneeDia, legMat);
+    // Seamless concentric ball-socket knee: thigh bottom hemisphere (r=0.055/0.057) smoothly cups calf top hemisphere (r=0.053/0.055)
+    // with ZERO redundant overlapping sphereHi -> 100% uniform skin tone & ZERO Z-fighting speckles at every bend angle!
 
     mulTRS(_mJoint2, _mJoint, 0, -0.415, 0, kneePitch + squishDrop * 2.2, 0, 0, 1, 1, 1);
     if (side < 0) handles.kneeL = matPos(_mJoint2);
@@ -5458,14 +5479,14 @@ export function drawDetailedCharacter3D(engine, profile, {
       elPitch += (dp.elbowR || 0) + (rg.elbowR || 0);
     }
 
-    // Smooth hemispherical deltoid shoulder cap seated flush inside clavicle socket (broader muscular male delts!)
-    const shCapOffX = longSleeves ? (shX - 0.006) : (shX - 0.004);
-    const shCapOffY = longSleeves ? (shY + 0.002) : (shY + 0.001);
-    mulTRS(_mJoint, _mTorso, side * shCapOffX, shCapOffY, 0, 0, 0, 0, 1, 1, 1);
+    // Smooth clavicle-to-deltoid inner bridge tucked subtly inside torso socket (smaller than outer upperArm hemisphere so ZERO sawtooth Z-fighting!)
+    const shCapOffX = shX - (fem ? 0.014 : 0.018);
+    const shCapOffY = shY - 0.002;
+    mulTRS(_mJoint, _mTorso, side * shX, shY, 0, 0, 0, 0, 1, 1, 1);
     if (side < 0) handles.shoulderL = matPos(_mJoint);
     else handles.shoulderR = matPos(_mJoint);
     const shMat = shortSleeves ? topMat : uArmMat;
-    engine.drawChild('sphereHi', _mTorso, side * shCapOffX, shCapOffY, 0, 0, 0, 0, fem ? (longSleeves ? 0.096 : 0.090) : (longSleeves ? 0.122 : 0.116), fem ? (longSleeves ? 0.092 : 0.088) : (longSleeves ? 0.118 : 0.112), fem ? (longSleeves ? 0.096 : 0.090) : (longSleeves ? 0.120 : 0.114), shMat);
+    engine.drawChild('sphereHi', _mTorso, side * shCapOffX, shCapOffY, 0, 0, 0, 0, fem ? (longSleeves ? 0.086 : 0.082) : (longSleeves ? 0.112 : 0.108), fem ? (longSleeves ? 0.082 : 0.078) : (longSleeves ? 0.108 : 0.104), fem ? (longSleeves ? 0.086 : 0.082) : (longSleeves ? 0.110 : 0.106), shMat);
 
     mulTRS(_mJoint, _mTorso, side * shX, shY, 0, shPitch, 0, shRoll, 1, 1, 1);
     engine.drawMesh(uArmMesh, _mJoint, uArmMat);
@@ -5474,8 +5495,12 @@ export function drawDetailedCharacter3D(engine, profile, {
       engine.drawChild('cyl', _mJoint, 0, -0.068, 0, 0, 0, 0, 0.126, 0.136, 0.128, topMat);
     }
     const elbowLen = fem ? -0.268 : -0.296;
-    // Concentric smooth elbow joint sphere seamlessly uniting upperArm & forearm hemispheres at any bend angle!
-    engine.drawChild('sphereHi', _mJoint, 0, elbowLen, 0, 0, 0, 0, fem ? 0.072 : 0.088, fem ? 0.072 : 0.088, fem ? 0.072 : 0.088, fArmMat);
+    // Seamless concentric ball-socket elbow: upperArm bottom hemisphere (r=0.036/0.045) smoothly cups forearm top hemisphere (r=0.0345/0.0435)
+    // with ZERO Z-fighting speckles! Only render cuff cap when forearm wears a different material (e.g. opera gloves)!
+    if (uArmMat !== fArmMat) {
+      const cuffDia = fem ? 0.074 : 0.092;
+      engine.drawChild('sphereHi', _mJoint, 0, elbowLen, 0, 0, 0, 0, cuffDia, cuffDia, cuffDia, fArmMat);
+    }
 
     mulTRS(_mJoint2, _mJoint, 0, elbowLen, 0, elPitch, 0, 0, 1, 1, 1);
     if (side < 0) handles.elbowL = matPos(_mJoint2);
@@ -5556,7 +5581,7 @@ export function drawDetailedCharacter3D(engine, profile, {
   const headTurn = (pose === 'over_shoulder' ? 0.64 : isTableBack ? -0.46 : isTableFront ? -0.42 : pose === 'spotlight' ? -0.10 : Math.sin(time * 0.8 + (profile.charId.length || 0)) * 0.060 * persSway) + (dp.headYaw || 0) + (dp.chinYaw || 0) + (rg.headYaw || 0);
   mulTRS(_mHead, _mTorso, 0, 0.780, 0.008, headNod, headTurn, emoHeadTilt, 1, 1, 1);
   handles.head = matPos(_mHead);
-  mulTRS(_mJoint, _mHead, 0, -0.072, 0.092, 0, 0, 0, 1, 1, 1);
+  mulTRS(_mJoint, _mHead, 0, -0.090, 0.084, 0, 0, 0, 1, 1, 1);
   handles.chin = matPos(_mJoint);
 
   const headMesh = getHeritageHeadMesh(engine, M, fem, profile.heritageId, profile.morph, profile.charId);
@@ -5808,7 +5833,7 @@ export function drawDetailedCharacter3D(engine, profile, {
             ? 'y2k_pink'
             : effectiveAcc === 'lace_choker'
               ? 'designer'
-              : (pal.glassesStyle || (profile.glasses ? ((hashStr(profile.charId || '') % 2 === 0) ? 'wire_round' : 'designer') : null));
+              : (pal.glassesStyle || (profile.roundGlasses ? 'wire_round' : profile.glasses ? ((hashStr(profile.charId || '') % 2 === 0) ? 'wire_round' : 'designer') : null));
 
   const drawEarSeatedTempleArms = (frameMat, hingeX = 0.058, hingeY = 0.012, hingeZ = 0.102) => {
     [-1, 1].forEach((sd) => {

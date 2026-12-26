@@ -409,15 +409,24 @@ function createStudioMarqueeCanvas() {
 // adapts to Goth/Emo/Cosplay/Country/Classy Bondage/Origin & NEVER repeats!
 // =========================================================================
 function resolveActorDynamicLang(actor, explicitLang = null) {
-  if (explicitLang && explicitLang !== 'auto') return explicitLang;
   const prefs = getSpokenLanguagePrefs();
+  const selected = Array.isArray(prefs?.selected) && prefs.selected.length > 0 ? prefs.selected : ['en'];
+  // If an explicit language (e.g. user typed German in chat) is enabled in Spoken Languages, honor it directly!
+  if (explicitLang && explicitLang !== 'auto' && selected.includes(explicitLang)) {
+    return explicitLang;
+  }
   const charLangs = getCharacterSpokenLanguages(actor.charDef);
-  const overlap = charLangs.filter((l) => prefs.selected.includes(l));
-  if (overlap.length === 0) return resolveCharacterSpeechLanguage(actor.charDef);
+  const overlap = charLangs.filter((l) => selected.includes(l));
+  if (overlap.length === 0) {
+    // STRICTLY honor the user's chosen Spoken Languages — NEVER leak an unselected language!
+    const fallback = resolveCharacterSpeechLanguage(actor.charDef);
+    if (selected.includes(fallback)) return fallback;
+    return selected[0];
+  }
   const nativeNonEn = overlap.find((l) => l !== 'en');
   if (nativeNonEn && overlap.includes('en')) {
-    // Rich natural bilingual alternation: ~65% native enabled language, ~35% English!
-    return Math.random() < 0.65 ? nativeNonEn : 'en';
+    // Prefer the actor's authentic enabled non-English language (~78% native enabled, ~22% English)
+    return Math.random() < 0.78 ? nativeNonEn : 'en';
   }
   return overlap[0];
 }
@@ -437,18 +446,94 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
   const isCosplay = outfitId === 'cosplay_magical' || accId === 'cosplay_neko' || pid === 'nerdy_quirky';
   const isCountry = outfitId === 'country_glam' || accId === 'country_hat';
   const isMale = actor.profile ? !actor.profile.isFemale : String(actor.charDef?.gender || '').toLowerCase() === 'male';
+  const isHale = String(actor.charDef?.id || '').toLowerCase() === 'hale';
   const isGentSuit = isMale && (outfitId === 'male_bespoke_navy' || outfitId === 'male_charcoal_ceo' || outfitId === 'male_tuxedo' || outfitId === 'male_ivory_gentleman' || outfitId === 'male_smart_business' || outfitId === 'male_turtleneck_exec' || outfitId === 'male_portrait');
 
   if (!Array.isArray(actor._recentLines)) actor._recentLines = [];
   const pickFresh = (pool) => {
     const clean = (pool || []).filter(Boolean);
-    if (!clean.length) return `Ready for my next scene, Director!`;
+    if (!clean.length) return lang === 'de' ? `Bereit für die nächste Szene, Regisseur...` : `Ready for my next scene, Director!`;
     const fresh = clean.filter((line) => !actor._recentLines.includes(line));
     const chosen = (fresh.length ? fresh : clean)[Math.floor(Math.random() * (fresh.length ? fresh.length : clean.length))];
     actor._recentLines.push(chosen);
     if (actor._recentLines.length > 12) actor._recentLines.shift();
     return chosen;
   };
+
+  // Bespoke Mysterious, Softly Submissive & Sultry Asian-German Persona for Hale Batbayar!
+  if (isHale && lang === 'de') {
+    const haleDePools = {
+      intro: [
+        `Mmm… hallo, mein Regisseur… ich bin Hale aus den stillen Nächten von Ulaanbaatar… sag mir ganz leise, wie ich dir heute gefallen darf…`,
+        `Ich rücke meine runde Goldbrille kurz zurecht und schaue zu dir auf… führe mich einfach, ich höre auf jedes einzelne Flüstern…`
+      ],
+      audition: [
+        `Mmm… das weiche Licht streichelt meine Haut… hinter meiner runden Brille beobachte ich nur dich, mein Regisseur… was befiehlst du als Nächstes?`,
+        `So still im Studio… ich senke den Blick, atme langsam aus und warte ganz hingebungsvoll auf dein nächstes Kommando…`,
+        `Aus der Ferne der Steppe direkt in dein warmes Scheinwerferlicht… sag mir einfach, wie ich mich für dich bewegen oder knien soll…`,
+        `Wenn du ganz nahe kommst, schlägt mein Herz so leise und warm… ich gehorche dir nur zu gerne…`
+      ],
+      alluring: [
+        `Mmm… schau mir ruhig über den Rand meiner runden Brille direkt in die Augen… jede Bewegung gehört heute nur dir…`,
+        `Ganz langsam… halb geschlossene Augen, leiser Atem… spürst du das Geheimnis zwischen uns, mein Regisseur?`
+      ],
+      submissive: [
+        `Ja, mein Regisseur… ich gehorche dir ganz still und ohne Zögern… forme mich genau so, wie es dir gefällt…`,
+        `Ganz brav und vollkommen dir ergeben… ein leises Wort von dir genügt, und ich folge dir sofort…`
+      ],
+      shy: [
+        `Oh… wenn du mich so intensiv anschaust, erröte ich hinter meinen runden Gläsern… bitte führe mich sanft…`,
+        `Ähm… mein Herz klopft so leise… ich gebe mir ganz viel Mühe, dir zu gefallen…`
+      ],
+      flirty: [
+        `Mmm… ein kleines, geheimnisvolles Lächeln nur für dich… magst du es, wenn ich so brav zu dir aufschaue?`,
+        `Verstecktes Feuer hinter sanfter Seide… komm näher mit der Kamera, mein Regisseur…`
+      ],
+      happy: [
+        `Dein Lächeln macht mich ganz warm und ruhig… ich spiele jede Note und jede Pose nur für dich…`
+      ],
+      confident: [
+        `Still wie Mitternachtsseide und doch ganz nah… meine Augen lassen dich nicht mehr los…`
+      ],
+      surprised: [
+        `Oh…! Das kam so unerwartet… mein Atem stockt kurz, aber ich folge dir natürlich sofort…`
+      ],
+      angry: [
+        `Mmm… selbst mein dunkles Feuer bleibt ganz nah bei dir… fordere mich ruhig heraus, Regisseur…`
+      ],
+      sad: [
+        `So eine zarte, traurige Stille… ich halte deinen Blick, bis das Licht wieder weich wird…`
+      ],
+      neutral: [
+        `Ruhiger Atem, gesenkter Blick… ich warte ganz geduldig auf dein nächstes Zeichen…`
+      ],
+      order_ack: [
+        `Ja, mein Regisseur… ganz wie du es wünschst… schau ruhig genau hin, ob es dir so gefällt…`,
+        `Sofort… ich folge deiner Stimme ganz leise und hingebungsvoll…`,
+        `Mmm… es ist erledigt… sag mir einfach, wenn ich noch etwas tiefer oder langsamer gehen soll…`
+      ],
+      drag: [
+        `Mmm… deine Hände führen mich so sicher… ich bleibe genau in dieser Haltung für dich…`,
+        `Ja… richte mich ruhig ganz nach deinem Wunsch aus… ich bewege mich keinen Millimeter, bis du es sagst…`
+      ],
+      leash: [
+        `Mmm… die sanfte Kette an meinem Halsband… führe mich einfach durch das halbdunkle Studio, ich folge dir ganz brav…`,
+        `Ja, mein Regisseur… ein leichtes Ziehen an der Leine genügt, und ich bin sofort an deiner Seite…`
+      ],
+      land: [
+        `Ganz lautlos und weich gelandet… wie Seide auf dem Parkett…`
+      ],
+      ragdoll: [
+        `Oh…! Ganz schwerelos und sanft in deinen Händen…`
+      ],
+      compliment: [
+        `Mmm… dein Lob lässt mich unter meiner Brille ganz warm erröten… für dich werde ich noch hingebungsvoller…`
+      ]
+    };
+    if (kind === 'emotion' && haleDePools[emo]?.length) return pickFresh(haleDePools[emo]);
+    if (haleDePools[kind]?.length) return pickFresh(haleDePools[kind]);
+    return pickFresh(haleDePools.audition);
+  }
 
   // Native-language pools for ALL supported languages (only spoken when enabled in user's Spoken Languages!)
   const NATIVE_POOLS = {
@@ -457,6 +542,12 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
         `Hallo Regisseur! Ich bin ${first} aus ${origin}—als ${role} liebe ich tiefe Emotionen vor der Kamera!`,
         `Servus aus ${origin}! ${first} meldet sich am Set—sag mir einfach deine Vision für diese Szene!`,
         `Endlich im Scheinwerferlicht! Ich bin ${first}, bereit für große Gefühle, wilde Posen und echte Leidenschaft!`
+      ],
+      order_ack: [
+        `Sehr gerne, Regisseur! Sofort umgesetzt—wie wirkt dieser Winkel vor deiner Kamera?`,
+        `Verstanden! Ich setze deine Anweisung direkt um—schau genau hin!`,
+        `Klar doch, Regisseur! Schon erledigt—sag mir einfach, was wir als Nächstes drehen!`,
+        `Mit Vergnügen! Volle ${origin}-Ausstrahlung genau nach deinem Kommando!`
       ],
       audition: isMale ? [
         `Maßgeschneiderter Anzug, starker Auftritt—${first} aus ${origin} ist bereit für eine erstklassige Executive-Szene, Regisseur!`,
@@ -585,6 +676,7 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
       sad: [`Ang bigat pala sa dibdib ng eksenang 'to... ramdam ko hanggang puso.`, `Minsan, ang tahimik na luha ang pinakamasakit sa kamera...`],
       neutral: [`Hinga nang malalim, kalmado lang—handa na sa susunod na take, Direk.`],
       drag: [`Uy, ang ingat mo namang ayusin ang ${extra || 'pose'} ko, Direk—bagay ba?`, `Sige, hahawakan ko ang ${extra || 'pwesto'} na 'to para perfect ang kuha!`],
+      order_ack: [`Masusunod po, Direk! Ginawa ko na agad—kumusta ang anggulo ko sa kamera?`, `Sige po, Direk! Heto na, todo-bigay si ${first} para sa eksenang 'to!`],
       leash: [`Opo Direk, susunod ako sa kadena—saan tayo pupunta sa studio?`, `Ang astig nitong couture leash concept, Direk! Hilahin mo lang nang dahan-dahan!`],
       land: [`Woohoo! Ang galing ng landing kahit naka-mataas na heels!`, `Aray—biro lang! Swabeng-swabe ang lapag ni ${first}!`],
       ragdoll: [`Waaah!! Ang lambot ng alpombra sa studio—isa pa!!`],
@@ -592,6 +684,12 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
     },
     ja: {
       intro: [`監督、はじめまして！${origin}から来た${first}です。最高の表情をお見せしますね！`, `こんにちは監督！${first}です。カメラの前ではどんな役でも全力で演じます！`],
+      order_ack: [`はい、監督！すぐにご指示通りに合わせますね！`, `かしこまりました、監督！この角度はいかがでしょうか？`],
+      drag: [`あっ、監督が直接ポーズを整えてくださるんですね…このままキープします！`],
+      leash: [`はい、監督…リードに引かれるままについていきます。`],
+      land: [`わぁ、ハイヒールでも綺麗に着地できました！`],
+      ragdoll: [`きゃっ！スタジオの絨毯がふわふわです！`],
+      compliment: [`ありがとうございます監督！もっと頑張りますね！`],
       audition: [`スタジオの風が気持ちいいですね、監督！次はどんな感情で演じましょうか？`, `ハイヒールの音が響いて気分が上がります！いつでも本番いけますよ！`, `${first}の新しい魅力、レンズ越しにしっかり受け取ってくださいね！`],
       alluring: [`監督…目を逸らさないで。この視線、ちゃんとカメラに届いていますか？`],
       happy: [`わぁ、すごく楽しいです！とびきりの笑顔、撮ってくださいね！`],
@@ -606,6 +704,12 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
     },
     fr: {
       intro: [`Bonjour Monsieur le Réalisateur ! Je suis ${first} de ${origin}—prête à illuminer votre caméra !`],
+      order_ack: [`C'est fait, Monsieur le Réalisateur ! Regardez cet angle pour votre caméra !`],
+      drag: [`Oh, vous guidez ma pose avec tant de précision... je reste exactement comme ça !`],
+      leash: [`Oui Monsieur le Réalisateur... guidez-moi doucement sous les projecteurs.`],
+      land: [`Quelle réception élégante sur mes talons !`],
+      ragdoll: [`Oh là là ! Heureusement que le tapis du studio est si doux !`],
+      compliment: [`Merci infiniment ! Vos compliments me donnent encore plus d'élan !`],
       audition: [`La lumière du studio est divine ! Voulez-vous de la passion, du mystère gothique ou du glamour parisien ?`, `Écoutez le claquement de mes talons—${first} est prête pour son gros plan !`],
       alluring: [`Regardez-moi droit dans les yeux... laissez la caméra capturer chaque frisson.`],
       happy: [`Quel bonheur d'être sur ce plateau ! Voici mon plus beau sourire pour vous !`],
@@ -619,6 +723,12 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
     },
     es: {
       intro: [`¡Hola Director! Soy ${first} desde ${origin}—lista para conquistar cada ángulo de la cámara!`],
+      order_ack: [`¡Por supuesto, Director! Ya mismo lo hago—mira cómo luce este ángulo.`],
+      drag: [`¡Qué buen ojo tienes, Director! Mantengo esta pose exacta para la cámara.`],
+      leash: [`Sí, Director... guíame suavemente hacia el foco principal.`],
+      land: [`¡Qué aterrizaje tan elegante en tacones altos!`],
+      ragdoll: [`¡Uy!! Qué caída tan suave sobre la alfombra del estudio!`],
+      compliment: [`¡Muchas gracias, Director! Me motivas a dar el doble en la siguiente toma.`],
       audition: [`¡Me encanta la energía de este estudio! ¿Quieres fuego latino, misterio o puro glamour?`, `¡Siente el taconeo de ${first}—dame una línea y haré magia!`],
       alluring: [`Mírame despacio, Director... deja que la luz abrace este momento.`],
       happy: [`¡Qué alegría estar aquí! ¡Aquí va mi sonrisa más brillante para tu lente!`],
@@ -658,7 +768,11 @@ function buildPersonalityLine(actor, kind = 'audition', extra = '', langArg = 'a
     if (kind === 'emotion' && nat[emo]?.length) return pickFresh(nat[emo]);
     if (nat[kind]?.length) return pickFresh(nat[kind]);
     if (kind === 'audition' && nat.audition?.length) return pickFresh(nat.audition);
-    if (lang !== 'en' && nat.audition?.length && Math.random() < 0.7) return pickFresh(nat.audition);
+    // Strict chosen-language adherence: if speaking a non-English language, NEVER fall back to English!
+    if (lang !== 'en') {
+      const anyNative = nat.order_ack || nat.audition || nat.intro;
+      if (anyNative?.length) return pickFresh(anyNative);
+    }
   }
 
   // Rich English Pools with Subculture, Outfit, Heritage, Personality & Emotion Flavor!
@@ -953,6 +1067,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   });
 
   let selectedSlot = 1;
+  let activeDirectorTab = 'direct'; // 'direct' | 'poses' | 'style' | 'mouth' | 'stage'
   let pickerOpenForSlot = null;
   let pickerState = {
     query: '',
@@ -993,12 +1108,11 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const hasSpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
 
   root.innerHTML = `
-    <div class="modal-card stack" data-casting-studio-3d style="position:relative;max-width:1320px;width:98vw;padding:10px 12px;gap:7px;background:radial-gradient(circle at top,#221230 0%,#0f0918 65%,#07050c 100%);border:2px solid rgba(240,184,91,0.62);">
-      <!-- Top Studio Bar -->
+    <div class="modal-card stack" data-casting-studio-3d style="position:relative;max-width:1320px;width:98vw;padding:8px 11px;gap:6px;background:radial-gradient(circle at top,#221230 0%,#0f0918 65%,#07050c 100%);border:2px solid rgba(240,184,91,0.62);">
+      <!-- Clean Slim Top Studio Bar -->
       <div class="between" style="gap:6px;flex-wrap:wrap;padding-right:108px;">
         <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-          <span class="tag tag-gold">🎬🛋️ 3D CASTING STUDIO LOUNGE</span>
-          <span class="tag tag-emerald">🧍 All ${CHARACTERS.length} Stars · Ragdoll Physics · Collar Leash · 18 Touch Points</span>
+          <span class="tag tag-gold">🎬 3D CASTING STUDIO</span>
           <span class="tag tag-violet" id="cs3d-cam-pill">🎥 Wide Studio · Right-Click Menu</span>
         </div>
         <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
@@ -1007,35 +1121,27 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         </div>
       </div>
 
-      <!-- Main 3D WebGL Viewport + Floating Overlay HUD + Custom Right-Click Context Menu -->
-      <div id="cs3d-stage-wrap" style="position:relative;width:100%;aspect-ratio:${isPhone ? '16/10' : '16/9'};max-height:${isPhone ? '48vh' : '56vh'};border-radius:14px;overflow:hidden;background:#090612;border:1.5px solid rgba(240,184,91,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
+      <!-- Spacious Main 3D WebGL Viewport + Minimal Floating Stage Bar + Right-Click Menu -->
+      <div id="cs3d-stage-wrap" style="position:relative;width:100%;aspect-ratio:${isPhone ? '16/10' : '16/9'};max-height:${isPhone ? '52vh' : '64vh'};border-radius:14px;overflow:hidden;background:#090612;border:1.5px solid rgba(240,184,91,0.45);box-shadow:0 12px 32px rgba(0,0,0,0.6);">
         <canvas id="cs3d-gl-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;"></canvas>
         <canvas id="cs3d-hud-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>
 
-        <!-- Quick Floating Camera, Gravity, Touch-Point & Lighting Bar (Clean Single Row!) -->
-        <div style="position:absolute;top:6px;left:6px;right:6px;display:flex;gap:4px;flex-wrap:wrap;z-index:4;align-items:center;">
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="wide" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🎥 Wide</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="couch" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🛋️ Couch</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="table" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🪞 Table</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.82);padding:3px 7px;">✨ Close-Up</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🎬 Angle</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-orbit-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;">🔄</button>
-          <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide 18 interactive ragdoll & collar touch handles">✋ Touch: ON</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-mode" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Switch between springy Balanced Ragdoll and ultra-floppy Loose Ragdoll physics!">🤸 Ragdoll: Balanced</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-flop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Give the active star a dramatic ragdoll tumble/flop impulse!">💥 Flop</button>
-          <button type="button" class="btn btn-primary btn-xs" id="cs3d-wind-btn" style="padding:3px 7px;" title="Cycle Studio Runway Wind Fan (floats hair & drapes dresses realistically!)">💨 Wind: Breeze</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-leash-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Attach/remove 3D Collar Chain Leash — drag the 3D leash handle to pull her around!">⛓️ Leash: OFF</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Lift & drop active star with studio gravity!">⬆️ Hop</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-undo-btn" style="background:rgba(12,8,24,0.82);padding:3px 7px;opacity:0.55;" title="Undo last move, drag, pose or outfit change (Strg+Z / Ctrl+Z)">↩️ Undo (Ctrl+Z)</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs" style="background:rgba(12,8,24,0.82);padding:3px 7px;" title="Reset custom limb adjustments">♻️</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➕</button>
-          <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.82);padding:3px 6px;">➖</button>
-          <span style="opacity:0.45;">|</span>
-          ${Object.values(STUDIO_LIGHTING_MODES)
-            .map(
-              (lm) => `<button type="button" class="btn ${lm.id === lightingModeId ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-light="${lm.id}" style="padding:3px 7px;background:${lm.id === lightingModeId ? '' : 'rgba(12,8,24,0.82)'};">${lm.icon} ${esc(lm.label)}</button>`
-            )
-            .join('')}
+        <!-- Minimal Uncluttered Floating Camera & Essential Action Bar -->
+        <div style="position:absolute;top:6px;left:6px;right:6px;display:flex;gap:4px;flex-wrap:wrap;z-index:4;align-items:center;justify-content:space-between;pointer-events:none;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto;">
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="wide" style="background:rgba(12,8,24,0.78);padding:3px 7px;">🎥 Wide</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="couch" style="background:rgba(12,8,24,0.78);padding:3px 7px;">🛋️ Couch</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="table" style="background:rgba(12,8,24,0.78);padding:3px 7px;">🪞 Table</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="closeup" style="background:rgba(12,8,24,0.78);padding:3px 7px;">✨ Close-Up</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-cam="angle" style="background:rgba(12,8,24,0.78);padding:3px 7px;">🎬 Angle</button>
+          </div>
+          <div style="display:flex;gap:4px;flex-wrap:wrap;pointer-events:auto;">
+            <button type="button" class="btn btn-gold btn-xs" id="cs3d-handles-btn" style="padding:3px 7px;" title="Show/hide interactive 3D body touch points">✋ Touch: ON</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-leash-btn" style="background:rgba(12,8,24,0.78);padding:3px 7px;" title="Attach/remove 3D Collar Chain Leash">⛓️ Leash</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-undo-btn" style="background:rgba(12,8,24,0.78);padding:3px 7px;opacity:0.55;" title="Undo last move, drag, pose or outfit (Strg+Z / Ctrl+Z)">↩️ Undo</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-in" style="background:rgba(12,8,24,0.78);padding:3px 6px;" title="Zoom In">➕</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-zoom-out" style="background:rgba(12,8,24,0.78);padding:3px 6px;" title="Zoom Out">➖</button>
+          </div>
         </div>
 
         <!-- Custom Right-Click Director Context Menu (replaces browser context menu!) -->
@@ -1047,46 +1153,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         </div>
       </div>
 
-      <!-- Director Talk/Order + Exact Script Line Cue + Performance Rating Strip -->
-      <div class="stack" style="gap:5px;padding:7px 9px;border-radius:10px;background:rgba(24,13,38,0.90);border:1px solid rgba(250,204,21,0.34);">
-        <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
-          <!-- Form 1: Chat / Order Characters -->
-          <form id="cs3d-chat-form" class="row" style="flex:1.15;min-width:240px;gap:5px;align-items:center;flex-wrap:nowrap;">
-            <input type="text" id="cs3d-chat-input" autocomplete="off" placeholder="Talk or order (e.g. 'Act surprised and wave!', 'Sit on couch', 'Introduce yourself')..." style="flex:1;min-width:110px;padding:5px 9px;border-radius:8px;border:1px solid rgba(250,204,21,0.45);background:#10081c;color:#fff;font-size:0.75rem;" />
-            ${hasSpeechRec ? `<button type="button" class="btn btn-ghost btn-xs" id="cs3d-mic-btn" title="Speak Order via Mic">🎤</button>` : ''}
-            <button type="submit" class="btn btn-gold btn-xs" id="cs3d-chat-send">🗣️ Order / Chat</button>
-          </form>
-          <!-- Form 2: Give Exact Custom Script Line + Emotion to Say Aloud with Lip-Sync! -->
-          <form id="cs3d-say-form" class="row" style="flex:1.15;min-width:240px;gap:5px;align-items:center;flex-wrap:nowrap;">
-            <input type="text" id="cs3d-say-input" autocomplete="off" placeholder="Give EXACT line to say aloud with lip-sync..." style="flex:1;min-width:110px;padding:5px 9px;border-radius:8px;border:1px solid rgba(244,114,182,0.52);background:#160924;color:#fff;font-size:0.75rem;" />
-            <select id="cs3d-say-emo" aria-label="Line Emotion" style="padding:5px 6px;border-radius:8px;border:1px solid rgba(244,114,182,0.45);background:#160924;color:#fef08a;font-size:0.72rem;">
-              ${STUDIO_EMOTIONS.map((e) => `<option value="${e.id}">${e.icon} ${esc(e.label)}</option>`).join('')}
-            </select>
-            <button type="submit" class="btn btn-primary btn-xs" id="cs3d-say-btn">🎭 Say Line</button>
-          </form>
-        </div>
-
-        <!-- Performance Rating & Personality Coaching Strip -->
-        <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
-          <span class="dim" style="font-size:0.65rem;font-weight:800;">⭐ RATE TAKE:</span>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="1" title="1 Star — Scold harshly">1★</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="2" title="2 Stars — Needs work">2★</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="3" title="3 Stars — Push harder">3★</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="4" title="4 Stars — Great work!">4★</button>
-          <button type="button" class="btn btn-gold btn-xs" data-cs3d-rate="5" title="5 Stars — Masterpiece!">5★</button>
-          <span style="opacity:0.35;">|</span>
-          <button type="button" class="btn btn-emerald btn-xs" data-cs3d-coach="praise">🌟 Praise / Compliment</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-coach="push">🔥 Push Harder!</button>
-          <button type="button" class="btn btn-danger btn-xs" data-cs3d-coach="scold">😤 Scold / Try Harder!</button>
-          <span style="opacity:0.35;">|</span>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Act surprised and wave!">😮 Surprised Wave</button>
-          <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Everyone wave and smile!">🌟 Order All 3</button>
-        </div>
-
-        <div id="cs3d-chat-log" style="display:none;max-height:54px;overflow-y:auto;font-size:0.70rem;line-height:1.35;color:#e9d5ff;padding-top:2px;border-top:1px solid rgba(255,255,255,0.08);"></div>
-      </div>
-
-      <!-- Director Control Deck -->
+      <!-- Clean Tabbed Director Control Dock (Cast Strip + 5 Focused Tabs — ZERO Menu Overload!) -->
       <div id="cs3d-controls-deck" class="stack" style="gap:6px;"></div>
 
       <!-- Spacious Full-Card Cast Picker Overlay (Shows ALL 446+ Stars, Zero Cap, Smooth Scrolling!) -->
@@ -1103,15 +1170,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const ctxMenuEl = root.querySelector('#cs3d-ctx-menu');
   const subtitleEl = root.querySelector('#cs3d-subtitle');
   const camPillEl = root.querySelector('#cs3d-cam-pill');
-  const chatForm = root.querySelector('#cs3d-chat-form');
-  const chatInput = root.querySelector('#cs3d-chat-input');
-  const sayForm = root.querySelector('#cs3d-say-form');
-  const sayInput = root.querySelector('#cs3d-say-input');
-  const sayEmoSel = root.querySelector('#cs3d-say-emo');
-  const chatLogEl = root.querySelector('#cs3d-chat-log');
   const handlesBtn = root.querySelector('#cs3d-handles-btn');
-  const ragdollModeBtn = root.querySelector('#cs3d-ragdoll-mode');
-  const windBtn = root.querySelector('#cs3d-wind-btn');
   const leashBtn = root.querySelector('#cs3d-leash-btn');
   const undoBtn = root.querySelector('#cs3d-undo-btn');
 
@@ -1277,12 +1336,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   function appendChatLog(speaker, text) {
     chatLog.push({ speaker, text });
     if (chatLog.length > 10) chatLog.shift();
-    if (chatLogEl) {
-      chatLogEl.style.display = 'block';
-      chatLogEl.innerHTML = chatLog
+    const logEl = root.querySelector('#cs3d-chat-log');
+    if (logEl) {
+      logEl.style.display = 'block';
+      logEl.innerHTML = chatLog
         .map((m) => `<div><strong style="color:#fde047;">${esc(m.speaker)}:</strong> ${esc(m.text)}</div>`)
         .join('');
-      chatLogEl.scrollTop = chatLogEl.scrollHeight;
+      logEl.scrollTop = logEl.scrollHeight;
     }
   }
 
@@ -1396,22 +1456,28 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
   function syncPhysicsToolbarButtons() {
     const act = actors[selectedSlot];
-    if (ragdollModeBtn) {
-      ragdollModeBtn.textContent = ragdollMode === 'loose' ? '🤸 Ragdoll: LOOSE' : '🤸 Ragdoll: Balanced';
-      ragdollModeBtn.className = `btn ${ragdollMode === 'loose' ? 'btn-primary' : 'btn-ghost'} btn-xs`;
-      ragdollModeBtn.style.background = ragdollMode === 'loose' ? '' : 'rgba(12,8,24,0.82)';
+    const rBtn = root.querySelector('#cs3d-ragdoll-mode');
+    if (rBtn) {
+      rBtn.textContent = ragdollMode === 'loose' ? '🤸 Ragdoll: LOOSE' : '🤸 Ragdoll: Balanced';
+      rBtn.className = `btn ${ragdollMode === 'loose' ? 'btn-primary' : 'btn-ghost'} btn-xs`;
     }
-    if (windBtn) {
+    const wBtn = root.querySelector('#cs3d-wind-btn');
+    if (wBtn) {
       const wm = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
-      windBtn.textContent = `${wm.icon} ${wm.label}`;
-      windBtn.className = `btn ${wm.strength > 0 ? 'btn-primary' : 'btn-ghost'} btn-xs`;
-      windBtn.style.background = wm.strength > 0 ? '' : 'rgba(12,8,24,0.82)';
+      wBtn.textContent = `${wm.icon} ${wm.label}`;
+      wBtn.className = `btn ${wm.strength > 0 ? 'btn-primary' : 'btn-ghost'} btn-xs`;
     }
     if (leashBtn) {
       const on = Boolean(act?.leashActive);
-      leashBtn.textContent = on ? '⛓️ Leash: ON' : '⛓️ Leash: OFF';
+      leashBtn.textContent = on ? '⛓️ Leash: ON' : '⛓️ Leash';
       leashBtn.className = `btn ${on ? 'btn-gold' : 'btn-ghost'} btn-xs`;
-      leashBtn.style.background = on ? '' : 'rgba(12,8,24,0.82)';
+      leashBtn.style.background = on ? '' : 'rgba(12,8,24,0.78)';
+    }
+    const stageLeashBtn = root.querySelector('#cs3d-leash-btn-stage');
+    if (stageLeashBtn) {
+      const on = Boolean(act?.leashActive);
+      stageLeashBtn.textContent = on ? '⛓️ Leash: ON' : '⛓️ Collar Leash: OFF';
+      stageLeashBtn.className = `btn ${on ? 'btn-gold' : 'btn-ghost'} btn-xs`;
     }
   }
 
@@ -1527,11 +1593,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
 
     if (voice.enabled) {
       const vCharId = actor.charDef.voiceCharId || actor.charDef.id;
+      const isHaleAct = String(actor.charDef?.id || '').toLowerCase() === 'hale';
+      const resolvedVoiceEmo = isHaleAct && (emo === 'alluring' || emo === 'submissive' || emo === 'shy' || emo === 'flirty' || emo === 'neutral' || emo === 'happy')
+        ? (emo === 'submissive' || emo === 'shy' ? 'whisper_passionate' : 'mysterious_sultry')
+        : (emoDef?.voiceEmo || actor.profile?.personality?.voiceEmo || 'joyful_excited');
       try {
         voice.speak(vCharId, line, {
           charDef: actor.charDef,
           force: true,
-          emotionOverride: emoDef?.voiceEmo || actor.profile?.personality?.voiceEmo || 'joyful_excited',
+          emotionOverride: resolvedVoiceEmo,
           onStatus: (active) => {
             actor.voiceLive = Boolean(active);
             if (active) actor.speakingUntil = Math.max(actor.speakingUntil, performance.now() + estMs);
@@ -1546,13 +1616,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
 
   // =========================================================================
-  // DIRECTOR PERFORMANCE RATING & PERSONALITY-AUTHENTIC COACHING REACTIONS!
+  // MULTILINGUAL DIRECTOR PERFORMANCE RATING & PERSONALITY-AUTHENTIC COACHING!
+  // Strictly respects the user's selected Spoken Languages across Praise, Push & Scold!
   // =========================================================================
-  function rateActorPerformance(actor, mode = 'praise', stars = null) {
+  function rateActorPerformance(actor, mode = 'praise', stars = null, explicitLang = null) {
     if (!actor) return;
     const pid = actor.profile?.personalityId || 'warm_charming';
     const first = String(actor.charDef?.name || 'Star').split(' ')[0];
+    const isHale = String(actor.charDef?.id || '').toLowerCase() === 'hale';
     const canFlirt = isFlirtAllowedForCharacter(actor.charDef);
+    const lang = resolveActorDynamicLang(actor, explicitLang);
     const effectiveMode = stars !== null
       ? (stars >= 4 ? 'praise' : stars === 3 ? 'push' : 'scold')
       : mode;
@@ -1563,121 +1636,292 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     actor.rating = starVal;
     actor.takesCount += 1;
 
-    let reply = '';
+    // 1. Update actor stats, emotion & physical pose response per personality
     if (effectiveMode === 'praise') {
       actor.confidence = clamp(actor.confidence + 18, 10, 100);
-      if (pid === 'shy_sweet') {
+      if (isHale) {
+        actor.effort = clamp(actor.effort + 22, 15, 100);
+        actor.emotion = 'submissive';
+        actor.pose = 'shy_pose';
+        actor.arrivedPose = 'shy_pose';
+      } else if (pid === 'shy_sweet') {
         actor.effort = clamp(actor.effort + 22, 15, 100);
         actor.emotion = 'shy';
         actor.pose = 'wave';
         actor.arrivedPose = 'wave';
-        reply = `Aww, ${starVal} stars?! Thank you so much, Director! Your kindness gives me so much courage—watch me try even harder for you!`;
       } else if (pid === 'confident_diva') {
         actor.effort = clamp(actor.effort + 12, 15, 100);
         actor.emotion = 'confident';
         actor.pose = 'spotlight';
         actor.arrivedPose = 'spotlight';
-        reply = `${starVal} stars—naturally! Finally, a director who recognizes true leading-lady perfection!`;
       } else if (pid === 'playful_tease') {
         actor.effort = clamp(actor.effort + 16, 15, 100);
         actor.emotion = 'flirty';
         actor.pose = 'peace';
         actor.arrivedPose = 'peace';
-        reply = canFlirt
-          ? `Ooh, ${starVal} stars? Keep showering me with compliments like that and I'll give you an encore you'll never forget!`
-          : `Haha, ${starVal} stars! Told you I've got natural star charisma—let's keep this energy rolling!`;
       } else if (pid === 'energetic_bubbly') {
         actor.effort = clamp(actor.effort + 24, 15, 100);
         actor.emotion = 'happy';
         actor.pose = 'ballet';
         actor.arrivedPose = 'ballet';
         triggerGravityHop(actor);
-        reply = `YAY!! ${starVal} stars!! Best director EVER! I'm so hyped I could dance all night!`;
       } else if (pid === 'cool_mysterious') {
         actor.effort = clamp(actor.effort + 14, 15, 100);
         actor.emotion = 'confident';
-        reply = `${starVal} stars... I appreciate a director who notices the subtle details. Ready for the next take.`;
       } else {
         actor.effort = clamp(actor.effort + 18, 15, 100);
         actor.emotion = 'happy';
         actor.pose = 'wave';
         actor.arrivedPose = 'wave';
-        reply = `Thank you for the ${starVal}-star rating, Director! That really motivates me to pour everything into the next scene!`;
       }
       audio.playSpark();
     } else if (effectiveMode === 'push') {
       actor.effort = clamp(actor.effort + 20, 15, 100);
       actor.confidence = clamp(actor.confidence + 4, 10, 100);
-      if (pid === 'shy_sweet') {
+      if (isHale) {
+        actor.emotion = 'submissive';
+        actor.pose = 'kneel';
+        actor.arrivedPose = 'kneel';
+      } else if (pid === 'shy_sweet') {
         actor.emotion = 'surprised';
         actor.pose = 'rehearse';
         actor.arrivedPose = 'rehearse';
-        reply = `Oh, you want even more energy? Okay—deep breath, ${first}! Watch me step it up right now!`;
       } else if (pid === 'bold_leader' || pid === 'confident_diva') {
         actor.emotion = 'confident';
         actor.pose = 'hero';
         actor.arrivedPose = 'hero';
-        reply = `You want more power? Say no more—I'm turning my intensity all the way up for this next take!`;
       } else {
         actor.emotion = 'happy';
         actor.pose = 'confident';
         actor.arrivedPose = 'confident';
-        reply = `Got your note, Director! Pushing my effort to ${actor.effort}%—watch this upgraded take!`;
       }
       audio.playClick();
     } else {
-      // SCOLD / TOUGH COACHING — each personality reacts distinctively!
-      if (pid === 'shy_sweet') {
+      // SCOLD / TOUGH COACHING
+      if (isHale) {
+        actor.confidence = clamp(actor.confidence - 14, 10, 100);
+        actor.effort = clamp(actor.effort + 24, 15, 100);
+        actor.emotion = 'submissive';
+        actor.pose = 'kneel';
+        actor.arrivedPose = 'kneel';
+      } else if (pid === 'shy_sweet') {
         actor.confidence = clamp(actor.confidence - 16, 10, 100);
         actor.effort = clamp(actor.effort + 18, 15, 100);
         actor.emotion = 'sad';
         actor.pose = 'shy_pose';
         actor.arrivedPose = 'shy_pose';
-        reply = `I-I'm so sorry, Director... I know I can do better than ${starVal} stars. Please give me one more chance—I'll try twice as hard!`;
       } else if (pid === 'confident_diva') {
         actor.confidence = clamp(actor.confidence - 4, 10, 100);
         actor.effort = clamp(actor.effort + 28, 15, 100);
         actor.emotion = 'angry';
         actor.pose = 'confident';
         actor.arrivedPose = 'confident';
-        reply = `Excuse me?! ${starVal} stars for ME?! Watch closely, Director—I'm about to blow the roof off this studio and prove you wrong!`;
       } else if (pid === 'bold_leader') {
         actor.confidence = clamp(actor.confidence + 6, 10, 100);
         actor.effort = clamp(actor.effort + 32, 15, 100);
         actor.emotion = 'angry';
         actor.pose = 'hero';
         actor.arrivedPose = 'hero';
-        reply = `Fair enough—hit me with the tough coaching! Effort locked at ${actor.effort}%! Roll camera again and watch me nail it!`;
       } else if (pid === 'playful_tease') {
         actor.confidence = clamp(actor.confidence - 5, 10, 100);
         actor.effort = clamp(actor.effort + 22, 15, 100);
         actor.emotion = 'flirty';
         actor.pose = 'spotlight';
         actor.arrivedPose = 'spotlight';
-        reply = `Oof, tough critic! Alright Director, no more holding back—watch me dial up the charm and skill to eleven!`;
       } else if (pid === 'energetic_bubbly') {
         actor.confidence = clamp(actor.confidence - 8, 10, 100);
         actor.effort = clamp(actor.effort + 26, 15, 100);
         actor.emotion = 'surprised';
         actor.pose = 'rehearse';
         actor.arrivedPose = 'rehearse';
-        reply = `Whoa, okay okay! Scolding received—activating full turbo concentration mode! Watch my comeback take!`;
       } else if (pid === 'cool_mysterious') {
         actor.confidence = clamp(actor.confidence - 6, 10, 100);
         actor.effort = clamp(actor.effort + 22, 15, 100);
         actor.emotion = 'angry';
-        reply = `Harsh note... fine. Challenge accepted. Let's run it again—you won't find a single flaw this time.`;
       } else {
         actor.confidence = clamp(actor.confidence - 10, 10, 100);
         actor.effort = clamp(actor.effort + 24, 15, 100);
         actor.emotion = 'sad';
         actor.pose = 'rehearse';
         actor.arrivedPose = 'rehearse';
-        reply = `Ouch, I hear you loud and clear, Director. I'm focusing up and giving you way more heart on this next take!`;
       }
       audio.playClick();
     }
 
+    // 2. Build Authentic Reply strictly in the actor's resolved chosen language!
+    const deStars = starVal === 1 ? '1 Stern' : `${starVal} Sterne`;
+    const enStars = starVal === 1 ? '1 star' : `${starVal} stars`;
+    const buildLocalizedRatingReply = () => {
+      if (isHale && lang === 'de') {
+        if (effectiveMode === 'praise') {
+          return `Mmm… ${deStars} von dir, mein Regisseur… ich erröte ganz leise hinter meiner runden Brille… dein warmes Lob macht mich so gehorsam und glücklich…`;
+        }
+        if (effectiveMode === 'push') {
+          return `Ja, mein Regisseur… du wünschst noch mehr Tiefe und Hingabe… ich atme ganz leise aus und gebe mich ganz deiner Regie hin…`;
+        }
+        return `Oh… bitte verzeih mir, mein Regisseur… nur ${deStars}… ich knie mich ganz still hin, schaue zu dir auf und verspreche dir, beim nächsten Mal noch viel braver und hingebungsvoller zu sein…`;
+      }
+
+      const RATING_I18N = {
+        de: {
+          praise: {
+            shy_sweet: `Oh, ${deStars}?! Vielen Dank, Regisseur! Deine warmen Worte machen mir so viel Mut—für dich strenge ich mich gleich doppelt so sehr an!`,
+            confident_diva: `${deStars}—natürlich! Endlich ein Regisseur, der echtes Spitzen-Niveau sofort erkennt!`,
+            playful_tease: canFlirt
+              ? `Ooh, ${deStars}? Mach mir weiter solche Komplimente, Regisseur, und ich schenke dir eine Zugabe, die du nie vergisst!`
+              : `Haha, ${deStars}! Hab ich doch gesagt—natürliche Star-Ausstrahlung! Weiter so!`,
+            energetic_bubbly: `JAAA!! ${deStars}!! Bester Regisseur aller Zeiten! Ich habe gerade so viel Energie, ich könnte die ganze Nacht tanzen!`,
+            cool_mysterious: `${deStars}… ich schätze einen Regisseur, der die feinen Nuancen bemerkt. Bereit für die nächste Aufnahme.`,
+            default: `Danke für die ${deStars}, Regisseur! Das motiviert mich riesig für die nächste Szene!`
+          },
+          push: {
+            shy_sweet: `Oh, du möchtest noch mehr Ausdruck? Okay—tief durchatmen, ${first}! Schau zu, wie ich mich jetzt steigere!`,
+            bold_leader: `Du willst mehr Power? Sag kein Wort mehr—ich drehe meine Intensität für diese Aufnahme voll auf!`,
+            confident_diva: `Mehr Feuer? Gerne doch—jetzt zeige ich dir, was echte Präsenz bedeutet!`,
+            default: `Verstanden, Regisseur! Einsatz hoch auf ${actor.effort} Prozent—schau dir diese verbesserte Szene an!`
+          },
+          scold: {
+            shy_sweet: `E-es tut mir so leid, Regisseur… ich weiß, ich kann viel besser sein als ${deStars}. Bitte gib mir noch eine Chance—ich gebe mir doppelt so viel Mühe!`,
+            confident_diva: `Wie bitte?! ${deStars} für MICH?! Pass ganz genau auf, Regisseur—jetzt sprenge ich dieses Studio und beweise dir das Gegenteil!`,
+            bold_leader: `Fair genug—harte Kritik angenommen! Einsatz auf ${actor.effort} Prozent hochgefahren! Kamera läuft, jetzt sitze ich jeden Moment perfekt!`,
+            playful_tease: `Autsch, strenger Kritiker! Na gut, Regisseur—Schluss mit Zurückhaltung, jetzt drehe ich Charme und Können voll auf!`,
+            energetic_bubbly: `Whoa, okay okay! Standpauke angekommen—voller Konzentrations-Modus aktiviert! Schau dir mein Comeback an!`,
+            cool_mysterious: `Harte Kritik… gut. Herausforderung angenommen. Noch einmal—diesmal findest du keinen einzigen Makel.`,
+            default: `Autsch, klar und deutlich verstanden, Regisseur. Ich konzentriere mich voll und gebe beim nächsten Take alles!`
+          }
+        },
+        tl: {
+          praise: {
+            shy_sweet: `Ay, ${starVal} stars?! Maraming salamat, Direk! Lalo akong nagkakaroon ng lakas ng loob—mas gagalingan ko pa para sa'yo!`,
+            confident_diva: `${starVal} stars—siyempre naman! Ganyan talaga kapag tunay na bida ang nasa harap ng kamera!`,
+            playful_tease: `Uy, ${starVal} stars? Sige lang Direk, purihin mo pa ako at bibigyan kita ng mas matinding encore!`,
+            energetic_bubbly: `YEY!! ${starVal} stars!! The best ka talaga, Direk! Ganadong-ganado na ako sa susunod na eksena!`,
+            cool_mysterious: `${starVal} stars… gusto ko ang direktor na nakikita ang bawat detalye. Handa na ako sa next take.`,
+            default: `Salamat sa ${starVal} stars, Direk! Lalo akong ginaganahan ibuhos ang lahat sa susunod na eksena!`
+          },
+          push: {
+            shy_sweet: `Ay, gusto mo pa ng mas mataas na energy? Sige Direk—hinga nang malalim, gagalingan ko pa ngayon!`,
+            bold_leader: `Gusto mo ng mas matindi? Walang problema—todo-bigay na si ${first} sa susunod na take!`,
+            confident_diva: `Mas mataas na intensity? Watch closely, Direk—papataasin ko pa ang level!`,
+            default: `Kuha ko, Direk! Itataas ko pa ang effort ko sa ${actor.effort} percent—panoorin mo 'to!`
+          },
+          scold: {
+            shy_sweet: `P-pasensya na po, Direk… alam kong kaya ko pang higitan ang ${starVal} stars. Bigyan mo pa ako ng isang pagkakataon—doble ang sipag ko ngayon!`,
+            confident_diva: `Ano?! ${starVal} stars lang para sa akin?! Tingnan mo lang, Direk—papahangain kita nang sobra sa susunod na take!`,
+            bold_leader: `Sige, tanggap ko ang matinding coaching! ${actor.effort} percent focus na—roll camera, papatunayan ko!`,
+            playful_tease: `Aray, ang higpit mo pala, Direk! Sige na nga, wala nang bitin—ibibigay ko na ang buong galing ko!`,
+            energetic_bubbly: `Whoa, okay okay! Tanggap ang pangaral—full turbo focus mode na si ${first}!`,
+            cool_mysterious: `Matinding puna… sige, tinatanggap ko ang hamon. Ulitin natin—walang sablay ngayon.`,
+            default: `Aray, malinaw po, Direk. Magpopokus ako nang husto at ibibigay ang puso ko sa next take!`
+          }
+        },
+        ja: {
+          praise: {
+            default: `${starVal}つ星ですか！？監督、本当にありがとうございます！次のカットはもっと輝いてみせますね！`,
+            shy_sweet: `えっ、${starVal}つ星…！？嬉しいです監督…もっともっと頑張りますね！`,
+            confident_diva: `${starVal}つ星、当然ね！最高の演技がわかる監督で嬉しいわ。`
+          },
+          push: {
+            default: `わかりました監督！もっと感情を込めて、全力でいきます！`
+          },
+          scold: {
+            shy_sweet: `ご、ごめんなさい監督…${starVal}つ星なんて悔しいです…もう一度チャンスをください、倍以上頑張ります！`,
+            confident_diva: `なんですって！？${starVal}つ星！？見ていてください監督、次で完璧に黙らせてみせます！`,
+            default: `厳しいご指導ありがとうございます、監督。気持ちを切り替えて、次こそ完璧に決めます！`
+          }
+        },
+        fr: {
+          praise: {
+            default: `${starVal} étoiles ! Merci infiniment, Monsieur le Réalisateur ! Vous me donnez envie de briller encore plus !`,
+            shy_sweet: `Oh, ${starVal} étoiles ?! Merci tellement… je vais donner encore plus de cœur à la prochaine prise !`,
+            confident_diva: `${starVal} étoiles—évidemment ! Enfin un réalisateur qui reconnaît le vrai talent !`
+          },
+          push: {
+            default: `Bien reçu, Monsieur le Réalisateur ! Je pousse l'intensité au maximum pour la prochaine prise !`
+          },
+          scold: {
+            shy_sweet: `J-je suis désolée, Monsieur le Réalisateur… donnez-moi une autre chance, je vais redoubler d'efforts !`,
+            confident_diva: `Pardon ?! ${starVal} étoiles pour MOI ?! Regardez bien la prochaine prise, vous allez être stupéfait !`,
+            default: `Message reçu cinq sur cinq. Je me concentre à fond et je vous livre une prise inoubliable !`
+          }
+        },
+        es: {
+          praise: {
+            default: `¡${starVal} estrellas! ¡Muchas gracias, Director! Eso me motiva muchísimo para la próxima escena.`,
+            shy_sweet: `¡Ay, ${starVal} estrellas! Gracias, Director… tu amabilidad me da valor para esforzarme el doble.`,
+            confident_diva: `¡${starVal} estrellas, por supuesto! Por fin un director que sabe reconocer a una estrella.`
+          },
+          push: {
+            default: `¡Entendido, Director! Subo mi intensidad al máximo—mira esta próxima toma.`
+          },
+          scold: {
+            shy_sweet: `P-perdón, Director… sé que puedo hacerlo mejor que ${starVal} estrellas. ¡Dame otra oportunidad y me esforzaré el doble!`,
+            confident_diva: `¿Cómo?! ¿${starVal} estrellas para mí?! ¡Mira bien, Director, voy a dejarte sin palabras en la siguiente toma!`,
+            default: `Mensaje recibido alto y claro, Director. ¡Me concentro al cien por ciento ahora mismo!`
+          }
+        },
+        ko: {
+          praise: {
+            default: `${starVal}점이라니 정말 감사해요, 감독님! 다음 컷은 더 완벽하게 보여드릴게요!`
+          },
+          push: {
+            default: `알겠습니다 감독님! 에너지를 훨씬 더 끌어올려 볼게요!`
+          },
+          scold: {
+            default: `죄송해요 감독님… 더 집중해서 다음 테이크에서는 꼭 만족시켜 드릴게요!`
+          }
+        },
+        it: {
+          praise: { default: `${starVal} stelle! Grazie mille, Regista! Mi dai una carica incredibile per la prossima scena!` },
+          push: { default: `Ricevuto, Regista! Alzo subito l'intensità al massimo!` },
+          scold: { default: `Ricevuto forte e chiaro, Regista. Mi concentro al massimo e nella prossima ripresa ti stupirò!` }
+        },
+        pt: {
+          praise: { default: `${starVal} estrelas! Muito obrigada, Diretor! Isso me dá ainda mais energia para a próxima cena!` },
+          push: { default: `Pode deixar, Diretor! Vou aumentar minha intensidade ao máximo agora!` },
+          scold: { default: `Entendido, Diretor! Vou focar o dobro e arrasar na próxima tomada!` }
+        },
+        ru: {
+          praise: { default: `${starVal} звёзд! Спасибо, Режиссёр! Вы вдохновляете меня выложиться ещё ярче!` },
+          push: { default: `Поняла, Режиссёр! Поднимаю накал эмоций на максимум!` },
+          scold: { default: `Я вас услышала, Режиссёр. Дайте ещё один дубль—в этот раз сыграю безупречно!` }
+        }
+      };
+
+      const poolByLang = RATING_I18N[lang];
+      if (poolByLang && poolByLang[effectiveMode]) {
+        const modeMap = poolByLang[effectiveMode];
+        return modeMap[pid] || modeMap.default;
+      }
+
+      // English fallback (when English is selected)
+      if (effectiveMode === 'praise') {
+        if (pid === 'shy_sweet') return `Aww, ${starVal} stars?! Thank you so much, Director! Your kindness gives me so much courage—watch me try even harder for you!`;
+        if (pid === 'confident_diva') return `${starVal} stars—naturally! Finally, a director who recognizes true leading-lady perfection!`;
+        if (pid === 'playful_tease') {
+          return canFlirt
+            ? `Ooh, ${starVal} stars? Keep showering me with compliments like that and I'll give you an encore you'll never forget!`
+            : `Haha, ${starVal} stars! Told you I've got natural star charisma—let's keep this energy rolling!`;
+        }
+        if (pid === 'energetic_bubbly') return `YAY!! ${starVal} stars!! Best director EVER! I'm so hyped I could dance all night!`;
+        if (pid === 'cool_mysterious') return `${starVal} stars... I appreciate a director who notices the subtle details. Ready for the next take.`;
+        return `Thank you for the ${starVal}-star rating, Director! That really motivates me to pour everything into the next scene!`;
+      }
+      if (effectiveMode === 'push') {
+        if (pid === 'shy_sweet') return `Oh, you want even more energy? Okay—deep breath, ${first}! Watch me step it up right now!`;
+        if (pid === 'bold_leader' || pid === 'confident_diva') return `You want more power? Say no more—I'm turning my intensity all the way up for this next take!`;
+        return `Got your note, Director! Pushing my effort to ${actor.effort}%—watch this upgraded take!`;
+      }
+      if (pid === 'shy_sweet') return `I-I'm so sorry, Director... I know I can do better than ${starVal} stars. Please give me one more chance—I'll try twice as hard!`;
+      if (pid === 'confident_diva') return `Excuse me?! ${starVal} stars for ME?! Watch closely, Director—I'm about to blow the roof off this studio and prove you wrong!`;
+      if (pid === 'bold_leader') return `Fair enough—hit me with the tough coaching! Effort locked at ${actor.effort}%! Roll camera again and watch me nail it!`;
+      if (pid === 'playful_tease') return `Oof, tough critic! Alright Director, no more holding back—watch me dial up the charm and skill to eleven!`;
+      if (pid === 'energetic_bubbly') return `Whoa, okay okay! Scolding received—activating full turbo concentration mode! Watch my comeback take!`;
+      if (pid === 'cool_mysterious') return `Harsh note... fine. Challenge accepted. Let's run it again—you won't find a single flaw this time.`;
+      return `Ouch, I hear you loud and clear, Director. I'm focusing up and giving you way more heart on this next take!`;
+    };
+
+    const reply = buildLocalizedRatingReply();
     appendChatLog('⭐ Director Rating', `${'★'.repeat(starVal)}${'☆'.repeat(5 - starVal)} (${effectiveMode.toUpperCase()}) → ${first} [Effort ${actor.effort}% · Conf ${actor.confidence}%]`);
     renderControlsDeck();
     speakActorLine(actor, reply, actor.emotion);
@@ -1718,9 +1962,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
     }
 
-    // Scold / Praise detection inside natural chat too!
+    // Scold / Praise detection inside natural chat too (respects chosen Spoken Languages!)
     if (/\b(terrible|awful|bad take|try harder|do better|not good enough|scold|schlecht|streng dich an|besser machen)\b/i.test(low)) {
-      rateActorPerformance(targets[0], 'scold', 1);
+      rateActorPerformance(targets[0], 'scold', 1, lang === 'de' ? 'de' : 'auto');
       return;
     }
     if (/\b(jump|hop|bounce|gravity|spring)\b/i.test(low)) {
@@ -1977,20 +2221,21 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
 
     const lead = targets[0];
+    const cmdLang = lang === 'de' ? 'de' : 'auto';
     let reply = '';
     if (/\b(who are you|introduce|about yourself|where.*from|stell dich vor|erzähl)\b/i.test(low)) {
       lead.emotion = 'happy';
-      reply = buildPersonalityLine(lead, 'intro', '', lang);
+      reply = buildPersonalityLine(lead, 'intro', '', cmdLang);
     } else if (actions.length > 0) {
       const uniq = Array.from(new Set(actions)).slice(0, 3).join(' & ');
       reply = orderedEmotion && actions.length === 1
-        ? buildPersonalityLine(lead, 'emotion', orderedEmotion, lang)
-        : buildPersonalityLine(lead, 'order_ack', uniq.charAt(0).toUpperCase() + uniq.slice(1), lang);
+        ? buildPersonalityLine(lead, 'emotion', orderedEmotion, cmdLang)
+        : buildPersonalityLine(lead, 'order_ack', uniq.charAt(0).toUpperCase() + uniq.slice(1), cmdLang);
     } else if (/\b(beautiful|gorgeous|pretty|amazing|cute|hot|love you|awesome|great job|hübsch|schön|wunderschön|toll gemacht)\b/i.test(low)) {
-      rateActorPerformance(lead, 'praise', 5);
+      rateActorPerformance(lead, 'praise', 5, cmdLang);
       return;
     } else {
-      reply = buildPersonalityLine(lead, 'audition', '', lang);
+      reply = buildPersonalityLine(lead, 'audition', '', cmdLang);
     }
 
     audio.playSpark();
@@ -2219,115 +2464,191 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!controlsDeck) return;
     const act = actors[selectedSlot] || actors[0];
     const curHair = act.hairOverride === 'auto' ? `Auto (${act.profile?.hairstyle || 'styled'})` : act.hairOverride;
+    const isMaleAct = act.profile && !act.profile.isFemale;
+    const groomList = isMaleAct ? STUDIO_MALE_GROOMING : STUDIO_MAKEUP_STYLES;
+    const outfitList = isMaleAct ? STUDIO_MALE_OUTFITS : STUDIO_SFW_OUTFITS;
+    const accList = isMaleAct ? STUDIO_MALE_ACCESSORIES : STUDIO_ACCESSORIES;
+    const curGroom = act.makeupStyle || (isMaleAct ? 'designer_stubble' : 'full_glam');
+    const wm = STUDIO_WIND_MODES[windModeIdx] || STUDIO_WIND_MODES[1];
+    const tabs = [
+      { id: 'direct', label: '🎭 Direct & Rate' },
+      { id: 'poses', label: '💃 Poses & Spots' },
+      { id: 'style', label: isMaleAct ? '👔 Menswear & Style' : '👗 Wardrobe & Style' },
+      { id: 'mouth', label: '💋 Mouth Zones' },
+      { id: 'stage', label: '🎥 Lighting & FX' }
+    ];
+
+    let tabBody = '';
+    if (activeDirectorTab === 'direct') {
+      tabBody = `
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(20,12,34,0.88);border:1px solid rgba(250,204,21,0.28);">
+          <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;">
+            <form id="cs3d-chat-form" class="row" style="flex:1.1;min-width:220px;gap:5px;align-items:center;flex-wrap:nowrap;">
+              <input type="text" id="cs3d-chat-input" autocomplete="off" placeholder="Order or talk (DE/EN, e.g. 'Kneel', 'Sit on couch', 'Stell dich vor')..." style="flex:1;min-width:110px;padding:5px 9px;border-radius:8px;border:1px solid rgba(250,204,21,0.45);background:#10081c;color:#fff;font-size:0.74rem;" />
+              ${hasSpeechRec ? `<button type="button" class="btn btn-ghost btn-xs" id="cs3d-mic-btn" title="Speak Order via Mic">🎤</button>` : ''}
+              <button type="submit" class="btn btn-gold btn-xs" id="cs3d-chat-send">🗣️ Order</button>
+            </form>
+            <form id="cs3d-say-form" class="row" style="flex:1.1;min-width:220px;gap:5px;align-items:center;flex-wrap:nowrap;">
+              <input type="text" id="cs3d-say-input" autocomplete="off" placeholder="Exact line to speak aloud with lip-sync..." style="flex:1;min-width:110px;padding:5px 9px;border-radius:8px;border:1px solid rgba(244,114,182,0.52);background:#160924;color:#fff;font-size:0.74rem;" />
+              <select id="cs3d-say-emo" aria-label="Line Emotion" style="padding:5px 6px;border-radius:8px;border:1px solid rgba(244,114,182,0.45);background:#160924;color:#fef08a;font-size:0.72rem;">
+                ${STUDIO_EMOTIONS.map((e) => `<option value="${e.id}" ${act.emotion === e.id ? 'selected' : ''}>${e.icon} ${esc(e.label)}</option>`).join('')}
+              </select>
+              <button type="submit" class="btn btn-primary btn-xs" id="cs3d-say-btn">🎭 Say</button>
+            </form>
+          </div>
+
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-primary btn-xs" id="cs3d-audition-line">🎙️ Audition [A]</button>
+            <span style="opacity:0.30;">|</span>
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">⭐ RATE:</span>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="1">1★</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="2">2★</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="3">3★</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-rate="4">4★</button>
+            <button type="button" class="btn btn-gold btn-xs" data-cs3d-rate="5">5★</button>
+            <span style="opacity:0.30;">|</span>
+            <button type="button" class="btn btn-emerald btn-xs" data-cs3d-coach="praise">🌟 Praise</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-coach="push">🔥 Push</button>
+            <button type="button" class="btn btn-danger btn-xs" data-cs3d-coach="scold">😤 Scold</button>
+          </div>
+
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">🎭 EMOTION:</span>
+            ${STUDIO_EMOTIONS.map(
+              (e) => `<button type="button" class="btn ${act.emotion === e.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-emotion="${e.id}">${e.icon} ${esc(e.label)}</button>`
+            ).join('')}
+          </div>
+
+          <div id="cs3d-chat-log" style="display:${chatLog.length ? 'block' : 'none'};max-height:48px;overflow-y:auto;font-size:0.69rem;line-height:1.35;color:#e9d5ff;padding-top:3px;border-top:1px solid rgba(255,255,255,0.08);">
+            ${chatLog.map((m) => `<div><strong style="color:#fde047;">${esc(m.speaker)}:</strong> ${esc(m.text)}</div>`).join('')}
+          </div>
+        </div>`;
+    } else if (activeDirectorTab === 'poses') {
+      tabBody = `
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(18,12,32,0.88);border:1px solid rgba(255,255,255,0.14);">
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">🚶 STAGE SPOT:</span>
+            ${STUDIO_SPOTS.map((sp) => `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-spot="${sp.id}">${sp.icon} ${esc(sp.label)}</button>`).join('')}
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="-0.6">↺</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="face">👀 Face Cam</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="0.6">↻</button>
+          </div>
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">💃 POSE (${STUDIO_POSES.length}):</span>
+            ${STUDIO_POSES.map(
+              (p) => `<button type="button" class="btn ${act.pose === p.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-pose="${p.id}">${p.icon} ${esc(p.label)}</button>`
+            ).join('')}
+          </div>
+        </div>`;
+    } else if (activeDirectorTab === 'style') {
+      tabBody = `
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(18,12,32,0.88);border:1px solid ${isMaleAct ? 'rgba(96,165,250,0.32)' : 'rgba(244,114,182,0.26)'};">
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '🪒 GROOMING:' : '💄 MAKEUP:'}</span>
+            ${groomList.map(
+              (mk) => `<button type="button" class="btn ${curGroom === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
+            ).join('')}
+            <span style="opacity:0.30;">|</span>
+            <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair">${isMaleAct ? '💈' : '💇'} Hair: ${esc(curHair)}</button>
+          </div>
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '👔 OUTFITS:' : '👗 COUTURE:'}</span>
+            ${outfitList.map(
+              (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
+            ).join('')}
+          </div>
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '⌚ ACCESSORIES:' : '⛓️ ACCESSORIES & GLASSES:'}</span>
+            ${accList.map(
+              (ac) => `<button type="button" class="btn ${(act.accessoryOverride || 'auto') === ac.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-acc="${ac.id}" title="${esc(ac.desc)}">${ac.icon} ${esc(ac.label)}</button>`
+            ).join('')}
+          </div>
+        </div>`;
+    } else if (activeDirectorTab === 'mouth') {
+      tabBody = `
+        <div class="stack" style="gap:7px;padding:9px 11px;border-radius:10px;background:rgba(30,12,34,0.88);border:1px solid rgba(244,114,182,0.32);">
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">💋 PRESETS:</span>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="closed">😌 Closed</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="parted">✨ Soft Part</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="wide">😮 Wide Open</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="left">😏 Left Open</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="right">😉 Right Open</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="pout">💋 Kiss Pout</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="tongue">😛 Tongue</button>
+          </div>
+          <div class="row" style="gap:10px;flex-wrap:wrap;align-items:center;">
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Center
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.center || 0) * 100)}" data-cs3d-mouth-slider="center" style="width:82px;accent-color:#f472b6;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Left Side
+              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.left || 0) * 100)}" data-cs3d-mouth-slider="left" style="width:78px;accent-color:#f472b6;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Right Side
+              <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.right || 0) * 100)}" data-cs3d-mouth-slider="right" style="width:78px;accent-color:#f472b6;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Pout↔Wide
+              <input type="range" min="-85" max="100" value="${Math.round((act.mouth?.width || 0) * 100)}" data-cs3d-mouth-slider="width" style="width:82px;accent-color:#facc15;" />
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:0.68rem;color:#fbcfe8;">Tongue
+              <input type="range" min="0" max="100" value="${Math.round((act.mouth?.tongue || 0) * 100)}" data-cs3d-mouth-slider="tongue" style="width:74px;accent-color:#fb7185;" />
+            </label>
+          </div>
+        </div>`;
+    } else {
+      tabBody = `
+        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(18,12,32,0.88);border:1px solid rgba(167,139,250,0.32);">
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">💡 LIGHTING:</span>
+            ${Object.values(STUDIO_LIGHTING_MODES).map(
+              (lm) => `<button type="button" class="btn ${lm.id === lightingModeId ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-light="${lm.id}">${lm.icon} ${esc(lm.label)}</button>`
+            ).join('')}
+          </div>
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.64rem;font-weight:800;">🌪️ PHYSICS & STUDIO:</span>
+            <button type="button" class="btn ${wm.strength > 0 ? 'btn-primary' : 'btn-ghost'} btn-xs" id="cs3d-wind-btn">${wm.icon} ${esc(wm.label)}</button>
+            <button type="button" class="btn ${ragdollMode === 'loose' ? 'btn-primary' : 'btn-ghost'} btn-xs" id="cs3d-ragdoll-mode">${ragdollMode === 'loose' ? '🤸 Ragdoll: LOOSE' : '🤸 Ragdoll: Balanced'}</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-ragdoll-flop">💥 Ragdoll Flop</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-gravity-hop">⬆️ Gravity Hop</button>
+            <button type="button" class="btn ${act.leashActive ? 'btn-gold' : 'btn-ghost'} btn-xs" id="cs3d-leash-btn-stage">${act.leashActive ? '⛓️ Leash: ON' : '⛓️ Collar Leash: OFF'}</button>
+            <button type="button" class="btn ${autoOrbit ? 'btn-gold' : 'btn-ghost'} btn-xs" id="cs3d-orbit-btn">🔄 Auto-Orbit</button>
+            <button type="button" class="btn btn-ghost btn-xs" id="cs3d-reset-limbs">♻️ Reset Limbs/Mouth</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-cs3d-quick="Everyone wave and smile!">🌟 Order All 3</button>
+          </div>
+        </div>`;
+    }
 
     controlsDeck.innerHTML = `
-      <!-- Row 1: 3 Active Cast Member Cards (Personality, Heritage, Emotion, Effort/Confidence & Rating!) -->
-      <div class="row" style="gap:7px;flex-wrap:wrap;align-items:stretch;">
+      <!-- Compact 3-Star Cast Strip -->
+      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:stretch;">
         ${actors
           .map((a, i) => {
             const isSel = i === selectedSlot;
-            const pers = a.profile?.personality;
             const emoObj = STUDIO_EMOTIONS.find((e) => e.id === a.emotion);
-            const starStr = a.rating > 0 ? `${'★'.repeat(a.rating)}${'☆'.repeat(5 - a.rating)}` : 'Unrated';
+            const starStr = a.rating > 0 ? '★'.repeat(a.rating) : '—';
             return `
-              <div class="mini-card row" data-cs3d-select-slot="${i}" style="flex:1;min-width:215px;gap:8px;align-items:center;padding:6px 9px;cursor:pointer;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,0.16)'};background:${isSel ? 'rgba(66,32,68,0.88)' : 'rgba(20,12,32,0.78)'};box-shadow:${isSel ? '0 0 14px rgba(250,204,21,0.32)' : 'none'};">
-                <img src="${esc(a.charDef.portrait || '')}" alt="${esc(a.charDef.name)}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;border:1.5px solid ${isSel ? '#fde047' : 'rgba(255,255,255,0.2)'};" onerror="this.style.visibility='hidden'" />
+              <div class="mini-card row" data-cs3d-select-slot="${i}" style="flex:1;min-width:195px;gap:7px;align-items:center;padding:5px 8px;cursor:pointer;border-color:${isSel ? '#facc15' : 'rgba(255,255,255,0.14)'};background:${isSel ? 'rgba(66,32,68,0.88)' : 'rgba(20,12,32,0.74)'};box-shadow:${isSel ? '0 0 12px rgba(250,204,21,0.28)' : 'none'};">
+                <img src="${esc(a.charDef.portrait || '')}" alt="${esc(a.charDef.name)}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;border:1.5px solid ${isSel ? '#fde047' : 'rgba(255,255,255,0.18)'};" onerror="this.style.visibility='hidden'" />
                 <div style="flex:1;min-width:0;">
-                  <div style="font-size:0.77rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isSel ? '⭐ ' : ''}${esc(a.charDef.flag || '')} ${esc(a.charDef.name)}</div>
-                  <div style="font-size:0.62rem;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pers?.icon || '💫'} ${esc(pers?.label || 'Expressive')} · ${esc(a.profile?.heritageLabel || 'Star')} · ${a.profile?.heightCm || 168}cm ${esc(a.profile?.buildLabel || '')}</div>
-                  <div class="dim" style="font-size:0.60rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${emoObj?.icon || '😊'} ${esc(emoObj?.label || a.emotion)} · 🔥 Effort ${a.effort}% · 💖 Conf ${a.confidence}% · <span style="color:#facc15;">${starStr}</span></div>
+                  <div style="font-size:0.75rem;font-weight:900;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${isSel ? '⭐ ' : ''}${esc(a.charDef.flag || '')} ${esc(a.charDef.name)}</div>
+                  <div class="dim" style="font-size:0.60rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${emoObj?.icon || '😊'} ${esc(emoObj?.label || a.emotion)} · 🔥 ${a.effort}% · <span style="color:#facc15;">${starStr}</span></div>
                 </div>
-                <button type="button" class="btn btn-ghost btn-xs" data-cs3d-swap-slot="${i}" title="Browse ALL ${CHARACTERS.length} Cast Stars">🔄 Cast</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-cs3d-swap-slot="${i}" title="Swap Cast (${CHARACTERS.length} Stars)">🔄</button>
               </div>`;
           })
           .join('')}
-        <button type="button" class="btn btn-primary btn-xs" id="cs3d-rand-trio" style="min-width:100px;">🎲 Random 3</button>
+        <button type="button" class="btn btn-primary btn-xs" id="cs3d-rand-trio" style="min-width:74px;" title="Shuffle 3 Random Stars">🎲 Trio</button>
       </div>
 
-      <!-- Row 2: 10 Live Facial Emotions + Audition Voice Lip-Sync -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.80);border:1px solid rgba(255,255,255,0.12);">
-        <span class="dim" style="font-size:0.66rem;font-weight:800;">🎭 EMOTION:</span>
-        ${STUDIO_EMOTIONS.map(
-          (e) => `<button type="button" class="btn ${act.emotion === e.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-emotion="${e.id}">${e.icon} ${esc(e.label)}</button>`
-        ).join('')}
-        <span style="opacity:0.35;">|</span>
-        <button type="button" class="btn btn-primary btn-xs" id="cs3d-audition-line">🎙️ Audition Line + Lip-Sync [A]</button>
-      </div>
-
-      <!-- Row 2B: Interactive Multi-Zone 3D Mouth Control (Center, Left Side, Right Side, Width/Pout & Tongue!) -->
-      <div class="row" style="gap:6px;flex-wrap:wrap;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(32,12,34,0.82);border:1px solid rgba(244,114,182,0.28);">
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">💋 MOUTH ZONES:</span>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="closed">😌 Closed</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="parted">✨ Soft Part</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="wide">😮 Wide Open</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="left">😏 Left Open</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="right">😉 Right Open</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="pout">💋 Kiss Pout</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-mouth-preset="tongue">😛 Tongue</button>
-        <span style="opacity:0.30;">|</span>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Center
-          <input type="range" min="0" max="100" value="${Math.round((act.mouth?.center || 0) * 100)}" data-cs3d-mouth-slider="center" style="width:62px;accent-color:#f472b6;" />
-        </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Left
-          <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.left || 0) * 100)}" data-cs3d-mouth-slider="left" style="width:58px;accent-color:#f472b6;" />
-        </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Right
-          <input type="range" min="-50" max="100" value="${Math.round((act.mouth?.right || 0) * 100)}" data-cs3d-mouth-slider="right" style="width:58px;accent-color:#f472b6;" />
-        </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Pout↔Wide
-          <input type="range" min="-85" max="100" value="${Math.round((act.mouth?.width || 0) * 100)}" data-cs3d-mouth-slider="width" style="width:62px;accent-color:#facc15;" />
-        </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;font-size:0.64rem;color:#fbcfe8;">Tongue
-          <input type="range" min="0" max="100" value="${Math.round((act.mouth?.tongue || 0) * 100)}" data-cs3d-mouth-slider="tongue" style="width:56px;accent-color:#fb7185;" />
-        </label>
-      </div>
-
-      <!-- Row 3: Move Spots + 12 Studio Poses -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.78);border:1px solid rgba(255,255,255,0.12);">
-        <span class="dim" style="font-size:0.66rem;font-weight:800;">🚶 SPOT:</span>
-        ${STUDIO_SPOTS.map(
-          (sp) => `<button type="button" class="btn btn-ghost btn-xs" data-cs3d-spot="${sp.id}">${sp.icon} ${esc(sp.label)}</button>`
-        ).join('')}
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="-0.6">↺</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="face">👀 Face Cam</button>
-        <button type="button" class="btn btn-ghost btn-xs" data-cs3d-turn="0.6">↻</button>
-        <span style="opacity:0.35;">|</span>
-        <span class="dim" style="font-size:0.66rem;font-weight:800;">💃 POSE (${STUDIO_POSES.length}):</span>
-        ${STUDIO_POSES.map(
-          (p) => `<button type="button" class="btn ${act.pose === p.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-pose="${p.id}">${p.icon} ${esc(p.label)}</button>`
+      <!-- Clean 5-Tab Navigation Bar -->
+      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+        ${tabs.map(
+          (tb) => `<button type="button" class="btn ${activeDirectorTab === tb.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-tab="${tb.id}" style="font-weight:800;padding:5px 10px;">${tb.label}</button>`
         ).join('')}
       </div>
 
-      <!-- Row 4: Gender-Matched Grooming/Makeup, 3D Hair & Gentleman/Business vs Couture Wardrobe! -->
-      ${(() => {
-        const isMaleAct = act.profile && !act.profile.isFemale;
-        const groomList = isMaleAct ? STUDIO_MALE_GROOMING : STUDIO_MAKEUP_STYLES;
-        const outfitList = isMaleAct ? STUDIO_MALE_OUTFITS : STUDIO_SFW_OUTFITS;
-        const accList = isMaleAct ? STUDIO_MALE_ACCESSORIES : STUDIO_ACCESSORIES;
-        const curGroom = act.makeupStyle || (isMaleAct ? 'designer_stubble' : 'full_glam');
-        return `
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:6px 9px;border-radius:10px;background:rgba(18,12,32,0.82);border:1px solid ${isMaleAct ? 'rgba(96,165,250,0.32)' : 'rgba(244,114,182,0.22)'};">
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? '🪒 GROOMING:' : '💄 GLAM MAKEUP:'}</span>
-        ${groomList.map(
-          (mk) => `<button type="button" class="btn ${curGroom === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
-        ).join('')}
-        <span style="opacity:0.35;">|</span>
-        <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair" title="Cycle 3D Hair Geometry">${isMaleAct ? '💈' : '💇'} Hair: ${esc(curHair)}</button>
-        <span style="opacity:0.35;">|</span>
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? `👔 MENSWEAR & GENTLEMAN (${outfitList.length}):` : `👗 COUTURE & CASTING (${outfitList.length}):`}</span>
-        ${outfitList.map(
-          (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
-        ).join('')}
-      </div>
-
-      <!-- Row 5: Gentleman & Masculine Accessories vs Chokers & Alt Model Accessories -->
-      <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;padding:5px 9px;border-radius:10px;background:rgba(28,12,38,0.84);border:1px solid rgba(250,204,21,0.26);">
-        <span class="dim" style="font-size:0.65rem;font-weight:800;">${isMaleAct ? '⌚ GENTLEMAN & MASCULINE ACCESSORIES:' : '⛓️ CHOKERS & ALT ACCESSORIES:'}</span>
-        ${accList.map(
-          (ac) => `<button type="button" class="btn ${(act.accessoryOverride || 'auto') === ac.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-acc="${ac.id}" title="${esc(ac.desc)}">${ac.icon} ${esc(ac.label)}</button>`
-        ).join('')}
-      </div>`;
-      })()}
+      <!-- Focused Active Tab Panel -->
+      ${tabBody}
     `;
   }
 
@@ -2807,30 +3128,32 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   glCanvas.addEventListener('pointercancel', onCanvasUp);
   glCanvas.addEventListener('wheel', onWheel, { passive: false });
 
-  // Director Chat Form + Exact Script Line Form!
-  const onChatSubmit = (e) => {
-    e.preventDefault();
-    if (!chatInput) return;
-    const val = chatInput.value.trim();
-    if (!val) return;
-    chatInput.value = '';
-    executeDirectorCommand(val);
+  // Delegated Submit Handler for Tabbed Director Chat & Exact Script Line Forms!
+  const onRootSubmit = (e) => {
+    const form = e.target;
+    if (!form) return;
+    if (form.id === 'cs3d-chat-form') {
+      e.preventDefault();
+      const inp = form.querySelector('#cs3d-chat-input');
+      const val = inp?.value?.trim();
+      if (!val) return;
+      inp.value = '';
+      executeDirectorCommand(val);
+    } else if (form.id === 'cs3d-say-form') {
+      e.preventDefault();
+      const inp = form.querySelector('#cs3d-say-input');
+      const sel = form.querySelector('#cs3d-say-emo');
+      const exactLine = inp?.value?.trim();
+      if (!exactLine) return;
+      const emo = sel?.value || actors[selectedSlot]?.emotion || 'happy';
+      const act = actors[selectedSlot] || actors[0];
+      act.emotion = emo;
+      inp.value = '';
+      renderControlsDeck();
+      speakActorLine(act, exactLine, emo);
+    }
   };
-  chatForm?.addEventListener('submit', onChatSubmit);
-
-  const onSaySubmit = (e) => {
-    e.preventDefault();
-    if (!sayInput) return;
-    const exactLine = sayInput.value.trim();
-    if (!exactLine) return;
-    const emo = sayEmoSel?.value || actors[selectedSlot]?.emotion || 'happy';
-    const act = actors[selectedSlot] || actors[0];
-    act.emotion = emo;
-    sayInput.value = '';
-    renderControlsDeck();
-    speakActorLine(act, exactLine, emo);
-  };
-  sayForm?.addEventListener('submit', onSaySubmit);
+  root.addEventListener('submit', onRootSubmit);
 
   let activeRec = null;
   const startMicOrder = () => {
@@ -2903,9 +3226,13 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       closeContextMenu();
       if (actName === 'close' || !act) return;
       if (actName === 'give_line') {
-        if (sayEmoSel) sayEmoSel.value = act.emotion || 'happy';
-        sayInput?.focus();
-        setSubtitle(`🗣️ Type ANY exact line in the pink Script Box for ${act.charDef.name} to speak with lip-sync!`);
+        activeDirectorTab = 'direct';
+        renderControlsDeck();
+        const sSel = root.querySelector('#cs3d-say-emo');
+        const sInp = root.querySelector('#cs3d-say-input');
+        if (sSel) sSel.value = act.emotion || 'happy';
+        sInp?.focus();
+        setSubtitle(`🗣️ Type ANY exact line in the Script Box for ${act.charDef.name} to speak with lip-sync!`);
       } else if (actName === 'audition') {
         speakActorLine(act);
       } else if (actName === 'undo') {
@@ -2986,6 +3313,16 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       return;
     }
 
+    // 2B. Clean Tabbed Director Dock Switcher
+    const tabBtn = t.closest('[data-cs3d-tab]');
+    if (tabBtn) {
+      activeDirectorTab = tabBtn.getAttribute('data-cs3d-tab') || 'direct';
+      audio.playClick();
+      renderControlsDeck();
+      syncPhysicsToolbarButtons();
+      return;
+    }
+
     // 3. Rating & Coaching Strip
     const rateBtn = t.closest('[data-cs3d-rate]');
     if (rateBtn) {
@@ -3057,7 +3394,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       setSubtitle(`${wm.icon} Studio Fan: ${wm.label} — watch hair & dresses float and bend over studio surfaces!`);
       return;
     }
-    if (t.closest('#cs3d-leash-btn')) {
+    if (t.closest('#cs3d-leash-btn') || t.closest('#cs3d-leash-btn-stage')) {
       const act = actors[selectedSlot];
       if (act) setActorLeash(act, !act.leashActive, { announce: true });
       return;
@@ -4198,8 +4535,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     glCanvas.removeEventListener('pointerup', onCanvasUp);
     glCanvas.removeEventListener('pointercancel', onCanvasUp);
     glCanvas.removeEventListener('wheel', onWheel);
-    chatForm?.removeEventListener('submit', onChatSubmit);
-    sayForm?.removeEventListener('submit', onSaySubmit);
+    root.removeEventListener('submit', onRootSubmit);
     window.removeEventListener('keydown', onKeyDown);
     root.removeEventListener('click', onRootClick);
     root.removeEventListener('input', onRootInput);
