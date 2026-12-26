@@ -20,6 +20,7 @@ import {
 import {
   STUDIO_ACCESSORIES,
   STUDIO_EMOTIONS,
+  STUDIO_HAIR_COLORS,
   STUDIO_HAIRSTYLES,
   STUDIO_MAKEUP_STYLES,
   STUDIO_MALE_ACCESSORIES,
@@ -30,6 +31,7 @@ import {
   createCharacter3dProfile,
   drawDetailedCharacter3D,
   ensureCharacter3dMeshes,
+  updateCharacterHairColorTexture,
   updateCharacterMakeupTexture
 } from '../engine/character3dBuilder.js';
 import {
@@ -1374,6 +1376,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         emotion: a.emotion,
         outfitId: a.outfitId,
         hairOverride: a.hairOverride,
+        hairColorId: a.hairColorId || 'auto',
         accessoryOverride: a.accessoryOverride,
         makeupStyle: a.makeupStyle,
         leashActive: a.leashActive,
@@ -1412,6 +1415,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       const a = actors[idx];
       if (!a || !st) return;
       const prevMakeup = a.makeupStyle;
+      const prevHairCol = a.hairColorId || 'auto';
       a.x = st.x;
       a.y = st.y;
       a.vy = 0;
@@ -1426,6 +1430,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       a.emotion = st.emotion;
       a.outfitId = st.outfitId;
       a.hairOverride = st.hairOverride;
+      a.hairColorId = st.hairColorId || 'auto';
       a.accessoryOverride = st.accessoryOverride;
       a.makeupStyle = st.makeupStyle;
       a.leashActive = Boolean(st.leashActive);
@@ -1433,6 +1438,9 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       a.dragPose = { ...(st.dragPose || makeEmptyDragPose()) };
       a.mouth = { ...(st.mouth || makeEmptyMouthControl()) };
       a.rag = makeEmptyRagdoll();
+      if (prevHairCol !== a.hairColorId && a.profile) {
+        updateCharacterHairColorTexture(engine, a.profile, a.hairColorId);
+      }
       if (prevMakeup !== a.makeupStyle && a.profile) {
         updateCharacterMakeupTexture(engine, a.profile, a.makeupStyle);
       }
@@ -1482,12 +1490,34 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   }
   applyStudioLighting(lightingModeId);
 
+  // Guarantee strict zero-duplicate outfits across all 3 slots in the studio (on init, Trio shuffle, AND adding/swapping any star!)
+  function pickUniqueOutfitForSlot(slotIdx, preferredId, isFemale, takenSet = null) {
+    const pool = (isFemale ? STUDIO_SFW_OUTFITS : STUDIO_MALE_OUTFITS).map((o) => o.id);
+    const used = takenSet || new Set(
+      actors
+        .filter((a, i) => i !== slotIdx && a && a.outfitId)
+        .map((a) => a.outfitId)
+    );
+    if (preferredId && pool.includes(preferredId) && !used.has(preferredId)) {
+      used.add(preferredId);
+      return preferredId;
+    }
+    const available = pool.filter((id) => !used.has(id) && id !== 'couture_lingerie' && id !== 'portrait_signature' && id !== 'male_portrait');
+    const fallbackPool = available.length > 0 ? available : pool.filter((id) => !used.has(id));
+    const chosen = fallbackPool.length > 0
+      ? fallbackPool[Math.floor(Math.random() * fallbackPool.length)]
+      : (preferredId || pool[0]);
+    used.add(chosen);
+    return chosen;
+  }
+
+  const initUsedOutfits = new Set();
   actors.forEach((a, idx) => {
     a.profile = createCharacter3dProfile(engine, a.charDef);
     a.makeupStyle = a.profile.autoMakeup || 'full_glam';
     a.profile.makeupStyle = a.makeupStyle;
-    // Honor EVERY cast star's unique 2D portrait, heritage, build & bio-derived wardrobe/hair!
-    a.outfitId = a.profile.autoOutfitId || 'portrait_signature';
+    a.hairColorId = 'auto';
+    // Honor EVERY cast star's unique 2D portrait, heritage, build & bio-derived wardrobe/hair — guaranteed unique outfits across all 3 slots!
     a.hairOverride = 'auto';
     a.accessoryOverride = a.profile.autoAccessory || 'auto';
     if (a.emotion !== 'alluring') {
@@ -1496,9 +1526,11 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     if (!a.profile?.isFemale) {
       a.hairOverride = 'auto';
       a.accessoryOverride = a.profile.autoAccessory || 'gentleman_watch';
-      a.outfitId = a.profile.autoOutfitId || 'male_bespoke_navy';
+      a.outfitId = pickUniqueOutfitForSlot(idx, a.profile.autoOutfitId || 'male_bespoke_navy', false, initUsedOutfits);
       a.makeupStyle = a.profile.autoMakeup || 'designer_stubble';
       a.profile.makeupStyle = a.makeupStyle;
+    } else {
+      a.outfitId = pickUniqueOutfitForSlot(idx, a.profile.autoOutfitId || 'portrait_signature', true, initUsedOutfits);
     }
   });
 
@@ -2386,7 +2418,43 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         actions.push('closing her mouth softly');
       }
 
-      if (/\b(full glam|glam makeup|doll makeup|cat eye|winged)\b/i.test(low)) {
+      if (/\b(smokey|smoky|noir eyes)\b/i.test(low)) {
+        act.makeupStyle = 'smokey_noir';
+        updateCharacterMakeupTexture(engine, act.profile, 'smokey_noir');
+        actions.push('applying Heavy Smokey Eyes makeup');
+      } else if (/\b(goth makeup|vamp makeup|black lips)\b/i.test(low)) {
+        act.makeupStyle = 'goth_vamp';
+        updateCharacterMakeupTexture(engine, act.profile, 'goth_vamp');
+        actions.push('applying Extreme Goth Vamp makeup');
+      } else if (/\b(cyber makeup|neon liner|graphic liner)\b/i.test(low)) {
+        act.makeupStyle = 'cyber_neon';
+        updateCharacterMakeupTexture(engine, act.profile, 'cyber_neon');
+        actions.push('applying Cyber Neon Graphic Liner');
+      } else if (/\b(e-girl|egirl|heavy blush|heart blush)\b/i.test(low)) {
+        act.makeupStyle = 'e_girl_blush';
+        updateCharacterMakeupTexture(engine, act.profile, 'e_girl_blush');
+        actions.push('applying Heavy E-Girl Blush & Hearts');
+      } else if (/\b(cut crease|drag makeup|extreme glam)\b/i.test(low)) {
+        act.makeupStyle = 'drag_cut_crease';
+        updateCharacterMakeupTexture(engine, act.profile, 'drag_cut_crease');
+        actions.push('applying Extreme Cut-Crease glam');
+      } else if (/\b(euphoria|rhinestone|glitter makeup)\b/i.test(low)) {
+        act.makeupStyle = 'glitter_euphoria';
+        updateCharacterMakeupTexture(engine, act.profile, 'glitter_euphoria');
+        actions.push('applying Euphoria Rhinestone & Glitter makeup');
+      } else if (/\b(kabuki|geisha|crimson editorial)\b/i.test(low)) {
+        act.makeupStyle = 'geisha_kabuki';
+        updateCharacterMakeupTexture(engine, act.profile, 'geisha_kabuki');
+        actions.push('applying Crimson Editorial makeup');
+      } else if (/\b(grunge|rockstar|kohl|punk makeup)\b/i.test(low)) {
+        act.makeupStyle = 'rockstar_smudge';
+        updateCharacterMakeupTexture(engine, act.profile, 'rockstar_smudge');
+        actions.push('applying Punk Smudged Kohl makeup');
+      } else if (/\b(sunset|prism|rainbow makeup)\b/i.test(low)) {
+        act.makeupStyle = 'sunset_prism';
+        updateCharacterMakeupTexture(engine, act.profile, 'sunset_prism');
+        actions.push('applying Neon Sunset Prism makeup');
+      } else if (/\b(full glam|glam makeup|doll makeup|cat eye|winged)\b/i.test(low)) {
         act.makeupStyle = 'full_glam';
         updateCharacterMakeupTexture(engine, act.profile, 'full_glam');
         actions.push('applying Full Glam Doll makeup');
@@ -2466,10 +2534,15 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     act.makeupStyle = act.profile.autoMakeup || 'full_glam';
     act.profile.makeupStyle = act.makeupStyle;
     act.emotion = act.profile?.personality?.defaultEmotion || 'happy';
-    // Honor EVERY star's authentic 2D portrait, hairstyle, accessories & trait-matched wardrobe!
+    // Honor EVERY star's authentic 2D portrait, hairstyle, accessories & trait-matched wardrobe — NEVER duplicating clothes already worn on stage!
     act.hairOverride = 'auto';
+    act.hairColorId = 'auto';
     act.accessoryOverride = act.profile.autoAccessory || 'auto';
-    act.outfitId = act.profile.autoOutfitId || 'portrait_signature';
+    act.outfitId = pickUniqueOutfitForSlot(
+      slotIdx,
+      act.profile.autoOutfitId || (act.profile.isFemale ? 'portrait_signature' : 'male_bespoke_navy'),
+      Boolean(act.profile.isFemale)
+    );
     act.dragPose = makeEmptyDragPose();
     act.mouth = makeEmptyMouthControl();
     act.rag = makeEmptyRagdoll();
@@ -2756,24 +2829,38 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           </div>
         </div>`;
     } else if (activeDirectorTab === 'style') {
+      const hairList = isMaleAct ? STUDIO_MALE_HAIRSTYLES : STUDIO_HAIRSTYLES;
+      const curHairColor = act.hairColorId || 'auto';
       tabBody = `
-        <div class="stack" style="gap:6px;padding:8px 10px;border-radius:10px;background:rgba(18,12,32,0.88);border:1px solid ${isMaleAct ? 'rgba(96,165,250,0.32)' : 'rgba(244,114,182,0.26)'};">
+        <div class="stack" style="gap:5px;padding:7px 9px;border-radius:10px;background:rgba(18,12,32,0.88);border:1px solid ${isMaleAct ? 'rgba(96,165,250,0.32)' : 'rgba(244,114,182,0.26)'};">
           <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
-            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '🪒 GROOMING:' : '💄 MAKEUP:'}</span>
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">${isMaleAct ? '🪒 GROOMING:' : `💄 MAKEUP (${groomList.length}):`}</span>
             ${groomList.map(
               (mk) => `<button type="button" class="btn ${curGroom === mk.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-makeup="${mk.id}">${mk.icon} ${esc(mk.label)}</button>`
             ).join('')}
-            <span style="opacity:0.30;">|</span>
-            <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair">${isMaleAct ? '💈' : '💇'} Hair: ${esc(curHair)}</button>
           </div>
-          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
-            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '👔 OUTFITS:' : '👗 COUTURE:'}</span>
+          <div class="row" style="gap:5px;flex-wrap:wrap;align-items:center;">
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">${isMaleAct ? '💈 HAIR:' : `💇 HAIR (${hairList.length - 1}):`}</span>
+            <select id="cs3d-hair-select" aria-label="Select 3D Hairstyle" style="padding:3px 7px;border-radius:7px;border:1px solid rgba(244,114,182,0.48);background:#150a24;color:#fef08a;font-size:0.70rem;max-width:225px;">
+              ${hairList.map(
+                (h) => `<option value="${esc(h.id)}" ${(act.hairOverride || 'auto') === h.id ? 'selected' : ''}>${esc(h.id === 'auto' ? `Auto (${act.profile?.hairstyle || 'styled'})` : h.label)}</option>`
+              ).join('')}
+            </select>
+            <button type="button" class="btn btn-primary btn-xs" id="cs3d-cycle-hair" title="Cycle to next 3D hairstyle">⏭️ Next Hair</button>
+            <span style="opacity:0.28;">|</span>
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">🎨 COLOR (${STUDIO_HAIR_COLORS.length}):</span>
+            ${STUDIO_HAIR_COLORS.map(
+              (hc) => `<button type="button" data-cs3d-hair-color="${hc.id}" title="${esc(hc.label)}" aria-label="Hair Color: ${esc(hc.label)}" style="width:18px;height:18px;border-radius:999px;padding:0;cursor:pointer;background:${hc.swatch};border:${curHairColor === hc.id ? '2.5px solid #facc15' : '1.5px solid rgba(255,255,255,0.42)'};box-shadow:${curHairColor === hc.id ? '0 0 8px #facc15' : 'none'};flex-shrink:0;"></button>`
+            ).join('')}
+          </div>
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;max-height:76px;overflow-y:auto;padding-right:3px;">
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">${isMaleAct ? `👔 OUTFITS (${outfitList.length}):` : `👗 COUTURE (${outfitList.length}):`}</span>
             ${outfitList.map(
               (o) => `<button type="button" class="btn ${act.outfitId === o.id ? 'btn-primary' : 'btn-ghost'} btn-xs" data-cs3d-outfit="${o.id}" title="${esc(o.desc)}">${o.icon} ${esc(o.label)}</button>`
             ).join('')}
           </div>
-          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;">
-            <span class="dim" style="font-size:0.64rem;font-weight:800;">${isMaleAct ? '⌚ ACCESSORIES:' : '⛓️ ACCESSORIES & GLASSES:'}</span>
+          <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;max-height:54px;overflow-y:auto;padding-right:3px;">
+            <span class="dim" style="font-size:0.63rem;font-weight:800;">${isMaleAct ? `⌚ ACCESSORIES (${accList.length}):` : `⛓️ ACCESSORIES (${accList.length}):`}</span>
             ${accList.map(
               (ac) => `<button type="button" class="btn ${(act.accessoryOverride || 'auto') === ac.id ? 'btn-gold' : 'btn-ghost'} btn-xs" data-cs3d-acc="${ac.id}" title="${esc(ac.desc)}">${ac.icon} ${esc(ac.label)}</button>`
             ).join('')}
@@ -3724,6 +3811,8 @@ export function mountCastingStudio3dGame(container, opts = {}) {
     }
     if (t.closest('#cs3d-rand-trio')) {
       const shuffled = [...CHARACTERS].sort(() => Math.random() - 0.5).slice(0, 3);
+      const trioUsedOutfits = new Set();
+      const trioUsedHairs = new Set();
       shuffled.forEach((c, idx) => {
         if (actors[idx]) {
           actors[idx].charDef = c;
@@ -3731,9 +3820,25 @@ export function mountCastingStudio3dGame(container, opts = {}) {
           actors[idx].makeupStyle = actors[idx].profile.autoMakeup || 'full_glam';
           actors[idx].profile.makeupStyle = actors[idx].makeupStyle;
           actors[idx].emotion = actors[idx].profile?.personality?.defaultEmotion || 'happy';
-          actors[idx].hairOverride = 'auto';
+          actors[idx].hairColorId = 'auto';
+          const baseHair = actors[idx].profile.hairstyle || 'long_wavy';
+          if (trioUsedHairs.has(baseHair)) {
+            const hPool = (actors[idx].profile.isFemale ? STUDIO_HAIRSTYLES : STUDIO_MALE_HAIRSTYLES).filter((h) => h.id !== 'auto' && !trioUsedHairs.has(h.id));
+            const altHair = hPool.length ? hPool[Math.floor(Math.random() * hPool.length)].id : 'auto';
+            actors[idx].hairOverride = altHair;
+            trioUsedHairs.add(altHair);
+          } else {
+            actors[idx].hairOverride = 'auto';
+            trioUsedHairs.add(baseHair);
+          }
           actors[idx].accessoryOverride = actors[idx].profile.autoAccessory || 'auto';
-          actors[idx].outfitId = actors[idx].profile.autoOutfitId || 'portrait_signature';
+          // Strict zero-duplicate clothes guarantee across all 3 Trio cast members!
+          actors[idx].outfitId = pickUniqueOutfitForSlot(
+            idx,
+            actors[idx].profile.autoOutfitId || (actors[idx].profile.isFemale ? 'portrait_signature' : 'male_bespoke_navy'),
+            Boolean(actors[idx].profile.isFemale),
+            trioUsedOutfits
+          );
           actors[idx].dragPose = makeEmptyDragPose();
           actors[idx].mouth = makeEmptyMouthControl();
           actors[idx].rag = makeEmptyRagdoll();
@@ -3745,7 +3850,7 @@ export function mountCastingStudio3dGame(container, opts = {}) {
         }
       });
       audio.playSpark();
-      setSubtitle(`🎲 Cast refreshed: ${actors.map((a) => a.charDef.name.split(' ')[0]).join(', ')}!`);
+      setSubtitle(`🎲 Trio cast refreshed with 3 unique outfits: ${actors.map((a) => a.charDef.name.split(' ')[0]).join(', ')}!`);
       renderControlsDeck();
       return;
     }
@@ -3852,6 +3957,21 @@ export function mountCastingStudio3dGame(container, opts = {}) {
       }
       return;
     }
+    const hairColorBtn = t.closest('[data-cs3d-hair-color]');
+    if (hairColorBtn) {
+      const act = actors[selectedSlot];
+      const cid = hairColorBtn.getAttribute('data-cs3d-hair-color');
+      if (act && cid && act.profile) {
+        pushUndoSnapshot(`Hair Color → ${cid}`);
+        act.hairColorId = cid;
+        updateCharacterHairColorTexture(engine, act.profile, cid);
+        audio.playSpark();
+        const hcDef = STUDIO_HAIR_COLORS.find((x) => x.id === cid);
+        setSubtitle(`🎨 ${act.charDef.name} Hair Color → ${hcDef?.label || cid}!`);
+        renderControlsDeck();
+      }
+      return;
+    }
     if (t.closest('#cs3d-cycle-hair')) {
       const act = actors[selectedSlot];
       if (act) {
@@ -3889,6 +4009,22 @@ export function mountCastingStudio3dGame(container, opts = {}) {
   const onRootChange = (e) => {
     if (e.target?.closest?.('[data-cs3d-mouth-slider]')) {
       sliderUndoCaptured = false;
+      return;
+    }
+    const hairSel = e.target?.closest?.('#cs3d-hair-select');
+    if (hairSel) {
+      const act = actors[selectedSlot];
+      if (act) {
+        const hid = hairSel.value || 'auto';
+        const isMaleAct = act.profile && !act.profile.isFemale;
+        const hList = isMaleAct ? STUDIO_MALE_HAIRSTYLES : STUDIO_HAIRSTYLES;
+        const hDef = hList.find((h) => h.id === hid);
+        pushUndoSnapshot(`Hairstyle → ${hid}`);
+        act.hairOverride = hid;
+        audio.playClick();
+        setSubtitle(`${isMaleAct ? '💈' : '💇'} ${act.charDef.name} 3D Hairstyle: ${hDef?.label || hid}`);
+        renderControlsDeck();
+      }
     }
   };
   root.addEventListener('input', onRootInput);

@@ -856,17 +856,17 @@ function buildSculptedHeadGeom({ feminine = true, morph = {}, charId = '' } = {}
       rx += (noseWings * 0.0175 * Math.max(0, nw - 0.68) + noseTip * 0.0062 * Math.max(0, ntr - 0.88) * Math.sign(sinNose) * Math.min(1, Math.abs(sinNose) * 6.0)) * nSc;
       if (feminine) y += noseTip * 0.0038 * (noseTipUp - 0.85) * nSc;
 
-      // Sculpted philtrum & oral contour matching full everted lips vs thin sculpted lips!
-      const philtrumDip = gauss(v, 0.376, 0.016) * gauss(Math.abs(sinT), 0.0, 0.036) * Math.pow(cosT, 5.0);
-      const philtrumCols = gauss(Math.abs(sinT), 0.058, 0.024) * gauss(v, 0.376, 0.018) * Math.pow(cosT, 6.0);
-      rz -= philtrumDip * 0.0024;
-      rz += philtrumCols * 0.0016;
+      // Sculpted philtrum & genuinely recessed oral cavity pocket (prevents face skin from EVER swallowing upper lip, teeth or tongue!)
+      const philtrumDip = gauss(v, 0.376, 0.015) * gauss(Math.abs(sinT), 0.0, 0.036) * Math.pow(cosT, 5.0);
+      const philtrumCols = gauss(Math.abs(sinT), 0.058, 0.024) * gauss(v, 0.376, 0.016) * Math.pow(cosT, 6.0);
+      rz -= philtrumDip * 0.0022;
+      rz += philtrumCols * 0.0014;
 
-      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.26 * (0.78 + 0.22 * lipFull)) * Math.pow(cosT, 3.4);
-      const oralPocket = gauss(v, 0.334, 0.020) * mouthMask;
-      const upperRidge = gauss(v, 0.358, 0.019) * mouthMask * lipFull;
-      const lowerRidge = gauss(v, 0.308, 0.021) * mouthMask * lipFull;
-      rz += upperRidge * 0.0124 + lowerRidge * 0.0118 - oralPocket * 0.0076;
+      const mouthMask = gauss(Math.abs(sinT), 0.0, 0.27 * (0.80 + 0.20 * lipFull)) * Math.pow(cosT, 3.0);
+      const oralPocket = gauss(v, 0.340, 0.030) * mouthMask;
+      const upperBorder = gauss(v, 0.376, 0.016) * mouthMask * Math.min(1.35, lipFull);
+      const lowerBorder = gauss(v, 0.292, 0.018) * mouthMask * Math.min(1.35, lipFull);
+      rz += upperBorder * 0.0036 + lowerBorder * 0.0032 - oralPocket * 0.0128;
     }
 
     return { x: sinT * rx, y, z: cosT * rz };
@@ -1132,18 +1132,19 @@ function buildUnifiedMouthGeom({
         : (1.0 + (feminine ? 0.16 : 0.06) * gauss(cP, 0.0, 0.38));
       const cornerTaper = 0.22 + 0.78 * Math.pow(absS, feminine ? 0.54 : 0.44);
       const evBoost = 1.0 + Math.max(0, lipEvert) * 0.34;
-      const lipThickY = (feminine ? (sP >= 0 ? 0.0056 : 0.0076) : (sP >= 0 ? 0.0032 : 0.0044)) * lipFull * bow * cornerTaper * (0.94 + Math.max(0, lipEvert) * 0.16);
-      const lipThickX = (feminine ? 0.0042 : 0.0032) * lipFull * (0.45 + 0.55 * (1.0 - absS));
-      const lipDepthZ = (feminine ? (sP >= 0 ? 0.0054 : 0.0064) : (sP >= 0 ? 0.0028 : 0.0034)) * lipFull * evBoost * (0.32 + 0.68 * cornerTaper) + poutZ;
+      const lipThickY = (feminine ? (sP >= 0 ? 0.0062 : 0.0076) : (sP >= 0 ? 0.0034 : 0.0044)) * lipFull * bow * cornerTaper * (0.94 + Math.max(0, lipEvert) * 0.16);
+      const lipThickX = (feminine ? 0.0044 : 0.0032) * lipFull * (0.45 + 0.55 * (1.0 - absS));
+      const lipDepthZ = (feminine ? (sP >= 0 ? 0.0066 : 0.0068) : (sP >= 0 ? 0.0034 : 0.0036)) * lipFull * evBoost * (0.36 + 0.64 * cornerTaper) + poutZ;
 
-      // Smooth radial sweep with authentic outward vermilion eversion roll (full everted African/Polynesian vs flat thin Nordic/Levantine lips!)
+      // Smooth radial sweep with authentic outward vermilion eversion roll + natural maxillary upper-lip forward projection!
       const radialT = (1.0 - cosV) * 0.5; // 0 inside mouth -> 1 at outer vermilion border
-      const evertRoll = Math.sin(radialT * Math.PI) * Math.max(0, lipEvert) * 0.0044 * Math.pow(absS, 0.7);
+      const evertRoll = Math.sin(radialT * Math.PI) * Math.max(0, lipEvert) * 0.0046 * Math.pow(absS, 0.68);
+      const upperFwd = sP > 0 ? Math.pow(sP, 0.72) * (feminine ? 0.0042 : 0.0032) : 0;
       const x = xBase + cP * lipThickX * radialT;
       const y = yAper + sP * (lipThickY * radialT + evertRoll * 0.35);
-      // Exact facial cylinder curvature so corners wrap back seamlessly into cheeks (ZERO side-profile duck-beak!)
-      const faceCurveZ = Math.cos(Math.min(1.08, Math.abs(x) / 0.044) * Math.PI * 0.5) * 0.0148 - 0.0022;
-      const zPillow = sinV * lipDepthZ + evertRoll - (1.0 - radialT) * 0.0058 - radialT * radialT * 0.0022;
+      // Exact facial cylinder curvature so corners wrap back seamlessly into cheeks (ZERO side-profile duck-beak or buried upper lip!)
+      const faceCurveZ = Math.cos(Math.min(1.08, Math.abs(x) / 0.044) * Math.PI * 0.5) * 0.0156 - 0.0018;
+      const zPillow = sinV * lipDepthZ + evertRoll + upperFwd - (1.0 - radialT) * 0.0048 - radialT * radialT * 0.0016;
       const z = faceCurveZ + zPillow;
 
       pos.push(x, y, z);
@@ -1630,17 +1631,17 @@ function buildHairCapGeom() {
     const cosP = Math.cos(phi);
     const sinP = Math.sin(phi);
 
-    // Sculpted natural side/center parting crease + crown lift + upright frontal dome clearance over stronger forehead!
-    const partDip = gauss(sinT - 0.12, 0.0, 0.07) * gauss(v, 0.85, 0.16) * 0.0085;
-    const crownVolume = 0.012 * gauss(v, 0.70, 0.24);
-    const rBase = 0.107 + crownVolume - partDip;
+    // Sculpted natural side/center parting crease + crown lift + generous upright frontal dome clearance over ALL skull widths/forehead heights!
+    const partDip = gauss(sinT - 0.12, 0.0, 0.07) * gauss(v, 0.85, 0.16) * 0.0075;
+    const crownVolume = 0.013 * gauss(v, 0.70, 0.24);
+    const rBase = 0.110 + crownVolume - partDip;
     const backVol = cosT < 0 ? (-cosT) * 0.026 * (1 - v * 0.26) : 0;
-    const edgeHug = 0.74 + 0.26 * Math.min(1.0, v / 0.16);
-    const frontDomeCap = cosT > 0 ? gauss(phi, 0.84, 0.38) * Math.pow(cosT, 1.05) * 0.032 * edgeHug : 0;
-    const strandRipple = Math.sin(theta * 32 + v * 6) * 0.0028 + Math.cos(theta * 14 - v * 5) * 0.0018;
-    const rx = (rBase * 0.94 + strandRipple) * cosP + frontDomeCap * 0.36;
-    const rz = (rBase * 1.06 + backVol + strandRipple) * cosP + frontDomeCap;
-    const y = 0.130 * sinP + 0.012;
+    const edgeHug = 0.88 + 0.12 * Math.min(1.0, v / 0.14);
+    const frontDomeCap = cosT > 0 ? gauss(phi, 0.82, 0.42) * Math.pow(cosT, 1.0) * 0.039 * edgeHug : 0;
+    const strandRipple = Math.sin(theta * 32 + v * 6) * 0.0024 + Math.cos(theta * 14 - v * 5) * 0.0016;
+    const rx = (rBase * 0.96 + strandRipple) * cosP + frontDomeCap * 0.42;
+    const rz = (rBase * 1.08 + backVol + strandRipple) * cosP + frontDomeCap;
+    const y = 0.132 * sinP + 0.013;
     return { x: sinT * rx, y, z: cosT * rz };
   }, { capBottom: false, capTop: true });
 }
@@ -2608,7 +2609,12 @@ export const STUDIO_MALE_OUTFITS = [
   { id: 'male_cyber_trench', icon: '🤖', label: 'Cyberpunk Neon Trench', desc: 'Obsidian techwear trench coat with glowing cyan circuit lapels over tactical black trousers & combat boots' },
   { id: 'male_samurai_haori', icon: '⚔️', label: 'Modern Samurai Haori', desc: 'Crimson-and-obsidian silk samurai wrap haori jacket with gold brocade trim & dark tailored hakama trousers' },
   { id: 'male_royal_prince', icon: '👑', label: 'Royal Prince Gala Coat', desc: 'Deep sapphire ceremonial royal jacket with 18K gold epaulette trim, crisp white trousers & dress boots' },
-  { id: 'male_beach_linen', icon: '🌴', label: 'Riviera Linen Shirt', desc: 'Relaxed open-collar coastal sky-white linen shirt, tailored sand chinos & chestnut leather loafers' }
+  { id: 'male_beach_linen', icon: '🌴', label: 'Riviera Linen Shirt', desc: 'Relaxed open-collar coastal sky-white linen shirt, tailored sand chinos & chestnut leather loafers' },
+  { id: 'male_ankara_agbada', icon: '🌍', label: 'Royal Ankara Tunic', desc: 'Vibrant geometric West African royal gold-and-indigo embroidered tunic jacket, dark trousers & dress shoes' },
+  { id: 'male_double_breasted_tux', icon: '🥂', label: 'Velvet White-Tie Tux', desc: 'Deep burgundy velvet dinner blazer with black silk lapels, crisp pleated shirt, bow tie & patent shoes' },
+  { id: 'male_rockstar_leather', icon: '🎸', label: 'Glam Rock Jacket', desc: 'Silver-studded obsidian rockstar moto jacket over crimson graphic tee, black slim jeans & boots' },
+  { id: 'male_athletic_tracksuit', icon: '🏆', label: 'Designer Tracksuit', desc: 'Luxury emerald-and-gold striped athletic couture zip jacket, tapered track pants & crisp white sneakers' },
+  { id: 'male_trench_detective', icon: '🧥', label: 'Parisian Wool Trench', desc: 'Structured camel-tan double-breasted wool trench coat over slate turtleneck, charcoal trousers & boots' }
 ];
 
 export const STUDIO_MALE_HAIRSTYLES = [
@@ -2618,16 +2624,60 @@ export const STUDIO_MALE_HAIRSTYLES = [
   { id: 'short_styled', label: '✂️ Textured Short Crop' },
   { id: 'buzz_fade', label: '💈 Clean Taper Fade' },
   { id: 'male_afro_fade', label: '🌀 4C High-Top Afro Fade' },
+  { id: 'male_high_top_fade', label: '💈 90s Tall Flat-Top Fade' },
+  { id: 'male_cornrows', label: '⚡ Sleek Sculpted Cornrows' },
+  { id: 'male_locs_updo', label: '👑 Pineapple Locs Updo' },
   { id: 'male_dreads', label: '🔥 Textured Locs & Cuffs' },
   { id: 'rugged_wavy', label: '🌊 Rugged Medium Waves' },
+  { id: 'male_curtains_90s', label: '💫 90s Center-Part Curtains' },
   { id: 'male_anime_spiky', label: '⚡ Cosplay Spiky Layered' },
   { id: 'ponytail', label: '⚔️ Warrior Low Ponytail' }
+];
+
+export const STUDIO_HAIR_COLORS = [
+  { id: 'auto', label: 'Portrait Match', swatch: 'linear-gradient(135deg,#fde047,#f472b6,#60a5fa)', rgb: null, hi: null },
+  { id: 'jet_black', label: 'Jet Black', swatch: '#0e0e13', rgb: [0.06, 0.06, 0.08], hi: [0.16, 0.16, 0.22] },
+  { id: 'espresso_dark', label: 'Espresso Brown', swatch: '#2c1912', rgb: [0.18, 0.10, 0.07], hi: [0.32, 0.20, 0.14] },
+  { id: 'rich_chestnut', label: 'Rich Chestnut', swatch: '#5e2f1b', rgb: [0.39, 0.19, 0.11], hi: [0.58, 0.32, 0.18] },
+  { id: 'caramel_balayage', label: 'Caramel Balayage', swatch: 'linear-gradient(135deg,#3d2214,#c98a4b)', rgb: [0.34, 0.20, 0.12], hi: [0.82, 0.56, 0.30], ombre: true },
+  { id: 'golden_honey', label: 'Honey Blonde', swatch: '#d8a64c', rgb: [0.84, 0.65, 0.30], hi: [0.98, 0.84, 0.50] },
+  { id: 'nordic_ash_blonde', label: 'Nordic Ash Blonde', swatch: '#dcd1ba', rgb: [0.86, 0.82, 0.72], hi: [0.96, 0.94, 0.86] },
+  { id: 'platinum_ice', label: 'Platinum Ice', swatch: '#eef3ff', rgb: [0.92, 0.94, 0.99], hi: [1.0, 1.0, 1.0] },
+  { id: 'snow_white', label: 'Pure Snow White', swatch: '#ffffff', rgb: [0.97, 0.97, 0.99], hi: [1.0, 1.0, 1.0] },
+  { id: 'silver_chrome', label: 'Silver Metallic', swatch: '#9ca8be', rgb: [0.62, 0.67, 0.76], hi: [0.88, 0.92, 0.98] },
+  { id: 'strawberry_ginger', label: 'Strawberry Ginger', swatch: '#d66e3b', rgb: [0.82, 0.41, 0.22], hi: [0.96, 0.62, 0.38] },
+  { id: 'fiery_copper', label: 'Fiery Copper Red', swatch: '#b83214', rgb: [0.74, 0.19, 0.08], hi: [0.94, 0.38, 0.16] },
+  { id: 'ruby_crimson', label: 'Ruby Crimson', swatch: '#b50f2b', rgb: [0.72, 0.06, 0.16], hi: [0.96, 0.20, 0.32] },
+  { id: 'wine_burgundy', label: 'Deep Burgundy', swatch: '#591029', rgb: [0.36, 0.06, 0.16], hi: [0.60, 0.14, 0.28] },
+  { id: 'cherry_cola', label: 'Cherry Cola', swatch: '#4a0d16', rgb: [0.28, 0.05, 0.09], hi: [0.58, 0.10, 0.18] },
+  { id: 'rose_gold', label: 'Rose Gold', swatch: '#e59ea9', rgb: [0.88, 0.60, 0.66], hi: [0.99, 0.78, 0.80] },
+  { id: 'pastel_pink', label: 'Pastel Baby Pink', swatch: '#f9a8d4', rgb: [0.97, 0.64, 0.82], hi: [1.0, 0.82, 0.92] },
+  { id: 'hot_magenta', label: 'Hot Neon Magenta', swatch: '#ec249a', rgb: [0.92, 0.14, 0.60], hi: [1.0, 0.40, 0.78] },
+  { id: 'lavender_lilac', label: 'Lavender Lilac', swatch: '#c09bff', rgb: [0.74, 0.58, 0.98], hi: [0.88, 0.78, 1.0] },
+  { id: 'royal_amethyst', label: 'Royal Amethyst', swatch: '#6a1cb8', rgb: [0.42, 0.11, 0.74], hi: [0.68, 0.30, 0.96] },
+  { id: 'midnight_navy', label: 'Midnight Sapphire', swatch: '#122459', rgb: [0.07, 0.14, 0.36], hi: [0.18, 0.34, 0.70] },
+  { id: 'electric_cobalt', label: 'Electric Cobalt', swatch: '#1664f6', rgb: [0.09, 0.39, 0.96], hi: [0.30, 0.66, 1.0] },
+  { id: 'cyber_cyan', label: 'Cyber Ice Cyan', swatch: '#18e0f5', rgb: [0.10, 0.86, 0.96], hi: [0.54, 0.98, 1.0] },
+  { id: 'mermaid_teal', label: 'Mermaid Teal', swatch: '#0ea59a', rgb: [0.06, 0.64, 0.60], hi: [0.24, 0.88, 0.82] },
+  { id: 'emerald_forest', label: 'Emerald Green', swatch: '#0e7a42', rgb: [0.06, 0.48, 0.26], hi: [0.20, 0.78, 0.44] },
+  { id: 'neon_lime', label: 'Neon Cyber Lime', swatch: '#84ec16', rgb: [0.52, 0.92, 0.09], hi: [0.78, 1.0, 0.32] },
+  { id: 'sunset_ombre', label: 'Sunset Ombré', swatch: 'linear-gradient(135deg,#6a1cb8,#ec249a,#fb923c)', rgb: [0.46, 0.12, 0.68], hi: [0.98, 0.52, 0.22], ombre: true },
+  { id: 'split_pink_black', label: 'Split Black & Pink', swatch: 'linear-gradient(90deg,#0f0f15 50%,#f43f9c 50%)', rgb: [0.07, 0.07, 0.10], hi: [0.96, 0.22, 0.62], split: true }
 ];
 
 export const STUDIO_MAKEUP_STYLES = [
   { id: 'full_glam', icon: '💋', label: 'Full Glam Doll' },
   { id: 'editorial', icon: '✨', label: 'Runway Editorial' },
-  { id: 'natural_model', icon: '🌸', label: 'Clean Casting' }
+  { id: 'natural_model', icon: '🌸', label: 'Clean Casting' },
+  { id: 'smokey_noir', icon: '🖤', label: 'Heavy Smokey Eyes' },
+  { id: 'goth_vamp', icon: '🦇', label: 'Extreme Goth Vamp' },
+  { id: 'cyber_neon', icon: '⚡', label: 'Cyber Neon Liner' },
+  { id: 'e_girl_blush', icon: '🎀', label: 'Heavy E-Girl Blush' },
+  { id: 'drag_cut_crease', icon: '👑', label: 'Extreme Cut-Crease' },
+  { id: 'glitter_euphoria', icon: '💎', label: 'Euphoria Rhinestones' },
+  { id: 'geisha_kabuki', icon: '🏮', label: 'Crimson Editorial' },
+  { id: 'rockstar_smudge', icon: '🎸', label: 'Punk Smudged Kohl' },
+  { id: 'sunset_prism', icon: '🌈', label: 'Neon Sunset Prism' }
 ];
 
 export const STUDIO_SFW_OUTFITS = [
@@ -2662,13 +2712,41 @@ export const STUDIO_SFW_OUTFITS = [
   { id: 'ballroom_velvet', icon: '🌌', label: 'Midnight Opera Velvet', desc: 'Deep royal sapphire crushed-velvet off-shoulder mermaid evening gown, velvet opera gloves, diamonds & crystal heels' },
   { id: 'country_glam', icon: '🤠', label: 'Country Western Glam', desc: 'Sculpted denim-and-lace western bustier, flowing flared mini, western gold buckle, cowboy hat & suede stiletto boots' },
   { id: 'cultural_silk', icon: '🌺', label: 'Heritage Silk Couture', desc: 'Vibrant cultural brocade & silk couture dress tailored to this star’s authentic nationality & regional origin' },
+  { id: 'ankara_royal_gown', icon: '🌍', label: 'West African Ankara Gown', desc: 'Vibrant geometric West African Ankara wax-print royal mermaid gown with 18K gold waist sash & heels' },
+  { id: 'silk_qipao_cheongsam', icon: '🐉', label: 'Crimson Silk Qipao', desc: 'Embroidered imperial scarlet-and-gold dragon brocade mandarin-collar qipao dress & satin heels' },
+  { id: 'kimono_furisode', icon: '🌸', label: 'Sakura Silk Kimono', desc: 'Delicate blush-sakura floral silk kimono wrap dress cinched with gold-embroidered obi sash & heels' },
+  { id: 'sari_lehenga_glam', icon: '🪔', label: 'Royal Zari Lehenga', desc: 'Vibrant magenta-and-gold zari mirror-work couture choli bodice, flowing pleated lehenga gown & gold jewels' },
+  { id: 'bavarian_dirndl', icon: '🥨', label: 'Alpine Velvet Dirndl', desc: 'Emerald velvet & crisp ivory lace-trimmed corset dirndl bodice, satin apron flared skirt & heels' },
+  { id: 'flamenco_ruffle', icon: '💃', label: 'Flamenco Ruffle Gown', desc: 'Dramatic Spanish crimson-and-black polka-dot tiered ruffle evening gown & scarlet dance heels' },
+  { id: 'mermaid_shimmer_gown', icon: '🧜‍♀️', label: 'Iridescent Mermaid Gown', desc: 'Shimmering holographic teal-violet pearl-scale sculpted fishtail evening gown & crystal stilettos' },
+  { id: 'trench_noir_chic', icon: '🕵️‍♀️', label: 'Parisian Belted Trench', desc: 'Tailored caramel couture belted double-breasted trench coat dress, sleek sleeves & stiletto boots' },
+  { id: 'biker_moto_glam', icon: '🏍️', label: 'Racing Moto Jumpsuit', desc: 'High-contrast cherry-red, crisp white & onyx racing stripe faux-leather bodysuit & tall moto boots' },
+  { id: 'ballet_tutu_couture', icon: '🩰', label: 'Prima Ballerina Couture', desc: 'Blush-ivory satin corset bodice, voluminous ruffled tulle ballerina skirt & satin ribbon pumps' },
+  { id: 'disco_70s_jumpsuit', icon: '🪩', label: '70s Gold Disco Jumpsuit', desc: 'Dazzling liquid-gold sequin deep-V flared Studio 54 disco jumpsuit & metallic platform heels' },
+  { id: 'parisian_tweed_set', icon: '🥐', label: 'Pastel Bouclé Tweed', desc: 'Classic Parisian lilac-pastel woven bouclé tweed jacket, pearl buttons, tailored mini & pumps' },
+  { id: 'neon_rave_festival', icon: '🌈', label: 'Holo Rave Festival', desc: 'Iridescent neon magenta-cyan holographic rave crop corset, metallic flared skirt & cyber boots' },
+  { id: 'greek_goddess_drape', icon: '🏛️', label: 'Grecian Ivory Chiton', desc: 'Flowing classical ivory pleated goddess gown cinched with 18K gold laurel belt & gold sandals' },
   { id: 'lounge', icon: '🧶', label: 'Model Off-Duty', desc: 'Cozy cable-knit off-duty model turtleneck, sleek trousers & heeled ankle boots' }
 ];
 
 export const STUDIO_HAIRSTYLES = [
   { id: 'auto', label: 'Auto (Portrait & Bio)' },
+  { id: 'guinean_crown_plait', label: '🇬🇳 Guinean Fulani Upward Crest' },
+  { id: 'guinean_sculpted_horns', label: '🇬🇳 Guinean Upward Braided Horns' },
+  { id: 'african_threading_spires', label: '👑 Vertical Threading Spires' },
+  { id: 'high_afro_puff_tower', label: '☁️ High Afro Crown Tower' },
+  { id: 'bantu_knots_crown', label: '🌀 Sculpted Bantu Knots' },
+  { id: 'cornrow_updo_fountain', label: '✨ Braided Fountain Updo' },
+  { id: 'fulani_beaded_braids', label: '💎 Fulani Beaded Crown' },
+  { id: 'vertical_mohawk_coils', label: '🔥 Coily Afro-Hawk Updo' },
+  { id: 'curly_voluminous', label: '🌀 Natural 4C Afro / Curls' },
+  { id: 'box_braids_long', label: '✨ Long Box Braids & Gold Cuffs' },
+  { id: 'dreadlocks_long', label: '🔥 Sculpted Locs & Gold Rings' },
+  { id: 'braided_crown', label: '👑 4C Braided Crown & Cuffs' },
+  { id: 'afro_puffs', label: '🎀 Twin 4C Afro Puffs' },
   { id: 'long_straight_silky', label: '✨ Pin-Straight Silky Long' },
   { id: 'long_wavy', label: '🌊 Long Spiral Waves' },
+  { id: 'mermaid_crimped', label: '🧜‍♀️ Extra-Long Mermaid Waves' },
   { id: 'side_swept_hollywood', label: '🎬 Old-Hollywood Side Sweep' },
   { id: 'half_up_half_down', label: '🎀 Half-Up Ribbon Waves' },
   { id: 'glam_blowout', label: '💁‍♀️ Big Glam Blowout' },
@@ -2676,17 +2754,15 @@ export const STUDIO_HAIRSTYLES = [
   { id: 'space_buns', label: '🪐 Double Space Buns & Waves' },
   { id: 'drill_twintails', label: '🌀 Anime Ojou-Sama Drills' },
   { id: 'high_bun', label: '🤍 Spiral Twisted High Bun' },
+  { id: 'victorian_updo_curls', label: '🎀 Royal Ringlets Updo' },
+  { id: 'french_braid_halo', label: '🌾 Dutch Halo Crown Braid' },
+  { id: 'double_french_braids', label: '⚡ Boxer Double Dutch Braids' },
   { id: 'french_twist', label: '💎 Parisian French Twist' },
   { id: 'hime_cut', label: '🌸 Hime Layered Cut' },
   { id: 'wolf_shag', label: '🐺 Layered Wolf Shag' },
   { id: 'punk_spikes', label: '🖤 Punk Alt Spikes' },
   { id: 'pixie_chic', label: '✂️ Editorial Pixie Crop' },
   { id: 'sleek_bob', label: '🖤 Sleek Parisian Bob' },
-  { id: 'curly_voluminous', label: '🌀 Natural 4C Afro / Curls' },
-  { id: 'box_braids_long', label: '✨ Long Box Braids & Gold Cuffs' },
-  { id: 'dreadlocks_long', label: '🔥 Sculpted Locs & Gold Rings' },
-  { id: 'braided_crown', label: '👑 4C Braided Crown & Cuffs' },
-  { id: 'afro_puffs', label: '🎀 Twin 4C Afro Puffs' },
   { id: 'twin_braids', label: 'Twin Braids' },
   { id: 'ponytail', label: 'High Ponytail' },
   { id: 'twintails', label: 'Twin-Tails' },
@@ -3000,25 +3076,31 @@ function inferCharacterDefaults(charDef) {
   let hairstyle = isFemale ? 'long_wavy' : 'gentleman_part';
   if (!isFemale) {
     if (AFRICAN_HERITAGES.has(heritageId) && !/\b(long\s*hair)\b/i.test(txt)) {
-      hairstyle = ['male_afro_fade', 'buzz_fade', 'male_dreads'][h % 3];
-    } else if (/\b(dread|loc|rasta|jamaica)\b/i.test(txt)) hairstyle = 'male_dreads';
+      hairstyle = ['male_afro_fade', 'male_high_top_fade', 'male_cornrows', 'male_locs_updo', 'male_dreads', 'buzz_fade'][h % 6];
+    } else if (/\b(dread|loc|rasta|jamaica)\b/i.test(txt)) hairstyle = h % 2 === 0 ? 'male_locs_updo' : 'male_dreads';
     else if (/\b(anime|cosplay|cyber|gamer|esport)\b/i.test(txt)) hairstyle = 'male_anime_spiky';
     else if (/\b(long\s*hair|long-haired|metalhead|heavy\s*metal|wizard|samurai|viking|geralt)\b/i.test(txt) || heritageId === 'polynesian') hairstyle = 'ponytail';
     else if (/(ceo|boss|showrunner|executive|suit|aristocrat|paris|royal|gentleman|freder|julian|damien|viktor)/i.test(txt)) hairstyle = h % 2 === 0 ? 'exec_slick' : 'gentleman_part';
     else if (/(athlete|boxer|soldier|tactical|military|marine|gym|fighter|wrestl)/i.test(txt)) hairstyle = 'buzz_fade';
-    else if (/(surf|latino|actor|artist|musician|poet|casual|romantic|rafael|mateo|leo)/i.test(txt) || MENA_HERITAGES.has(heritageId) || heritageId === 'southern_european') hairstyle = 'rugged_wavy';
-    else hairstyle = ['exec_slick', 'gentleman_part', 'short_styled', 'rugged_wavy', 'male_anime_spiky'][h % 5];
+    else if (/(surf|latino|actor|artist|musician|poet|casual|romantic|rafael|mateo|leo)/i.test(txt) || MENA_HERITAGES.has(heritageId) || heritageId === 'southern_european') hairstyle = h % 2 === 0 ? 'rugged_wavy' : 'male_curtains_90s';
+    else hairstyle = ['exec_slick', 'gentleman_part', 'short_styled', 'rugged_wavy', 'male_curtains_90s', 'male_anime_spiky'][h % 6];
   } else if (charIdLow === 'hale') {
     hairstyle = 'long_straight_silky';
   } else if (charIdLow === 'graxdre') {
     hairstyle = 'long_wavy';
   } else if (charIdLow === 'amara') {
     hairstyle = 'box_braids_long';
+  } else if (/(guinea|conakry|fula|fulani|bissau|senegal|mali|sierra\s*leone|gambia)/i.test(txt)) {
+    const guineanStyles = [
+      'guinean_crown_plait', 'guinean_sculpted_horns', 'african_threading_spires',
+      'high_afro_puff_tower', 'fulani_beaded_braids', 'bantu_knots_crown', 'cornrow_updo_fountain'
+    ];
+    hairstyle = guineanStyles[h % guineanStyles.length];
   } else if (AFRICAN_HERITAGES.has(heritageId) && !/(straight|bob)/i.test(txt)) {
-    // Huge authentic African hair diversity: dense 4C Afro, long box braids with gold cuffs, sculpted locs, twin 4C puffs & 4C braided crown!
-    const afStyles = heritageId === 'east_african'
-      ? ['curly_voluminous', 'box_braids_long', 'afro_puffs', 'braided_crown', 'dreadlocks_long']
-      : ['curly_voluminous', 'box_braids_long', 'dreadlocks_long', 'afro_puffs', 'braided_crown'];
+    // Huge authentic African & Guinean upward natural hair diversity!
+    const afStyles = heritageId === 'west_african' || heritageId === 'central_african'
+      ? ['guinean_crown_plait', 'guinean_sculpted_horns', 'african_threading_spires', 'high_afro_puff_tower', 'bantu_knots_crown', 'cornrow_updo_fountain', 'fulani_beaded_braids', 'curly_voluminous', 'box_braids_long', 'afro_puffs', 'braided_crown', 'dreadlocks_long']
+      : ['high_afro_puff_tower', 'bantu_knots_crown', 'cornrow_updo_fountain', 'curly_voluminous', 'box_braids_long', 'dreadlocks_long', 'afro_puffs', 'braided_crown', 'vertical_mohawk_coils'];
     hairstyle = afStyles[h % afStyles.length];
   } else if (heritageId === 'aboriginal_australian' || heritageId === 'south_indian') {
     hairstyle = ['curly_voluminous', 'long_wavy', 'half_up_half_down', 'side_swept_hollywood'][h % 4];
@@ -3218,13 +3300,30 @@ function inferCharacterDefaults(charDef) {
     autoAccessory = 'gold_goddess';
     autoMakeup = 'editorial';
   } else {
-    // Rich high-fashion + cultural + cosplay variance across the global roster!
+    // Rich high-fashion + global cultural + cosplay variance across the global roster!
     const generalOutfits = [
-      'portrait_signature', 'portrait_signature', 'portrait_signature',
+      'portrait_signature', 'ankara_royal_gown', 'silk_qipao_cheongsam', 'kimono_furisode',
+      'sari_lehenga_glam', 'bavarian_dirndl', 'flamenco_ruffle', 'mermaid_shimmer_gown',
+      'trench_noir_chic', 'biker_moto_glam', 'ballet_tutu_couture', 'disco_70s_jumpsuit',
+      'parisian_tweed_set', 'neon_rave_festival', 'greek_goddess_drape',
       'cultural_silk', 'ballroom_velvet', 'streetwear_y2k', 'boho_festival',
       'athleisure_tennis', 'satin_blazer', 'sequin_mini', 'white_glam', 'gala'
     ];
-    autoOutfitId = generalOutfits[h % generalOutfits.length];
+    if (AFRICAN_HERITAGES.has(heritageId) && h % 2 === 0) {
+      autoOutfitId = 'ankara_royal_gown';
+    } else if (SOUTH_ASIAN_HERITAGES.has(heritageId) && h % 2 === 0) {
+      autoOutfitId = 'sari_lehenga_glam';
+    } else if (heritageId === 'japanese' && h % 2 === 0) {
+      autoOutfitId = 'kimono_furisode';
+    } else if ((heritageId === 'han_north' || heritageId === 'han_south') && h % 2 === 0) {
+      autoOutfitId = 'silk_qipao_cheongsam';
+    } else if (/(germany|austria|bavaria|munich|swiss|alpine)/i.test(txt) && h % 3 === 0) {
+      autoOutfitId = 'bavarian_dirndl';
+    } else if (/(spain|madrid|seville|flamenco|latina|mexico|colombia|argentina)/i.test(txt) && h % 3 === 0) {
+      autoOutfitId = 'flamenco_ruffle';
+    } else {
+      autoOutfitId = generalOutfits[h % generalOutfits.length];
+    }
     autoAccessory = AFRICAN_HERITAGES.has(heritageId)
       ? ['gold_goddess', 'auto', 'minimal'][h % 3]
       : (SOUTH_ASIAN_HERITAGES.has(heritageId) || MENA_HERITAGES.has(heritageId))
@@ -3678,12 +3777,26 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
 
   const isGlam = profile.isFemale && makeupStyle === 'full_glam';
   const isEdit = profile.isFemale && makeupStyle === 'editorial';
+  const isSmokey = profile.isFemale && makeupStyle === 'smokey_noir';
+  const isGothVamp = profile.isFemale && makeupStyle === 'goth_vamp';
+  const isCyberNeon = profile.isFemale && makeupStyle === 'cyber_neon';
+  const isEGirl = profile.isFemale && makeupStyle === 'e_girl_blush';
+  const isCutCrease = profile.isFemale && makeupStyle === 'drag_cut_crease';
+  const isEuphoria = profile.isFemale && makeupStyle === 'glitter_euphoria';
+  const isKabuki = profile.isFemale && makeupStyle === 'geisha_kabuki';
+  const isRockSmudge = profile.isFemale && makeupStyle === 'rockstar_smudge';
+  const isSunsetPrism = profile.isFemale && makeupStyle === 'sunset_prism';
+  const isExtremeMakeup = isSmokey || isGothVamp || isCyberNeon || isEGirl || isCutCrease || isEuphoria || isKabuki || isRockSmudge || isSunsetPrism;
 
-  // Radiant airbrushed bronzed model complexion (subtle honey warmth in glam/editorial!)
+  // Radiant bronzed model complexion (or cool gothic porcelain glow / bright baked editorial contour for extreme makeup!)
   const skRaw = profile.skin;
-  const sk = isGlam
-    ? [Math.min(1, skRaw[0] * 1.03), Math.min(1, skRaw[1] * 0.985), Math.min(1, skRaw[2] * 0.94)]
-    : skRaw;
+  const sk = isGothVamp
+    ? [Math.min(1, skRaw[0] * 0.94 + 0.04), Math.min(1, skRaw[1] * 0.94 + 0.04), Math.min(1, skRaw[2] * 0.98 + 0.06)]
+    : isKabuki
+      ? [Math.min(1, skRaw[0] * 0.62 + 0.36), Math.min(1, skRaw[1] * 0.62 + 0.35), Math.min(1, skRaw[2] * 0.62 + 0.35)]
+      : (isGlam || isCutCrease)
+        ? [Math.min(1, skRaw[0] * 1.03), Math.min(1, skRaw[1] * 0.985), Math.min(1, skRaw[2] * 0.94)]
+        : skRaw;
   const skDark = [sk[0] * 0.77, sk[1] * 0.71, sk[2] * 0.67];
   const skMid = [sk[0] * 0.94, sk[1] * 0.91, sk[2] * 0.89];
   const skHi = [Math.min(1, sk[0] * 1.11), Math.min(1, sk[1] * 1.08), Math.min(1, sk[2] * 1.05)];
@@ -3801,8 +3914,210 @@ function buildHeadFaceUvCanvas(profile, portraitImg = null, makeupStyle = 'full_
     drawSoftRadial(512, 578, Math.round(14 * Math.max(0.75, profile.morph?.noseTipRound || 1.0)), `rgba(${hiRgb},${hiA * 0.90})`);
     drawSoftRadial(512, 746, 28, `rgba(${hiRgb},${hiA * 0.48})`);
 
-    // Glam Eyeshadow & Authentic Heritage Orbital Framing
-    if (isGlam || isEdit) {
+    // Glam, Smokey Eyes & Extreme High-Fashion Editorial Eyeshadow / Graphic Liner / Rhinestones!
+    if (isSmokey || isGothVamp || isRockSmudge) {
+      // HEAVY SMOKEY EYES / EXTREME GOTH VAMP / PUNK SMUDGED KOHL (deep blown-out carbon-black & plum halo around BOTH upper & lower eyes!)
+      const coreCol = isGothVamp ? 'rgba(18, 4, 24, 0.90)' : isRockSmudge ? 'rgba(10, 8, 12, 0.92)' : 'rgba(12, 10, 16, 0.86)';
+      const outerSmoke = isGothVamp ? 'rgba(84, 14, 72, 0.68)' : isRockSmudge ? 'rgba(42, 24, 38, 0.68)' : 'rgba(38, 30, 44, 0.68)';
+      const underSmoke = isGothVamp ? 'rgba(44, 8, 46, 0.68)' : 'rgba(18, 14, 22, 0.66)';
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        // Dramatic blown-out smokey outer wing cloud
+        drawSoftRadial(ex + dir * 28, 482, 72, outerSmoke);
+        drawSoftRadial(ex + dir * 10, 488, 56, coreCol);
+        // Intense smudged under-eye smokey kohl band!
+        drawSoftRadial(ex + dir * 8, 530, 44, underSmoke);
+        drawSoftRadial(ex + dir * 24, 520, 34, outerSmoke);
+        // Razor-sharp smoked siren cat-eye wing extending cleanly toward temples!
+        g.save();
+        g.strokeStyle = 'rgba(6, 4, 10, 0.94)';
+        g.lineWidth = isGothVamp ? 8.5 : 7.0;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 32, 508);
+        g.quadraticCurveTo(ex + dir * 14, 484, ex + dir * 64, 468);
+        g.stroke();
+        // Sharp inner fox-eye corner kohl flick!
+        g.lineWidth = 4.2;
+        g.beginPath();
+        g.moveTo(ex - dir * 24, 506);
+        g.lineTo(ex - dir * 42, 514);
+        g.stroke();
+        // Metallic pewter/violet shimmer center lid pop (smokey halo depth!)
+        drawSoftRadial(ex, 488, 22, isGothVamp ? 'rgba(168, 42, 148, 0.42)' : 'rgba(168, 162, 184, 0.36)');
+        if (isRockSmudge) {
+          // Subtle punk smudged mascara teardrop streak!
+          g.strokeStyle = 'rgba(14, 10, 18, 0.46)';
+          g.lineWidth = 5.5;
+          g.beginPath();
+          g.moveTo(ex + dir * 12, 534);
+          g.quadraticCurveTo(ex + dir * 16, 562, ex + dir * 10, 582);
+          g.stroke();
+        }
+        g.restore();
+      });
+      if (isGothVamp) {
+        // Intense sculpted gothic cheek hollow contour!
+        drawSoftRadial(358, 594, 84, 'rgba(32, 14, 36, 0.44)');
+        drawSoftRadial(666, 594, 84, 'rgba(32, 14, 36, 0.44)');
+      }
+    } else if (isCyberNeon) {
+      // CYBER NEON GRAPHIC LINER: Electric cyan & hot-magenta floating crease + luminous cyber cheek lines!
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 20, 486, 62, 'rgba(22, 12, 58, 0.72)');
+        drawSoftRadial(ex, 488, 40, 'rgba(236, 36, 178, 0.52)');
+        drawSoftRadial(ex + dir * 26, 476, 34, 'rgba(14, 228, 255, 0.48)');
+        g.save();
+        // Glowing neon-cyan floating graphic crease wing!
+        g.strokeStyle = 'rgba(20, 245, 255, 0.96)';
+        g.lineWidth = 6.2;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 32, 496);
+        g.quadraticCurveTo(ex + dir * 8, 456, ex + dir * 68, 458);
+        g.stroke();
+        // Hot-magenta lower graphic cyber liner!
+        g.strokeStyle = 'rgba(255, 42, 196, 0.92)';
+        g.lineWidth = 4.6;
+        g.beginPath();
+        g.moveTo(ex - dir * 18, 526);
+        g.quadraticCurveTo(ex + dir * 18, 530, ex + dir * 60, 492);
+        g.stroke();
+        // Geometric glowing cyber cheek micro-stripes!
+        g.strokeStyle = 'rgba(24, 240, 255, 0.78)';
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.moveTo(ex + dir * 28, 560); g.lineTo(ex + dir * 62, 548);
+        g.moveTo(ex + dir * 34, 572); g.lineTo(ex + dir * 58, 564);
+        g.stroke();
+        g.restore();
+      });
+    } else if (isEGirl) {
+      // HEAVY E-GIRL BLUSH & HEARTS: Intense sunburnt rose blush across cheeks & nose bridge + double graphic wings + cute cheek hearts!
+      drawSoftRadial(396, 558, 86, 'rgba(246, 66, 118, 0.56)');
+      drawSoftRadial(628, 558, 86, 'rgba(246, 66, 118, 0.56)');
+      drawSoftRadial(512, 562, 62, 'rgba(246, 72, 122, 0.48)');
+      drawSoftRadial(512, 578, 26, 'rgba(255, 224, 236, 0.55)');
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 16, 488, 54, 'rgba(226, 66, 138, 0.50)');
+        g.save();
+        // Bold dramatic double-wing e-girl black liner!
+        g.strokeStyle = 'rgba(10, 6, 14, 0.96)';
+        g.lineWidth = 7.2;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 30, 504);
+        g.quadraticCurveTo(ex + dir * 14, 482, ex + dir * 66, 464);
+        g.stroke();
+        g.lineWidth = 3.8;
+        g.beginPath();
+        g.moveTo(ex + dir * 16, 520);
+        g.lineTo(ex + dir * 58, 496);
+        g.stroke();
+        // Cute painted mini black heart stamp on each cheek!
+        const hx = ex + dir * 22;
+        const hy = 562;
+        g.fillStyle = 'rgba(14, 8, 18, 0.92)';
+        g.beginPath();
+        g.arc(hx - 4.5, hy, 4.8, 0, Math.PI * 2);
+        g.arc(hx + 4.5, hy, 4.8, 0, Math.PI * 2);
+        g.moveTo(hx - 9.2, hy + 1.5);
+        g.lineTo(hx, hy + 12.5);
+        g.lineTo(hx + 9.2, hy + 1.5);
+        g.fill();
+        g.restore();
+      });
+    } else if (isCutCrease) {
+      // EXTREME DRAG / RUNWAY CUT-CREASE: Razor-sharp royal violet & liquid-gold sculpted cut-crease + bright baked under-eye!
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 24, 478, 70, 'rgba(82, 16, 128, 0.80)');
+        drawSoftRadial(ex - dir * 4, 492, 42, 'rgba(255, 208, 72, 0.78)');
+        drawSoftRadial(ex - dir * 8, 548, 44, `rgba(${hiRgb}, 0.34)`);
+        g.save();
+        // Crisp razor cut-crease arc + liquid gold glitter line!
+        g.strokeStyle = 'rgba(255, 224, 96, 0.96)';
+        g.lineWidth = 5.2;
+        g.beginPath();
+        g.arc(ex, 504, 42, Math.PI * 1.12, Math.PI * 1.88);
+        g.stroke();
+        g.strokeStyle = 'rgba(10, 6, 16, 0.95)';
+        g.lineWidth = 8.0;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 32, 506);
+        g.quadraticCurveTo(ex + dir * 16, 480, ex + dir * 70, 460);
+        g.stroke();
+        g.restore();
+      });
+      drawSoftRadial(360, 600, 86, `rgba(${contRgb}, 0.48)`);
+      drawSoftRadial(664, 600, 86, `rgba(${contRgb}, 0.48)`);
+    } else if (isEuphoria) {
+      // EUPHORIA RHINESTONE & HOLOGRAPHIC GLITTER: Iridescent pastel-violet shimmer + crystalline painted diamond rhinestones!
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 18, 484, 62, 'rgba(148, 82, 246, 0.56)');
+        drawSoftRadial(ex, 490, 40, 'rgba(232, 162, 255, 0.58)');
+        drawSoftRadial(ex + dir * 10, 526, 36, 'rgba(120, 212, 255, 0.42)');
+        // Sparkling crystal rhinestones arcing cleanly above lid & along outer cheekbone!
+        const gems = [
+          [ex - dir * 28, 506, 4.4],
+          [ex - dir * 14, 474, 4.0],
+          [ex + dir * 6, 466, 4.6],
+          [ex + dir * 26, 468, 4.2],
+          [ex + dir * 46, 478, 5.0],
+          [ex + dir * 56, 498, 4.4],
+          [ex + dir * 48, 528, 4.0],
+          [ex + dir * 32, 542, 3.6]
+        ];
+        g.save();
+        gems.forEach(([gx, gy, gr]) => {
+          drawSoftRadial(gx, gy, gr * 2.6, 'rgba(216, 236, 255, 0.52)');
+          g.fillStyle = 'rgba(255, 255, 255, 0.98)';
+          g.beginPath(); g.arc(gx, gy, gr, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = 'rgba(148, 198, 255, 0.90)';
+          g.lineWidth = 1.4;
+          g.stroke();
+        });
+        g.restore();
+      });
+    } else if (isKabuki) {
+      // PORCELAIN CRIMSON EDITORIAL (KABUKI / GEISHA HIGH-FASHION): Dramatic winged crimson corners + sharp black ink liner!
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 30, 488, 56, 'rgba(212, 18, 38, 0.76)');
+        drawSoftRadial(ex - dir * 22, 502, 26, 'rgba(220, 24, 44, 0.54)');
+        g.save();
+        g.strokeStyle = 'rgba(8, 6, 10, 0.96)';
+        g.lineWidth = 6.5;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 30, 504);
+        g.quadraticCurveTo(ex + dir * 14, 486, ex + dir * 64, 468);
+        g.stroke();
+        g.restore();
+      });
+    } else if (isSunsetPrism) {
+      // NEON SUNSET PRISM: Fiery hot-magenta -> tangerine -> solar-gold lid + electric teal under-lash pop!
+      [444, 580].forEach((ex, idx) => {
+        const dir = idx === 0 ? -1 : 1;
+        drawSoftRadial(ex + dir * 26, 482, 64, 'rgba(232, 24, 136, 0.72)');
+        drawSoftRadial(ex, 486, 46, 'rgba(255, 118, 24, 0.70)');
+        drawSoftRadial(ex - dir * 22, 496, 30, 'rgba(255, 224, 56, 0.72)');
+        drawSoftRadial(ex + dir * 6, 528, 36, 'rgba(16, 214, 218, 0.64)');
+        g.save();
+        g.strokeStyle = 'rgba(14, 8, 22, 0.92)';
+        g.lineWidth = 6.2;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(ex - dir * 30, 504);
+        g.quadraticCurveTo(ex + dir * 14, 484, ex + dir * 62, 466);
+        g.stroke();
+        g.restore();
+      });
+    } else if (isGlam || isEdit) {
       const shOuter = isRichMelanin
         ? 'rgba(42,14,12,0.56)'
         : isDeepSocketFace
@@ -3998,20 +4313,64 @@ export function updateCharacterMakeupTexture(engine, profile, makeupStyle = 'ful
 // =========================================================================
 // 512×512 REALISTIC MULTI-TONE SILKY HAIR & FEMININE CLOTHING TEXTURES
 // =========================================================================
-export function buildHairStrandTextureCanvas(hairRgb) {
+export function updateCharacterHairColorTexture(engine, profile, colorId = 'auto') {
+  if (!engine || engine._disposed || !profile) return;
+  if (!profile._baseHair) profile._baseHair = [...(profile.hair || [0.18, 0.12, 0.09])];
+  if (!profile._baseHairHighlight) profile._baseHairHighlight = [...(profile.hairHighlight || profile._baseHair)];
+  profile.hairColorId = colorId || 'auto';
+  const def = STUDIO_HAIR_COLORS.find((c) => c.id === profile.hairColorId);
+  if (!def || !def.rgb) {
+    profile.hair = [...profile._baseHair];
+    profile.hairHighlight = [...profile._baseHairHighlight];
+    profile._hairColorOpts = null;
+  } else {
+    profile.hair = [...def.rgb];
+    profile.hairHighlight = [...(def.hi || def.rgb)];
+    profile._hairColorOpts = { ombre: Boolean(def.ombre), split: Boolean(def.split) };
+  }
+  try {
+    const opts = profile._hairColorOpts || {};
+    engine.uploadCanvasTexture(profile.hairTexKey, buildHairStrandTextureCanvas(profile.hair, profile.hairHighlight, opts), { repeat: true });
+    engine.uploadCanvasTexture(profile.hairHiTexKey, buildHairStrandTextureCanvas(profile.hairHighlight, profile.hair, opts), { repeat: true });
+    engine.uploadCanvasTexture(profile.hair4CTexKey, build4CHairTextureCanvas(profile.hair, profile.hairHighlight), { repeat: true });
+    engine.uploadCanvasTexture(
+      profile.faceTexKey,
+      buildHeadFaceUvCanvas(profile, profile._portraitImg || null, profile.makeupStyle || 'full_glam'),
+      { repeat: false }
+    );
+  } catch {}
+}
+
+export function buildHairStrandTextureCanvas(hairRgb, hiRgb = null, opts = {}) {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S;
   c.height = S;
   const g = c.getContext('2d');
-  // Natural root-to-tip dimensional color depth
-  const grad = g.createLinearGradient(0, 0, 0, S);
-  grad.addColorStop(0.0, rgbArrToCss([hairRgb[0] * 0.65, hairRgb[1] * 0.65, hairRgb[2] * 0.65]));
-  grad.addColorStop(0.38, rgbArrToCss(hairRgb));
-  grad.addColorStop(0.78, rgbArrToCss([Math.min(1, hairRgb[0] * 1.14), Math.min(1, hairRgb[1] * 1.10), Math.min(1, hairRgb[2] * 1.08)]));
-  grad.addColorStop(1.0, rgbArrToCss([hairRgb[0] * 0.88, hairRgb[1] * 0.86, hairRgb[2] * 0.84]));
-  g.fillStyle = grad;
-  g.fillRect(0, 0, S, S);
+  const tipRgb = hiRgb || [Math.min(1, hairRgb[0] * 1.14), Math.min(1, hairRgb[1] * 1.10), Math.min(1, hairRgb[2] * 1.08)];
+  // Natural root-to-tip dimensional color depth (supports rich balayage / sunset ombré & split-dye streaks!)
+  if (opts?.split && hiRgb) {
+    const gL = g.createLinearGradient(0, 0, 0, S);
+    gL.addColorStop(0.0, rgbArrToCss([hairRgb[0] * 0.72, hairRgb[1] * 0.72, hairRgb[2] * 0.72]));
+    gL.addColorStop(0.6, rgbArrToCss(hairRgb));
+    gL.addColorStop(1.0, rgbArrToCss([hairRgb[0] * 0.85, hairRgb[1] * 0.85, hairRgb[2] * 0.85]));
+    g.fillStyle = gL;
+    g.fillRect(0, 0, S * 0.5, S);
+    const gR = g.createLinearGradient(0, 0, 0, S);
+    gR.addColorStop(0.0, rgbArrToCss([hiRgb[0] * 0.76, hiRgb[1] * 0.76, hiRgb[2] * 0.76]));
+    gR.addColorStop(0.6, rgbArrToCss(hiRgb));
+    gR.addColorStop(1.0, rgbArrToCss([Math.min(1, hiRgb[0] * 1.12), Math.min(1, hiRgb[1] * 1.10), Math.min(1, hiRgb[2] * 1.08)]));
+    g.fillStyle = gR;
+    g.fillRect(S * 0.5, 0, S * 0.5, S);
+  } else {
+    const grad = g.createLinearGradient(0, 0, 0, S);
+    grad.addColorStop(0.0, rgbArrToCss([hairRgb[0] * 0.65, hairRgb[1] * 0.65, hairRgb[2] * 0.65]));
+    grad.addColorStop(opts?.ombre ? 0.34 : 0.40, rgbArrToCss(hairRgb));
+    grad.addColorStop(opts?.ombre ? 0.74 : 0.78, rgbArrToCss(tipRgb));
+    grad.addColorStop(1.0, rgbArrToCss(opts?.ombre ? [Math.min(1, tipRgb[0] * 1.12), Math.min(1, tipRgb[1] * 1.08), Math.min(1, tipRgb[2] * 1.06)] : [hairRgb[0] * 0.88, hairRgb[1] * 0.86, hairRgb[2] * 0.84]));
+    g.fillStyle = grad;
+    g.fillRect(0, 0, S, S);
+  }
 
   // Ultra-fine silky natural hair fibers (soft micro-strands — eliminates harsh zebra stripes!)
   for (let x = 0; x < S; x += 1) {
@@ -4037,8 +4396,8 @@ export function buildHairStrandTextureCanvas(hairRgb) {
   return c;
 }
 
-// 512×512 TRUE DENSE 4C COILY / KINKY NATURAL HAIR TEXTURE (PACKED MICRO-COIL SPIRALS — ZERO SMOOTH SILK STRIPES!)
-function build4CHairTextureCanvas(hairRgb) {
+// 512×512 TRUE DENSE 4C COILY / KINKY NATURAL HAIR TEXTURE (PACKED MICRO-COIL SPIRALS — SUPPORTS VIBRANT & NATURAL HAIR COLORS!)
+function build4CHairTextureCanvas(hairRgb, hiRgb = null) {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S;
@@ -4055,11 +4414,13 @@ function build4CHairTextureCanvas(hairRgb) {
     const r = 3.2 + (i % 5) * 1.45;
     const isHi = i % 4 === 0;
     const col = isHi
-      ? [Math.min(1, hairRgb[0] * 1.55 + 0.05), Math.min(1, hairRgb[1] * 1.48 + 0.045), Math.min(1, hairRgb[2] * 1.42 + 0.04)]
+      ? (hiRgb
+        ? [Math.min(1, hiRgb[0] * 1.08 + 0.04), Math.min(1, hiRgb[1] * 1.06 + 0.03), Math.min(1, hiRgb[2] * 1.06 + 0.03)]
+        : [Math.min(1, hairRgb[0] * 1.55 + 0.05), Math.min(1, hairRgb[1] * 1.48 + 0.045), Math.min(1, hairRgb[2] * 1.42 + 0.04)])
       : i % 2 === 0
         ? [hairRgb[0] * 0.28, hairRgb[1] * 0.28, hairRgb[2] * 0.30]
         : [hairRgb[0] * 0.96, hairRgb[1] * 0.92, hairRgb[2] * 0.90];
-    g.strokeStyle = rgbArrToCss(col, isHi ? 0.55 : 0.78);
+    g.strokeStyle = rgbArrToCss(col, isHi ? 0.62 : 0.78);
     g.lineWidth = isHi ? 1.5 : 2.1;
     g.beginPath();
     const startA = (i * 0.73) % (Math.PI * 2);
@@ -4716,6 +5077,162 @@ export function buildFabricTextureCanvas(baseRgb, style = 'pink_velvet', trimRgb
       g.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
       g.fillRect(0, y, S, 1.5);
     }
+  } else if (style === 'ankara_royal_gown' || style === 'male_ankara_agbada') {
+    // Vibrant West African Ankara Wax-Print Geometric Couture Pattern!
+    g.fillStyle = '#0e1d44';
+    g.fillRect(0, 0, S, S);
+    const colors = ['#facc15', '#ea580c', '#10b981', '#dc2626', '#fef08a'];
+    for (let y = 0; y < S; y += 64) {
+      for (let x = 0; x < S; x += 64) {
+        g.strokeStyle = colors[((x + y) / 64) % colors.length];
+        g.lineWidth = 4;
+        g.beginPath();
+        g.moveTo(x + 32, y + 6); g.lineTo(x + 58, y + 32); g.lineTo(x + 32, y + 58); g.lineTo(x + 6, y + 32); g.closePath();
+        g.stroke();
+        g.fillStyle = colors[((x / 64) + 2) % colors.length];
+        g.beginPath(); g.arc(x + 32, y + 32, 10, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0e1d44';
+        g.beginPath(); g.arc(x + 32, y + 32, 4, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = '#facc15';
+    g.fillRect(0, 466, S, 16);
+  } else if (style === 'silk_qipao_cheongsam') {
+    // Imperial Scarlet Silk Brocade with Golden Cloud & Floral Medallions!
+    const qg = g.createLinearGradient(0, 0, S, S);
+    qg.addColorStop(0.0, '#8f0a1d'); qg.addColorStop(0.5, '#c4122e'); qg.addColorStop(1.0, '#6e0614');
+    g.fillStyle = qg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(252, 211, 77, 0.72)'; g.lineWidth = 2.6;
+    for (let y = 36; y < S; y += 72) {
+      for (let x = 36; x < S; x += 72) {
+        g.beginPath(); g.arc(x, y, 20, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(x - 10, y - 6, 8, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(x + 10, y + 6, 8, 0, Math.PI * 2); g.stroke();
+      }
+    }
+    g.fillStyle = '#fcd34d'; g.fillRect(0, 472, S, 10);
+  } else if (style === 'kimono_furisode') {
+    // Delicate Blush Sakura Blossom Silk Kimono Print!
+    const kg = g.createLinearGradient(0, 0, 0, S);
+    kg.addColorStop(0.0, '#fbcfe8'); kg.addColorStop(0.5, '#f472b6'); kg.addColorStop(1.0, '#be185d');
+    g.fillStyle = kg; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < 42; i++) {
+      const bx = (i * 119 + 30) % S; const by = (i * 89 + 20) % S;
+      g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.88)' : 'rgba(253,224,71,0.58)';
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        g.beginPath(); g.arc(bx + Math.cos(a) * 9, by + Math.sin(a) * 9, 5.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = '#facc15'; g.fillRect(0, 466, S, 18);
+  } else if (style === 'sari_lehenga_glam') {
+    // Royal Magenta & Gold Zari Mirror-Work Lehenga Brocade!
+    const lg = g.createLinearGradient(0, 0, S, S);
+    lg.addColorStop(0.0, '#9d174d'); lg.addColorStop(0.5, '#db2777'); lg.addColorStop(1.0, '#701a75');
+    g.fillStyle = lg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(253, 224, 71, 0.78)'; g.lineWidth = 2.4;
+    for (let y = 24; y < S; y += 48) {
+      for (let x = 24; x < S; x += 48) {
+        g.beginPath(); g.moveTo(x, y - 14); g.lineTo(x + 14, y); g.lineTo(x, y + 14); g.lineTo(x - 14, y); g.closePath(); g.stroke();
+        g.fillStyle = 'rgba(255, 250, 220, 0.85)'; g.beginPath(); g.arc(x, y, 3.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = '#facc15'; g.fillRect(0, 456, S, 24);
+  } else if (style === 'bavarian_dirndl') {
+    // Alpine Forest-Emerald Velvet & Crisp Ivory Lace Dirndl Pattern!
+    g.fillStyle = '#0f5132'; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,0.22)'; g.lineWidth = 2;
+    for (let y = 0; y < S; y += 32) {
+      for (let x = 0; x < S; x += 32) {
+        g.beginPath(); g.arc(x + 16, y + 16, 8, 0, Math.PI * 2); g.stroke();
+      }
+    }
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 458, S, 22);
+    g.fillStyle = '#ec4899'; g.fillRect(0, 446, S, 12);
+  } else if (style === 'flamenco_ruffle') {
+    // Spanish Scarlet & Onyx Flamenco Polka-Dot Ruffle Fabric!
+    g.fillStyle = '#b91c1c'; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(12, 8, 12, 0.88)';
+    for (let y = 20; y < S; y += 44) {
+      for (let x = ((y / 44) % 2) * 22 + 12; x < S; x += 44) {
+        g.beginPath(); g.arc(x, y, 11, 0, Math.PI * 2); g.fill();
+      }
+    }
+    g.fillStyle = '#0b090e'; g.fillRect(0, 466, S, 18);
+  } else if (style === 'mermaid_shimmer_gown') {
+    // Iridescent Teal-to-Violet Pearl Mermaid Scales!
+    const mg = g.createLinearGradient(0, 0, S, S);
+    mg.addColorStop(0.0, '#0d9488'); mg.addColorStop(0.5, '#06b6d4'); mg.addColorStop(1.0, '#7c3aed');
+    g.fillStyle = mg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(224, 252, 255, 0.52)'; g.lineWidth = 2.4;
+    for (let y = 0; y < S + 32; y += 26) {
+      const off = ((y / 26) % 2) * 18;
+      for (let x = -18; x < S + 36; x += 36) {
+        g.beginPath(); g.arc(x + off, y, 18, 0, Math.PI); g.stroke();
+      }
+    }
+  } else if (style === 'biker_moto_glam') {
+    // High-Contrast Cherry Red, White & Onyx Racing Moto Stripes!
+    g.fillStyle = '#111116'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#dc2626'; g.fillRect(0, 0, S, 150); g.fillRect(0, 340, S, 110);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 150, S, 24); g.fillRect(0, 316, S, 24);
+    g.fillRect(S * 0.46, 0, S * 0.08, S);
+  } else if (style === 'disco_70s_jumpsuit') {
+    // Liquid Gold 70s Studio 54 Shimmer Sequins!
+    const dg = g.createLinearGradient(0, 0, S, S);
+    dg.addColorStop(0.0, '#a16207'); dg.addColorStop(0.5, '#facc15'); dg.addColorStop(1.0, '#ca8a04');
+    g.fillStyle = dg; g.fillRect(0, 0, S, S);
+    for (let y = 6; y < S; y += 12) {
+      for (let x = 6; x < S; x += 12) {
+        g.fillStyle = ((x + y) % 24 === 0) ? 'rgba(255,254,230,0.92)' : 'rgba(161,98,7,0.55)';
+        g.beginPath(); g.arc(x, y, 4.5, 0, Math.PI * 2); g.fill();
+      }
+    }
+  } else if (style === 'parisian_tweed_set') {
+    // Classic Parisian Pastel Lilac & Ivory Bouclé Tweed Weave!
+    g.fillStyle = '#e9d5ff'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < S; i += 12) {
+      g.fillStyle = i % 24 === 0 ? 'rgba(255,255,255,0.55)' : 'rgba(147,51,234,0.24)';
+      g.fillRect(0, i, S, 4); g.fillRect(i, 0, 4, S);
+    }
+    g.fillStyle = '#ffffff'; g.fillRect(0, 470, S, 14);
+  } else if (style === 'neon_rave_festival') {
+    // Holographic Neon Prism Rave Gradient!
+    const rg = g.createLinearGradient(0, 0, S, S);
+    rg.addColorStop(0.0, '#ec4899'); rg.addColorStop(0.35, '#a855f7'); rg.addColorStop(0.7, '#06b6d4'); rg.addColorStop(1.0, '#22c55e');
+    g.fillStyle = rg; g.fillRect(0, 0, S, S);
+    g.strokeStyle = 'rgba(255,255,255,0.45)'; g.lineWidth = 3;
+    for (let i = -S; i < S * 2; i += 36) {
+      g.beginPath(); g.moveTo(i, 0); g.lineTo(i + S * 0.5, S); g.stroke();
+    }
+  } else if (style === 'greek_goddess_drape') {
+    // Grecian Ivory Pleated Silk + 18K Gold Meander Key Border!
+    g.fillStyle = '#faf8f2'; g.fillRect(0, 0, S, S);
+    for (let x = 0; x < S; x += 18) {
+      g.fillStyle = x % 36 === 0 ? 'rgba(214,204,186,0.34)' : 'rgba(255,255,255,0.42)';
+      g.fillRect(x, 0, 9, S);
+    }
+    g.fillStyle = '#eab308'; g.fillRect(0, 456, S, 24);
+  } else if (style === 'trench_noir_chic' || style === 'male_trench_detective') {
+    // Tailored Caramel Gabardine Trench Weave + Double-Breasted Buttons!
+    g.fillStyle = '#b48352'; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < S; i += 8) {
+      g.fillStyle = i % 16 === 0 ? 'rgba(255,244,228,0.08)' : 'rgba(60,36,16,0.08)';
+      g.fillRect(0, i, S, 3);
+    }
+    g.fillStyle = '#3b2412'; g.fillRect(0, 466, S, 16);
+  } else if (style === 'ballet_tutu_couture') {
+    // Blush Satin & Delicate Translucent Tulle Sheen!
+    const bg = g.createLinearGradient(0, 0, 0, S);
+    bg.addColorStop(0.0, '#fdf2f8'); bg.addColorStop(0.5, '#fbcfe8'); bg.addColorStop(1.0, '#f9a8d4');
+    g.fillStyle = bg; g.fillRect(0, 0, S, S);
+    g.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let x = 0; x < S; x += 24) g.fillRect(x, 0, 4, S);
+  } else if (style === 'male_athletic_tracksuit') {
+    // Luxury Emerald & Gold Racing Stripe Tracksuit!
+    g.fillStyle = '#064e3b'; g.fillRect(0, 0, S, S);
+    g.fillStyle = '#facc15'; g.fillRect(0, 210, S, 16); g.fillRect(0, 240, S, 16);
+    g.fillStyle = '#f8fafc'; g.fillRect(0, 226, S, 14);
   } else if (style === 'cultural_silk') {
     // Rich Regional Gold-Embroidered Heritage Silk Brocade!
     const sg = g.createLinearGradient(0, 0, S, S);
@@ -4821,6 +5338,7 @@ export function createCharacter3dProfile(engine, charDef) {
     laceIvoryTexKey: `${keyBase}_lace_iv`,
     laceRoseTexKey: `${keyBase}_lace_rose`,
     lacePortraitTexKey: `${keyBase}_lace_port`,
+    _keyBase: keyBase,
     fabricTexKeys: {},
     portraitLoaded: false
   };
@@ -4829,26 +5347,21 @@ export function createCharacter3dProfile(engine, charDef) {
     if (engine._disposed) return;
     profile._portraitImg = imgEl || profile._portraitImg || null;
     try {
+      const hOpts = profile._hairColorOpts || {};
       engine.uploadCanvasTexture(profile.faceTexKey, buildHeadFaceUvCanvas(profile, profile._portraitImg, profile.makeupStyle || 'full_glam'), { repeat: false });
       engine.uploadCanvasTexture(profile.bodySkinTexKey, buildBodySkinUvCanvas(profile), { repeat: false });
       engine.uploadCanvasTexture(profile.eyeTexKey, buildEyeballUvCanvas(profile.eyes), { repeat: false });
-      engine.uploadCanvasTexture(profile.hairTexKey, buildHairStrandTextureCanvas(profile.hair), { repeat: true });
-      engine.uploadCanvasTexture(profile.hairHiTexKey, buildHairStrandTextureCanvas(profile.hairHighlight || profile.hair), { repeat: true });
-      engine.uploadCanvasTexture(profile.hair4CTexKey, build4CHairTextureCanvas(profile.hair), { repeat: true });
+      engine.uploadCanvasTexture(profile.hairTexKey, buildHairStrandTextureCanvas(profile.hair, profile.hairHighlight, hOpts), { repeat: true });
+      engine.uploadCanvasTexture(profile.hairHiTexKey, buildHairStrandTextureCanvas(profile.hairHighlight || profile.hair, profile.hair, hOpts), { repeat: true });
+      engine.uploadCanvasTexture(profile.hair4CTexKey, build4CHairTextureCanvas(profile.hair, profile.hairHighlight), { repeat: true });
       engine.uploadCanvasTexture(profile.denimTexKey, buildDenimPantsCanvas([0.19, 0.34, 0.56]), { repeat: true });
       engine.uploadCanvasTexture(profile.fishnetTexKey, buildFishnetTextureCanvas(profile.skin), { repeat: true });
       engine.uploadCanvasTexture(profile.laceBlackTexKey, buildLaceLingerieCanvas(profile.skin, 'black'), { repeat: true });
       engine.uploadCanvasTexture(profile.laceIvoryTexKey, buildLaceLingerieCanvas(profile.skin, 'ivory'), { repeat: true });
       engine.uploadCanvasTexture(profile.laceRoseTexKey, buildLaceLingerieCanvas(profile.skin, 'rose'), { repeat: true });
       engine.uploadCanvasTexture(profile.lacePortraitTexKey, buildLaceLingerieCanvas(profile.skin, 'portrait', profile.outfitPrimary), { repeat: true });
-      const outfitListForTex = profile.isFemale ? STUDIO_SFW_OUTFITS : STUDIO_MALE_OUTFITS;
-      outfitListForTex.forEach((o) => {
-        const colors = getOutfitPalette(profile, o.id);
-        const fKey = `${keyBase}_fab_${o.id}`;
-        const baseTexCol = (!profile.isFemale && colors.jacket) ? colors.jacket : colors.top;
-        engine.uploadCanvasTexture(fKey, buildFabricTextureCanvas(baseTexCol, o.id, colors.trim), { repeat: true });
-        profile.fabricTexKeys[o.id] = fKey;
-      });
+      // Clear lazy fabric texture cache when portrait colors refresh so portrait_signature / cultural_silk re-bake instantly!
+      profile.fabricTexKeys = {};
     } catch {}
   };
 
@@ -4862,8 +5375,12 @@ export function createCharacter3dProfile(engine, charDef) {
       const sampled = samplePortraitColors(img, profile);
       if (sampled) {
         profile.skin = sampled.skin;
-        profile.hair = sampled.hair;
-        profile.hairHighlight = sampled.hairHighlight || profile.hairHighlight;
+        profile._baseHair = [...sampled.hair];
+        profile._baseHairHighlight = [...(sampled.hairHighlight || sampled.hair)];
+        if (!profile.hairColorId || profile.hairColorId === 'auto') {
+          profile.hair = sampled.hair;
+          profile.hairHighlight = sampled.hairHighlight || profile.hairHighlight;
+        }
         profile.lip = sampled.lip || profile.lip;
         profile.outfitPrimary = sampled.outfitPrimary;
         profile.outfitSecondary = sampled.outfitSecondary || profile.outfitSecondary;
@@ -5159,6 +5676,88 @@ function getOutfitPalette(profile, outfitId = 'portrait_signature') {
         longSleeves: true,
         roughness: 0.62,
         metalness: 0.02
+      };
+    }
+    if (mOid === 'male_ankara_agbada') {
+      return {
+        top: [0.08, 0.14, 0.32],
+        bottom: [0.08, 0.12, 0.24],
+        jacket: [0.10, 0.18, 0.42],
+        shoes: [0.16, 0.10, 0.06],
+        trim: [0.98, 0.80, 0.24],
+        maleSuit: true,
+        skirt: null,
+        boots: 'shoe',
+        longSleeves: true,
+        roughness: 0.36,
+        metalness: 0.14
+      };
+    }
+    if (mOid === 'male_double_breasted_tux') {
+      return {
+        top: [0.98, 0.98, 1.0],
+        bottom: [0.06, 0.05, 0.08],
+        jacket: [0.44, 0.06, 0.16],
+        tieCol: [0.05, 0.05, 0.07],
+        pocketSq: [0.98, 0.96, 0.98],
+        shoes: [0.05, 0.05, 0.07],
+        trim: [0.95, 0.80, 0.40],
+        shirtCollar: true,
+        maleSuit: true,
+        bowtie: true,
+        skirt: null,
+        boots: 'shoe',
+        longSleeves: true,
+        roughness: 0.32,
+        metalness: 0.14
+      };
+    }
+    if (mOid === 'male_rockstar_leather') {
+      return {
+        top: [0.68, 0.08, 0.16],
+        bottom: [0.08, 0.08, 0.11],
+        jacket: [0.07, 0.07, 0.09],
+        shoes: [0.06, 0.06, 0.08],
+        trim: [0.90, 0.92, 0.96],
+        maleSuit: true,
+        bikerJacket: true,
+        skirt: null,
+        boots: 'ankle',
+        longSleeves: true,
+        roughness: 0.20,
+        metalness: 0.30
+      };
+    }
+    if (mOid === 'male_athletic_tracksuit') {
+      return {
+        top: [0.06, 0.34, 0.24],
+        bottom: [0.05, 0.28, 0.20],
+        jacket: [0.06, 0.34, 0.24],
+        shoes: [0.96, 0.97, 0.99],
+        trim: [0.98, 0.82, 0.24],
+        maleSuit: true,
+        bikerJacket: true,
+        skirt: null,
+        boots: 'shoe',
+        longSleeves: true,
+        roughness: 0.40,
+        metalness: 0.08
+      };
+    }
+    if (mOid === 'male_trench_detective') {
+      return {
+        top: [0.16, 0.18, 0.22],
+        bottom: [0.14, 0.15, 0.19],
+        jacket: [0.70, 0.51, 0.32],
+        shoes: [0.22, 0.13, 0.08],
+        trim: [0.32, 0.20, 0.10],
+        maleSuit: true,
+        turtleneck: true,
+        skirt: null,
+        boots: 'ankle',
+        longSleeves: true,
+        roughness: 0.50,
+        metalness: 0.04
       };
     }
     // male_portrait: Gentleman tailored blazer color-matched to his 2D portrait!
@@ -5797,6 +6396,272 @@ function getOutfitPalette(profile, outfitId = 'portrait_signature') {
     };
   }
 
+  // 10E-14. West African Royal Ankara Wax-Print Gown (Vibrant Geometric Gold/Indigo/Coral Couture!)
+  if (oid === 'ankara_royal_gown') {
+    return {
+      top: [0.08, 0.14, 0.32],
+      bottom: [0.08, 0.14, 0.32],
+      jacket: null,
+      shoes: [0.92, 0.74, 0.24],
+      trim: [0.98, 0.80, 0.26],
+      neckline: 'corset',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.36,
+      metalness: 0.14
+    };
+  }
+  // 10E-15. Imperial Crimson Silk Qipao / Cheongsam
+  if (oid === 'silk_qipao_cheongsam') {
+    return {
+      top: [0.76, 0.07, 0.18],
+      bottom: [0.72, 0.06, 0.16],
+      jacket: null,
+      shoes: [0.74, 0.08, 0.18],
+      trim: [0.98, 0.82, 0.32],
+      neckline: 'scoop',
+      skirt: 'bodycon',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.26,
+      metalness: 0.18
+    };
+  }
+  // 10E-16. Sakura Silk Kimono Wrap Dress
+  if (oid === 'kimono_furisode') {
+    return {
+      top: [0.96, 0.66, 0.80],
+      bottom: [0.92, 0.56, 0.74],
+      jacket: null,
+      shoes: [0.88, 0.24, 0.50],
+      trim: [0.98, 0.82, 0.30],
+      neckline: 'plunge',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      longSleeves: true,
+      hoops: false,
+      procTex: 6.0,
+      roughness: 0.30,
+      metalness: 0.14
+    };
+  }
+  // 10E-17. Royal Zari Mirror-Work Lehenga
+  if (oid === 'sari_lehenga_glam') {
+    return {
+      top: [0.84, 0.12, 0.44],
+      bottom: [0.80, 0.10, 0.42],
+      jacket: null,
+      shoes: [0.96, 0.80, 0.32],
+      trim: [0.98, 0.84, 0.34],
+      neckline: 'corset',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.26,
+      metalness: 0.22
+    };
+  }
+  // 10E-18. Alpine Emerald Velvet Dirndl
+  if (oid === 'bavarian_dirndl') {
+    return {
+      top: [0.08, 0.38, 0.24],
+      bottom: [0.08, 0.38, 0.24],
+      jacket: null,
+      shoes: [0.16, 0.10, 0.08],
+      trim: [0.98, 0.98, 1.0],
+      neckline: 'corset',
+      skirt: 'flared',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: false,
+      procTex: 7.0,
+      roughness: 0.42,
+      metalness: 0.06
+    };
+  }
+  // 10E-19. Spanish Flamenco Polka-Dot Ruffle Gown
+  if (oid === 'flamenco_ruffle') {
+    return {
+      top: [0.76, 0.08, 0.12],
+      bottom: [0.74, 0.07, 0.11],
+      jacket: null,
+      shoes: [0.78, 0.08, 0.12],
+      trim: [0.08, 0.06, 0.09],
+      neckline: 'plunge',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.32,
+      metalness: 0.10
+    };
+  }
+  // 10E-20. Iridescent Mermaid Scale Evening Gown
+  if (oid === 'mermaid_shimmer_gown') {
+    return {
+      top: [0.08, 0.66, 0.72],
+      bottom: [0.22, 0.36, 0.78],
+      jacket: null,
+      shoes: [0.82, 0.96, 1.0],
+      trim: [0.88, 0.98, 1.0],
+      neckline: 'corset',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      rhinestoneChoker: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.16,
+      metalness: 0.42
+    };
+  }
+  // 10E-21. Parisian Belted Couture Trench Dress
+  if (oid === 'trench_noir_chic') {
+    return {
+      top: [0.72, 0.52, 0.32],
+      bottom: [0.68, 0.48, 0.29],
+      jacket: [0.72, 0.52, 0.32],
+      shoes: [0.16, 0.10, 0.07],
+      trim: [0.24, 0.14, 0.08],
+      neckline: 'plunge',
+      skirt: 'pencil',
+      sameSkirtTex: true,
+      boots: 'tall',
+      longSleeves: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.48,
+      metalness: 0.04
+    };
+  }
+  // 10E-22. Racing Moto Leather Jumpsuit
+  if (oid === 'biker_moto_glam') {
+    return {
+      top: [0.82, 0.10, 0.14],
+      bottom: [0.09, 0.09, 0.12],
+      jacket: null,
+      shoes: [0.82, 0.10, 0.14],
+      trim: [0.98, 0.98, 1.0],
+      neckline: 'plunge',
+      skirt: null,
+      boots: 'tall',
+      longSleeves: true,
+      hoops: false,
+      procTex: 6.0,
+      roughness: 0.20,
+      metalness: 0.26
+    };
+  }
+  // 10E-23. Prima Ballerina Tutu Couture
+  if (oid === 'ballet_tutu_couture') {
+    return {
+      top: [0.98, 0.84, 0.90],
+      bottom: [0.98, 0.84, 0.90],
+      jacket: null,
+      shoes: [0.98, 0.78, 0.86],
+      trim: [1.0, 0.96, 0.98],
+      neckline: 'corset',
+      skirt: 'flared',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: false,
+      procTex: 6.0,
+      roughness: 0.34,
+      metalness: 0.08
+    };
+  }
+  // 10E-24. 70s Studio 54 Gold Disco Jumpsuit
+  if (oid === 'disco_70s_jumpsuit') {
+    return {
+      top: [0.96, 0.78, 0.18],
+      bottom: [0.92, 0.72, 0.16],
+      jacket: null,
+      shoes: [0.98, 0.82, 0.24],
+      trim: [1.0, 0.94, 0.62],
+      neckline: 'plunge',
+      skirt: null,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.14,
+      metalness: 0.56
+    };
+  }
+  // 10E-25. Parisian Pastel Bouclé Tweed Set
+  if (oid === 'parisian_tweed_set') {
+    return {
+      top: [0.90, 0.82, 0.98],
+      bottom: [0.88, 0.80, 0.96],
+      jacket: [0.90, 0.82, 0.98],
+      shoes: [0.98, 0.97, 0.99],
+      trim: [0.99, 0.98, 0.96],
+      neckline: 'scoop',
+      skirt: 'mini',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      longSleeves: true,
+      hoops: false,
+      procTex: 6.0,
+      roughness: 0.56,
+      metalness: 0.04
+    };
+  }
+  // 10E-26. Holographic Neon Rave Festival Set
+  if (oid === 'neon_rave_festival') {
+    return {
+      top: [0.94, 0.24, 0.68],
+      bottom: [0.16, 0.76, 0.92],
+      jacket: null,
+      shoes: [0.96, 0.26, 0.72],
+      trim: [0.14, 0.96, 1.0],
+      neckline: 'corset',
+      skirt: 'flared',
+      sameSkirtTex: true,
+      boots: 'tall',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.16,
+      metalness: 0.48
+    };
+  }
+  // 10E-27. Grecian Ivory & Gold Goddess Chiton
+  if (oid === 'greek_goddess_drape') {
+    return {
+      top: [0.98, 0.97, 0.94],
+      bottom: [0.97, 0.95, 0.91],
+      jacket: null,
+      shoes: [0.96, 0.80, 0.30],
+      trim: [0.98, 0.82, 0.30],
+      neckline: 'plunge',
+      skirt: 'gown',
+      sameSkirtTex: true,
+      boots: 'stiletto',
+      sleeveless: true,
+      hoops: true,
+      procTex: 6.0,
+      roughness: 0.38,
+      metalness: 0.10
+    };
+  }
+
   // 10F. Country Western Glam (Denim & Lace Corset + Flowing Flared Mini + Suede Stiletto Boots + Cowboy Hat!)
   if (oid === 'country_glam') {
     return profile.isFemale
@@ -6004,7 +6869,17 @@ export function drawDetailedCharacter3D(engine, profile, {
   const shoeCol = [pal.shoes[0], pal.shoes[1], pal.shoes[2], 1];
   const trimCol = [pal.trim[0], pal.trim[1], pal.trim[2], 1];
   const nailCol = [profile.nailCol[0], profile.nailCol[1], profile.nailCol[2], 1];
-  const fabTex = profile.fabricTexKeys?.[effOutfitId] || null;
+  let fabTex = profile.fabricTexKeys?.[effOutfitId] || null;
+  if (!fabTex && profile._keyBase) {
+    try {
+      const fKey = `${profile._keyBase}_fab_${effOutfitId}`;
+      const baseTexCol = (!profile.isFemale && pal.jacket) ? pal.jacket : pal.top;
+      engine.uploadCanvasTexture(fKey, buildFabricTextureCanvas(baseTexCol, effOutfitId, pal.trim), { repeat: true });
+      if (!profile.fabricTexKeys) profile.fabricTexKeys = {};
+      profile.fabricTexKeys[effOutfitId] = fKey;
+      fabTex = fKey;
+    } catch {}
+  }
   const clothProcTex = pal.procTex || 6.0;
 
   // Per-heritage skin finish: naturally warmer subtle luminous sheen on rich melanin / tropical skins vs cooler matte velvety finish on Levantine/Euro/East Asian!
@@ -7185,16 +8060,46 @@ export function drawDetailedCharacter3D(engine, profile, {
   const eyeMat = { color: [1, 1, 1, 1], texKey: profile.eyeTexKey, uvScale: [1, 1], roughness: 0.03, metalness: 0.06, emissive: 0.01, procTex: 6.0 };
   // Ultra-rich velvety carbon-black mascara (procTex 9.0 disables sky Fresnel & glare so ALL 27 lashes read crisp JET BLACK!)
   const lashMat = { color: [0.006, 0.005, 0.010, 1], roughness: 0.96, metalness: 0.0, procTex: 9.0 };
-  // Velvety eyeshadow-blended flesh upper lid matching head skin shader (procTex: 5.0)
+  // Velvety eyeshadow-blended 3D upper & lower eyelids synced LIVE to ALL 12 makeup styles (smokey noir, goth vamp, cyber neon, cut-crease, sunset prism, etc.!)
   const lidTint = !fem
     ? [profile.skin[0] * 0.90, profile.skin[1] * 0.85, profile.skin[2] * 0.82, 1]
-    : makeupMode === 'full_glam'
-      ? [profile.skin[0] * 0.84, profile.skin[1] * 0.68, profile.skin[2] * 0.69, 1]
-      : makeupMode === 'editorial'
-        ? [profile.skin[0] * 0.88, profile.skin[1] * 0.76, profile.skin[2] * 0.70, 1]
-        : [profile.skin[0] * 0.93, profile.skin[1] * 0.87, profile.skin[2] * 0.84, 1];
-  const upperLidFleshMat = { color: lidTint, roughness: 0.48, procTex: 5.0 };
-  const lowerLidMat = { color: [profile.skin[0] * 0.92, profile.skin[1] * 0.84, profile.skin[2] * 0.80, 1], roughness: 0.48, procTex: 5.0 };
+    : makeupMode === 'smokey_noir'
+      ? [0.10, 0.08, 0.12, 1]
+      : makeupMode === 'goth_vamp'
+        ? [0.16, 0.04, 0.18, 1]
+        : makeupMode === 'rockstar_smudge'
+          ? [0.08, 0.07, 0.10, 1]
+          : makeupMode === 'cyber_neon'
+            ? [0.12, 0.78, 0.92, 1]
+            : makeupMode === 'drag_cut_crease'
+              ? [0.88, 0.68, 0.24, 1]
+              : makeupMode === 'glitter_euphoria'
+                ? [0.68, 0.44, 0.86, 1]
+                : makeupMode === 'geisha_kabuki'
+                  ? [0.78, 0.14, 0.22, 1]
+                  : makeupMode === 'sunset_prism'
+                    ? [0.92, 0.36, 0.26, 1]
+                    : makeupMode === 'e_girl_blush'
+                      ? [0.82, 0.36, 0.56, 1]
+                      : makeupMode === 'full_glam'
+                        ? [profile.skin[0] * 0.84, profile.skin[1] * 0.68, profile.skin[2] * 0.69, 1]
+                        : makeupMode === 'editorial'
+                          ? [profile.skin[0] * 0.88, profile.skin[1] * 0.76, profile.skin[2] * 0.70, 1]
+                          : [profile.skin[0] * 0.93, profile.skin[1] * 0.87, profile.skin[2] * 0.84, 1];
+  const lowerLidTint = !fem
+    ? [profile.skin[0] * 0.92, profile.skin[1] * 0.84, profile.skin[2] * 0.80, 1]
+    : (makeupMode === 'smokey_noir' || makeupMode === 'rockstar_smudge')
+      ? [profile.skin[0] * 0.38, profile.skin[1] * 0.34, profile.skin[2] * 0.38, 1]
+      : makeupMode === 'goth_vamp'
+        ? [profile.skin[0] * 0.42, profile.skin[1] * 0.24, profile.skin[2] * 0.44, 1]
+        : makeupMode === 'sunset_prism'
+          ? [0.16, 0.72, 0.76, 1]
+          : makeupMode === 'cyber_neon'
+            ? [0.86, 0.22, 0.72, 1]
+            : [profile.skin[0] * 0.92, profile.skin[1] * 0.84, profile.skin[2] * 0.80, 1];
+  const lidShimmer = (makeupMode === 'drag_cut_crease' || makeupMode === 'glitter_euphoria' || makeupMode === 'cyber_neon' || makeupMode === 'sunset_prism');
+  const upperLidFleshMat = { color: lidTint, roughness: lidShimmer ? 0.22 : 0.46, metalness: lidShimmer ? 0.32 : 0.04, emissive: makeupMode === 'cyber_neon' ? 0.18 : 0.0, procTex: lidShimmer ? 6.0 : 5.0 };
+  const lowerLidMat = { color: lowerLidTint, roughness: 0.46, procTex: 5.0 };
   const browMat = { color: [profile.hair[0] * 0.54, profile.hair[1] * 0.54, profile.hair[2] * 0.54, 1], roughness: 0.52, procTex: 8.0 };
 
   // Live facial expression overrides from Face & Mouth dock (gazeY, gazeX, eyeClose, browFurrow, blush)!
@@ -7338,30 +8243,21 @@ export function drawDetailedCharacter3D(engine, profile, {
     }
   }
 
-  // Soft Luminous Rosy Cheek Blush Glow (vivid rosy flush for Closed Blush, Upward Gasp, Tongue Out, Submissive, Shy & custom Blush slider!)
+  // Soft Luminous Rosy Cheek Blush Glow (ONLY on intense blush expressions / manual slider — seated cleanly low on cheek apple so it NEVER peeks under lower eyelids!)
   const emoBlush =
     emotion === 'bliss_closed' ? 0.82 :
     emotion === 'upward_awe' ? 0.76 :
     emotion === 'playful_tongue' ? 0.60 :
     emotion === 'submissive' ? 0.44 :
-    emotion === 'pleading' ? 0.34 :
-    emotion === 'shy' ? 0.42 :
-    (emotion === 'happy' || emotion === 'flirty') ? 0.20 : 0.0;
+    emotion === 'shy' ? 0.40 : 0.0;
   const effBlush = Math.max(emoBlush, manualBlush);
-  if (fem && effBlush > 0.05) {
+  if (fem && effBlush > 0.36) {
     [-1, 1].forEach((sd) => {
-      engine.drawChild('sphere', _mHead, sd * 0.042, -0.014, 0.079, 0, sd * 0.34, -sd * 0.14, 0.036, 0.021, 0.009, {
-        color: [0.97, 0.34, 0.50, Math.min(0.68, effBlush * 0.60)],
-        roughness: 0.74,
+      engine.drawChild('sphere', _mHead, sd * 0.049, -0.026, 0.068, 0, sd * 0.38, -sd * 0.12, 0.032, 0.017, 0.007, {
+        color: [0.95, 0.34, 0.48, Math.min(0.46, (effBlush - 0.28) * 0.54)],
+        roughness: 0.78,
         procTex: 5.0
       });
-      if (effBlush > 0.40) {
-        engine.drawChild('sphere', _mHead, sd * 0.053, -0.016, 0.071, 0, sd * 0.54, -sd * 0.10, 0.031, 0.020, 0.009, {
-          color: [0.97, 0.38, 0.54, Math.min(0.48, (effBlush - 0.26) * 0.54)],
-          roughness: 0.78,
-          procTex: 5.0
-        });
-      }
     });
   }
 
@@ -7412,15 +8308,46 @@ export function drawDetailedCharacter3D(engine, profile, {
   const lipFull = (profile.morph?.lipFull || 1.0) * glamPlump;
   const lipEvert = fem ? (profile.lipEvert ?? hProf.lipEvert ?? 0.20) : Math.max(0, (profile.lipEvert ?? hProf.lipEvert ?? 0.15) * 0.65);
   const mouthWidth = profile.mouthWidth || hProf.mouthWidth || 1.0;
-  const mouthY = -0.056 - ((profile.morph?.faceLen || 1.0) - 1.0) * 0.024;
-  const mouthZ = (fem ? 0.0752 : 0.0794) + ((profile.morph?.midfaceProj || 1.0) - 1.0) * 0.020;
+  const mouthY = -0.055 - ((profile.morph?.faceLen || 1.0) - 1.0) * 0.024;
+  const mouthZ = (fem ? 0.0792 : 0.0842) + ((profile.morph?.midfaceProj || 1.0) - 1.0) * 0.028;
 
-  // Dedicated smooth photoreal satin-gloss lip shader (female) vs natural matte masculine lip shader (male)!
+  // Dedicated smooth photoreal satin-gloss / latex / metallic lip shader synced to ALL 12 makeup styles!
+  const lipColorEff = !fem
+    ? [profile.lip[0], profile.lip[1], profile.lip[2], 1]
+    : makeupMode === 'goth_vamp'
+      ? [0.07, 0.02, 0.06, 1]
+      : makeupMode === 'rockstar_smudge'
+        ? [0.24, 0.07, 0.12, 1]
+        : makeupMode === 'smokey_noir'
+          ? [0.64, 0.34, 0.38, 1]
+          : makeupMode === 'cyber_neon'
+            ? [0.84, 0.16, 0.78, 1]
+            : makeupMode === 'e_girl_blush'
+              ? [0.96, 0.28, 0.52, 1]
+              : makeupMode === 'drag_cut_crease'
+                ? [0.72, 0.08, 0.24, 1]
+                : makeupMode === 'glitter_euphoria'
+                  ? [0.86, 0.38, 0.66, 1]
+                  : makeupMode === 'geisha_kabuki'
+                    ? [0.82, 0.06, 0.14, 1]
+                    : makeupMode === 'sunset_prism'
+                      ? [0.92, 0.24, 0.36, 1]
+                      : [profile.lip[0], profile.lip[1], profile.lip[2], 1];
+  const lipGlossRough = !fem
+    ? 0.68
+    : (makeupMode === 'goth_vamp' || makeupMode === 'drag_cut_crease' || makeupMode === 'glitter_euphoria' || makeupMode === 'e_girl_blush' || makeupMode === 'cyber_neon')
+      ? 0.18
+      : makeupMode === 'rockstar_smudge'
+        ? 0.44
+        : makeupMode === 'full_glam'
+          ? 0.26
+          : 0.34;
   const lipMat = {
-    color: [profile.lip[0], profile.lip[1], profile.lip[2], 1],
-    roughness: !fem ? 0.66 : makeupMode === 'full_glam' ? 0.14 : 0.22,
-    metalness: !fem ? 0.0 : 0.04,
-    procTex: fem ? 10.0 : 5.0
+    color: lipColorEff,
+    roughness: lipGlossRough,
+    metalness: !fem ? 0.0 : (makeupMode === 'cyber_neon' || makeupMode === 'glitter_euphoria') ? 0.14 : 0.02,
+    emissive: makeupMode === 'cyber_neon' ? 0.10 : 0.0,
+    procTex: 5.0
   };
   const teethMat = {
     color: [0.96, 0.94, 0.90, 1],
@@ -7459,16 +8386,21 @@ export function drawDetailedCharacter3D(engine, profile, {
     engine.updateMeshPosNorm(M.mouthRing, mouthGeom.pos, mouthGeom.norm);
   }
 
-  const effWidthScale = 0.94 + Math.max(-0.3, Math.min(0.4, (manualWidth + mouthSmile * 0.5) * 0.22));
-  // Recessed dark inner oral cavity, pearly arched upper/lower teeth & extendable animated pink 3D tongue!
-  if (effectiveOpenAny > 0.08) {
+  const effWidthScale = (0.94 + Math.max(-0.3, Math.min(0.4, (manualWidth + mouthSmile * 0.5) * 0.22))) * Math.max(0.84, Math.min(1.22, mouthWidth));
+  // ALWAYS render dark inner oral backing behind lips (NEVER exposes bare face skin inside the mouth!), plus crisp pearly teeth & 3D tongue!
+  {
     const openDrop = effectiveOpenAny * 0.0215;
     const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0055;
-    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.36, mouthZ + 0.003, 0, 0, 0, 0.044 * effWidthScale, 0.009 + openDrop * 1.15, 0.016, cavityMat);
-    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0026, mouthZ + 0.001, 0, 0, 0, 0.96 * effWidthScale, 0.88, 0.88);
+    const cavH = effectiveOpenAny > 0.08 ? (0.009 + openDrop * 1.15) : (0.0045 + effectiveOpenAny * 0.05);
+    engine.drawChild('sphere', _mHead, sideBiasX, mouthY - openDrop * 0.34, mouthZ + 0.0042, 0, 0, 0, 0.044 * effWidthScale, cavH, 0.015, cavityMat);
+  }
+  if (effectiveOpenAny > 0.07) {
+    const openDrop = effectiveOpenAny * 0.0215;
+    const sideBiasX = (Math.max(0, manualRight) - Math.max(0, manualLeft)) * 0.0055;
+    mulTRS(_mJoint, _mHead, 0, mouthY + 0.0032, mouthZ + 0.0046, 0, 0, 0, 0.96 * effWidthScale, 0.88, 0.90);
     engine.drawMesh(M.teeth, _mJoint, teethMat);
     if (effectiveOpenAny > 0.22) {
-      mulTRS(_mJoint, _mHead, 0, mouthY - openDrop * 0.84, mouthZ + 0.0004, 0.08, 0, 0, 0.90 * effWidthScale, 0.82, 0.84);
+      mulTRS(_mJoint, _mHead, 0, mouthY - openDrop * 0.82, mouthZ + 0.0038, 0.08, 0, 0, 0.90 * effWidthScale, 0.82, 0.86);
       engine.drawMesh(M.teeth, _mJoint, teethMat);
     }
     const tongueLift = Math.sin(time * 14.0) * 0.0018 * (speaking ? 1 : 0.2);
@@ -7477,13 +8409,13 @@ export function drawDetailedCharacter3D(engine, profile, {
       const tScaleZ = 0.66 + extT * 0.44;
       const tScaleX = (1.02 + extT * 0.14) * Math.max(0.86, effWidthScale);
       const tPitch = 0.16 + extT * 0.20;
-      const tFwd = 0.002 + extT * 0.006;
+      const tFwd = 0.004 + extT * 0.006;
       mulTRS(_mJoint, _mHead, sideBiasX * 0.65, mouthY - openDrop * 0.46 + tongueLift, mouthZ + tFwd, tPitch, 0, 0, tScaleX, 0.98, tScaleZ);
       engine.drawMesh(M.tongueLong, _mJoint, tongueMat);
     } else {
       const tongueFwd = manualTongue * 0.0145;
       const tongueDip = manualTongue * 0.0038;
-      mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.52 + tongueLift - tongueDip, mouthZ + 0.001 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.94 * effWidthScale, 0.96, 1.0 + manualTongue * 0.35);
+      mulTRS(_mJoint, _mHead, sideBiasX * 0.7, mouthY - openDrop * 0.50 + tongueLift - tongueDip, mouthZ + 0.0042 + tongueFwd, 0.14 + manualTongue * 0.28, 0, 0, 0.94 * effWidthScale, 0.96, 1.0 + manualTongue * 0.35);
       engine.drawMesh(M.tongue, _mJoint, tongueMat);
     }
   }
@@ -7758,7 +8690,7 @@ export function drawDetailedCharacter3D(engine, profile, {
     studioSurf: effStudioSurf
   };
 
-  const isCoilyStyle = hairStyle === 'braided_crown' || hairStyle === 'curly_voluminous' || hairStyle === 'afro_puffs' || hairStyle === 'twin_braids' || hairStyle === 'box_braids_long' || hairStyle === 'dreadlocks_long' || hairStyle === 'male_afro_fade' || hairStyle === 'male_dreads';
+  const isCoilyStyle = hairStyle === 'guinean_crown_plait' || hairStyle === 'guinean_sculpted_horns' || hairStyle === 'african_threading_spires' || hairStyle === 'high_afro_puff_tower' || hairStyle === 'bantu_knots_crown' || hairStyle === 'cornrow_updo_fountain' || hairStyle === 'fulani_beaded_braids' || hairStyle === 'vertical_mohawk_coils' || hairStyle === 'braided_crown' || hairStyle === 'curly_voluminous' || hairStyle === 'afro_puffs' || hairStyle === 'twin_braids' || hairStyle === 'box_braids_long' || hairStyle === 'dreadlocks_long' || hairStyle === 'male_afro_fade' || hairStyle === 'male_high_top_fade' || hairStyle === 'male_cornrows' || hairStyle === 'male_locs_updo' || hairStyle === 'male_dreads';
   const use4CTex = isCoilyStyle || AFRICAN_HERITAGES.has(profile.heritageId || '') || profile.heritageId === 'aboriginal_australian';
   const hairVol = profile.hairVol ?? hProf.hairVol ?? 1.0;
   const fineVol = Math.min(1.06, Math.max(0.74, hairVol));
@@ -7791,7 +8723,12 @@ export function drawDetailedCharacter3D(engine, profile, {
   const hSidePitch = Math.max(-0.85, Math.min(0.85, -headWorldPitch * 0.52 + (rg.hairBackPitch || 0) * 0.72 - windLocalFwd * 0.20));
   const hSideRoll = (sd) => Math.max(-0.75, Math.min(0.75, -headWorldRoll * 0.52 + windLocalRight * 0.26 + (sd < 0 ? (rg.hairSideL || 0) : (rg.hairSideR || 0))));
 
-  engine.drawMesh(M.hairCap, _mHead, hairCapMat);
+  // Scale hair cap dynamically to match EVERY heritage's exact skull width, length & forehead height (ZERO jagged forehead skin poking through hair!)
+  const hcSx = Math.max(1.01, (profile.morph?.faceWidth || 1.0) * 1.025);
+  const hcSy = Math.max(1.01, (profile.morph?.faceLen || 1.0) * (0.97 + 0.055 * (profile.morph?.foreheadH || 1.0)));
+  const hcSz = 1.032;
+  mulTRS(_mJoint, _mHead, 0, 0.003, 0.003, 0, 0, 0, hcSx, hcSy, hcSz);
+  engine.drawMesh(M.hairCap, _mJoint, hairCapMat);
 
   // Delicate realistic baby-hair & dimensional highlight flyaway strands (skip straight wisps on 4C African coily/braided hair!)
   if (fem && !isCoilyStyle) {
@@ -7831,7 +8768,265 @@ export function drawDetailedCharacter3D(engine, profile, {
     }
   }
 
-  if (hairStyle === 'y2k_tiara_pony') {
+  if (hairStyle === 'guinean_crown_plait') {
+    // 🇬🇳 AUTHENTIC GUINEAN FULANI / DJUBA UPWARD SCULPTED CREST (soaring high vertical braided crescent + gold/cowrie beads + upward side arches!)
+    const coilMat = { ...hairCapMat, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    // Sweeping front-to-back tall vertical crescent crest arching UPWARD above crown!
+    const crestPts = [
+      [0, 0.146, 0.056, 0.78], [0, 0.194, 0.044, 0.92], [0, 0.242, 0.016, 1.04],
+      [0, 0.268, -0.022, 1.08], [0, 0.250, -0.064, 1.00], [0, 0.208, -0.096, 0.90],
+      [0, 0.156, -0.106, 0.82]
+    ];
+    crestPts.forEach(([cx, cy, cz, sc], idx) => {
+      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.45, idx * 0.7, 0, sc * 0.68, sc * 0.96, sc * 0.92);
+      engine.drawMesh(M.hair4CCluster, _mJoint, idx % 2 === 0 ? coilMat : coilHiMat);
+      if (idx >= 1 && idx <= 5) {
+        // Gleaming traditional Guinean gold & ivory bead rings crowning the crest ridge!
+        engine.drawChild('sphereHi', _mHead, 0, cy + 0.044 * sc, cz + 0.010, 0, 0, 0, 0.018, 0.018, 0.018, idx % 2 === 0 ? goldMat : pearlMat);
+      }
+    });
+    // Sculpted flanking upward side-braid crescents soaring symmetrically upward from above each temple!
+    [-1, 1].forEach((sd) => {
+      for (let ti = 0; ti < 4; ti++) {
+        const frac = ti / 3;
+        const sx = sd * (0.088 + Math.sin(frac * Math.PI) * 0.044 - frac * 0.032);
+        const sy = 0.120 + frac * 0.118;
+        const sz = 0.018 - frac * 0.042;
+        const sSc = 0.68 - frac * 0.14;
+        mulTRS(_mJoint, _mHead, sx, sy, sz, frac * 0.5, sd * 0.6, -sd * (0.45 - frac * 0.35), sSc, sSc * 1.15, sSc);
+        engine.drawMesh(M.hair4CCluster, _mJoint, ti % 2 === 0 ? coilMat : coilHiMat);
+        if (ti === 1 || ti === 3) {
+          engine.drawChild('cyl', _mHead, sx, sy, sz, 0.2, 0, -sd * 0.4, 0.036, 0.016, 0.036, goldMat);
+        }
+      }
+      // Neat sleek cornrow base tracks sweeping upward along temples!
+      for (let ci = 0; ci < 3; ci++) {
+        engine.drawChild('cyl', _mHead, sd * (0.082 - ci * 0.016), 0.092 + ci * 0.012, 0.024 - ci * 0.028, 0.4, 0, -sd * 0.52, 0.016, 0.095, 0.016, coilMat);
+      }
+    });
+  } else if (hairStyle === 'guinean_sculpted_horns') {
+    // 🇬🇳 GUINEAN UPWARD BRAIDED HORNS / ROYAL TWIN SKYWARD ARCS (curving boldly UPWARD & outward like traditional West African braided crowns!)
+    const coilMat = { ...hairCapMat, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    // Central braided ridge anchoring crown
+    for (let ci = -1; ci <= 2; ci++) {
+      mulTRS(_mJoint, _mHead, 0, 0.142 + (1 - Math.abs(ci - 0.5)) * 0.016, 0.025 - ci * 0.038, 0.3 * ci, 0, 0, 0.72, 0.76, 0.80);
+      engine.drawMesh(M.hair4CCluster, _mJoint, coilMat);
+    }
+    [-1, 1].forEach((sd) => {
+      // Sculpted twin skyward-curving braided horn spires rising gracefully UPWARD from y=0.12 to y=0.295m!
+      for (let k = 0; k <= 6; k++) {
+        const t = k / 6;
+        const hx = sd * (0.072 + Math.sin(t * Math.PI * 0.88) * 0.078);
+        const hy = 0.122 + Math.pow(t, 0.86) * 0.175;
+        const hz = -0.008 - t * 0.026 + Math.sin(t * Math.PI) * 0.024;
+        const rad = (0.76 - t * 0.42);
+        mulTRS(_mJoint, _mHead, hx, hy, hz, t * 0.4, sd * t * 0.8, -sd * (0.55 - t * 0.95), rad, rad * 1.18, rad);
+        engine.drawMesh(M.hair4CCluster, _mJoint, k % 2 === 0 ? coilMat : coilHiMat);
+        if (k === 1 || k === 3 || k === 5) {
+          engine.drawChild('cyl', _mHead, hx, hy, hz, 0, 0, -sd * (0.45 - t * 0.75), 0.044 * rad + 0.012, 0.015, 0.044 * rad + 0.012, goldMat);
+        }
+      }
+      // Subtle pearl bead accent crowning the tip of each upward horn!
+      engine.drawChild('sphereHi', _mHead, sd * 0.102, 0.304, -0.034, 0, 0, 0, 0.016, 0.016, 0.016, goldMat);
+    });
+  } else if (hairStyle === 'african_threading_spires') {
+    // 👑 WEST AFRICAN VERTICAL THREADING SPIRES (AMABARA / SUNGBO — 7 skyward-standing sculpted wrapped hair towers going straight UP!)
+    const coilMat = { ...hairCapMat, roughness: 0.82, metalness: 0.02, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.76, metalness: 0.02, procTex: 6.0 };
+    const spires = [
+      [0.0, 0.118, 0.018, 0.04, 0.0, 0.195],
+      [-0.056, 0.112, 0.026, -0.06, 0.28, 0.172],
+      [0.056, 0.112, 0.026, -0.06, -0.28, 0.172],
+      [-0.088, 0.094, -0.018, 0.10, 0.56, 0.158],
+      [0.088, 0.094, -0.018, 0.10, -0.56, 0.158],
+      [-0.046, 0.106, -0.064, 0.34, 0.26, 0.168],
+      [0.046, 0.106, -0.064, 0.34, -0.26, 0.168]
+    ];
+    spires.forEach(([sx, sy, sz, rx, rz, len], si) => {
+      mulTRS(_mJoint, _mHead, sx, sy, sz, rx, 0, rz, 1, 1, 1);
+      // Base coil rosette + tall tapering threaded spire rising vertically UP!
+      engine.drawChild('sphereHi', _mJoint, 0, 0.012, 0, 0, 0, 0, 0.048, 0.036, 0.048, coilMat);
+      engine.drawChild('cyl', _mJoint, 0, len * 0.48, 0, 0, 0, 0, 0.028, len, 0.028, si % 2 === 0 ? coilMat : coilHiMat);
+      engine.drawChild('sphereHi', _mJoint, 0, len * 0.98, 0, 0, 0, 0, 0.024, 0.026, 0.024, coilHiMat);
+      // Gleaming gold thread wrap bands spiraling up each skyward spire!
+      [0.24, 0.52, 0.80].forEach((bf, bi) => {
+        engine.drawChild('cyl', _mJoint, 0, len * bf, 0, 0, 0, 0, 0.033 - bf * 0.006, 0.012, 0.033 - bf * 0.006, bi === 1 ? pearlMat : goldMat);
+      });
+    });
+  } else if (hairStyle === 'high_afro_puff_tower') {
+    // ☁️ HIGH SCULPTED NEFERTITI AFRO CROWN TOWER (majestic tall upward-rising 4C natural hair tower!)
+    const coilMat = { ...hairCapMat, roughness: 0.86, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.80, metalness: 0.01, procTex: 6.0 };
+    // Gold satin headwrap/crown ring cinching the base cleanly upward!
+    engine.drawChild('cyl', _mHead, 0, 0.128, -0.016, 0.14, 0, 0, 0.148, 0.026, 0.148, goldMat);
+    const towerPuffs = [
+      [0.0, 0.168, -0.012, 1.38], [0.0, 0.228, -0.018, 1.48], [0.0, 0.278, -0.022, 1.24],
+      [-0.068, 0.186, 0.012, 1.12], [0.068, 0.186, 0.012, 1.12],
+      [-0.074, 0.238, -0.010, 1.16], [0.074, 0.238, -0.010, 1.16],
+      [-0.056, 0.274, -0.036, 1.02], [0.056, 0.274, -0.036, 1.02],
+      [0.0, 0.204, 0.044, 1.08], [0.0, 0.252, 0.032, 1.04],
+      [0.0, 0.198, -0.078, 1.18], [0.0, 0.246, -0.074, 1.10]
+    ];
+    towerPuffs.forEach(([cx, cy, cz, sc], idx) => {
+      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.72, idx * 1.15, idx * 0.51, sc * 0.96, sc * 1.06, sc * 0.96);
+      engine.drawMesh(M.hair4CCluster, _mJoint, idx % 3 === 0 ? coilHiMat : coilMat);
+    });
+  } else if (hairStyle === 'bantu_knots_crown') {
+    // 🌀 SCULPTED 4C BANTU KNOTS (13 bold upward-spiraling knotted towers across the scalp with gold base cuffs!)
+    const coilMat = { ...hairCapMat, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    const knots = [
+      [0.0, 0.140, 0.046, -0.35, 0],
+      [-0.056, 0.132, 0.040, -0.30, 0.38], [0.056, 0.132, 0.040, -0.30, -0.38],
+      [0.0, 0.154, -0.008, 0.0, 0],
+      [-0.074, 0.136, -0.006, 0.0, 0.58], [0.074, 0.136, -0.006, 0.0, -0.58],
+      [-0.104, 0.094, 0.008, 0.05, 1.02], [0.104, 0.094, 0.008, 0.05, -1.02],
+      [0.0, 0.134, -0.068, 0.48, 0],
+      [-0.066, 0.118, -0.066, 0.42, 0.52], [0.066, 0.118, -0.066, 0.42, -0.52],
+      [-0.088, 0.068, -0.068, 0.52, 0.88], [0.088, 0.068, -0.068, 0.52, -0.88]
+    ];
+    knots.forEach(([kx, ky, kz, rx, rz], ki) => {
+      mulTRS(_mJoint, _mHead, kx, ky, kz, rx, ki * 0.9, rz, 1, 1, 1);
+      engine.drawChild('cyl', _mJoint, 0, 0.006, 0, 0, 0, 0, 0.036, 0.012, 0.036, goldMat);
+      mulTRS(_mTmp, _mJoint, 0, 0.024, 0, 0, 0, 0, 0.58, 0.68, 0.58);
+      engine.drawMesh(M.hair4CCluster, _mTmp, ki % 2 === 0 ? coilMat : coilHiMat);
+      mulTRS(_mTmp, _mJoint, 0, 0.048, 0, 0, 1.2, 0, 0.40, 0.52, 0.40);
+      engine.drawMesh(M.hair4CCluster, _mTmp, ki % 2 === 1 ? coilMat : coilHiMat);
+    });
+  } else if (hairStyle === 'cornrow_updo_fountain') {
+    // ✨ BRAIDED UPDO FOUNTAIN (cornrows sweeping upward to a high gold-cuffed skyward fountain burst!)
+    const coilMat = { ...hairCapMat, roughness: 0.82, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    for (let ci = -3; ci <= 3; ci++) {
+      engine.drawChild('cyl', _mHead, ci * 0.024, 0.104 - Math.abs(ci) * 0.005, 0.036 - Math.abs(ci) * 0.008, 0.88, ci * 0.16, 0, 0.015, 0.100, 0.015, coilMat);
+    }
+    // Tall gleaming gold ponytail cuff perched right on crown!
+    engine.drawChild('cyl', _mHead, 0, 0.156, -0.020, 0.08, 0, 0, 0.072, 0.034, 0.072, goldMat);
+    // Braids springing UPWARD first then fanning gracefully outward like a royal fountain!
+    for (let fi = 0; fi < 10; fi++) {
+      const fa = (fi / 10) * Math.PI * 2;
+      mulTRS(_mJoint, _mHead, Math.sin(fa) * 0.030, 0.186, -0.020 + Math.cos(fa) * 0.030, -0.45 * Math.cos(fa), fa, 0.45 * Math.sin(fa), 0.72, 0.82, 0.72);
+      engine.drawMesh(M.hair4CCluster, _mJoint, fi % 2 === 0 ? coilMat : coilHiMat);
+      mulTRS(_mJoint, _mHead, Math.sin(fa) * 0.078, 0.214, -0.020 + Math.cos(fa) * 0.078, 0.65 * Math.cos(fa) + hGravPitch * 0.55, fa, -0.65 * Math.sin(fa) + hGravRoll * 0.55, 0.68, 0.76, 0.68);
+      engine.drawMesh(M.hairBraid, _mJoint, fi % 2 === 0 ? hairMat : hairHiMat);
+    }
+  } else if (hairStyle === 'fulani_beaded_braids') {
+    // 💎 FULANI BEADED CROWN BRAIDS (elevated central braided crest rising upward + cascading beaded braids!)
+    const braidMat = { ...hairMat, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    const braidHiMat = { ...hairHiMat, roughness: 0.74, metalness: 0.01, procTex: 6.0 };
+    for (let ci = 0; ci < 5; ci++) {
+      mulTRS(_mJoint, _mHead, 0, 0.134 + Math.sin((ci / 4) * Math.PI) * 0.044, 0.056 - ci * 0.034, 0.25 * ci, 0, 0, 0.60, 0.66, 0.66);
+      engine.drawMesh(M.hair4CCluster, _mJoint, ci % 2 === 0 ? braidMat : braidHiMat);
+      engine.drawChild('sphereHi', _mHead, 0, 0.162 + Math.sin((ci / 4) * Math.PI) * 0.040, 0.058 - ci * 0.034, 0, 0, 0, 0.015, 0.015, 0.015, ci % 2 === 0 ? goldMat : pearlMat);
+    }
+    for (let i = -4; i <= 4; i++) {
+      const ang = i * 0.30;
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.098, 0.050, -Math.cos(ang) * 0.088 - 0.004, 0.08 + hGravPitch * 0.76, ang * 0.85, hGravRoll * 0.74 + Math.sign(i) * 0.08, 0.78, 1.14, 0.78);
+      engine.drawMesh(M.hairBraid, _mJoint, i % 2 === 0 ? braidMat : braidHiMat);
+      engine.drawChild('sphereHi', _mJoint, 0, -0.34, 0, 0, 0, 0, 0.024, 0.024, 0.024, i % 2 === 0 ? pearlMat : goldMat);
+    }
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.092, 0.052, 0.036, -0.04 + hSidePitch * 0.74, sd * 0.25, sd * 0.12 + hSideRoll(sd) * 0.82, 0.74, 1.06, 0.74);
+      engine.drawMesh(M.hairBraid, _mJoint, braidMat);
+      engine.drawChild('cyl', _mJoint, 0, -0.18, 0, 0, 0, 0, 0.032, 0.022, 0.032, goldMat);
+      engine.drawChild('sphereHi', _mJoint, 0, -0.34, 0, 0, 0, 0, 0.025, 0.025, 0.025, pearlMat);
+    });
+  } else if (hairStyle === 'vertical_mohawk_coils') {
+    // 🔥 COILY AFRO-HAWK UPDO (dramatic soaring front-to-back vertical 4C mohawk crest!)
+    const coilMat = { ...hairCapMat, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.78, metalness: 0.01, procTex: 6.0 };
+    [
+      [0, 0.152, 0.068, 0.96], [0, 0.204, 0.048, 1.12], [0, 0.236, 0.002, 1.18],
+      [0, 0.228, -0.048, 1.14], [0, 0.188, -0.092, 1.06], [0, 0.128, -0.114, 0.96],
+      [0, 0.066, -0.112, 0.88]
+    ].forEach(([cx, cy, cz, sc], idx) => {
+      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.6, idx * 1.1, 0, sc * 0.76, sc * 1.06, sc * 0.96);
+      engine.drawMesh(M.hair4CCluster, _mJoint, idx % 2 === 0 ? coilMat : coilHiMat);
+    });
+  } else if (hairStyle === 'french_braid_halo') {
+    // 🌾 DUTCH HALO CROWN BRAID (woven sculptural braid ring encircling the crown + soft wispy tendrils!)
+    for (let bi = 0; bi < 14; bi++) {
+      const a = (bi / 14) * Math.PI * 2;
+      mulTRS(_mJoint, _mHead, Math.sin(a) * 0.098, 0.106 + Math.cos(a) * 0.012, Math.cos(a) * 0.096 - 0.012, 0.3, a, 0.6, 0.56, 0.56, 0.56);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, bi % 2 === 0 ? hairCapMat : { ...hairHiMat, softFlex: null });
+    }
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.086, 0.052, 0.042, -0.02 + hSidePitch * 0.70, sd * 0.40, -sd * 0.08 + hSideRoll(sd), 0.78, 0.94, 0.78);
+      engine.drawMesh(M.hairSpiralShort, _mJoint, hairHiMat);
+    });
+  } else if (hairStyle === 'mermaid_crimped') {
+    // 🧜‍♀️ EXTRA-LONG MERMAID WAVES (luxurious waist-length rippling beach-glam waves!)
+    for (let i = -5; i <= 5; i++) {
+      const ang = i * 0.22;
+      mulTRS(_mJoint, _mHead, Math.sin(ang) * 0.104, 0.046, -Math.cos(ang) * 0.096 - 0.012, 0.10 + hGravPitch * 0.80, ang * 0.85, hGravRoll * 0.76, 1.02 * fineVol, 1.38, 0.96 * fineVol);
+      engine.drawMesh(i % 2 === 0 ? M.hairSpiralLong : M.hairBlowout, _mJoint, i % 2 === 0 ? hairMat : hairHiMat);
+    }
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.098, 0.056, 0.026, 0.02 + hSidePitch * 0.76, sd * 0.36, -sd * 0.06 + hSideRoll(sd), 0.94 * fineVol, 1.32, 0.90 * fineVol);
+      engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
+    });
+  } else if (hairStyle === 'double_french_braids') {
+    // ⚡ BOXER DOUBLE DUTCH BRAIDS (twin raised scalp crown braids flowing into long sporty braids!)
+    [-1, 1].forEach((sd) => {
+      for (let ci = 0; ci < 4; ci++) {
+        mulTRS(_mJoint, _mHead, sd * (0.042 + ci * 0.014), 0.126 - ci * 0.014, 0.048 - ci * 0.042, 0.4, sd * 0.3, 0, 0.48, 0.48, 0.56);
+        engine.drawMesh(M.hairTwistedBun, _mJoint, ci % 2 === 0 ? hairCapMat : { ...hairHiMat, softFlex: null });
+      }
+      mulTRS(_mJoint, _mHead, sd * 0.088, 0.024, -0.056, 0.14 + hGravPitch * 0.78, sd * 0.16, sd * 0.12 + hSideRoll(sd) * 0.82, 1.02, 1.18, 1.02);
+      engine.drawMesh(M.hairBraid, _mJoint, hairMat);
+      engine.drawChild('cyl', _mJoint, 0, -0.34, 0, 0, 0, 0, 0.032, 0.020, 0.032, trimMat);
+    });
+  } else if (hairStyle === 'victorian_updo_curls') {
+    // 🎀 ROYAL RINGLETS UPDO (high piled aristocratic curls + cascading spiral shoulder ringlets!)
+    mulTRS(_mJoint, _mHead, 0, 0.164, -0.024, 0.08, 0, 0, 1.16, 1.12, 1.14);
+    engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.068, 0.146, -0.030, 0.12, sd * 0.6, -sd * 0.25, 0.78, 0.82, 0.78);
+      engine.drawMesh(M.hairTwistedBun, _mJoint, { ...hairHiMat, softFlex: null });
+      mulTRS(_mJoint, _mHead, sd * 0.094, 0.066, 0.022, 0.02 + hSidePitch * 0.72, sd * 0.38, sd * 0.08 + hSideRoll(sd), 1.06, 1.06, 1.06);
+      engine.drawMesh(M.hairSpiralLong, _mJoint, hairHiMat);
+      mulTRS(_mJoint, _mHead, sd * 0.072, 0.074, -0.068, 0.18 + hGravPitch * 0.75, sd * 0.28, sd * 0.14 + hGravRoll * 0.7, 0.96, 0.98, 0.96);
+      engine.drawMesh(M.hairSpiralLong, _mJoint, hairMat);
+    });
+  } else if (hairStyle === 'male_high_top_fade') {
+    // 💈 90s TALL FLAT-TOP / HIGH-TOP FADE (iconic sculpted tall upright 4C flat-top tower!)
+    const coilMat = { ...hairCapMat, roughness: 0.88, metalness: 0.01, procTex: 6.0 };
+    const coilHiMat = { ...hairHiMat, softFlex: null, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    engine.drawChild('cyl', _mHead, 0, 0.148, -0.008, 0.04, 0, 0, 0.168, 0.118, 0.178, coilMat);
+    [[-0.048, 0.186, 0.032], [0.048, 0.186, 0.032], [0, 0.194, -0.016], [-0.048, 0.186, -0.048], [0.048, 0.186, -0.048]].forEach(([cx, cy, cz], idx) => {
+      mulTRS(_mJoint, _mHead, cx, cy, cz, idx * 0.5, idx * 0.8, 0, 0.78, 0.52, 0.78);
+      engine.drawMesh(M.hair4CCluster, _mJoint, idx % 2 === 0 ? coilMat : coilHiMat);
+    });
+  } else if (hairStyle === 'male_cornrows') {
+    // ⚡ SLEEK SCULPTED MALE CORNROWS (crisp parallel front-to-back braided ridges hugging the skull!)
+    const coilMat = { ...hairCapMat, roughness: 0.82, metalness: 0.01, procTex: 6.0 };
+    for (let ci = -3; ci <= 3; ci++) {
+      const cx = ci * 0.025;
+      engine.drawChild('cyl', _mHead, cx, 0.106 - Math.abs(ci) * 0.008, 0.004, 1.48, ci * 0.08, 0, 0.017, 0.195, 0.017, coilMat);
+      engine.drawChild('cyl', _mHead, cx * 0.94, 0.048 - Math.abs(ci) * 0.005, -0.096, 0.25, ci * 0.06, 0, 0.016, 0.095, 0.016, coilMat);
+    }
+  } else if (hairStyle === 'male_locs_updo') {
+    // 👑 MALE PINEAPPLE LOCS UPDO (tall upward-gathered locs bursting skyward from crown!)
+    const locMat = { ...hairCapMat, roughness: 0.84, metalness: 0.01, procTex: 6.0 };
+    const locHiMat = { ...hairHiMat, softFlex: null, roughness: 0.80, metalness: 0.01, procTex: 6.0 };
+    engine.drawChild('cyl', _mHead, 0, 0.146, -0.014, 0.08, 0, 0, 0.082, 0.028, 0.082, trimMat);
+    for (let li = 0; li < 9; li++) {
+      const a = (li / 9) * Math.PI * 2;
+      mulTRS(_mJoint, _mHead, Math.sin(a) * 0.038, 0.184 + (li % 2) * 0.022, -0.014 + Math.cos(a) * 0.038, -0.58 * Math.cos(a), a, 0.58 * Math.sin(a), 0.72, 0.86, 0.72);
+      engine.drawMesh(M.hair4CCluster, _mJoint, li % 2 === 0 ? locMat : locHiMat);
+    }
+  } else if (hairStyle === 'male_curtains_90s') {
+    // 💫 90s CENTER-PART CURTAIN WAVES (stylish center-parted boyband / model medium curtain fringe!)
+    engine.drawChild('sphereHi', _mHead, 0, 0.096, 0.004, -0.06, 0, 0, 0.194, 0.098, 0.212, hairCapMat);
+    [-1, 1].forEach((sd) => {
+      mulTRS(_mJoint, _mHead, sd * 0.056, 0.106, 0.072, -0.22, sd * 0.34, sd * 0.28, 0.96, 0.84, 0.86);
+      engine.drawMesh(M.hairBang, _mJoint, sd > 0 ? hairBangMat : hairBangHiMat);
+      mulTRS(_mJoint, _mHead, sd * 0.094, 0.056, 0.016, 0.04, sd * 0.34, -sd * 0.06, 0.80, 0.62, 0.80);
+      engine.drawMesh(M.hairMed, _mJoint, hairMat);
+    });
+  } else if (hairStyle === 'y2k_tiara_pony') {
     // Sculpted Helical Ponytail Crown + Multi-Layer Blowout & 3D Corkscrew Spiral Curls (with live ragdoll/wind/collision!)
     mulTRS(_mJoint, _mHead, 0, 0.168, -0.026, -0.18, 0, 0, 0.92, 0.92, 0.92);
     engine.drawMesh(M.hairTwistedBun, _mJoint, hairCapMat);
