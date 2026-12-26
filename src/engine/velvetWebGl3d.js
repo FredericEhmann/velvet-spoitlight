@@ -499,20 +499,23 @@ const FRAG_SRC = `
     bool isCharGlam = (uProcTex > 6.5 && uProcTex <= 7.5);
     bool isCharCloth = (uProcTex >= 5.5 && uProcTex <= 7.5);
     if (isCharSkin && uAlphaMask < 0.5) {
-      // MetaHuman / UE5 Micro-Pore Detail & Natural Organic Skin Micro-Variation (kills plastic/toon look!)
-      vec2 poreUv = vUv * 240.0 + vWorldPos.xy * 85.0;
+      // Photoreal Visible Human Skin Pores, Micro-Grain & Natural Organic Tone Imperfections (ZERO airbrushed AI-doll plastic!)
+      vec2 poreUv = vUv * 290.0 + vWorldPos.xy * 110.0;
       float p0 = fNoise(poreUv);
-      float px = fNoise(poreUv + vec2(0.85, 0.0));
-      float py = fNoise(poreUv + vec2(0.0, 0.85));
-      float microGrain = fNoise(vUv * 520.0 + vWorldPos.zy * 140.0);
-      poreDetail = p0 * 0.65 + microGrain * 0.35;
-      // Subtle micro-pore normal bump breaks specular into authentic velvety human skin texture!
-      vec3 poreN = vec3((p0 - px) * 0.068, (p0 - py) * 0.068, 0.0);
+      float px = fNoise(poreUv + vec2(0.75, 0.0));
+      float py = fNoise(poreUv + vec2(0.0, 0.75));
+      float microGrain = fNoise(vUv * 620.0 + vWorldPos.zy * 165.0);
+      float porePit = smoothstep(0.62, 0.86, p0);
+      poreDetail = p0 * 0.58 + microGrain * 0.42;
+      // Distinct dermal pore normal relief breaks up smooth CGI specular into authentic textured human skin!
+      vec3 poreN = vec3((p0 - px) * 0.145, (p0 - py) * 0.145, 0.0);
       N = normalize(N + poreN);
-      // Organic skin vitality (ultra-subtle melanin & warm capillary variation — zero flat plastic!)
-      float toneVar = fNoise(vUv * 28.0 + vec2(2.3, 7.1)) - 0.5;
-      base.rgb *= vec3(1.0 + toneVar * 0.032, 1.0 + toneVar * 0.018, 1.0 - toneVar * 0.014);
-      base.rgb *= mix(0.975, 1.018, poreDetail);
+      // Organic skin vitality (real melanin & capillary micro-variation across cheeks, nose & forehead!)
+      float toneVar = fNoise(vUv * 24.0 + vec2(2.3, 7.1)) - 0.5;
+      float fineVar = fNoise(vUv * 72.0 + vec2(5.7, 1.9)) - 0.5;
+      base.rgb *= vec3(1.0 + toneVar * 0.056 + fineVar * 0.024, 1.0 + toneVar * 0.032 + fineVar * 0.014, 1.0 - toneVar * 0.024);
+      base.rgb *= mix(0.945, 1.030, poreDetail) * (1.0 - porePit * 0.042);
+      cavityAO = mix(0.92, 1.02, poreDetail);
     } else if (isCharLipGloss && uAlphaMask < 0.5) {
       // Smooth photoreal satin-gloss human lips (ultra-fine vertical lip micro-lines — ZERO fabric checkerboard grid!)
       float lipLine = fNoise(vec2(vUv.x * 130.0, vUv.y * 14.0));
